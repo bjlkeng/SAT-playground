@@ -1392,6 +1392,19 @@ fn vivify_round(solver: &mut Solver, vivifier: &mut Vivifier, limit: u64) {
     debug_assert!(solver.watching);
     debug_assert!(solver.probing);
 
+    // Not in kissat (src/room.rs): each kind of clause asks again for its
+    // own lists right before they are made (the kinds before it may have
+    // taken the room that was there when the step began); refused, this
+    // kind is left out, with the watches as they are.
+    let bytes = if tier == 0 {
+        64 * solver.statistics.clauses_irredundant
+    } else {
+        16 * solver.statistics.clauses_redundant
+    };
+    if crate::room::ask(bytes).is_err() {
+        return;
+    }
+
     crate::watch::flush_large_watches(solver);
 
     schedule_vivification_candidates(solver, vivifier);
@@ -1600,6 +1613,19 @@ pub fn vivify(solver: &mut Solver) {
     if sum == 0.0 {
         return;
     }
+    // Not in kissat (src/room.rs): without room for its tables the step is
+    // skipped, and one that was cut short for memory stays off.  The
+    // tables (a list filled by `push` can hold twice its length and counts
+    // twice): a count for every literal (4 bytes); for the irredundant
+    // clauses the schedule (4, pushed), the clauses with their counts (16,
+    // pushed) and the sorted copy (16): 56, asked as 64; for the learned
+    // ones the schedule (4, pushed), the rest in place: 8, asked as 16.
+    let bytes = 8 * solver.vars as u64
+        + 64 * solver.statistics.clauses_irredundant
+        + 16 * solver.statistics.clauses_redundant;
+    if !crate::room::enter(solver, crate::room::Step::Vivify, bytes) {
+        return;
+    }
 
     crate::profile::start_checked(solver, Prof::vivify); // START (vivify)
     solver.statistics.vivifications += 1; // INC (vivifications)
@@ -1683,4 +1709,5 @@ pub fn vivify(solver: &mut Solver) {
     debug_assert!(solver.vivifying);
     solver.vivifying = false;
     crate::profile::stop_checked(solver, Prof::vivify); // STOP (vivify)
+    crate::room::leave(solver);
 }

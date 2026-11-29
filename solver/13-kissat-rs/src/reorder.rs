@@ -265,20 +265,27 @@ pub fn reorder(solver: &mut Solver) {
             if solver.stable { "stable" } else { "focused" }
         ),
     );
-    if solver.stable {
-        reorder_stable(solver);
-    } else {
-        reorder_focused(solver);
+    // Not in kissat (src/room.rs): without room for the weights (8 bytes a
+    // literal) and the sorted variables (4 bytes each, pushed, so up to
+    // twice that, and as much again for the sort) the order of decisions
+    // stays as it is this time
+    let bytes = 32 * solver.vars as u64;
+    if crate::room::spare(solver, crate::room::Step::Reorder, bytes) {
+        if solver.stable {
+            reorder_stable(solver);
+        } else {
+            reorder_focused(solver);
+        }
+        crate::print::phase(
+            solver,
+            "reorder",
+            reordered,
+            format_args!(
+                "reordered decisions in {} search mode",
+                if solver.stable { "stable" } else { "focused" }
+            ),
+        );
     }
-    crate::print::phase(
-        solver,
-        "reorder",
-        reordered,
-        format_args!(
-            "reordered decisions in {} search mode",
-            if solver.stable { "stable" } else { "focused" }
-        ),
-    );
     // UPDATE_CONFLICT_LIMIT (reorder, reordered, LINEAR, false);
     update_conflict_limit!(
         solver,

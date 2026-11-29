@@ -898,9 +898,19 @@ pub fn fast_variable_elimination(solver: &mut Solver) {
     // #ifndef QUIET
     let variables_before = solver.active;
     debug_assert!(solver.level == 0);
+    // Not in kissat (src/room.rs): without room for its list of candidates
+    // (8 bytes a variable, pushed, so up to twice that) and their sorted
+    // copy (8) the step is skipped, and one that was cut short for memory
+    // stays off
+    if !crate::room::enter(solver, crate::room::Step::Fastel, 32 * solver.vars as u64) {
+        return;
+    }
     crate::profile::start_checked(solver, Prof::fastel); // START (fastel)
     crate::dense::enter_dense_mode(solver, None);
     crate::watch::connect_irredundant_large_clauses(solver);
+    // Not in kissat: memory ran short while the clauses were put on their
+    // lists, so not all of them are: no round runs
+    let cut = crate::room::stopping(solver);
     let fastelrounds = solver.options.fastelrounds as u32;
     let fasteloccs = solver.options.fasteloccs as usize;
     // #ifndef QUIET
@@ -909,7 +919,12 @@ pub fn fast_variable_elimination(solver: &mut Solver) {
     let mut candidates: Vec<Candidate> = Vec::new(); // INIT_STACK
     let mut done = false;
     loop {
-        if round >= fastelrounds {
+        if cut || round >= fastelrounds {
+            break;
+        }
+        // not in kissat (src/room.rs): each round asks again for its list
+        // of candidates right before it makes it
+        if crate::room::stopping(solver) || crate::room::ask(32 * solver.vars as u64).is_err() {
             break;
         }
         round += 1;
@@ -1056,4 +1071,5 @@ pub fn fast_variable_elimination(solver: &mut Solver) {
     }
     crate::profile::stop_checked(solver, Prof::fastel); // STOP (fastel)
     crate::report::report(solver, eliminated == 0, 'e');
+    crate::room::leave(solver);
 }

@@ -258,7 +258,16 @@ fn connect_resolvents(solver: &mut Solver) {
                     crate::assign::learned_unit(solver, unit);
                 } else {
                     debug_assert!(size > 1);
+                    // Not in kissat (src/room.rs): a large clause goes on
+                    // the list of each of its literals here.  A push for
+                    // which there is no memory at all is dropped
+                    // (`Vectors::fallible`): the round ends right after this
+                    // variable (eliminate_variable), and the lists are
+                    // thrown away with it.  Not for a clause of two
+                    // literals: its watches are the search's own.
+                    solver.vectors.fallible = size > 2;
                     let _ = crate::clause::new_irredundant_clause(solver);
+                    solver.vectors.fallible = false;
                     update_after_adding_stack(solver);
                 }
             }
@@ -455,6 +464,14 @@ fn eliminate_variable(solver: &mut Solver, idx: u32) -> bool {
     if !crate::resolve::generate_resolvents(solver, idx, &mut lit) {
         return false;
     }
+    // Not in kissat (src/room.rs): room for what this elimination adds is
+    // taken before it adds the first thing, because none of it can be left
+    // half done.  Without it the variable stays, and the round is over.
+    if !room_for_this_elimination(solver, lit) {
+        solver.resolvents.clear();
+        crate::room::must_stop(solver);
+        return false;
+    }
     // Not in kissat: a variable that goes while two clauses make it equal to
     // another is replaced by that one, for the count by role (src/roles.rs;
     // off by default)
@@ -462,6 +479,12 @@ fn eliminate_variable(solver: &mut Solver, idx: u32) -> bool {
         crate::roles::eliminating(solver, idx);
     }
     connect_resolvents(solver);
+    if solver.vectors.failed {
+        // a list could not grow for one of the new clauses: no further
+        // variable is eliminated on lists that are not whole
+        solver.vectors.failed = false;
+        crate::room::must_stop(solver);
+    }
     if !solver.inconsistent {
         weaken_clauses(solver, lit);
     }
@@ -472,6 +495,137 @@ fn eliminate_variable(solver: &mut Solver, idx: u32) -> bool {
         // METRICS-only *solver->gate_eliminated += 1 — compiled out.
     }
     true
+}
+
+/// Not in kissat (src/room.rs; bead qu3.4).  A store was full and could not
+/// double.  kissat keeps what a round removes until the round is over: the
+/// removed clauses stay in the clause store as garbage, and a list that
+/// grew leaves its old place in the watch store as a hole.  On
+/// `pj2002_k500` with 30 GB that was 92% of an 8 GiB clause store and 65%
+/// of an 8 GiB watch store when the run died asking for 16.
+///
+/// So, between two variables, when nothing is half done:
+///   - if an eighth of the clause store is garbage, the round's collection
+///     is done now: the clauses are taken off their lists, the store is
+///     compacted, and they are put back, as at the start of a round;
+///   - if half of the watch store is holes, it is compacted too, once in a
+///     round.  (Not more often: the compaction also takes away the spare
+///     room at the end of each list, a list that grows next moves and
+///     doubles again, and the holes are back after a few variables.  Seen:
+///     332 compactions for 49,000 variables.)
+/// After either the round goes on as if nothing had been refused.  When
+/// neither is worth doing and a store had to take from the reserve, memory
+/// is short for real: the poll after this call ends the round, and
+/// elimination is off for the rest of the run.
+fn make_room_in_round(solver: &mut Solver) {
+    debug_assert!(!solver.watching);
+    debug_assert!(solver.level == 0);
+    solver.room.mark_gentle = crate::room::gentle();
+    if solver.room.stop {
+        return; // something is unfinished: no going on
+    }
+    let ward = crate::arena::BYTES_PER_WARD as u64;
+    let held = solver.arena.size_wards() * ward;
+    let garbage = solver.statistics.arena_garbage;
+    let mut made = false;
+    if held != 0 && garbage >= held / 8 {
+        crate::room::trace(solver, "eliminate-sweep");
+        crate::watch::flush_large_connected(solver);
+        crate::collect::dense_collect(solver);
+        // from here a "no" is a new one: the clauses go back on their lists
+        // (into the places they had), and if even that finds no room the
+        // round ends with `stop` set, because not all of them are connected
+        solver.room.mark = crate::room::refusals();
+        crate::watch::connect_irredundant_large_clauses(solver);
+        made = true;
+    }
+    let entries = solver.vectors.stack.len() as u64;
+    let holes = solver.vectors.usable;
+    if !solver.room.stop && !solver.room.defragged && entries != 0 && holes >= entries / 2 {
+        // the compaction takes memory of its own for a moment; it runs
+        // only when that is well inside what is left
+        if crate::collect::room_to_defrag(solver) {
+            crate::room::trace(solver, "eliminate-defrag");
+            crate::collect::defrag_watches(solver);
+            solver.room.defragged = true;
+            made = true;
+        }
+    }
+    if made && !solver.room.stop {
+        solver.room.mark = crate::room::refusals();
+        solver.room.mark_gentle = crate::room::gentle();
+        solver.room.swept += 1;
+        crate::room::trace(solver, "eliminate-made-room");
+    }
+}
+
+/// Not in kissat: what elimination takes at once for tables of its own, in
+/// bytes.  A list that is filled by `push` can hold twice its length, so
+/// each such list counts twice.  For every variable: the schedule (a place
+/// and a score, 12 bytes, and the heap, 4, pushed) and the definition
+/// checker's table (up to 8): 32.  For every irredundant clause: the
+/// subsumption's candidates (4, pushed) with their sorted copy (4) and the
+/// clauses it shortens to two literals (8, pushed): 32.  And a megabyte
+/// for the buffer of one variable's resolvents: up to 2,016 of them (the
+/// limit on a variable's clauses and the most that may be added), 100
+/// literals each at the most.  What it adds to the two stores is not in
+/// here: they say so themselves when they cannot grow.
+fn bytes_at_entry(solver: &Solver) -> u64 {
+    32 * solver.vars as u64 + 32 * solver.statistics.clauses_irredundant + (1 << 20)
+}
+
+/// Not in kissat (src/room.rs; review round 9).  What the elimination of
+/// one variable adds: its resolvents to the clause store, and the clauses
+/// it removes to the stack kept for the model.  A clause that is being made
+/// and a model that is being recorded cannot be left half done, and what is
+/// needed at the moment can be more than all the memory that is left.  So
+/// the room is taken here, before anything is added; false when there is
+/// none.  With the room already there (the usual case) this only adds up
+/// sizes.
+fn room_for_this_elimination(solver: &mut Solver, lit: u32) -> bool {
+    // the clause store: every resolvent of three literals or more, at its
+    // length before literals that are false by now are dropped
+    let mut wards = 0u64;
+    let mut size = 0u32;
+    for &other in solver.resolvents.iter() {
+        if other == INVALID {
+            if size >= 3 {
+                wards += (crate::clause::bytes_of_clause(size) / crate::arena::BYTES_PER_WARD) as u64;
+            }
+            size = 0;
+        } else {
+            size += 1;
+        }
+    }
+    if wards != 0 && !crate::arena::try_room(solver, wards) {
+        return false;
+    }
+    // the stack for the model, as weaken_clauses fills it: every clause of
+    // this literal (its witness and its other literals: as many entries as
+    // it has literals), and for the other literal one entry in all, or its
+    // clauses too in the incremental mode.  (Counting both sides always
+    // took 1.6 MB for a variable in 100,000 clauses of one side where one
+    // entry is written: review round 11.)
+    let both = solver.options.incremental != 0;
+    let mut entries = 1usize;
+    for (k, side) in [lit, crate::literal::not(lit)].into_iter().enumerate() {
+        if k == 1 && !both {
+            break;
+        }
+        let v = solver.watches[side as usize];
+        for p in v.begin..v.end {
+            let watch = solver.vectors.stack[p];
+            if watch_is_binary(watch) {
+                entries += 2;
+            } else {
+                let c = solver.arena.clause(watch_ref(watch));
+                if !c.garbage() {
+                    entries += c.size() as usize;
+                }
+            }
+        }
+    }
+    crate::room::try_make_room(&mut solver.extend, entries)
 }
 
 // static void eliminate_variables (kissat *)
@@ -502,6 +656,14 @@ fn eliminate_variables(solver: &mut Solver) {
 
     loop {
         round += 1;
+        solver.room.defragged = false; // not in kissat: see make_room_in_round
+        // Not in kissat (src/room.rs): the room asked for when the step
+        // began may be taken by now (the stores grew in the round before).
+        // A later round asks again before its subsumption takes its lists;
+        // refused, no further round starts.
+        if round > 1 && crate::room::ask(32 * solver.statistics.clauses_irredundant).is_err() {
+            break;
+        }
 
         if forward {
             let propagate = solver.propagate;
@@ -521,7 +683,22 @@ fn eliminate_variables(solver: &mut Solver) {
             complete = true;
         }
 
-        let last_round_scheduled = schedule_variables(solver);
+        // Not in kissat (src/room.rs): memory ran short in the subsumption
+        // or while the clauses were connected (then not all of them are).
+        // The round ends before it schedules a variable.
+        // The schedule asks again right before it is made, for the same
+        // reason: putting the clauses on their lists can have taken the
+        // room that was there when the step began (review round 4: 15,000
+        // long clauses did, and the heap's allocation failed).
+        let last_round_scheduled = if crate::room::stopping(solver)
+            || crate::room::ask(24 * solver.vars as u64).is_err()
+        {
+            complete = false;
+            0
+        } else {
+            schedule_variables(solver)
+        };
+        crate::room::trace(solver, "eliminate-round-scheduled");
         {
             let active = solver.active;
             crate::print::very_verbose(
@@ -538,6 +715,11 @@ fn eliminate_variables(solver: &mut Solver) {
         let mut last_round_eliminated: u32 = 0; // shadows the outer (C quirk)
 
         while !solver.inconsistent && !crate::heap::empty_heap(&solver.schedule) {
+            // Not in kissat: a store could not double.  Most of what fills
+            // them in a round is what the round has removed already.
+            if crate::room::gentle() != solver.room.mark_gentle || crate::room::stopping(solver) {
+                make_room_in_round(solver);
+            }
             if terminated!(solver, eliminate_terminated_1) {
                 complete = false;
                 break;
@@ -691,11 +873,20 @@ fn eliminate_inner(solver: &mut Solver) {
             solver.limits.eliminate.conflicts
         ),
     );
-    init_map_and_kitten(solver);
-    crate::dense::enter_dense_mode(solver, None);
-    eliminate_variables(solver);
-    crate::dense::resume_sparse_mode(solver, true, None);
-    reset_map_and_kitten(solver);
+    // Not in kissat (src/room.rs): without room for its tables the step is
+    // skipped, and one that was cut short for memory stays off
+    let bytes = bytes_at_entry(solver);
+    if crate::room::enter(solver, crate::room::Step::Eliminate, bytes) {
+        init_map_and_kitten(solver);
+        crate::room::trace(solver, "eliminate-start");
+        crate::dense::enter_dense_mode(solver, None);
+        eliminate_variables(solver);
+        crate::room::trace(solver, "eliminate-before-sparse");
+        crate::dense::resume_sparse_mode(solver, true, None);
+        crate::room::trace(solver, "eliminate-end");
+        reset_map_and_kitten(solver);
+        crate::room::leave(solver);
+    }
     // kissat_check_statistics: compiled out (NDEBUG).
     // STOP_SIMPLIFIER_AND_RESUME_SEARCH (eliminate)
     crate::profile::stop_simplifier_and_resume_search_checked(solver, Prof::eliminate);

@@ -800,6 +800,22 @@ fn update_factored(solver: &mut Solver, factoring: &mut Factoring, qi: usize) {
 
 // static bool apply_factoring
 fn apply_factoring(solver: &mut Solver, factoring: &mut Factoring, qi: usize) -> bool {
+    // Not in kissat (src/room.rs): room in the clause store for the clauses
+    // this factoring makes, taken before the first of them: one for every
+    // large clause of the last quotient, of the same length as the clause it
+    // replaces (the factor goes, the new variable comes).  Without that
+    // room nothing is factored, and the step is over (the caller ends its
+    // loop).
+    let mut wards = 0u64;
+    for &watch in &factoring.quotients[qi].clauses {
+        if !watch_is_binary(watch) {
+            let size = solver.arena.clause(watch_ref(watch)).size();
+            wards += (crate::clause::bytes_of_clause(size.max(3)) / crate::arena::BYTES_PER_WARD) as u64;
+        }
+    }
+    if wards != 0 && !crate::arena::try_room(solver, wards) {
+        return false;
+    }
     let fresh = crate::import::fresh_literal(solver);
     if fresh == INVALID {
         return false;
@@ -1073,7 +1089,21 @@ fn connect_clauses_to_factor(solver: &mut Solver) {
     }
     let mut connected = 0usize;
     let mut ref_: Reference = 0;
+    let mut capacity = solver.vectors.capacity();
+    solver.vectors.fallible = true; // a push without memory is dropped: see watch.rs
     'clauses2: while (ref_ as u64) < solver.arena.size_wards() {
+        // Not in kissat (src/room.rs): the watch store had to take from the
+        // reserve.  The loop ends; not every clause is on its lists, so the
+        // step is told to stop whatever comes.  (Looked at when the store
+        // has grown since the last look; the clauses here have five
+        // literals at the most.)
+        if solver.vectors.capacity() != capacity || solver.vectors.failed {
+            capacity = solver.vectors.capacity();
+            if solver.vectors.failed || crate::room::stopping(solver) {
+                crate::room::must_stop(solver);
+                break;
+            }
+        }
         let next = solver.arena.next_clause_ref(ref_);
         let c = solver.arena.clause(ref_);
         if c.garbage() {
@@ -1102,6 +1132,11 @@ fn connect_clauses_to_factor(solver: &mut Solver) {
         connected += 1;
         ref_ = next;
     }
+    if solver.vectors.failed {
+        crate::room::must_stop(solver);
+    }
+    solver.vectors.fallible = false;
+    solver.vectors.failed = false;
     drop(largecount);
     drop(bincount);
     crate::print::very_verbose(
@@ -1140,6 +1175,17 @@ fn factoring(solver: &mut Solver) -> bool {
     false
 }
 
+/// Not in kissat (src/room.rs): with `factorstructural` on (it is off by
+/// default) the step keeps a score for every variable for each of its
+/// `factorhops` (8 bytes each) and lists of the variables it scored (4
+/// bytes, pushed): 16 bytes a variable and hop (review round 9).
+fn bytes_of_the_hops(solver: &Solver) -> u64 {
+    if solver.options.factorstructural == 0 {
+        return 0;
+    }
+    16 * solver.vars as u64 * solver.options.factorhops as u64
+}
+
 // void kissat_factor
 pub fn factor(solver: &mut Solver) {
     debug_assert!(solver.level == 0);
@@ -1162,6 +1208,21 @@ pub fn factor(solver: &mut Solver) {
                 solver.limits.factor.marked, solver.statistics.literals_factor
             ),
         );
+        return;
+    }
+    // Not in kissat (src/room.rs): without room for its tables the step is
+    // skipped, and one that was cut short for memory stays off.  The
+    // tables, for every literal: three counts while the clauses are chosen
+    // and one while it runs, which doubles when variables are added (4
+    // bytes each, 20 in all), a heap that doubles as literals are scheduled
+    // (12 bytes, up to twice that) and its stack (4, pushed): 52 bytes a
+    // literal, asked as 56, 112 a variable.  For every binary and
+    // irredundant clause 32: a candidate's first quotient is a copy of all
+    // the clauses its literal sits in (4 bytes, pushed), and the next ones
+    // list the clauses that match (12, pushed).
+    let s = &solver.statistics;
+    let bytes = 112 * solver.vars as u64 + 32 * (s.clauses_binary + s.clauses_irredundant) + bytes_of_the_hops(solver);
+    if !crate::room::enter(solver, crate::room::Step::Factor, bytes) {
         return;
     }
     crate::profile::start_checked(solver, Prof::factor);
@@ -1196,7 +1257,18 @@ pub fn factor(solver: &mut Solver) {
     let before_ticks = solver.statistics.factor_ticks as i64;
     crate::dense::enter_dense_mode(solver, None);
     connect_clauses_to_factor(solver);
-    let completed = run_factorization(solver, limit);
+    // Not in kissat: memory ran short while the clauses were put on their
+    // lists, so not all of them are: nothing is factored
+    // (the same when the room for the tables of the run itself, asked for
+    // again right before they are made, is gone by now: the count and the
+    // heap, 80 bytes a variable, and the quotients)
+    let s = &solver.statistics;
+    let bytes = 80 * solver.vars as u64 + 32 * (s.clauses_binary + s.clauses_irredundant) + bytes_of_the_hops(solver);
+    let completed = if crate::room::stopping(solver) || crate::room::ask(bytes).is_err() {
+        false
+    } else {
+        run_factorization(solver, limit)
+    };
     crate::dense::resume_sparse_mode(solver, false, None);
     let after_variables =
         (solver.statistics.variables_extension + solver.statistics.variables_original) as i64;
@@ -1248,4 +1320,5 @@ pub fn factor(solver: &mut Solver) {
         solver.limits.factor.marked = solver.statistics.literals_factor;
     }
     crate::profile::stop_checked(solver, Prof::factor);
+    crate::room::leave(solver);
 }

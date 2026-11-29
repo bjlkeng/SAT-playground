@@ -130,6 +130,19 @@ def main():
     common = sorted(set(b) & set(c))
     print(f"baseline  {a.baseline}: {len(b)} cells")
     print(f"candidate {a.candidate}: {len(c)} cells")
+    # cells that tools/run_kissat_full.sh ran a second time with more memory (-M): the row is the
+    # second run's, so say which answers needed the larger limit
+    for who, d, rows in (("baseline", a.baseline, b), ("candidate", a.candidate, c)):
+        path = os.path.join(d, "retries.csv")
+        if not os.path.exists(path):
+            continue
+        with open(path, newline="") as h:
+            again = [r for r in csv.reader(h) if r and r[0] != "instance"]
+        print(f"{who}: {len(again)} cell(s) run a second time with more memory after a death on memory")
+        for r in again:
+            now = rows.get(r[0])
+            print(f"   {r[0][:60]:60s} died after {float(r[2]):.0f} s under {r[1]} MB; under {r[4]} MB: "
+                  + (f"{now['result']} after {now['time']:.0f} s" if now else "no row"))
     print(f"paired: {len(common)} cells")
     if not common:
         sys.exit(1)

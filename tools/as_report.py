@@ -54,6 +54,12 @@ What the words mean here:
   equal work W. Equal conflicts alone are not enough (two runs that the walk
   decides have 0 conflicts each and may differ in work), so the count of those
   is printed beside it and not used.
+- A second try: a run that died on memory under the run's limit is run once
+  more with a larger one (tools/feature_ablation.py --mem-retry-mb, 30 GB by
+  default with --arm, the owner's decision of 2026-11-27). The cell's row is
+  the second run's, so such a cell counts as whatever its second run was. The
+  first run is in retries.tsv beside the results.tsv, and part 0 lists those
+  cells by arm, so a reader sees which answers needed the larger limit.
 - A kept.tsv has no notes. Read from it, an answer of a run that then died is
   not seen as bad, and a run that died has no reason, so it shows as an early
   stop. The report says so; the numbers are final only from results.tsv.
@@ -78,7 +84,7 @@ import tempfile
 
 SOLVED = ("SATISFIABLE", "UNSATISFIABLE")
 EVENTS = ("instructions", "cycles", "idq.dsb_uops", "idq.mite_uops", "branch-misses")
-MEMORY_NOTE = re.compile(r"memory allocation of .* failed|out of memory", re.I)
+MEMORY_NOTE = re.compile(r"memory allocation of .* failed|out[ -]of[ -]memory", re.I)
 PANIC_NOTE = re.compile(r"panicked", re.I)
 EXIT_NOTE = re.compile(r"^exit rc=(-?\d+) after the status line")  # written by feature_ablation._solve_one
 HEAD_FMT = "%-8s %6s %5s %5s | %8s %7s %5s %4s | %12s %11s %11s %11s | %9s %9s %8s %5s"
@@ -108,6 +114,32 @@ def read_arm(path):
                 rows[(f[0], f[1])] = {"result": f[2], "time": float(f[3]), "conflicts": kv.get("conflicts", "NA"),
                                       "work": kv.get("work", "NA"), "verified": f[4], "note": "", "limit": ""}
     return rows, live
+
+
+def read_retries(path):
+    """The rows of the retries.tsv beside a results.tsv (cells run a second time with more
+    memory), for the cells of that arm; [] when there is none."""
+    beside = os.path.join(os.path.dirname(os.path.abspath(path)), "retries.tsv")
+    if not os.path.isfile(beside):
+        return []
+    with open(beside, newline="") as fh:
+        return [r for r in csv.DictReader(fh, delimiter="\t")]
+
+
+def retries_part(names, paths, data, out):
+    """Part 0's list of the cells that were run a second time with more memory."""
+    for n in names:
+        rows = [r for r in read_retries(paths[n])
+                if (r["instance"], r.get("seed", "0") or "0") in data[n]]
+        if not rows:
+            continue
+        out(f"run a second time with more memory, {n}: {len(rows)} (the first run died on memory; the "
+            f"cell's row is the second run's)")
+        for r in rows:
+            cell = (r["instance"], r.get("seed", "0") or "0")
+            out(f"  SECOND TRY {n} {short(cell)}: died after {float(r['first_time_s']):.0f} s under "
+                f"{r['first_mem_mb']} MB; under {r['retry_mem_mb']} MB: {r['result']} after "
+                f"{float(r['time_s']):.0f} s, check {r['verified']}")
 
 
 def read_counts(folder, cell):
@@ -405,6 +437,7 @@ def report(arms, baseline, timeout, floor, out=print):
         return 1
     out("=== 0. Failures, over every row of every arm (all three must be 0) ===")
     failed = failures(data, live, out)
+    retries_part(names, {name: path for name, path, _ in arms}, data, out)
     out("\ncells in every arm: %d (%s)" % (len(cells), ", ".join(f"{n} has {len(data[n])}" for n in names)))
     if not cells:
         return 1
@@ -473,6 +506,12 @@ def selftest():
                 fh.write("# started on a day\n\n")
                 for ev, v in zip(EVENTS, vals):
                     fh.write(f"{v},,{ev}:u,{2000000000 if tag == 'base' else 1000000000},100.00,,\n")
+        # the new arm's c3 was a second try with more memory
+        with open(os.path.join(d, "new", "retries.tsv"), "w") as fh:
+            fh.write("config\tinstance\tseed\tfirst_mem_mb\tfirst_result\tfirst_time_s\tfirst_note"
+                     "\tretry_mem_mb\tresult\ttime_s\tverified\n")
+            fh.write(f"new\t{h}c3\t0\t16000\tUNKNOWN_rc-6\t88.5\tmemory allocation of 8 bytes failed"
+                     f"\t30000\tSATISFIABLE\t1700.0\tok\n")
         # a count file of the new arm for c3 that must not be used: an event counted for part of the run
         with open(os.path.join(d, "new", "perf", h + "c3.csv"), "w") as fh:
             fh.write("5,,instructions:u,10,62.50,,\n")
@@ -486,6 +525,8 @@ def selftest():
         "over all arms and seeds): 0",
         "answers that do not count (a failed check, no proof, or a run that left a note): 0",
         "stops that are neither the clock nor the memory cap: 0",
+        "run a second time with more memory, new: 1 (the first run died on memory",
+        "SECOND TRY new c3: died after 88 s under 16000 MB; under 30000 MB: SATISFIABLE after 1700 s, check ok",
         "cells in every arm: 4",
         # base: 10 + 100 + 3600 + 3600; W: 100 + 300 solved, 2 x (900 + 500) unsolved
         score_row("base", 2, 1, 1, 2, 0, 0, 0, 7310, 400, 2800, 1, 1, 0, 0),

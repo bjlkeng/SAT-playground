@@ -1403,6 +1403,11 @@ fn solver_equivalence(clauses: &[Vec<i32>], a: i32, b: i32, conflicts: u32, tick
         if left == 0 || stop.load(std::sync::atomic::Ordering::Relaxed) {
             return None;
         }
+        // Not in kissat (src/room.rs): no helper solver without room for it
+        let entries: u64 = clauses.iter().map(|c| c.len() as u64 + 1).sum();
+        if !crate::room::helper(entries, entries) {
+            return None;
+        }
         let mut sub = Box::new(crate::internal::init());
         for (name, value) in [
             ("quiet", 1),

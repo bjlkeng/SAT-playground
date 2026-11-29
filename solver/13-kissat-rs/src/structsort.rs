@@ -919,6 +919,11 @@ fn solver_refute(clauses: &[Vec<i32>], assume: i32, conflicts: u32, ticks: u64, 
     };
     let renamed: Vec<Vec<i32>> = clauses.iter().map(|c| c.iter().map(|&l| rename(l, &mut dense, &mut back)).collect()).collect();
     let unit = rename(assume, &mut dense, &mut back);
+    // Not in kissat (src/room.rs): no helper solver without room for it
+    let entries: u64 = renamed.iter().map(|c| c.len() as u64 + 1).sum();
+    if !crate::room::helper(back.len() as u64, entries) {
+        return Verdict::Unknown;
+    }
     let mut sub = Box::new(crate::internal::init());
     for (name, value) in [
         ("quiet", 1),

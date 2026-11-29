@@ -172,6 +172,47 @@ def write_results_tsv(tsv: Path, tag: str, rows, timeout: int) -> None:
         for stem, seed, res, dt, cf, pr, dc, ver, wc, note in sorted(rows):
             f.write(f"{tag}\t{stem}\t{seed}\t{res}\t{dt:.3f}\t{cf}\t{pr}\t{dc}\t{timeout}\t{ver}"
                     f"\t{wc[0]}\t{wc[1]}\t{wc[2]}\t{note}\n")
+# One more try with more memory for a run that died on memory (the owner's decision of
+# 2026-11-27: "Yes give mem out cases 30GB if they fail"). Runs keep the limit of --mem-mb, 16 GB by
+# the standing rule; a run that ends on a failed allocation under it is run once more, on the same
+# core, under --mem-retry-mb (30 GB, the SAT Competition's limit), and at most --mem-retry-jobs such
+# runs go at the same time. The cell's row is the second run's; what the first run was goes to
+# <run>/<arm>/retries.tsv (and <run>/retries.tsv in a --seedgate run), which tools/as_report.py reads.
+MEM_RETRY = {"mb": 0, "slots": None}
+RETRIES = {}                    # a job's scratch directory -> what its first run was
+RETRIES_LOCK = threading.Lock()
+MEMORY_DEATH_RE = re.compile(r"memory allocation of .* failed|out[ -]of[ -]memory", re.I)
+RETRIES_HEADER = ("config\tinstance\tseed\tfirst_mem_mb\tfirst_result\tfirst_time_s\tfirst_note"
+                  "\tretry_mem_mb\tresult\ttime_s\tverified\n")
+
+
+def died_on_memory(out: tuple) -> bool:
+    """The run of _solve_one_on_core() ended on a failed allocation: no answer, or a status line
+    and then the abort (a model cut short), with the allocator's line on the error stream."""
+    res, note = out[0], out[7] or ""
+    if not MEMORY_DEATH_RE.search(note):
+        return False
+    return res.startswith("UNKNOWN_rc") or note.startswith("exit rc=")
+
+
+def note_retry(folder: Path, tag: str, stem: str, seed: int, odir: Path, out: tuple) -> bool:
+    """If the job with scratch directory `odir` was run a second time, write its row to
+    <folder>/retries.tsv (appended as each run ends, so a long run's rows survive a crash)."""
+    with RETRIES_LOCK:
+        first = RETRIES.pop(str(odir), None)
+        if first is None:
+            return False
+        tsv = folder / "retries.tsv"
+        new = not tsv.exists()
+        folder.mkdir(parents=True, exist_ok=True)
+        with open(tsv, "a") as fh:
+            if new:
+                fh.write(RETRIES_HEADER)
+            fh.write(f"{tag}\t{stem}\t{seed}\t{first['mem_mb']}\t{first['result']}\t{first['time_s']:.3f}"
+                     f"\t{first['note']}\t{first['retry_mb']}\t{out[0]}\t{out[1]:.3f}\t{out[5]}\n")
+    return True
+
+
 CORES = [0, 1, 2, 3]            # default worker cores; overridden by preflight()
 TOL = 0.03                      # 3% noise band for the repeat rule
 
@@ -298,6 +339,10 @@ def preflight(args) -> None:
         total_mb = next(int(l.split()[1]) for l in open("/proc/meminfo")
                         if l.startswith("MemTotal")) // 1024
         want_mb = args.jobs * args.mem_mb
+        # the second tries of runs that died on memory hold their job's slot, with the larger limit
+        retry_mb, retry_jobs = getattr(args, "mem_retry_mb", 0) or 0, getattr(args, "mem_retry_jobs", 0) or 0
+        if retry_mb > args.mem_mb:
+            want_mb += min(retry_jobs, args.jobs) * (retry_mb - args.mem_mb)
         if want_mb > total_mb * 9 // 10:
             safe = total_mb * 9 // 10 // max(1, args.jobs)
             print(f"[preflight] WARNING: {args.jobs} jobs x {args.mem_mb}MB = {want_mb}MB > 90% of "
@@ -321,6 +366,9 @@ def preflight(args) -> None:
         pass
     print(f"[preflight] suite={SUITE.name} cores={CORES} jobs={args.jobs} seeds={args.seeds} "
           f"mem={args.mem_mb}MB/job timeout={args.timeout}s", flush=True)
+    if (getattr(args, "mem_retry_mb", 0) or 0) > args.mem_mb:
+        print(f"[preflight] a run that dies on memory gets one more try under {args.mem_retry_mb}MB, "
+              f"at most {args.mem_retry_jobs} such runs at a time (--mem-retry-mb 0 turns it off)", flush=True)
     if getattr(args, "verify", False):
         drat = "yes" if DRAT_TRIM else "MISSING (UNSAT->no-checker; run tools/setup_checkers.sh)"
         sat_ok = "yes" if VERIFY_SAT.is_file() else "MISSING"
@@ -802,6 +850,7 @@ def seedgate(args) -> int:
                     args.timeout, args.mem_mb, seed, verify=args.verify)
             finally:
                 core_pool.put(core)
+            note_retry(camp, tag, stem, seed, work_root / f"{idx}", (res, dt, cf, pr, dc, ver, wc, note))
             return (stem, seed, res, dt, cf, pr, dc, ver, wc, note)
 
         results = []
@@ -924,7 +973,20 @@ def _solve_one(core: int, *args, **kwargs) -> tuple:
     whole job, so the checkers it starts do not land beside another job's solver (on_own_core()).
     """
     with on_own_core(core):
-        return _solve_one_on_core(core, *args, **kwargs)
+        out = _solve_one_on_core(core, *args, **kwargs)
+        # one more try with more memory for a run that died on memory (MEM_RETRY above); the
+        # positional arguments are (solver_dir, env_extra, cnf_path, odir, timeout, mem_mb, seed)
+        retry_mb, mem_mb = MEM_RETRY["mb"], args[5]
+        if retry_mb and retry_mb > mem_mb and died_on_memory(out):
+            if kwargs.get("kept") is not None:
+                kwargs["kept"].clear()          # the kept lines are the second run's
+            with MEM_RETRY["slots"]:
+                again = _solve_one_on_core(core, *args[:5], retry_mb, *args[6:], **kwargs)
+            with RETRIES_LOCK:
+                RETRIES[str(args[3])] = {"mem_mb": mem_mb, "result": out[0], "time_s": out[1],
+                                         "note": out[7], "retry_mb": retry_mb}
+            return again
+        return out
 
 
 def _solve_one_on_core(core: int, solver_dir: str, env_extra: dict, cnf_path: Path, odir: Path,
@@ -1089,6 +1151,8 @@ def abtest(args) -> int:
                     args.timeout, args.mem_mb, seed, verify=args.verify, keep=keep, kept=kept)
             finally:
                 core_pool.put(core)
+            note_retry(camp / tag, tag, stem, seed, work_root / f"{jidx}",
+                       (res, dt, cf, pr, dc, ver, wc, note))
             if kept:
                 with kept_lock, open(camp / tag / "kept.tsv", "a") as fh:
                     for ln in kept:
@@ -1345,10 +1409,50 @@ def selftest() -> int:
             end_to_end = f"the answer check of a real run starts on its job's core ({solver_dir})"
         else:
             end_to_end = f"no built solver in {solver_dir}, the end-to-end check was skipped"
+        # one more try with more memory: a stand-in solver that dies as a solver does on a failed
+        # allocation while its address-space limit is under 20 GB, and answers above it
+        saved_retry = dict(MEM_RETRY)
+        try:
+            with tempfile.TemporaryDirectory(prefix="ablation-selftest-") as tmp:
+                standin = Path(tmp) / "13-standin"
+                (standin / "target/release").mkdir(parents=True)
+                exe = standin / "target/release/sat-solver"
+                exe.write_text("#!/bin/bash\n"
+                               "limit=$(ulimit -v)\n"
+                               "if [ \"$limit\" != unlimited ] && [ \"$limit\" -lt 20000000 ]; then\n"
+                               "  echo 'memory allocation of 1 bytes failed' >&2; kill -ABRT $$\n"
+                               "fi\n"
+                               "echo 's SATISFIABLE'; echo 'v 1 0'; exit 10\n")
+                exe.chmod(0o755)
+                cnf = Path(tmp) / "t.cnf"
+                cnf.write_text("p cnf 1 1\n1 0\n")
+                core = CORES[0]
+                MEM_RETRY["mb"], MEM_RETRY["slots"] = 0, threading.BoundedSemaphore(1)
+                dead = _solve_one(core, str(standin), {}, cnf, Path(tmp) / "w0", 20, 16000, 0, verify=False)
+                assert died_on_memory(dead) and dead[0].startswith("UNKNOWN_rc"), dead
+                assert not note_retry(Path(tmp), "t", "cell", 0, Path(tmp) / "w0", dead), "a retry with the option off"
+                MEM_RETRY["mb"] = 30000
+                kept = ["a line of the first run"]
+                again = _solve_one(core, str(standin), {}, cnf, Path(tmp) / "w1", 20, 16000, 0, verify=False,
+                                   keep=("s ",), kept=kept)
+                assert again[0] == "SATISFIABLE" and again[7] == "", again
+                assert kept == ["s SATISFIABLE"], f"the kept lines are the second run's: {kept}"
+                assert note_retry(Path(tmp), "t", "cell", 0, Path(tmp) / "w1", again), "the retry was not recorded"
+                rows = list(csv.DictReader(open(Path(tmp) / "retries.tsv"), delimiter="\t"))
+                assert len(rows) == 1 and rows[0]["first_mem_mb"] == "16000" and rows[0]["retry_mem_mb"] == "30000" \
+                    and rows[0]["first_result"].startswith("UNKNOWN_rc") and rows[0]["result"] == "SATISFIABLE" \
+                    and "memory allocation" in rows[0]["first_note"], rows
+                # a run that already has the larger limit is not run again
+                MEM_RETRY["mb"] = 16000
+                once = _solve_one(core, str(standin), {}, cnf, Path(tmp) / "w2", 20, 16000, 0, verify=False)
+                assert died_on_memory(once) and not RETRIES, (once, RETRIES)
+        finally:
+            MEM_RETRY.update(saved_retry)
     finally:
         CORES, _verify_result = saved_cores, saved_verify
     print(f"selftest ok: a job's processes keep to its core's threads "
-          f"({', '.join(f'{c}: {sorted(core_threads(c))}' for c in numa_balanced_cores(2))}); {end_to_end}")
+          f"({', '.join(f'{c}: {sorted(core_threads(c))}' for c in numa_balanced_cores(2))}); {end_to_end}; "
+          f"a run that dies on memory is run once more with the larger limit and recorded")
     return 0
 
 
@@ -1400,6 +1504,13 @@ def main() -> int:
     # None => resolve per mode below: A/B (--arm) wants 32 cores / 16GB / 30min; other modes keep 4/14000/300.
     ap.add_argument("--timeout", type=int, default=None)
     ap.add_argument("--mem-mb", type=int, default=None)
+    ap.add_argument("--mem-retry-mb", type=int, default=None,
+                    help="with --arm or --seedgate: a run that dies on memory under --mem-mb is run once "
+                         "more under this limit, and the cell's row is the second run's (the first run "
+                         "goes to retries.tsv). Default 30000 with --arm, the SAT Competition's limit "
+                         "(the owner's decision of 2026-11-27); 0 turns it off.")
+    ap.add_argument("--mem-retry-jobs", type=int, default=4,
+                    help="at most this many second tries run at the same time (default 4)")
     ap.add_argument("--jobs", type=int, default=None)
     args = ap.parse_args()
     if args.selftest:
@@ -1419,6 +1530,12 @@ def main() -> int:
         args.jobs = 32 if arm_mode else 4
     if args.mem_mb is None:
         args.mem_mb = 16000 if arm_mode else 14000
+    if args.mem_retry_mb is None:
+        args.mem_retry_mb = 30000 if arm_mode else 0
+    if args.mem_retry_mb < 0 or args.mem_retry_jobs < 1:
+        ap.error("--mem-retry-mb is 0 or a limit in MB, --mem-retry-jobs at least 1")
+    MEM_RETRY["mb"] = args.mem_retry_mb
+    MEM_RETRY["slots"] = threading.BoundedSemaphore(args.mem_retry_jobs)
     if args.timeout is None:
         args.timeout = 1800 if arm_mode else 300
     preflight(args)

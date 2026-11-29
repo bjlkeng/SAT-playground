@@ -53,11 +53,16 @@ struct Reducible {
 }
 
 // static collect_reducibles
+// Not in kissat: `listed`.  False when there is no room for the list
+// (src/room.rs): every candidate is then marked as garbage where it is
+// found, and the result says whether there was one.
 fn collect_reducibles(
     solver: &mut Solver,
     reds: &mut Vec<Reducible>,
     start_ref: Reference,
+    listed: bool,
 ) -> bool {
+    let mut dropped: u64 = 0;
     debug_assert!(start_ref != INVALID_REF);
     debug_assert!((start_ref as u64) <= solver.arena.size_wards());
     let end = solver.arena.size_wards();
@@ -109,8 +114,26 @@ fn collect_reducibles(
         if glue <= tier2 && used >= crate::clause::MAX_USED - 1 {
             continue;
         }
+        // Not in kissat (src/room.rs): without room for the list every
+        // candidate goes, here and now
+        if !listed {
+            crate::clause::mark_clause_as_garbage(solver, ref_);
+            solver.statistics.clauses_reduced += 1;
+            if glue <= tier1 {
+                solver.statistics.clauses_reduced_tier1 += 1;
+            } else if glue <= solver.tier2() {
+                solver.statistics.clauses_reduced_tier2 += 1;
+            } else {
+                solver.statistics.clauses_reduced_tier3 += 1;
+            }
+            dropped += 1;
+            continue;
+        }
         let rank: u64 = (!size as u64) | ((!glue as u64) << 32);
         reds.push(Reducible { rank, ref_ });
+    }
+    if !listed {
+        return dropped != 0;
     }
     if reds.is_empty() {
         crate::print::phase(
@@ -241,9 +264,20 @@ pub fn reduce(solver: &mut Solver) -> i32 {
         }
         if crate::trail::flush_and_mark_reason_clauses(solver, start) {
             let mut reds: Vec<Reducible> = Vec::new(); // INIT_STACK (reds)
-            if collect_reducibles(solver, &mut reds, start) {
-                sort_reducibles(solver, &mut reds);
-                mark_less_useful_clauses_as_garbage(solver, &reds);
+            // Not in kissat (src/room.rs).  The list of candidates is 16
+            // bytes a learned clause, pushed (so it can hold twice its
+            // length), and the sort takes a copy of 16 more: 48 bytes a
+            // learned clause at the most, more than a short learned clause
+            // takes itself.  Without room for that, the candidates are not
+            // listed, sorted and the worst part dropped: all of them are
+            // dropped as they are found.
+            let bytes = 48 * solver.statistics.clauses_redundant;
+            let listed = crate::room::spare(solver, crate::room::Step::Reduce, bytes);
+            if collect_reducibles(solver, &mut reds, start, listed) {
+                if listed {
+                    sort_reducibles(solver, &mut reds);
+                    mark_less_useful_clauses_as_garbage(solver, &reds);
+                }
                 drop(reds); // RELEASE_STACK (reds)
                 crate::collect::sparse_collect(solver, compact, start);
             } else if compact {

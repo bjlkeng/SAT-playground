@@ -294,8 +294,10 @@ work is **solver 13** and the RL scheduler on top of it.
   the pass runs (17.1M of 44.9M variables merged), the run makes 30,152
   conflicts in 20 minutes, and then it dies in variable elimination: the
   clause store doubling from 8 to 16 GiB with 23.5 GiB in use (bead `qu3.4`,
-  not built). **Whether our runs get 30 GB is the owner's open call; the
-  standing rule is 16 GB.**
+  not built then; built on 2026-11-28, next paragraph). **The owner decided
+  on 2026-11-27: runs keep 16 GB, and a run that dies on memory gets one
+  more try with 30 GB (the harness does it, "Benchmarking operations"); and
+  no simplification step may cost a run its life on memory.**
   Built: `src/room.rs` (not in kissat). The limit is the process's
   address-space limit (`RLIMIT_AS`, what the harness's `--mem-mb` sets) or
   the new option `--memlimit` (MB, for a limit the solver cannot see); in use
@@ -327,8 +329,8 @@ work is **solver 13** and the RL scheduler on top of it.
   jump switch, not the solved count of one clock run.** Cells that read
   gigabytes can take several times as long in one arm of a 32-job run with
   the same work (`5.normalised`: 57 s and 307 s); rerun them old against new
-  on a quiet host before reading anything into it. **Only this pass asks;
-  everything else still dies when it cannot grow.** Rules learned (eleven
+  on a quiet host before reading anything into it. (At that commit only this
+  pass asked; since 2026-11-28 every step does, next paragraph.) Rules learned (eleven
   review rounds; seven built a formula for a place that did not ask yet or
   that took room promised to another, two found a loop that went on after
   the refusal): **a pass that asks for memory has to ask before it starts for what
@@ -352,6 +354,53 @@ work is **solver 13** and the RL scheduler on top of it.
   `check_model.py` (a model against a formula too large for
   `tools/verify_sat.py`), `proof_check.py` (a proof through a stopped pass),
   `run400.sh`, `after400.sh`.
+  **No step may cost a run its life (2026-11-28, bead `qu3.4`; solver
+  README, "Memory: no step may cost a run its life").** Measured first: when
+  `pj2002_k500` died with 30 GB, 93% of its 8 GiB clause store was clauses
+  that elimination had removed already (they stay as garbage until the
+  round's end) and 65% of the 8 GiB watch store was holes. Built in
+  `src/room.rs`: a store that cannot double takes a sixteenth more, then only
+  what is needed, out of the reserve (`target`, `make_room`); the process's
+  allocator is the system's with a look at the address space every so often
+  and a line that names the running step when an allocation fails
+  (`c room-failed step=...`); every step that can be dropped says when it
+  begins and ends (`enter`, `leave`), stops through kissat's own stop poll
+  when a question about memory was answered "no", and is then off for the
+  run; elimination first sweeps its garbage out (once an eighth of the store
+  is garbage) and compacts the watch store (once a round), and stops only
+  when neither helps; the search's own housekeeping does without its tables
+  (`spare`); our own passes ask before they start and are told to stop
+  through their stop flag (`pass`); a helper solver is not made without room
+  (`helper`) and ends at a "no". With 30 GB `pj2002_k500` now runs its 5,000
+  s (405,480 conflicts, 24.2M variables eliminated) and is still unsolved.
+  **Rules: a new step, pass or helper solver goes through `room` (`enter`
+  and `leave`, `pass`, `helper`), and a table of it that grows with what it
+  finds through `make_room`. Measure where the memory is before building
+  (`SAT_ROOM_TRACE=1`): what mattered here was the sweep, not the stop. Test
+  under real limits a megabyte apart, on the shipped defaults too
+  (`tests/room_steps.rs`): the sweeps found five bugs the first version had.
+  A store that grew by less than a doubling holds no power of two, so every
+  place that assumes one (kissat's shrink) has to be checked. Compacting the
+  watch store takes away the spare room at the end of every list, so doing
+  it whenever half is holes thrashes (332 compactions for 49,000
+  variables).** What still dies: reading the formula, and the search itself.
+  Far from a limit the search is the old one: under work budgets 399 of the
+  400 cells are identical to the build before in every exact field (the one
+  is `17.normalised`, which cannot be read under 16 GiB), and 100 of 100 on
+  the stock path; `oisc-subrv-and-nested-15`, the largest cell that works
+  near the limit, does the same work to the tick. With 30 GB `17.normalised`
+  is solved in 191 s, the model checked.
+  At the same work the guard costs about four tenths of a percent of the time
+  (clock ticks 1.0026 to 1.0058 with the jump switch on both builds; 0.2 to
+  0.7% more instructions, most of them moves the compiler put into the
+  unchanged propagation loop). One build before the final one ran up to 1.2%
+  *fewer* instructions and took 0.6 to 1.3% *more* clock ticks: the slow path
+  of a watch-list push had become a function that was handed the loop's
+  cursor, and a value whose address is given away lives in memory, so every
+  push read and wrote it there. **Fewer instructions is not faster: for a
+  change near the propagation loop, read the clock ticks of old and new built
+  with the jump switch, and never hand a hot loop's local state to a function
+  that is not inlined.**
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode
@@ -621,6 +670,17 @@ timing honest. `--jobs 32 --mem-mb 16000` for `feature_ablation.py`, `-j`/`-m`
 for the `run_kissat_*` scripts; the memory number is a per-process ulimit, not
 a reservation. Two paired arms split the budget (16 + 16 on disjoint pinned
 physical cores), never 32 each.
+
+**A run that dies on memory under the 16 GB limit is run once more with 30
+GB** (the owner's decision of 2026-11-27; since 2026-11-28):
+`tools/feature_ablation.py --mem-retry-mb` (30000 by default with `--arm`, 0
+turns it off; at most `--mem-retry-jobs`, 4, at a time) and
+`tools/run_kissat_full.sh -M/-R` for the runs against kissat. The cell's row
+is the second run's; the first run is in `retries.tsv` (`retries.csv`), and
+`tools/as_report.py` and `tools/compare_full_runs.py` list those cells. On
+2025 this is `17.normalised` (solved in 177 s with 30 GB) and `pj2002_k500`.
+**Solved counts from before 2026-11-28 have no second try**: compare runs of
+before and after on the cells that needed none.
 
 - Check for live solver/bench processes before launching anything parallel,
   and ask if a sweep is already running.

@@ -1585,6 +1585,10 @@ impl<'a> Reader<'a> {
                     self.live.undo();
                     return false;
                 }
+                // not in kissat (src/room.rs): this cache grows with what is
+                // found (up to 400 MB); it doubles when there is room for
+                // that and takes less when there is not
+                crate::room::make_room(&mut self.ex_arena, self.live.trail.len());
                 for k in 0..self.live.trail.len() {
                     let m = self.uid[lx(-self.live.trail[k])];
                     if m != NONE {

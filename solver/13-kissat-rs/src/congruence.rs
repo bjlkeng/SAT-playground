@@ -4075,6 +4075,9 @@ pub fn congruence(solver: &mut Solver) -> bool {
     if solver.options.congruence == 0 {
         return false;
     }
+    // Not in kissat (src/room.rs): the name for the line about an allocation
+    // that fails while this pass runs (it keeps its own account of memory)
+    let _named = crate::room::named(crate::room::Step::Congruence);
     // Not in kissat: its equivalences are for substitution, which waits in
     // a solve under assumptions (src/assume.rs)
     if solver.assume.count != 0 {

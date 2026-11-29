@@ -528,15 +528,19 @@ fn new_reference(kitten: &mut Kitten, solver: &mut Solver) -> u32 {
 }
 
 fn new_original_klause(kitten: &mut Kitten, solver: &mut Solver, id: u32) {
-    let res = new_reference(kitten, solver);
     let size = kitten.klause.len() as u32;
-    kitten.klauses.push(id);
-    kitten.klauses.push(size);
-    kitten.klauses.push(0);
-    for i in 0..kitten.klause.len() {
-        let lit = kitten.klause[i];
-        kitten.klauses.push(lit);
+    // Not in kissat (src/room.rs): room for the whole clause is made once
+    // (see new_learned_klause), and then it is copied in one piece, which
+    // is one test of the capacity where the pushes had one each.  A clause
+    // of the formula for which there is no memory at all is left out: the
+    // small solver then knows less of the formula, and what it proves from
+    // less still holds.
+    if !crate::room::try_make_room(&mut kitten.klauses, 3 + size as usize) {
+        return;
     }
+    let res = new_reference(kitten, solver);
+    kitten.klauses.extend_from_slice(&[id, size, 0]);
+    kitten.klauses.extend_from_slice(&kitten.klause);
     connect_new_klause(kitten, res);
     kitten.end_original_ref = kitten.klauses.len();
 }
@@ -552,6 +556,23 @@ fn enlarge_external(kitten: &mut Kitten, eidx: usize) {
         let mut new_size = if old_size != 0 { 2 * old_size } else { 1 };
         while new_size <= eidx {
             new_size *= 2;
+        }
+        // Not in kissat (src/room.rs): the table has an entry for every
+        // variable number of the solver up to the highest seen (up to 8
+        // bytes a variable of a large formula).  Without room for the
+        // doubling it takes less.
+        let entry = std::mem::size_of::<u32>() as u64;
+        let (bytes, gentle) = crate::room::target(
+            old_size as u64 * entry,
+            (eidx as u64 + 1) * entry,
+            new_size as u64 * entry,
+        );
+        if gentle {
+            new_size = ((bytes / entry) as usize).max(eidx + 1).min(new_size);
+            let len = kitten.import.len();
+            if kitten.import.try_reserve_exact(new_size - len).is_err() {
+                crate::room::out_of_memory(bytes);
+            }
         }
         kitten.import.resize(new_size, 0);
         kitten.esize = new_size;
@@ -598,18 +619,15 @@ fn new_learned_klause(kitten: &mut Kitten, solver: &mut Solver) -> u32 {
     } else {
         0
     };
-    kitten.klauses.push(aux as u32);
-    kitten.klauses.push(size as u32);
-    kitten.klauses.push(LEARNED_FLAG);
-    for i in 0..kitten.klause.len() {
-        let lit = kitten.klause[i];
-        kitten.klauses.push(lit);
-    }
+    // Not in kissat (src/room.rs): the store of this small solver's clauses
+    // grows with what it learns (megabytes in a long sweep).  It doubles as
+    // before when there is room for that and takes less when there is not;
+    // taking from the reserve ends the step that runs the small solver.
+    crate::room::make_room(&mut kitten.klauses, 3 + size + aux);
+    kitten.klauses.extend_from_slice(&[aux as u32, size as u32, LEARNED_FLAG]);
+    kitten.klauses.extend_from_slice(&kitten.klause);
     if aux != 0 {
-        for i in 0..kitten.resolved.len() {
-            let ref_ = kitten.resolved[i];
-            kitten.klauses.push(ref_);
-        }
+        kitten.klauses.extend_from_slice(&kitten.resolved);
     }
     connect_new_klause(kitten, res);
     kitten.learned = true;

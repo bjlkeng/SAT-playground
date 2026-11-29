@@ -45,6 +45,8 @@ pub struct Control {
     /// `ctlsplitclauses` (then it is neither kept nor read).
     pub clauses: u64,
     pub too_big: bool,
+    /// Not kept, or not split, for lack of memory (src/room.rs).
+    pub no_room: bool,
     pub model: Option<Vec<bool>>,
     pub split_status: String,
     pub split_cases: u64,
@@ -236,6 +238,14 @@ pub fn keep(solver: &mut Solver, derived: &[Vec<i32>], lits: &[i32]) {
     let clauses = lits.iter().filter(|&&l| l == 0).count() as u64;
     if over_limit(solver, clauses) {
         drop_formula(solver);
+        return;
+    }
+    // Not in kissat (src/room.rs): the copy is 4 bytes a literal and clause
+    // end; without room for it nothing is kept and there is no split
+    let entries = lits.len() + derived.iter().map(|c| c.len() + 1).sum::<usize>();
+    if crate::room::ask(4 * entries as u64).is_err() {
+        drop_formula(solver);
+        solver.control.no_room = true;
         return;
     }
     let mut f: Vec<i32> = Vec::with_capacity(lits.len() + derived.iter().map(|c| c.len() + 1).sum::<usize>());
@@ -638,6 +648,35 @@ enum Case {
     NoBudget,
 }
 
+/// Not in kissat (src/room.rs): whether there is room for a helper solver
+/// that holds the whole formula once more.  It takes about what the run's
+/// own solver holds for the formula now, before its search: the clause
+/// store, the watch store, and the tables with a slot for every variable
+/// (88 bytes a slot; the helper's are taken at the same size, `size_tables`).  That is measured, not guessed: a rule of thumb by
+/// variables and literals asked for 7.5 GiB on `oisc-subrv-and-nested-15`,
+/// where a helper takes 5.4, and the split lost its helpers under 16 GB.
+/// A helper that needs more than this ends by itself when a question is
+/// answered "no" (src/terminate.rs), and its stores take less than a
+/// doubling then.
+fn room_for_a_copy(solver: &Solver) -> bool {
+    let bytes = solver.arena.size_wards() * crate::arena::BYTES_PER_WARD as u64
+        + solver.vectors.stack.len() as u64 * 4
+        + 88 * solver.size as u64;
+    crate::room::ask(bytes).is_ok()
+}
+
+/// Not in kissat (src/room.rs): the helper's tables with a slot for every
+/// variable, taken once at the size the formula needs, as the run's own
+/// solver has them from the file's header.  Left to grow as variables come
+/// in, they double up to the next power of two, which is up to twice what
+/// `room_for_a_copy` asked for, in steps nobody asks about (review round 7:
+/// a helper for 140,230 variables died that way under 44 MiB).  Only the
+/// size of the tables: no variable is imported or made active here, so the
+/// helper's search is what it was.
+fn size_tables(sub: &mut Solver, max_var: i32) {
+    crate::resize::increase_size(sub, max_var.max(0) as u32);
+}
+
 /// A fresh sub-solver with the split's options: the parent's, without
 /// `factor` (the one kissat technique that adds variables), the structure
 /// passes and the engines (their proofs are VeriPB), and silent.
@@ -677,18 +716,24 @@ fn new_sub(solver: &Solver) -> Box<Solver> {
 /// a literal, plus the propagation the formula's unit clauses set off while
 /// it was added.  Err: the limit does not cover the load (`NoBudget`), or
 /// the solver was told to stop (`Unknown`).
-fn load_case_solver(solver: &mut Solver, formula: &[i32], vars: &[i32], limit: u64) -> Result<(Box<Solver>, u64), Case> {
+fn load_case_solver(solver: &mut Solver, formula: &[i32], max_var: i32, vars: &[i32], limit: u64) -> Result<(Box<Solver>, u64), Case> {
     // loading is work, a literal a tick, as for a case's sub-solver; here it
     // is paid once for all the cases
     let load = formula.len() as u64;
     if load >= limit {
         return Err(Case::NoBudget);
     }
+    // Not in kissat (src/room.rs): the case solver holds the whole formula
+    // once more; without room for it the cases stay unknown
+    if !room_for_a_copy(solver) {
+        return Err(Case::Unknown);
+    }
     solver.statistics.ticks = solver.statistics.ticks.saturating_add(load);
     solver.control.split_work = solver.control.split_work.saturating_add(load);
     solver.control.stage1_work = solver.control.stage1_work.saturating_add(load);
     solver.control.stage1_loads += 1;
     let mut sub = new_sub(solver);
+    size_tables(&mut sub, max_var);
     if solver.proof.is_some() {
         crate::proof::init_captured_proof(&mut sub);
     }
@@ -778,10 +823,16 @@ fn solve_case(solver: &mut Solver, formula: &[i32], max_var: i32, units: &[i32],
     if load >= limit {
         return Case::NoBudget;
     }
+    // Not in kissat (src/room.rs): the sub-solver holds the whole formula
+    // once more; without room for it the case stays unknown
+    if !room_for_a_copy(solver) {
+        return Case::Unknown;
+    }
     solver.statistics.ticks = solver.statistics.ticks.saturating_add(load);
     solver.control.split_work = solver.control.split_work.saturating_add(load);
     let limit = limit - load;
     let mut sub = new_sub(solver);
+    size_tables(&mut sub, max_var);
     crate::internal::set_ticks_limit(&mut sub, limit);
     let proving = solver.proof.is_some();
     if proving {
@@ -891,6 +942,11 @@ pub fn split(solver: &mut Solver) -> i32 {
     if solver.options.ctlsplit == 0 {
         return 0;
     }
+    if solver.control.no_room {
+        solver.control.split_status = "no-room".to_string();
+        crate::print::message(solver, "control split: no room for a copy of the formula under the memory limit");
+        return 0;
+    }
     if solver.control.too_big {
         solver.control.split_status = "too-big".to_string();
         crate::print::message(solver, format!("control split: more than {} clauses, not kept", solver.options.ctlsplitclauses));
@@ -910,6 +966,17 @@ pub fn split(solver: &mut Solver) -> i32 {
     }
     solver.control.split_pre = solver.statistics.work_clock();
     let max_var = formula.iter().map(|l| l.abs()).max().unwrap_or(0);
+    // Not in kissat (src/room.rs).  The reading lists the binary clauses (16
+    // bytes each) and the ternary ones (24) and keeps tables with an entry
+    // for every variable (18 bytes, and lists of up to 200 inputs for the
+    // gates it looks into); a clause is at least two entries of the copy.
+    // Without room for that there is no split.
+    let _pass = crate::room::pass(crate::room::Step::Split, &solver.termination.flagged, &solver.termination.stopped);
+    if crate::room::ask(12 * formula.len() as u64 + 64 * max_var as u64).is_err() {
+        solver.control.split_status = "no-room".to_string();
+        crate::print::message(solver, "control split: no room for the reading under the memory limit");
+        return 0;
+    }
     let mut vars = read_vars(max_var);
     if vars.is_empty() && std::env::var("SAT_CTL_VARS").map(|v| v.trim().is_empty()).unwrap_or(true) {
         // no set given: read it from the formula, within its own budget; the
@@ -1081,7 +1148,7 @@ pub fn split(solver: &mut Solver) -> i32 {
                 continue;
             }
             if case_solver.is_none() {
-                match load_case_solver(solver, &formula, &vars, limit) {
+                match load_case_solver(solver, &formula, max_var, &vars, limit) {
                     Ok((sub, loading)) => {
                         case_solver = Some(sub);
                         // the load is work already done, out of this limit

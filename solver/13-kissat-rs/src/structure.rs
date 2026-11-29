@@ -29,6 +29,8 @@ pub struct State {
     pub buffering: bool,
     /// The buffer was abandoned (too many clauses); the pass is off.
     pub overflow: bool,
+    /// Not in kissat (src/room.rs): the stage is off for lack of memory.
+    pub no_room: bool,
     /// Flat literals, every clause terminated by 0, in file order.
     pub lits: Vec<i32>,
     pub clauses: u64,
@@ -145,6 +147,17 @@ pub fn sink(solver: &mut Solver, elit: i32) {
         }
         return;
     }
+    // Not in kissat (src/room.rs): the buffer doubles like any table.  When
+    // there is no room for that, the stage is off as it is for a formula
+    // with too many clauses: the buffer goes to the solver, piece by piece,
+    // and the rest of the file after it.
+    if solver.structure.lits.len() == solver.structure.lits.capacity() && !room_for_the_buffer(solver) {
+        solver.structure.no_room = true;
+        solver.structure.overflow = true;
+        flush(solver);
+        crate::internal::add(solver, elit);
+        return;
+    }
     solver.structure.lits.push(elit);
     if elit == 0 {
         solver.structure.clauses += 1;
@@ -160,10 +173,49 @@ pub fn sink(solver: &mut Solver, elit: i32) {
     }
 }
 
+/// Not in kissat (src/room.rs): whether the buffer may double.  A small one
+/// always; a large one when the doubling leaves the reserve free.
+fn room_for_the_buffer(solver: &Solver) -> bool {
+    let held = 4 * solver.structure.lits.capacity() as u64;
+    if 2 * held < crate::room::small() {
+        return true;
+    }
+    crate::room::ask(crate::room::growth(held, 2 * held)).is_ok()
+}
+
+/// Not in kissat (src/room.rs): the buffer handed to the solver in file
+/// order and given back as it goes, a sixteenth at a time, so that the
+/// buffer and the solver's own copy of the formula are never both whole in
+/// memory.  For the paths where nothing reads the buffer afterwards.  (It is
+/// turned around once and then taken from its end, which is the file's
+/// beginning: a table can only be cut at its end.)
+fn hand_over(solver: &mut Solver, mut lits: Vec<i32>) {
+    lits.reverse();
+    let piece = (lits.len() / 16).max(1 << 16);
+    while !lits.is_empty() {
+        let keep = lits.len().saturating_sub(piece);
+        for i in (keep..lits.len()).rev() {
+            crate::internal::add(solver, lits[i]);
+        }
+        lits.truncate(keep);
+        lits.shrink_to(keep);
+    }
+}
+
 /// Hand the buffer to the solver in file order and turn buffering off.
 fn flush(solver: &mut Solver) {
     solver.structure.buffering = false;
     let lits = std::mem::take(&mut solver.structure.lits);
+    if solver.structure.no_room {
+        // not in kissat (src/room.rs): no room, so no copy for the control
+        // split either
+        hand_over(solver, lits);
+        if solver.options.ctlsplit != 0 {
+            crate::control::drop_formula(solver);
+            solver.control.no_room = true;
+        }
+        return;
+    }
     for &l in &lits {
         crate::internal::add(solver, l);
     }
@@ -304,7 +356,17 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
                 println!("c structure sidecars stale: {}", why);
             }
         }
-        if solver.structure.overflow {
+        if solver.structure.no_room {
+            // not in kissat (src/room.rs): the buffer itself found no room
+            crate::print::message(solver, "structure pass off: no room for the formula's buffer under the memory limit".to_string());
+            println!("c structure status=no-room");
+            if solver.options.freeread != 0 {
+                println!("c freeread status=no-room");
+            }
+            if solver.options.freewalk != 0 {
+                crate::freewalk::unread(solver, "no-room");
+            }
+        } else if solver.structure.overflow {
             crate::print::message(solver, format!("structure pass off: more than {} clauses", solver.options.structclauses));
             if solver.options.freeread != 0 {
                 println!("c freeread status=overflow structclauses={} freereadclauses={}", solver.options.structclauses, solver.options.freereadclauses);
@@ -336,12 +398,36 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             if solver.options.freewalk != 0 {
                 crate::freewalk::unread(solver, "off");
             }
+        } else if !room_for_the_reading(solver, lits.len()) {
+            // not in kissat (src/room.rs): no reading, and the buffer goes
+            // to the solver piece by piece, with no copy for the split
+            crate::print::message(solver, "free-choice reading off: no room for its tables under the memory limit".to_string());
+            if solver.options.freeread != 0 {
+                println!("c freeread status=no-room");
+            }
+            if solver.options.freewalk != 0 {
+                crate::freewalk::unread(solver, "no-room");
+            }
+            hand_over(solver, lits);
+            if solver.options.ctlsplit != 0 {
+                crate::control::drop_formula(solver);
+                solver.control.no_room = true;
+            }
+            return Ok(());
         } else {
+            // not in kissat (src/room.rs): when memory gets short the
+            // reading is told to stop through its stop flag
+            let pass = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
             let formula = build_formula(&lits, solver.structure.max_var);
             let stop: *const std::sync::atomic::AtomicBool = &solver.termination.flagged;
             // SAFETY: the flag outlives the pass and is only read through it
             let stop_ref: &std::sync::atomic::AtomicBool = unsafe { &*stop };
             free_choices(solver, &formula, &lits, false, stop_ref);
+            if pass.short() {
+                println!("c structure status=short-of-room");
+            }
+            drop(formula);
+            drop(pass);
         }
         solver.structure.work = solver.statistics.ticks.saturating_sub(start);
         for &l in &lits {
@@ -361,7 +447,23 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
     let more = cap((solver.options.structmore as u64).saturating_mul(1000), solver).max(budget);
     let mut proof: Option<Writer> = None;
     let mut proof_ok = true;
-    if proof_path == Some("-") {
+    // what the reading's status line says when the stage is off
+    let mut why_off = "off (the structure pass cannot write its proof)";
+    let mut why_unread: &'static str = "off";
+    if !room_for_the_passes(solver, lits.len()) {
+        // not in kissat (src/room.rs): an earlier run's sidecars at this
+        // proof path would mislead the gate, as on the other paths
+        if let Some((pbp, der)) = &sidecars {
+            if let Some(why) = retire_sidecars(pbp, der, &all) {
+                return Err(format!("structure pass: {}", why));
+            }
+        }
+        crate::print::message(solver, "structure pass off: no room for its tables under the memory limit".to_string());
+        println!("c structure status=no-room");
+        why_off = "no-room";
+        why_unread = "no-room";
+        proof_ok = false;
+    } else if proof_path == Some("-") {
         crate::print::message(solver, "structure pass off: the proof goes to stdout, which has no sidecar files".to_string());
         proof_ok = false;
     } else if let Some((pbp, der)) = &sidecars {
@@ -381,15 +483,14 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
     }
     if !proof_ok {
         if solver.options.freeread != 0 {
-            println!("c freeread status=off (the structure pass cannot write its proof)");
+            println!("c freeread status={}", why_off);
         }
         if solver.options.freewalk != 0 {
-            crate::freewalk::unread(solver, "off");
+            crate::freewalk::unread(solver, why_unread);
         }
-        // the formula goes to the solver as parsed
-        for &l in &lits {
-            crate::internal::add(solver, l);
-        }
+        // the formula goes to the solver as parsed (and the buffer is given
+        // back as it goes: nothing reads it after this)
+        hand_over(solver, lits);
         return Ok(());
     }
     let mut derived = Derived { clauses: Vec::new(), proof, refuted: false, notes: Vec::new(), last_var: solver.structure.max_var };
@@ -398,6 +499,12 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
     // flag (a time limit or a signal)
     let start = solver.statistics.ticks;
     if proof_ok {
+        // not in kissat (src/room.rs): the passes take memory in tables
+        // nobody asks about one by one.  When the process comes into its
+        // reserve while they run, their stop flag is raised: they wind down
+        // as for a time limit, what they derived so far stays, and the flag
+        // is lowered again when `pass` goes, at the end of this block.
+        let pass = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
         let formula = build_formula(&lits, solver.structure.max_var);
         let stop: *const std::sync::atomic::AtomicBool = &solver.termination.flagged;
         // SAFETY: the flag outlives the pass and is only read through it
@@ -551,6 +658,11 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         if reading_on(solver) {
             free_choices(solver, &formula, &lits, derived.refuted, stop_ref);
         }
+        if pass.short() {
+            // not in kissat (src/room.rs)
+            derived.notes.push("memory ran short: the passes were told to stop".to_string());
+            println!("c structure status=short-of-room");
+        }
     }
     let work = solver.statistics.ticks.saturating_sub(start);
     solver.structure.work = work;
@@ -649,6 +761,53 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
     }
     Ok(())
 }
+/// Not in kissat (src/room.rs): whether the passes of this stage have room
+/// for their tables.  They hold copies of the formula in forms of their
+/// own, beside the buffer it was read into: flat copies (4 bytes a literal
+/// and clause end, up to four at once in the free-choice reading), lists of
+/// the clauses of each literal, tables with an entry for every variable
+/// (the symmetry pass 130 bytes, the parity pass 90, the reading 80), and
+/// hash tables with an entry for every clause or every short clause (the
+/// parity pass up to 180 bytes, the symmetry pass 110).  Asked once, for
+/// the largest of them: 16 bytes a literal and clause end, 160 a variable,
+/// 192 a clause.  A formula of 10 million clauses, 30 million literals and
+/// 3 million variables comes to 2.9 GiB.
+///
+/// Some tables grow with what a pass finds, within its work budget and not
+/// with the formula (the grid reader's cache of pairs, up to 400 MB; the
+/// count reader's index, up to 300 MB).  For those the stage wants a
+/// quarter of the limit free on top, 1 GiB at the most: room in which the
+/// allocator's own look can tell a pass to stop before the reserve is gone
+/// (`room::pass`).
+///
+/// Without all that room the stage is off for the run and the formula goes
+/// to the solver as it was read.
+fn room_for_the_passes(solver: &Solver, literals: usize) -> bool {
+    let mut bytes = 16 * literals as u64
+        + 160 * solver.structure.max_var.max(0) as u64
+        + 192 * solver.structure.clauses;
+    if let Some(limit) = crate::room::limit() {
+        bytes += (limit / 4).min(1 << 30);
+    }
+    crate::room::ask(bytes).is_ok()
+}
+
+/// Not in kissat (src/room.rs): the same question for a formula of more
+/// clauses than the passes take, where only the free-choice reading runs
+/// (and the walk built from it).  The reading holds up to four flat copies
+/// of the formula at once (4 bytes a literal and clause end each), 80 bytes
+/// a variable in tables and lists, and 24 a clause; and the same quarter of
+/// the limit on top for what grows with its findings.
+fn room_for_the_reading(solver: &Solver, literals: usize) -> bool {
+    let mut bytes = 16 * literals as u64
+        + 80 * solver.structure.max_var.max(0) as u64
+        + 24 * solver.structure.clauses;
+    if let Some(limit) = crate::room::limit() {
+        bytes += (limit / 4).min(1 << 30);
+    }
+    crate::room::ask(bytes).is_ok()
+}
+
 /// A pass's budget: the tick count it may reach, `allowance` past the work
 /// done so far, within the tick limit.
 fn cap(allowance: u64, solver: &Solver) -> u64 {

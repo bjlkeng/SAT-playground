@@ -220,7 +220,11 @@ fn assert_model(o: &Outcome, clauses: &[Vec<i64>], what: &str) {
     }
 }
 
-/// The fields of the `c room ...` exit line, or None when there is none.
+/// The fields of the `c room ...` exit line when it says that the run's own
+/// congruence pass stepped aside (`congruence=off`), or None: there is no
+/// line, or the line is about other questions that were refused while the
+/// pass itself had its room (`congruence=on`; since 2026-11-28 the stores
+/// and the other steps ask too, and such a line has no `gates` field).
 /// The line has a field `late` only when a gate was asked for after the
 /// pass had stopped, that is when a loop did not end at once: never, in any
 /// run of these tests.
@@ -232,6 +236,9 @@ fn room_line(stdout: &str) -> Option<BTreeMap<String, String>> {
         .map(|(k, v)| (k.to_string(), v.to_string()))
         .collect();
     assert!(!fields.contains_key("late"), "a loop went on after the room was gone: c room {}", line);
+    if fields.get("congruence").map(String::as_str) != Some("off") {
+        return None;
+    }
     Some(fields)
 }
 
@@ -302,7 +309,9 @@ fn with_room_to_spare_the_run_is_the_old_one() {
     assert!(plain.stats.get("congruent").copied().unwrap_or(0) >= 12_000, "and merges the doubled ones: {:?}", plain.stats.get("congruent"));
     assert_same_trajectory(&plain, &roomy, "a limit far away");
     assert_same_trajectory(&plain, &frugal, "a limit far away, the room asked for as the tables grow");
-    assert!(room_line(&plain.stdout).is_none() && room_line(&roomy.stdout).is_none(), "no exit line when no pass stepped aside");
+    for r in [&plain, &roomy, &frugal] {
+        assert!(!r.stdout.lines().any(|l| l.starts_with("c room")), "no line about room when nothing was short");
+    }
 }
 
 #[test]
@@ -483,19 +492,45 @@ fn the_pass_never_costs_a_run_its_life() {
 #[test]
 fn helper_solvers_keep_under_the_limit_too() {
     // The control split answers this fixture with eight case solvers, each a
-    // solver of its own with default options.  Told of 1 MB, every one of
-    // their congruence passes must find no room; the answer stays.
+    // solver of its own with default options.  The limit is the process's:
+    // what the run is told of holds for the passes before the search, for
+    // the split and for its helpers, though their own options do not carry
+    // it.  Since 2026-11-28 (bead qu3.4) a helper solver is not even made
+    // without room for it, so told of 1 MB nothing of ours starts: the
+    // passes before the search stand aside, there is no split, the run's
+    // own congruence pass is refused, and the plain search answers.  With
+    // more room the split comes back, and the answer stays at every limit
+    // in between.
     let cnf = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/control_rotmiter.cnf");
     let plain = common::run_shipped(&cnf, &[], &[]);
-    let told = common::run_shipped(&cnf, &["--memlimit=1"], &[]);
     assert_eq!(plain.status, "UNSATISFIABLE");
-    assert_eq!(told.status, "UNSATISFIABLE");
     assert!(plain.stdout.contains("c control split: unsat (8 cases"), "the split runs its eight cases");
-    assert!(room_line(&plain.stdout).is_none(), "no line without a refusal");
+    assert!(!plain.stdout.lines().any(|l| l.starts_with("c room")), "no line without a refusal");
+
+    let told = common::run_shipped(&cnf, &["--memlimit=1"], &[]);
+    assert_eq!(told.status, "UNSATISFIABLE");
+    assert!(told.stdout.contains("c structure status=no-room"), "the passes before the search stand aside");
+    assert!(!told.stdout.contains("c control split: unsat"), "no split without room for its helpers");
     let line = room_line(&told.stdout).expect("the exit line");
     let refused: u64 = line["refused"].parse().unwrap();
-    assert!(refused >= 8, "each case solver's pass was refused: {:?}", line);
-    assert_eq!(line["congruence"], "on", "the run's own pass never asked: {:?}", line);
+    assert!(refused >= 1, "questions were refused: {:?}", line);
+    assert_eq!(line["congruence"], "off", "the run's own pass was refused: {:?}", line);
+    assert_eq!(gates_of(&line), 0, "and never started: {:?}", line);
+
+    let mut split_from = None;
+    for mb in 2..=48u64 {
+        let limit = format!("--memlimit={}", mb);
+        let r = common::run_shipped(&cnf, &[&limit], &[]);
+        assert_eq!(r.status, "UNSATISFIABLE", "told of {} MB", mb);
+        let split = r.stdout.contains("c control split: unsat (8 cases");
+        if split && split_from.is_none() {
+            split_from = Some(mb);
+        }
+        if split_from.is_some() {
+            assert!(split, "told of {} MB the split is gone again (it ran from {:?} MB)", mb, split_from);
+        }
+    }
+    assert!(split_from.is_some(), "told of up to 48 MB the split never ran");
 }
 
 #[test]

@@ -214,7 +214,8 @@ pub fn inlined_connect_clause_cur(
     let size = solver.arena.clause(ref_).size();
     for i in 0..size {
         let lit = solver.arena.clause(ref_).lit(i);
-        cur.push(solver, lit, large_watch(ref_)); // PUSH_WATCHES (large)
+        // (dropped while `Vectors::fallible` is set and there is no memory)
+        cur.push_or_drop(solver, lit, large_watch(ref_)); // PUSH_WATCHES (large)
     }
 }
 
@@ -445,7 +446,30 @@ pub fn connect_irredundant_large_clauses(solver: &mut Solver) {
     let last_irredundant = solver.last_irredundant; // C: NULL if INVALID_REF
     let mut cur = crate::vector::PushCursor::load(solver);
     let mut ref_: Reference = 0;
+    // Not in kissat (src/room.rs): inside a step that can be dropped, the
+    // loop ends when the watch store could not double.  Then not every
+    // clause is on its lists: the step is told to stop whatever comes.
+    // The question is asked only when the store has grown since the last
+    // look (its capacity moved): after each clause, and inside a clause of
+    // more than 1,024 literals every 1,024 literals, so that neither many
+    // short clauses nor a few very long ones can use up the reserve between
+    // two looks (review round 3: 128 clauses of 50,000 literals did, when
+    // the look was once in 256 clauses).
+    // And a push that finds no memory at all for the store to grow is
+    // dropped (`Vectors::fallible`): one list that moves to the end of the
+    // store can be larger than all that is left.  The step throws these
+    // lists away when it winds down, so nothing is lost with it.
+    let may_stop = solver.room.step != crate::room::Step::None;
+    solver.vectors.fallible = may_stop;
+    let mut capacity = cur.capacity();
     while (ref_ as u64) < solver.arena.size_wards() {
+        if may_stop && (cur.capacity() != capacity || solver.vectors.failed) {
+            capacity = cur.capacity();
+            if solver.vectors.failed || crate::room::stopping(solver) {
+                crate::room::must_stop(solver);
+                break;
+            }
+        }
         let next = solver.arena.next_clause_ref(ref_);
         // if (last_irredundant && c > last_irredundant) break;
         if last_irredundant != crate::clause::INVALID_REF && ref_ > last_irredundant {
@@ -474,10 +498,34 @@ pub fn connect_irredundant_large_clauses(solver: &mut Solver) {
             ref_ = next;
             continue;
         }
-        inlined_connect_clause_cur(&mut cur, solver, ref_);
+        if may_stop && _size > 1024 {
+            let mut cut = false;
+            for i in 0.._size {
+                let lit = solver.arena.clause(ref_).lit(i);
+                cur.push_or_drop(solver, lit, large_watch(ref_)); // PUSH_WATCHES (large)
+                if i & 1023 == 1023 && (cur.capacity() != capacity || solver.vectors.failed) {
+                    capacity = cur.capacity();
+                    if solver.vectors.failed || crate::room::stopping(solver) {
+                        cut = true;
+                        break;
+                    }
+                }
+            }
+            if cut {
+                crate::room::must_stop(solver);
+                break;
+            }
+        } else {
+            inlined_connect_clause_cur(&mut cur, solver, ref_);
+        }
         ref_ = next;
     }
     cur.store(solver);
+    if solver.vectors.failed {
+        crate::room::must_stop(solver);
+    }
+    solver.vectors.fallible = false;
+    solver.vectors.failed = false;
 }
 
 /// kissat_flush_large_connected: drop all large clause references from the

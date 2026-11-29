@@ -249,8 +249,24 @@ fn connect_binary_counters(solver: &mut Solver, walker: &mut Walker, binaries: &
     let size = binaries.len() as u32;
     let mut unsat: u32 = 0;
     let mut counter_ref: u32 = 0;
+    // Not in kissat (src/room.rs): the walk builds a watch store of its
+    // own.  When that store had to take from the reserve, the loop ends
+    // (looked at whenever the store has grown), not every clause is on its
+    // lists, and the walk does not search: `must_stop`.
+    // A push that finds no memory at all is dropped (`Vectors::fallible`,
+    // set until connect_large_counters is through: these are the walk's own
+    // lists, thrown away at its end).
+    let mut capacity = solver.vectors.capacity();
+    solver.vectors.fallible = true;
 
     for binary_ref in 0..size {
+        if solver.vectors.capacity() != capacity || solver.vectors.failed {
+            capacity = solver.vectors.capacity();
+            if solver.vectors.failed || crate::room::stopping(solver) {
+                crate::room::must_stop(solver);
+                break;
+            }
+        }
         let litpair = &binaries[binary_ref as usize];
         let first = litpair.lits[0];
         let second = litpair.lits[1];
@@ -263,8 +279,9 @@ fn connect_binary_counters(solver: &mut Solver, walker: &mut Walker, binaries: &
         }
         debug_assert!(counter_ref < walker.clauses);
         walker.refs[counter_ref as usize] = make_tagged(true, binary_ref);
-        crate::watch::push_large_watch(solver, first, counter_ref);
-        crate::watch::push_large_watch(solver, second, counter_ref);
+        // (dropped when there is no memory at all: `Vectors::fallible` is set)
+        crate::vector::push_or_drop(solver, first, crate::watch::large_watch(counter_ref));
+        crate::vector::push_or_drop(solver, second, crate::watch::large_watch(counter_ref));
         let count = (first_value > 0) as u32 + (second_value > 0) as u32;
         walker.counters[counter_ref as usize].count = count;
         if count == 0 {
@@ -301,7 +318,18 @@ fn connect_large_counters(solver: &mut Solver, walker: &mut Walker, mut counter_
 
     let mut cur = crate::vector::PushCursor::load(solver);
     let mut ref_: Reference = 0;
-    while (ref_ as u64) < solver.arena.size_wards() {
+    // Not in kissat (src/room.rs): as in connect_binary_counters, and inside
+    // a clause of more than 1,024 literals every 1,024 literals
+    let mut capacity = cur.capacity();
+    let mut cut = solver.vectors.failed || crate::room::stopping(solver);
+    while !cut && (ref_ as u64) < solver.arena.size_wards() {
+        if cur.capacity() != capacity || solver.vectors.failed {
+            capacity = cur.capacity();
+            if solver.vectors.failed || crate::room::stopping(solver) {
+                cut = true;
+                break;
+            }
+        }
         let next = solver.arena.next_clause_ref(ref_);
         // if (last_irredundant && c > last_irredundant) break;
         if last_irredundant != INVALID_REF && ref_ > last_irredundant {
@@ -347,11 +375,21 @@ fn connect_large_counters(solver: &mut Solver, walker: &mut Walker, mut counter_
                 debug_assert!(walker.original_values[lit as usize] < 0);
                 continue;
             }
-            cur.push(solver, lit, crate::watch::large_watch(counter_ref)); // PUSH_WATCHES
+            cur.push_or_drop(solver, lit, crate::watch::large_watch(counter_ref)); // PUSH_WATCHES
             csize += 1;
             if value > 0 {
                 count += 1;
             }
+            if i & 1023 == 1023 && (cur.capacity() != capacity || solver.vectors.failed) {
+                capacity = cur.capacity();
+                if solver.vectors.failed || crate::room::stopping(solver) {
+                    cut = true;
+                    break;
+                }
+            }
+        }
+        if cut {
+            break;
         }
         walker.counters[counter_ref as usize].count = count;
 
@@ -364,6 +402,12 @@ fn connect_large_counters(solver: &mut Solver, walker: &mut Walker, mut counter_
         ref_ = next;
     }
     cur.store(solver);
+    if cut || solver.vectors.failed {
+        crate::room::must_stop(solver);
+    }
+    // from here every push is one the search needs again
+    solver.vectors.fallible = false;
+    solver.vectors.failed = false;
     let walks = solver.statistics.walks;
     crate::print::phase(
         solver,
@@ -905,9 +949,14 @@ fn walking_phase(solver: &mut Solver) {
     let mut irredundant: Vec<LitPair> = Vec::new(); // litpairs irredundant
     crate::dense::enter_dense_mode(solver, Some(&mut irredundant));
     let mut walker = init_walker(solver, &irredundant);
-    init_walker_limit(solver, &mut walker);
-    local_search_round(solver, &mut walker, &irredundant);
-    save_final_minimum(solver, &mut walker);
+    // Not in kissat (src/room.rs): when memory ran short while the walk's
+    // own watch store was built, not every clause is in it.  The walk then
+    // neither searches nor saves a minimum: it only puts things back.
+    if !crate::room::stopping(solver) {
+        init_walker_limit(solver, &mut walker);
+        local_search_round(solver, &mut walker, &irredundant);
+        save_final_minimum(solver, &mut walker);
+    }
     release_walker(solver, walker);
     crate::dense::resume_sparse_mode(solver, false, Some(&mut irredundant));
     // RELEASE_STACK (irredundant) — Drop.
@@ -985,6 +1034,14 @@ pub fn walk(solver: &mut Solver) {
         return;
     }
 
+    // Not in kissat (src/room.rs): without room the walk is skipped, as it
+    // is above for a formula too large for it, and one that was cut short
+    // for memory stays off
+    let bytes = bytes_for_the_walk(solver);
+    if !crate::room::enter(solver, crate::room::Step::Walk, bytes) {
+        return;
+    }
+
     if solver.options.warmup != 0 {
         crate::warmup::warmup(solver);
     }
@@ -994,4 +1051,39 @@ pub fn walk(solver: &mut Solver) {
     walking_phase(solver);
     // STOP_SIMPLIFIER_AND_RESUME_SEARCH (walking);
     crate::profile::stop_simplifier_and_resume_search_checked(solver, Prof::walking);
+    crate::room::leave(solver);
+}
+
+/// Not in kissat (src/room.rs): what the walk takes, in bytes.
+///
+/// Its own tables (a list filled by `push` can hold twice its length and
+/// counts twice): a counter and a reference for every binary and
+/// irredundant clause (12 bytes) and the list of the clauses not yet
+/// satisfied (4, pushed): 20, asked as 24; a second value for every literal,
+/// a best value and a share of the list of flipped variables for every
+/// variable: 8; and the list of the binary clauses (8 bytes each, pushed):
+/// 16.
+///
+/// And the watch store, twice.  The walk gives the store back, builds one
+/// of its own with every clause on the list of each of its literals (4
+/// bytes an occurrence: no more than the clause store holds, and 8 bytes a
+/// binary clause), gives that back too, and at its end the search's watches
+/// are built again from nothing (8 bytes a binary clause, 16 a large one).
+/// A store built from nothing can come to four times what is in use in
+/// it: a list that grows moves to the end and takes twice its length, and
+/// every place it had before stays behind as a hole; for a list just above
+/// a power of two that is nearly twice its length in holes and twice in the
+/// last place (review round 5).  That rebuilding cannot be skipped, so the
+/// walk asks for the larger of the two before it starts, less what the
+/// store holds now.
+fn bytes_for_the_walk(solver: &Solver) -> u64 {
+    let binary = solver.statistics.clauses_binary;
+    let irredundant = solver.statistics.clauses_irredundant;
+    let redundant = solver.statistics.clauses_redundant;
+    let tables = 24 * (binary + irredundant) + 8 * solver.vars as u64 + 16 * binary;
+    let clause_store = solver.arena.size_wards() * crate::arena::BYTES_PER_WARD as u64;
+    let walking = 8 * binary + clause_store;
+    let searching = 8 * binary + 16 * (irredundant + redundant);
+    let held = solver.vectors.capacity() as u64 * 4;
+    tables + (4 * walking.max(searching)).saturating_sub(held)
 }

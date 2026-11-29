@@ -130,8 +130,14 @@ pub fn resize_heap(heap: &mut Heap, new_size: u32) {
     }
     // pos: kissat_nrealloc keeps contents; new tail filled with DISCONTAIN
     // (C leaves it uninitialized until enlarge_heap's 0xff memset).
+    // (not in kissat: taken at exactly the new size, as the C's realloc
+    // takes it; see resize.rs)
+    let more = (new_size as usize).saturating_sub(heap.pos.len());
+    heap.pos.reserve_exact(more);
     heap.pos.resize(new_size as usize, DISCONTAIN);
     if heap.tainted {
+        let more = (new_size as usize).saturating_sub(heap.score.len());
+        heap.score.reserve_exact(more);
         heap.score.resize(new_size as usize, 0.0); // nrealloc, keep scores
     } else {
         if old_size > 0 {

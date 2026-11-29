@@ -611,6 +611,13 @@ fn substitute_round(solver: &mut Solver, round: u32) -> bool {
     !solver.inconsistent && removed != 0
 }
 
+/// Not in kissat (src/room.rs): what a round's tables take, in bytes (see
+/// `substitute`).
+fn bytes_for_a_round(solver: &Solver) -> u64 {
+    let s = &solver.statistics;
+    64 * solver.vars as u64 + 48 * s.clauses_binary + 8 * (s.clauses_irredundant + s.clauses_redundant)
+}
+
 // static void substitute_rounds (kissat *, bool complete)
 fn substitute_rounds(solver: &mut Solver, complete: bool) {
     crate::profile::start_checked(solver, Prof::substitute); // START (substitute)
@@ -619,6 +626,17 @@ fn substitute_rounds(solver: &mut Solver, complete: bool) {
     for round in 1..=maxrounds {
         let before = solver.statistics.substitute_ticks;
         if !substitute_round(solver, round) {
+            break;
+        }
+        // Not in kissat (src/room.rs): a round cannot be left half way; when
+        // a store had to take from the reserve in it, no further round
+        // starts
+        if crate::room::stopping(solver) {
+            break;
+        }
+        // and the next round asks again for its tables right before it
+        // makes them
+        if round < maxrounds && crate::room::ask(bytes_for_a_round(solver)).is_err() {
             break;
         }
         let after = solver.statistics.substitute_ticks;
@@ -671,5 +689,19 @@ pub fn substitute(solver: &mut Solver, complete: bool) {
     if terminated!(solver, substitute_terminated_1) {
         return;
     }
+    // Not in kissat (src/room.rs): without room for its tables the step is
+    // skipped, and one that was cut short for memory stays off.  A round's
+    // tables (a list filled by `push` can hold twice its length and counts
+    // twice).  For every variable: a representative, a mark and a reach for
+    // each of its two literals (24 bytes), a flag (1), and two stacks of up
+    // to a literal each (32): 64.  For every binary clause: its two watches
+    // on the work stack (16) and the two lists of binary clauses that
+    // change (32): 48.  For every large clause: the list of those that
+    // become garbage (8).
+    let bytes = bytes_for_a_round(solver);
+    if !crate::room::enter(solver, crate::room::Step::Substitute, bytes) {
+        return;
+    }
     substitute_rounds(solver, complete);
+    crate::room::leave(solver);
 }

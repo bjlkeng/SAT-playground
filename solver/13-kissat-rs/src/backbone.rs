@@ -565,6 +565,13 @@ pub fn binary_clauses_backbone(solver: &mut Solver) {
     debug_assert!(solver.watching);
     debug_assert!(solver.probing);
     debug_assert!(solver.level == 0);
+    // Not in kissat (src/room.rs): without room for its list of candidates
+    // (4 bytes a literal, pushed, so up to twice that) and the units it
+    // finds (as much again at the most) the step is skipped, and one that
+    // was cut short for memory stays off
+    if !crate::room::enter(solver, crate::room::Step::Backbone, 32 * solver.vars as u64) {
+        return;
+    }
     crate::profile::start_checked(solver, Prof::backbone); // START (backbone)
     solver.statistics.backbone_computations += 1; // INC (backbone_computations)
     // `backbone_computing` is a METRICS-only flag in C; re-enabled here so
@@ -576,4 +583,5 @@ pub fn binary_clauses_backbone(solver: &mut Solver) {
     debug_assert!(solver.backbone_computing);
     solver.backbone_computing = false;
     crate::profile::stop_checked(solver, Prof::backbone); // STOP (backbone)
+    crate::room::leave(solver);
 }

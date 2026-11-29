@@ -61,6 +61,13 @@ fn transitive_backtrack(solver: &mut Solver, saved: usize) {
 }
 
 // static prioritize_binaries
+// Not in kissat (src/room.rs): the scratch buffer holds the large watches
+// of one list at a time, so it can come to the length of the longest watch
+// list, which the step asked for before it started.  It grows as it did
+// while there is room for a doubling and by less when there is not.  (It is
+// not taken at the longest list's length up front: most of a long list is
+// binary watches, which never go into it, and taking it whole raised the
+// peak memory of four of the 400 formulas by up to 90 MB.)
 fn prioritize_binaries(solver: &mut Solver) {
     debug_assert!(solver.watching);
     let mut large: Vec<Watch> = Vec::new(); // statches large
@@ -82,6 +89,7 @@ fn prioritize_binaries(solver: &mut Solver) {
             }
             let tail = solver.vectors.stack[p];
             p += 1;
+            crate::room::make_room(&mut large, 2);
             large.push(head);
             large.push(tail);
             q -= 1;
@@ -366,6 +374,19 @@ pub fn transitive_reduction(solver: &mut Solver) {
     if terminated!(solver, transitive_terminated_2) {
         return;
     }
+    // Not in kissat (src/room.rs): without room for its tables the step is
+    // skipped, and one that was cut short for memory stays off.  The
+    // tables: the list of variables to probe (4 bytes each, pushed, so up
+    // to twice that) and a copy of the large watches of one list at a time,
+    // as long as the longest watch list at the most (4 bytes an entry,
+    // pushed, so up to twice that).  A literal can be watched by nearly
+    // every clause, so that list is looked up, not guessed from the number
+    // of variables.
+    let longest = (0..solver.lits() as usize).map(|lit| solver.watches[lit].size()).max().unwrap_or(0);
+    let bytes = 8 * solver.vars as u64 + 8 * longest as u64;
+    if !crate::room::enter(solver, crate::room::Step::Transitive, bytes) {
+        return;
+    }
     crate::profile::start_checked(solver, Prof::transitive); // START (transitive)
     solver.statistics.transitive_reductions += 1; // INC (transitive_reductions): METRIC, re-enabled
     prioritize_binaries(solver);
@@ -454,4 +475,5 @@ pub fn transitive_reduction(solver: &mut Solver) {
 
     crate::report::report(solver, !success, 't'); // REPORT (!success, 't')
     crate::profile::stop_checked(solver, Prof::transitive); // STOP (transitive)
+    crate::room::leave(solver);
 }

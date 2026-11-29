@@ -475,6 +475,7 @@ pub fn reset_last_learned(solver: &mut Solver) {
 /// non-zero fields; Default provides the zeroing.
 pub fn init() -> Solver {
     let mut solver = Solver::default();
+    solver.room.born = crate::room::refusals(); // not in kissat: src/room.rs
     crate::options::init_options(&mut solver.options);
     crate::profile::init_profiles(&mut solver.profiles);
     // START (total)

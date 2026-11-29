@@ -1362,6 +1362,16 @@ fn sweep_variable(solver: &mut Solver, sweeper: &mut Sweeper, idx: u32) -> &'sta
                     limit_reached = true;
                     break;
                 }
+                // Not in kissat (src/room.rs): one literal can sit in very
+                // many clauses, and each goes into the small solver.  When
+                // a question about memory was answered "no" on the way, no
+                // further clause is taken in: the small solver works on
+                // what it has (fewer clauses prove less, never something
+                // wrong), and the next poll ends the step (review round 9).
+                if crate::room::stopping(solver) {
+                    limit_reached = true;
+                    break;
+                }
             }
             if limit_reached {
                 break;
@@ -1746,12 +1756,35 @@ pub fn sweep(solver: &mut Solver) -> bool {
     }
     debug_assert!(solver.level == 0);
     debug_assert!(solver.unflushed == 0);
+    // Not in kissat (src/room.rs): without room for its tables the step is
+    // skipped, and one that was cut short for memory stays off.  The
+    // tables (a list filled by `push` can hold twice its length and counts
+    // twice).  For every variable: depth, both neighbours and two
+    // representatives (20 bytes), the candidates (8, pushed) and their
+    // sorted copy (8), the list kept for the next call (4, pushed): 52,
+    // asked as 56; the small solver's table of variables asks for itself.
+    // For every irredundant clause 32: the clauses and variables around one
+    // variable are gathered until a limit is passed, and the last variable
+    // taken in can bring every clause it sits in (its reference in the
+    // list of gathered clauses, pushed, and its two watches in the small
+    // solver).
+    let bytes = 56 * solver.vars as u64 + 32 * solver.statistics.clauses_irredundant;
+    if !crate::room::enter(solver, crate::room::Step::Sweep, bytes) {
+        return false;
+    }
     crate::profile::start_checked(solver, Prof::sweep); // START (sweep)
     solver.statistics.sweep += 1; // INC (sweep) — COUNTER
     let equivalences0 = solver.statistics.sweep_equivalences;
     let units0 = solver.statistics.sweep_units;
     let mut sweeper = init_sweeper(solver);
-    let scheduled = schedule_sweeping(solver, &mut sweeper);
+    // Not in kissat: memory ran short while the clauses were put on their
+    // lists, so not all of them are.  Nothing is scheduled and nothing
+    // swept; the step only puts things back.
+    // Nor is anything scheduled when the room for the candidates and their
+    // sorted copy (24 bytes a variable), asked for again right before they
+    // are made, is gone by now.
+    let cut = crate::room::stopping(solver) || crate::room::ask(24 * solver.vars as u64).is_err();
+    let scheduled = if cut { 0 } else { schedule_sweeping(solver, &mut sweeper) };
     let mut swept: u64 = 0;
     let mut limit: u64 = 10;
     loop {
@@ -1806,7 +1839,9 @@ pub fn sweep(solver: &mut Solver) -> bool {
         solver.statistics.sweep, // GET (sweep)
         format_args!("found {} equivalences and {} units", equivalences, units),
     );
-    unschedule_sweeping(solver, &mut sweeper, swept as u32, scheduled);
+    if !cut {
+        unschedule_sweeping(solver, &mut sweeper, swept as u32, scheduled);
+    }
     let inactive = release_sweeper(solver, &mut sweeper);
 
     if !solver.inconsistent {
@@ -1827,5 +1862,6 @@ pub fn sweep(solver: &mut Solver) -> bool {
         crate::kimits::reduce_delay(solver, DelayId::Sweep); // REDUCE_DELAY (sweep)
     }
     crate::profile::stop_checked(solver, Prof::sweep); // STOP (sweep)
+    crate::room::leave(solver);
     eliminated != 0
 }

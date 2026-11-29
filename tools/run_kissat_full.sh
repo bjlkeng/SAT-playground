@@ -12,9 +12,17 @@
 # Usage: bash tools/run_kissat_full.sh [-t timeout_s] [-m mem_mb] [-j jobs]
 #                                      [-c core_offset] [-d suite_dir]
 #                                      [-k solver_binary] [-n run_name]
+#                                      [-M retry_mem_mb] [-R retry_jobs]
 # -k runs another kissat-CLI-compatible binary (e.g. solver/13-kissat-rs's
 #    sat-solver) under the identical methodology; -n names the log dir
 #    (log/<run_name>-<timestamp>, default kissat-full).
+# -M one more try with more memory (the owner's decision of 2026-11-27, as in
+#    tools/feature_ablation.py --mem-retry-mb): a run that dies on memory
+#    under -m is run once more, on the same core, under this limit (default
+#    30000, the SAT Competition's; 0 turns it off). The cell's row is the
+#    second run's; its last column `mem_mb` is the limit it ran under, and
+#    the first run goes to retries.csv. -R: at most this many second tries
+#    at the same time (default 4).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -25,6 +33,8 @@ CORE_OFFSET=18
 SUITE="$REPO_ROOT/benchmarks/sat-comp-2025"
 KISSAT="$REPO_ROOT/benchmarks/reference-solvers/kissat-latest/build/kissat"
 RUN_NAME=kissat-full
+RETRY_MB=30000
+RETRY_JOBS=4
 SCRATCH="${SAT_KISSAT_SCRATCH:-/tmp/kissat-full-work-$$}"
 
 while [[ $# -gt 0 ]]; do
@@ -36,6 +46,8 @@ while [[ $# -gt 0 ]]; do
         -d) SUITE="$2"; shift 2 ;;
         -k) KISSAT="$2"; shift 2 ;;
         -n) RUN_NAME="$2"; shift 2 ;;
+        -M) RETRY_MB="$2"; shift 2 ;;
+        -R) RETRY_JOBS="$2"; shift 2 ;;
         *) echo "unknown arg: $1" >&2; exit 1 ;;
     esac
 done
@@ -47,9 +59,10 @@ TS="$(date +%Y%m%d-%H%M%S)"
 OUT="$REPO_ROOT/log/${RUN_NAME}-${TS}"
 mkdir -p "$OUT/cells" "$SCRATCH"
 MEM_KB=$((MEM_MB * 1024))
+RETRY_KB=$((RETRY_MB * 1024))
 
 echo "binary=$KISSAT sha256=$(sha256sum "$KISSAT" | cut -c1-16)" > "$OUT/meta.txt"
-echo "kissat=$KVER suite=$SUITE instances=$(ls "$SUITE"/*.cnf.xz | wc -l) timeout=${TIMEOUT}s mem=${MEM_MB}MB jobs=${JOBS} core_offset=${CORE_OFFSET} out=$OUT" >> "$OUT/meta.txt"
+echo "kissat=$KVER suite=$SUITE instances=$(ls "$SUITE"/*.cnf.xz | wc -l) timeout=${TIMEOUT}s mem=${MEM_MB}MB jobs=${JOBS} core_offset=${CORE_OFFSET} retry_mem=${RETRY_MB}MB retry_jobs=${RETRY_JOBS} out=$OUT" >> "$OUT/meta.txt"
 cat "$OUT/meta.txt"
 
 # Socket-balanced core order (mirrors feature_ablation.py numa_balanced_cores
@@ -116,13 +129,43 @@ run_one() {
 
     xz -dkc "$cnf" > "$work"
 
-    local start end elapsed exit_code=0 output=""
+    local start end elapsed exit_code=0 output="" mem_mb="$MEM_MB"
+    local err="$SCRATCH/$name.err"
     start=$(date +%s.%N)
     output=$( ulimit -v "$MEM_KB" 2>/dev/null
-              taskset -c "$core" timeout "$TIMEOUT" "$KISSAT" -s "$work" 2>/dev/null ) || exit_code=$?
+              taskset -c "$core" timeout "$TIMEOUT" "$KISSAT" -s "$work" 2>"$err" ) || exit_code=$?
     end=$(date +%s.%N)
     elapsed=$(awk "BEGIN{printf \"%.3f\", $end-$start}")
-    rm -f "$work"
+    # One more try with more memory (-M): the run did not end as a solver
+    # ends (0, 10 or 20) nor at the clock (124, 137), and its error stream
+    # says an allocation failed (solver 13: "memory allocation of N bytes
+    # failed"; the C kissat: "out-of-memory ..."). A status line before the
+    # death does not count: the status is printed before the model, and a
+    # run that dies on memory while it writes the model has not answered.
+    # The second run is on the same core, and at most RETRY_JOBS of them go
+    # at the same time.
+    if [[ "$RETRY_KB" -gt "$MEM_KB" ]] \
+        && [[ $exit_code -ne 0 && $exit_code -ne 10 && $exit_code -ne 20 && $exit_code -ne 124 && $exit_code -ne 137 ]] \
+        && grep -q -i -E 'memory allocation of .* failed|out[ -]of[ -]memory' "$err" 2>/dev/null; then
+        local why; why=$(grep -i -m1 -E 'memory allocation of .* failed|out[ -]of[ -]memory' "$err" | tr ',' ';' | cut -c1-120)
+        local rslot="" r
+        while [[ -z "$rslot" ]]; do
+            for ((r = 0; r < RETRY_JOBS; r++)); do
+                if mkdir "$SCRATCH/retry.$r" 2>/dev/null; then rslot=$r; break; fi
+            done
+            [[ -z "$rslot" ]] && sleep 0.5
+        done
+        printf '%s,%s,%s,%s,%s,%s\n' "$name" "$MEM_MB" "$elapsed" "$exit_code" "$RETRY_MB" "$why" >> "$OUT/retries.part.$slot"
+        exit_code=0
+        mem_mb="$RETRY_MB"
+        start=$(date +%s.%N)
+        output=$( ulimit -v "$RETRY_KB" 2>/dev/null
+                  taskset -c "$core" timeout "$TIMEOUT" "$KISSAT" -s "$work" 2>/dev/null ) || exit_code=$?
+        end=$(date +%s.%N)
+        elapsed=$(awk "BEGIN{printf \"%.3f\", $end-$start}")
+        rmdir "$SCRATCH/retry.$rslot"
+    fi
+    rm -f "$work" "$err"
     rmdir "$SCRATCH/slot.$slot"
 
     local sline result
@@ -134,6 +177,13 @@ run_one() {
     elif [[ "$sline" == *UNSATISFIABLE* ]]; then
         result=UNSAT
     else
+        result=UNKNOWN
+    fi
+    # A status line and then a death (a crash, or an allocation that failed
+    # while the model was written) is no answer: a solver ends with 10, 20
+    # or 0.
+    if [[ "$result" == SAT || "$result" == UNSAT ]] \
+        && [[ $exit_code -ne 0 && $exit_code -ne 10 && $exit_code -ne 20 ]]; then
         result=UNKNOWN
     fi
     # Work clock. Solver 13 prints one `c workclock k=v ...` line on every exit,
@@ -153,8 +203,8 @@ run_one() {
         probing_ticks=$(stat_field "$output" probing_ticks)
         elim=$(stat_field "$output" eliminate_resolutions)
     fi
-    printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' "$name" "$result" "$elapsed" "$TIMEOUT" "$exit_code" \
-        "$search_ticks" "$probing_ticks" "$elim" "$ticks" "$work" > "$cell"
+    printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' "$name" "$result" "$elapsed" "$TIMEOUT" "$exit_code" \
+        "$search_ticks" "$probing_ticks" "$elim" "$ticks" "$work" "$mem_mb" > "$cell"
     printf '[%3d] %-55s %-8s %8ss  (exit %s)\n' "$idx" "$name" "$result" "$elapsed" "$exit_code"
 }
 # `key=value` from the workclock line, or NA.
@@ -170,7 +220,7 @@ stat_field() {
     printf '%s\n' "${v:-NA}"
 }
 export -f run_one wc_field stat_field
-export OUT SCRATCH KISSAT MEM_KB TIMEOUT JOBS CORE_OFFSET CORE_ORDER_STR
+export OUT SCRATCH KISSAT MEM_KB MEM_MB RETRY_KB RETRY_MB RETRY_JOBS TIMEOUT JOBS CORE_OFFSET CORE_ORDER_STR
 
 # Feed instances (deterministic sorted order) to the worker pool.
 i=0
@@ -180,8 +230,15 @@ for cnf in $(ls "$SUITE"/*.cnf.xz | sort); do
 done | xargs -P "$JOBS" -I{} bash -c 'IFS=$'"'"'\t'"'"' read -r idx cnf <<< "{}"; run_one "$idx" "$cnf"'
 
 # Aggregate cells -> results.csv (sorted for stable diff)
-echo "instance,result,time_s,timeout,exit_code,search_ticks,probing_ticks,eliminate_resolutions,ticks,work" > "$OUT/results.csv"
+echo "instance,result,time_s,timeout,exit_code,search_ticks,probing_ticks,eliminate_resolutions,ticks,work,mem_mb" > "$OUT/results.csv"
 cat "$OUT"/cells/*.csv | sort >> "$OUT/results.csv"
+# The cells run a second time with more memory (-M): what the first run was.
+if ls "$OUT"/retries.part.* >/dev/null 2>&1; then
+    echo "instance,first_mem_mb,first_time_s,first_exit_code,retry_mem_mb,first_note" > "$OUT/retries.csv"
+    cat "$OUT"/retries.part.* | sort >> "$OUT/retries.csv"
+    rm -f "$OUT"/retries.part.*
+    echo "run a second time with more memory: $(($(wc -l < "$OUT/retries.csv") - 1)) (see retries.csv; the row in results.csv is the second run's)"
+fi
 
 rm -rf "$SCRATCH"
 

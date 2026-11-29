@@ -134,16 +134,27 @@ impl Arena {
         self.words.truncate(wards as usize * WORDS_PER_WARD);
     }
 
-    /// One ENLARGE_STACK step (doubling; initial capacity 16 wards).
-    fn enlarge_stack(&mut self) {
-        let new_capacity = if self.capacity_wards != 0 {
-            2 * self.capacity_wards
+    /// The capacity after one ENLARGE_STACK step (doubling; initial capacity
+    /// 16 wards).  Not in kissat: never above MAX_ARENA, which a doubling
+    /// could pass once the store has grown by less than a doubling.
+    fn doubled(capacity_wards: u64) -> u64 {
+        if capacity_wards != 0 {
+            (2 * capacity_wards).min(MAX_ARENA)
         } else {
             BYTES_PER_WARD as u64 // ENLARGE_STACK quirk: BYTES_PER_ELEMENT
-        };
+        }
+    }
+
+    /// The store grows to `new_capacity` wards.  kissat's ENLARGE_STACK
+    /// steps, taken at once.  False when there is no memory for it.
+    fn enlarge_to(&mut self, new_capacity: u64) -> bool {
+        debug_assert!(new_capacity > self.capacity_wards);
         let want_words = new_capacity as usize * WORDS_PER_WARD;
-        self.words.reserve_exact(want_words - self.words.len());
+        if self.words.try_reserve_exact(want_words - self.words.len()).is_err() {
+            return false;
+        }
         self.capacity_wards = new_capacity;
+        true
     }
 
     /// SHRINK_STACK (stack.h) for the arena.
@@ -163,10 +174,14 @@ impl Arena {
         }
         let new_capacity = 1u64 << log2_ceiling_u64(size);
         let new_bytes = new_capacity * BYTES_PER_WARD as u64;
-        if new_bytes == old_bytes {
+        // Not in kissat (src/room.rs): `>=` for kissat's `==`.  A store that
+        // grew by less than a doubling holds no power of two, and the power
+        // of two above its size can be more than it holds: then there is
+        // nothing to give back (and the capacity recorded here must never
+        // be more than what is held).
+        if new_bytes >= old_bytes {
             return;
         }
-        debug_assert!(new_bytes < old_bytes);
         self.words.shrink_to(new_capacity as usize * WORDS_PER_WARD);
         self.capacity_wards = new_capacity;
     }
@@ -204,6 +219,71 @@ fn report_resized(solver: &mut Solver, mode: &str, moved: bool) {
     );
 }
 
+/// The store is full: it grows, as kissat's does when there is room for
+/// that.  Apart from `allocate_clause` so that the usual path stays as short
+/// as it was (the test above and the bump of the end).
+#[cold]
+#[inline(never)]
+fn grow(solver: &mut Solver, res: u64, needed: u64) -> bool {
+    let mut capacity = solver.arena.capacity_wards();
+    #[allow(unused_assignments)]
+    let mut available = capacity - res;
+    let old_ptr = solver.arena.words.as_ptr();
+    // kissat doubles until the clause fits
+    let old_capacity = capacity;
+    loop {
+        if capacity == MAX_ARENA {
+            let bytes_str = crate::format::format_bytes(
+                &mut solver.format,
+                MAX_ARENA * BYTES_PER_WARD as u64,
+            );
+            crate::error::fatal(format_args!(
+                "maximum arena capacity of 2^{} {}-byte-words {} exhausted",
+                LD_MAX_ARENA, BYTES_PER_WARD, bytes_str
+            ));
+        }
+        capacity = Arena::doubled(capacity);
+        available = capacity - res;
+        if needed <= available {
+            break;
+        }
+    }
+    // Not in kissat (src/room.rs): without room for that the store
+    // takes less, and a step that can be dropped is told to stop
+    let ward = BYTES_PER_WARD as u64;
+    let (bytes, gentle) =
+        crate::room::target(old_capacity * ward, (res + needed) * ward, capacity * ward);
+    if gentle {
+        capacity = bytes.div_ceil(ward).max(res + needed).min(capacity);
+    }
+    if !solver.arena.enlarge_to(capacity) {
+        return false;
+    }
+    solver.statistics.arena_resized += 1; // INC (arena_resized): METRIC, re-enabled
+    solver.statistics.arena_enlarged += 1; // INC (arena_enlarged): METRIC, re-enabled
+    let moved = solver.arena.words.as_ptr() != old_ptr;
+    report_resized(solver, "enlarged", moved);
+    if capacity * BYTES_PER_WARD as u64 >= 256 << 20 {
+        crate::room::trace(solver, "clause-store-grew");
+    }
+    debug_assert!(capacity <= MAX_ARENA);
+    true
+}
+
+/// Not in kissat (src/room.rs): room in the store for `wards` more, taken
+/// now when the store has to grow for it.  False when there is no memory
+/// for that: a step asks this before it makes clauses and makes none then,
+/// because a clause that is being made cannot be dropped half way (review
+/// round 9: what is needed at the moment can be more than all that is
+/// left).  With the room already there nothing is done and nothing asked.
+pub fn try_room(solver: &mut Solver, wards: u64) -> bool {
+    let res = solver.arena.size_wards();
+    if wards <= solver.arena.capacity_wards() - res {
+        return true;
+    }
+    grow(solver, res, wards)
+}
+
 /// kissat_allocate_clause: reserves space for a clause of `size` literals and
 /// returns its reference (the pre-allocation SIZE_STACK in wards).
 pub fn allocate_clause(solver: &mut Solver, size: usize) -> Reference {
@@ -214,34 +294,11 @@ pub fn allocate_clause(solver: &mut Solver, size: usize) -> Reference {
     debug_assert!(bytes % BYTES_PER_WARD == 0); // kissat_aligned_word
     let needed = (bytes / BYTES_PER_WARD) as u64;
     debug_assert!(needed <= u32::MAX as u64);
-    let mut capacity = solver.arena.capacity_wards();
+    let capacity = solver.arena.capacity_wards();
     debug_assert!(capacity <= MAX_ARENA);
-    let mut available = capacity - res;
-    if needed > available {
-        let old_ptr = solver.arena.words.as_ptr();
-        loop {
-            if capacity == MAX_ARENA {
-                let bytes_str = crate::format::format_bytes(
-                    &mut solver.format,
-                    MAX_ARENA * BYTES_PER_WARD as u64,
-                );
-                crate::error::fatal(format_args!(
-                    "maximum arena capacity of 2^{} {}-byte-words {} exhausted",
-                    LD_MAX_ARENA, BYTES_PER_WARD, bytes_str
-                ));
-            }
-            solver.arena.enlarge_stack();
-            capacity = solver.arena.capacity_wards();
-            available = capacity - res;
-            if needed <= available {
-                break;
-            }
-        }
-        solver.statistics.arena_resized += 1; // INC (arena_resized): METRIC, re-enabled
-        solver.statistics.arena_enlarged += 1; // INC (arena_enlarged): METRIC, re-enabled
-        let moved = solver.arena.words.as_ptr() != old_ptr;
-        report_resized(solver, "enlarged", moved);
-        debug_assert!(capacity <= MAX_ARENA);
+    let available = capacity - res;
+    if needed > available && !grow(solver, res, needed) {
+        crate::room::out_of_memory((res + needed) * BYTES_PER_WARD as u64);
     }
     // solver->arena.end += needed;
     let new_len = solver.arena.words.len() + needed as usize * WORDS_PER_WARD;

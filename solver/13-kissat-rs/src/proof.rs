@@ -380,11 +380,13 @@ fn print_added_proof_line(solver: &Solver, proof: &mut Proof) {
     proof.added += 1;
     if let Some(cap) = proof.capture.as_mut() {
         proof.lines += 1;
+        crate::room::make_room(cap, 1); // not in kissat: src/room.rs
         cap.push(std::mem::take(&mut proof.line));
         return;
     }
     if let Some(steps) = proof.steps.as_mut() {
         proof.lines += 1;
+        crate::room::make_room(steps, 1); // not in kissat: src/room.rs
         steps.push(Step::Add(std::mem::take(&mut proof.line)));
         return;
     }
@@ -405,6 +407,7 @@ fn print_delete_proof_line(solver: &Solver, proof: &mut Proof) {
     }
     if let Some(steps) = proof.steps.as_mut() {
         proof.lines += 1;
+        crate::room::make_room(steps, 1); // not in kissat: src/room.rs
         steps.push(Step::Delete(std::mem::take(&mut proof.line)));
         return;
     }

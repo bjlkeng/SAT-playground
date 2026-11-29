@@ -12484,7 +12484,10 @@ and then dies on memory there too, in a step this change does not cover.
   formulas in one of its two runs and neither in the other. All of it is
   one seed.
 
-**Decisions for the owner.**
+**Decisions for the owner.** (Both were answered on 2026-11-27: runs keep
+16 GB and a formula that dies on memory gets one more try with 30 GB, and no
+simplification step may cost a run its life. The next section has what was
+built for that.)
 1. The memory limit. With the competition's 30 GB one more formula of 2025 is
    solved (`17.normalised`, 177 s). Three ways: keep 16 GB everywhere (the
    yardstick of every earlier run); give every run 30 GB (32 jobs could then
@@ -12858,6 +12861,502 @@ bash log/memory-2026-11-25/after400.sh
 bash log/memory-2026-11-25/same400b.sh
 bash log/memory-2026-11-25/make_snapshot_b.sh OLD_BINARY NEW_BINARY
 bash log/memory-2026-11-25/run400b.sh
+```
+
+## Memory: no step may cost a run its life (2026-11-28; beads `qu3.4`, `qu3.5`)
+
+### In plain words
+
+**The question.** After the report above the owner decided two things
+(2026-11-27). One: runs keep the 16 GB limit, and a formula that dies on
+memory gets one more try with 30 GB. Two: "We should never die in VE or
+other in/preprocessing. It should detect that it will mem out and drop out
+of that step and just use search after that. Or do some equivalent like
+behavior." VE is variable elimination, the step in which `pj2002_k500` died
+with 30 GB.
+
+Three facts first.
+- Before and during the search the solver runs *simplification steps*: they
+  rewrite the formula into a smaller one with the same answer. Elimination is
+  one: it removes a variable by replacing the clauses that mention it with
+  clauses that say the same without it. Every one of these steps is optional.
+  The search can go on without it.
+- The solver keeps its clauses in one big table (the clause store) and, for
+  every literal, the list of clauses it sits in (the watch store). Both grow
+  by doubling, and a doubling that the limit does not allow ended the run.
+- A clause that a step has removed is not taken out of the clause store at
+  once. It stays there as *garbage* until a sweep at the end of the step's
+  round. A list that grows is moved to the end of the watch store and leaves
+  its old place behind as a *hole*.
+
+**What was done.**
+
+1. The failing run was repeated with a line printed at every doubling: how
+   much of each store is in use, and how much of that is garbage or holes.
+2. The stores learned to take less than a doubling: a sixteenth more while
+   that leaves a reserve free (a sixteenth of the limit), and after that
+   only what is needed at the moment, out of the reserve.
+3. Every step that can be dropped (ten of kissat's, and our own passes before
+   the search) is told to stop as soon as a store takes from the reserve. It
+   stops the way it already stops at a time limit, the search goes on, and
+   the step stays off for the rest of the run. A step also asks for the room
+   of its own tables before it starts, and is skipped when there is none.
+4. Elimination got something better than stopping: when a store cannot
+   double, it first sweeps its garbage out, and only stops when that frees
+   little.
+5. Tests on small formulas under real limits a megabyte apart, from far too
+   little memory to plenty: a run either answers, with a correct answer, or
+   dies while no step is running. A line the solver prints when an
+   allocation fails names the step that was running, so the tests can tell.
+6. The harness got the second try: a run that dies on memory under 16 GB is
+   run once more under 30 GB.
+
+**A small example.** The workbench of the section above, 29.3 units wide
+(30 GB is 29.3 GiB). The tools that must be there take about 8. Elimination
+works like this: to get rid of
+the variable `x` in
+
+    (x or a)   (x or b)   (not x or c)   (not x or d)
+
+it writes the four clauses that follow when `x` is taken out,
+
+    (a or c)   (a or d)   (b or c)   (b or d)
+
+and crosses the first four out. Crossed-out clauses stay on the bench as
+offcuts until the end of the round; only then is the bench swept.
+
+| | pile of clauses | of it offcuts | bench in use | what happens |
+|---|---|---|---|---|
+| before, when the pile is full | 8 | 7.4 | 23.6 of 29.3 | the pile wants to double to 16: 31.6 units on a bench of 29.3. Everything falls off |
+| now, at the same moment | 8 | 7.4 | 23.6 | the pile takes half a unit more, and the bench is swept at once |
+| now, after the sweep | 0.6 | 0 | 8.6 | the step goes on and finishes |
+| if a sweep freed little | | | | the step is put away for the rest of the job, and the plain work goes on |
+
+The numbers are `pj2002_k500`'s, in GiB: at the moment the old build died,
+93% of an 8 GiB clause store was clauses the step had removed already, and
+65% of the 8 GiB watch store was holes.
+
+**The result.** With 30 GB `pj2002_k500` no longer dies: the elimination
+that killed it after 22 minutes now finishes, the run goes its full 5,000 s,
+and it is still unsolved then. On a small formula built the same way the old
+build dies under every limit it was tried at below its full need; the new
+one answers under all of them.
+
+| | before | now |
+|---|---|---|
+| `pj2002_k500`, 30 GB, 5,000 s | dies after 1,320 s in elimination, 6.8 million variables removed by it, 30,152 conflicts | runs 5,000 s: that elimination removes 23.0 million variables, 405,480 conflicts in all, no answer yet |
+| address space at the worst moment | 23.6 GiB and a request for 8 more | 24.5 GiB at the most; after the sweep 10 to 11 GiB for the rest of the run |
+| a formula of 200,000 such variables, 13 limits from 300 to 1,100 MB | dies under every limit up to 800 MB | answers under every one |
+
+**What it means.** A run can no longer be lost to a simplification step that
+wanted memory the limit does not give. What a run loses near its limit is
+the step, not its life. For `pj2002_k500` that is not yet a solve: the
+formula is hard for the search too (its solved siblings need 20,000 to
+230,000 conflicts; this one has had 405,000).
+
+**Caveats.**
+- Reading the formula and the search itself still need what they need.
+  `17.normalised` cannot be read under 16 GB whatever the steps do; that is
+  what the second try with 30 GB is for.
+- A step that is skipped or cut short changes the run from there on. Far from
+  the limit nothing is different: under work budgets 399 of the 400 formulas
+  come out the same as with the committed build in every field the solver
+  prints, and the one that differs is `17.normalised`, which cannot be read
+  under 16 GB ("What was measured" below). The 400-formula run on the clock
+  (old, old again, new) was started after that check and is reported there
+  when it has ended.
+- Our own passes before the search ask by a rule of thumb (room for a few
+  copies of the formula, and a quarter of the limit, at most 1 GiB, for
+  tables that grow with what they find) and are told to stop when the process
+  comes into its reserve. The megabyte sweeps found five places where the
+  first version still died or miscounted; each has its fix and its test now. A formula built
+  for another such place may exist.
+- The guard is not free. At the same work the solver takes about four tenths
+  of a percent longer: two small tests at every memory allocation, one
+  question at each "stop now?" inside a step, and a propagation loop that
+  the compiler arranged a little differently around the new code ("The cost
+  at the same work" below).
+- The second try's time is the second run's alone. The first run, which died,
+  is written to a file of its own beside the results.
+
+**Decisions for the owner.** None is needed to go on. Two things to know:
+the harness's second try is on by default for runs with `--arm` (the usual
+400-formula runs), so `17.normalised` now counts as solved for every build
+it is run with, ours and the reference; and `pj2002_k500` stays unsolved
+with 30 GB and 5,000 s.
+
+### What was built
+
+**The stores** (`src/room.rs`: `target`, `make_room`, `small`). A store that
+is full asks whether kissat's doubling leaves the reserve free. If it does,
+nothing is different from kissat. If not, it takes a sixteenth more when
+that leaves the reserve free; otherwise only what is needed now, rounded up
+to a small piece (a thousandth of the limit, at most 1 MiB), out of the
+reserve, and that counts as a question answered "no". The clause store
+(`src/arena.rs`), the watch store (`src/vector.rs`), the stack of clauses
+kept for the model (`src/weaken.rs`), the stack of decision levels
+(`src/frames.rs`), the tables that map variable numbers (`src/import.rs`),
+a helper solver's proof kept in memory (`src/proof.rs`), the small embedded
+solver's clause table and its table of variables (`src/kitten.rs`) and the
+grid reader's cache (`src/gridread.rs`) grow this way. kissat's "shrink to the next power of two" had to learn that a store
+may now hold another size (`shrink_stack` in both stores: the test of the
+shipped defaults found the capacity recorded larger than what was held).
+
+**The allocator** (`src/room.rs`: `Reporting`, the process's allocator since
+this change; `src/main.rs`). It is the system's allocator with two additions.
+Once in a while (every sixty-fourth of the limit asked for, at most 16 MiB)
+it reads the address space, and when the process is inside its reserve that
+counts as a "no" too: tables nobody asks about one by one are noticed. And
+when an allocation fails it prints `c room-failed step=NAME bytes=N` before
+the abort, with the step that was running (`none` while the formula is read
+and in the search). Not every allocation is counted: the search makes about
+120 small ones a conflict (12 million in 100,000 conflicts on `SCPC-500-1`,
+52 bytes on average, freed at once), and counting each of them cost 0.3%
+more instructions. Allocations under 256 bytes are never counted; those
+from 256 bytes to a kilobyte are counted while a pass of our own runs
+(those keep many small buffers: review round 3 built a circuit for which
+the control split's reading kept 15,000 lists of 480 and 960 bytes), but
+not in a helper solver's search inside it; those of a kilobyte or more are
+always counted. What is left costs two tests an allocation: 0.12% of the
+instructions on `case9` ("The cost at the same work" below).
+
+**The steps** (`enter`, `leave`, `stopping`; `src/terminate.rs`). kissat
+polls "stop now?" in every effort loop of every step (`TERMINATED`), and each
+step knows how to wind down from there because a time limit can come at any
+moment. Inside a step that poll now also answers yes when a question was
+answered "no" since the step began. The search's own poll is not touched.
+A step cut short is off for the rest of the run; a step without room for its
+own tables at its start is skipped that time. The steps and what they ask
+for at their start:
+
+| step | asks for | when memory runs short while it runs |
+|---|---|---|
+| elimination (`eliminate.rs`) | 32 bytes a variable, 32 an irredundant clause, 1 MiB | sweeps its garbage out when an eighth of the clause store is garbage, compacts the watch store when half of it is holes (once a round), and stops when neither is the case |
+| fast elimination (`fastel.rs`, off by default) | 32 bytes a variable | stops |
+| substitution (`substitute.rs`) | 64 bytes a variable, 48 a binary clause, 8 a large clause | finishes its round (a round cannot be left half way), starts no further one |
+| backbone (`backbone.rs`) | 32 bytes a variable | stops |
+| transitive reduction (`transitive.rs`) | 8 bytes a variable, and 8 for every entry of the longest watch list (looked up) | stops |
+| vivification (`vivify.rs`) | 8 bytes a variable, 64 an irredundant clause, 16 a learned one | stops |
+| sweeping (`sweep.rs`) | 56 bytes a variable, 32 an irredundant clause | stops; when the clauses could not all be put on their lists nothing is swept |
+| factoring (`factor.rs`) | 112 bytes a variable, 32 a binary or irredundant clause | stops; a new variable that would double every per-variable table (about 85 bytes a slot) is not made without room for that (`resize.rs`, `import.rs`) |
+| the walk (`walk.rs`) | 24 bytes a binary or irredundant clause, 16 more a binary clause, 8 a variable, and four times the watch store it builds, less what the store holds | stops; when its own watch store could not be built whole it does not search |
+| the congruence pass (`congruence.rs`) | as in the section above | as in the section above |
+
+The numbers are what the step's own tables take at the most. Two things
+make them larger than a first count gives (review round 1 found both): a
+list that is filled one entry at a time can hold twice its length, and a
+sort takes a copy; and a table can be as long as one literal's list of
+clauses, which has nothing to do with the number of variables.
+
+What a step cannot get, it must be able to do without. Three kinds of
+growth inside a step (review round 9: one request can be larger than all
+the memory that is left, and then even "only what is needed now" fails).
+The lists of large clauses that a step builds for itself (every clause on
+the list of each of its literals; the walk's own lists) are thrown away
+when the step winds down, so a push for which there is no memory at all is
+dropped and the step stops (`Vectors::fallible`; never for a watch of the
+search). Clauses and the record for the model cannot be dropped half way,
+so the room for them is taken before the first is made: elimination takes
+the room for a variable's resolvents and for the clauses it removes before
+it eliminates the variable, factoring the room for the clauses of one
+factoring (`arena::try_room`, `room::try_make_room`). And a clause for
+which the small embedded solver has no memory is left out of it: it then
+knows less of the formula, and what it proves from less still holds.
+
+The question at the start is not enough for a table that is made later in
+the step: by then the stores may have taken the room (review round 4: with
+2 million variables and 15,000 long clauses, putting the clauses on their
+lists took what had been there for elimination's schedule). So a step asks
+again right before each later table: elimination before each round's
+subsumption and before its schedule, sweeping and factoring before theirs,
+vivification before each kind of clause, substitution and fast elimination
+before each round. Refused there, the step winds down.
+
+A loop that puts every clause on its lists (`connect_irredundant_large_clauses`,
+factoring's own) ends when the watch store had to take from the reserve; the
+step then knows that not every clause is connected and only puts things
+back. It looks whenever the store has grown, after each clause and every
+1,024 literals inside a long one.
+
+A helper solver of the control split holds the whole formula once more. The
+question before it is made is for what the run's own solver holds for the
+formula at that moment (clause store, watch store, 88 bytes for every slot
+of the per-variable tables). A first version asked by a rule of thumb (200
+bytes a variable, 32 a literal): on `oisc-subrv-and-nested-15`, the largest
+formula that works near the 16 GB limit, that was 7.5 GiB where a helper
+takes 5.4, the split lost its helpers, and the formula took 1,521 s by
+plain search where the split needs 1,190 s. With the measured question its
+run is the committed build's again, work for work. The helper's tables with
+a slot for every variable are taken once, at the size the formula needs, as
+the run's own solver has them from the file's header; left to grow they
+doubled up to the next power of two, past what had been asked for (review
+round 7).
+
+**The search's own housekeeping** (`spare`) cannot be dropped, so each part
+does without its table when there is no room for it: the clean-up of learned
+clauses drops every candidate instead of listing them, sorting the list and
+dropping the worst part (`reduce.rs`; the list and its sorted copy take up
+to 48 bytes a learned clause); the decision order is left as it is
+(`reorder.rs`, 32 bytes a variable); the watch store's compaction waits
+(`collect.rs`); the variables are not renumbered (32 bytes a variable); and the collection counts the learned clauses
+before it takes its side buffer, instead of taking one the size of
+everything behind the first learned clause.
+
+**Our own passes** (`src/structure.rs`, `src/control.rs`). The stage before
+the search asks once for its largest pass (16 bytes a literal, 160 a
+variable, 192 a clause, and a quarter of the limit up to 1 GiB); without
+that the passes are off and the formula goes to the solver as it was read,
+the buffer handed over piece by piece so that the buffer and the solver's
+copy are never both whole in memory. While the passes run, a "no" raises the
+stop flag they already obey for a time limit (`pass`); it is lowered again
+when they have returned. The buffer itself asks before it doubles. The
+control split asks for its copy of the formula and for its reading, and a
+helper solver is made only with room for it (`helper`: 200 bytes a variable
+and 32 a literal) and ends by itself when a question is answered "no".
+
+**The exit lines.** `c room refused=...` as before, and now
+`c room-steps stopped=eliminate:1 skipped=vivify:2,reduce:3 swept=1 gentle=7`:
+the steps cut short (and off since), the steps and housekeeping parts that
+went without, how often elimination swept, and how often a store grew by
+less than a doubling. Nothing is printed when nothing of the kind happened.
+`SAT_ROOM_TRACE=1` prints one line at every large growth of a store and
+around the rounds of elimination (`c roomtrace ...`), for measuring.
+
+**The harness.** `tools/feature_ablation.py --mem-retry-mb N` (30000 by
+default with `--arm`, 0 turns it off) and `--mem-retry-jobs` (4): a run that
+ends on a failed allocation under `--mem-mb` is run once more on the same
+core under the larger limit, at most four such runs at a time. The cell's
+row in `results.tsv` is the second run's; the first run goes to
+`retries.tsv` in the arm's folder, and `tools/as_report.py` lists those
+cells in its part 0. `tools/run_kissat_full.sh -M N -R jobs` does the same
+for the runs against the reference kissat (`retries.csv`, and a last column
+`mem_mb` in `results.csv`); `tools/compare_full_runs.py` prints them. Both
+harness selftests cover it.
+
+### What was measured
+
+**Where the memory was** (`log/memory-2026-11-25/trace1.out`: the build of
+the section above with the trace lines, `pj2002_k500`, 30,720,000 KB, seed
+2, proof written). The elimination that dies starts after 1,180 s:
+
+| eliminated so far | clause store in use | of it garbage | watch store in use, held | of it holes | address space |
+|---|---|---|---|---|---|
+| 0 | 613 MB | 0 | 1,078 MB of 2 GiB | 443 MB | 10.2 GiB |
+| 5.05M | 1,374 MB | 801 MB | 2,047 MB of 4 GiB | 1,369 MB | 13.6 GiB |
+| 5.53M | 4,095 MB | 3,521 MB | 3,915 MB of 4 GiB | 2,560 MB | 19.6 GiB |
+| 5.57M | 4,357 MB | 3,782 MB | 4,095 MB of 8 GiB | 2,675 MB | 23.6 GiB |
+| 6.84M (dies) | 8,192 MB | 7,610 MB | 6,811 MB of 8 GiB | 4,441 MB | 23.6 GiB |
+
+The live clauses stay near 600 MB throughout. The last row is from the
+run below, which is the same run to that point.
+
+**The same run with the fix** (`ve1.out`, build `0107f4db`, an earlier build
+of this change with the stores, the steps and elimination's sweep). At
+1,322 s the clause store is full at 8,192 MB, takes a sixteenth more (8,704
+MB), and the round sweeps: the store is 581 MB afterwards (held 1 GiB), the
+address space goes from 23.6 to 16.1 GiB. The watch store is then 6,304 MB
+of holes in 6,811 MB and is compacted to 506 MB; the address space is 8.6
+GiB. Elimination goes on, the stores double again as kissat's do (there is
+room now), and the round ends by itself. The step ends at 1,706 s with
+22,987,904 variables eliminated (the old build had 6,842,302 when it died).
+Five more eliminations follow in the run. At 5,000 s: 405,480 conflicts,
+24,209,854 variables eliminated, 3.4 million left, no answer; peak address
+space 24.34 GiB, peak resident 21.05 GiB, 9 to 11 GiB after the first sweep.
+
+**The final build on the real formulas** (`577eff7e`;
+`steps_checks_final5.txt`; seed 2, each run alone on its core, a quiet host,
+the limit on the address space).
+
+| formula | limit | the committed build | the final build |
+|---|---|---|---|
+| `pj2002_k500` | 30,720,000 KB, 5,000 s | dies after 1,320 s in elimination | runs 5,000 s: 405,480 conflicts, 24,209,854 variables eliminated, one sweep, one growth by a sixteenth, no step cut short; peak address space 24.47 GiB, 10.1 GiB at the end; no answer |
+| `pj2002_k500` | 16,384,000 KB, 1,800 s | no death since the section above | no death: 17,523 conflicts; substitution went without its tables five times and the walk twice; peak 9.98 GiB |
+| `17.normalised` | 30,720,000 KB | solved; side by side with the final build (below) 207 s and 353 s | solved in 191 s, the model checked against all 315,573,317 clauses; peak 24.53 GiB; side by side 209 s and 312 s |
+| `oisc-subrv-and-nested-15`, the largest formula that works near the 16 GB limit | 16,384,000 KB | answered in 1,248 s; peak 13.37 GiB | answered in 1,237 s with the same work to the tick and no line about room; peak 13.11 GiB |
+
+The 5,000 s run of `pj2002_k500` has the same conflicts and the same
+eliminated variables as build `0107f4db`'s above: the later changes did not
+touch what this run does.
+The two builds side by side on `17.normalised` (`pair17.txt`: both at the
+same moment on cores 2 and 6, then swapped, while the 400-formula check
+loaded the host): on core 6 the old build took 207 s and the new one 209 s,
+on core 2 the old build 353 s and the new one 312 s. The core makes the
+difference, not the build: most of this run is reading 7.5 GB of text.
+
+**Far from a limit the search is the old one** (`tools/as_baseline.py`,
+every formula under a work budget, so the host's load plays no part; the
+final build `577eff7e` against the table of the committed build;
+`offcheck/compare-final5-full.txt`, `compare-final5-stockmed.txt`).
+
+| | formulas | identical in every exact field |
+|---|---|---|
+| the shipped defaults, all of 2025 | 400 | 399 |
+| the stock path (kissat's own options), the medium suite | 100 | 100 |
+
+The exact fields are the exit code, the answer, the work-clock line, every
+counter the solver prints, its whole text output, the model, the proof and
+the files of the structure passes. The one formula that differs is
+`17.normalised`, which cannot be read under this tool's 16 GiB: both builds
+die while reading it, the new one later (peak 15.7 GiB against 12.4), because
+its tables grow by less than a doubling near the limit. No other formula
+prints a line about room. Peak memory over the other 397 formulas that
+report one: the middle formula 1.0002 of the committed build's, the sum
+0.9988; the largest formula that works (`oisc-subrv-and-nested-15`) 11,629 MB
+against 11,902. Two small formulas are higher in both builds of this change
+that went through the 400: `EDP3-11000` 194 MB against 171, and
+`oddball_112_5_ttf` 589 MB against 499 (589 MB is also what the build before
+the committed one had). Neither is explained yet (bead `qu3.6`).
+
+**The small formula** (`tests/room_steps.rs`, `split`): each of N variables
+sits in two clauses with it and two with its negation, the rest of each
+clause 20 literals over 400 other variables. Removing one replaces its four
+clauses by four of twice the length. With N = 200,000 (75 MB of text), the
+build of the section above (`961d5dc6`) and the final build (`577eff7e`),
+stock path, elimination from the first conflict, limits on the address
+space:
+
+| limit, MB | 300 | 340 | 380 | 420 | 460 | 500 | 560 | 620 | 700 | 800 | 900 | 1,000 | 1,100 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| before | dies | dies | dies | dies | dies | dies | dies | dies | dies | dies | SAT | SAT | SAT |
+| now | SAT | SAT | SAT | SAT | SAT | SAT | SAT | SAT | SAT | SAT | SAT | SAT | SAT |
+| now: variables eliminated (of 200,005) | none | 34,412 | 73,985 | 106,019 | 32,864 | 133,954 | all | 131,073 | all | all | all | all | all |
+
+The old build dies in elimination on a doubling of 256 or 512 MiB. The new
+one is cut short in elimination under every limit up to 620 MB (after one to
+three sweeps; under 300 MB before it removes anything) and answers by
+search. From 700 MB elimination removes every variable: a store grows by a
+sixteenth once, the round sweeps once, and no step is cut short. How many
+variables go before the step is cut short does not rise evenly with the
+limit: it depends on where in a round the stores fill up.
+
+A first version compacted the watch store whenever half of it was holes.
+That thrashes: the compaction also removes the spare room at the end of each
+list, the next clause moves the long lists to the end again, and the holes
+are back after a few variables (332 compactions for 49,000 variables, 45 s
+where the run takes 3). So the watch store is compacted at most once in a
+round.
+
+**The cost at the same work** (`tools/as_counters.py`, its four formulas,
+100,000 conflicts each, the committed build `961d5dc6` against the final
+build `577eff7e`; `counters-steps-final5.txt`, and both sources built with
+the jump switch, `counters-steps-jump6.txt`). Far from a limit the search is
+the same, so the question is only what the same search costs.
+
+| | `case9` | `sqrt-mitern171` | `SCPC-500-1` | `circuit_48in64out` |
+|---|---|---|---|---|
+| instructions, new over old | 1.0067 | 1.0060 | 1.0019 | 1.0043 |
+| clock ticks, new over old | 0.9999 | 0.9949 | 0.9998 | 1.0143 |
+| clock ticks, both built with the jump switch | 1.0056 | 1.0026 | 1.0058 | 1.0030 |
+
+So the guard costs about four tenths of a percent of the time at the same
+work (0.3 to 0.6% with the jump switch; a run of the build before the last
+fix, with the same code on this path, gave 0.2 to 0.4%). In the shipped
+builds three formulas are level or faster and one is 1.4% slower: that is
+where the code landed (3 points more of that formula's micro-operations go
+through the decoder, and with the jump switch the difference is gone).
+Where the 0.6% more instructions on `case9` are, counted exactly (callgrind
+on the build before the last fix, 20,000 conflicts, 5,074 million against
+5,106 million): 0.40 points are moves the compiler put into the propagation
+loop, whose source did not change; 0.16 are in `room.rs`, of it 0.12 the
+allocator's two tests an allocation; 0.08 are the stop poll's question
+inside the steps.
+
+One build before the final one looked better and was worse (`d5db95ea`,
+the build of review round 12). With both sources built with the jump switch
+(`counters-steps-jump3.txt`, three runs) it ran 0.3 to 1.2% *fewer*
+instructions than the committed source and took 0.6 to 1.3% *more* clock
+ticks, on all four formulas, so it was not placement. The cause: to keep a
+new test out of the search's pushes onto the watch lists, I had moved the
+slow path of such a push into a function of its own and handed it the
+*cursor* (four numbers the loop keeps in processor registers: where the
+watch store begins, its length, its capacity, a count). A value whose
+address is given to a function has to live in memory, so the loop read and
+wrote the four numbers there at every push, although the slow path is taken
+by fewer than one push in a thousand (`case9`, 20,000 conflicts: 30 million
+pushes, 26,000 lists moved). Now the search's pushes are kissat's code
+again, all inline, and only the loops whose pushes may be dropped ask first
+(`PushCursor::push_or_drop`). **An instruction count that goes down is not a
+speed-up. For a change near the propagation loop read the clock ticks of the
+two builds with the jump switch as well.**
+
+**The tests** (`tests/room_steps.rs`, twelve; `tests/room.rs`, twelve, one of
+them rewritten because a helper solver is no longer made without room;
+three new unit tests in `src/room.rs`, one each in `src/resize.rs` and
+`src/vector.rs`). Every limit is a real address-space
+limit.
+
+| test | formula | limits | what the sweep met |
+|---|---|---|---|
+| elimination sweeps before it gives up | `split`, 20,000 variables | 9 to 104 MiB, 1 MiB apart | elimination cut short at 40 limits, swept at 52; at some limit a sweep let it remove every variable |
+| no step costs a run its life | `mixed` (gates with twins, implication chains, at-most-one groups, the split part, random 3-SAT) | 9 to 66 MiB, 1 MiB apart | elimination, sweeping, vivification cut short; each of backbone, elimination, factoring, substitution, sweeping, transitive reduction and vivification not started at some limit |
+| the passes of our own | `mixed`, the shipped defaults | 9 to 139 MiB, 1 MiB apart | a pass of our own stood aside at 115 limits |
+| the search keeps house | random 3-SAT, 230 variables | 10.9 to 13.6 MiB, 64 KiB apart | the clean-up without its list at 44 limits, the collection's exact buffer at 2, no reordering at 16, no walk at 33 |
+| a literal in very many clauses | 150,000 clauses with one literal in common, implication chains | 9 to 115 MiB, 1 MiB apart | transitive reduction not started at 3 limits for lack of room for its copy of one watch list (review round 1) |
+| a few very long clauses | 100 clauses of 20,000 literals | 9 to 52 MiB, 1 MiB apart | elimination cut short at 25 limits and sweeping at 27, while they put the clauses on their lists (review round 3: a look once in 256 clauses never looked) |
+| a table made late in a step asks again | 300,000 variables, 3,000 clauses of 300 literals | 9 to 103 MiB, 1 MiB apart | elimination cut short at 4 limits and not started at 20; its schedule is not made without room (review round 4) |
+| the walk costs no run its life | 2,049 copies of a clause of 1,024 literals, the walk at the first rephasing | 9 to 132 MiB, 1 MiB apart | the walk cut short at 37 limits and not started at 80 (review round 5: its own watch store came to nearly four times its live entries) |
+| a helper solver of the split costs no run its life | implication chains and random 3-SAT, 140,230 variables, the split on two given variables | 9 to 95 MiB, 1 MiB apart | an answer with the split at 47 limits, with the split stood aside at 18 (review round 7) |
+| one request larger than all that is left | one clause 100,000 times (two variants); 54,000 clauses of five literals twice, factoring's structural option on | 9 to 142 MiB, 1 MiB apart | no death in a step; factoring and sweeping cut short or not started (review round 9) |
+| a proof holds through steps cut short | `split`, gates, eight pigeons for seven holes (no model) | 9 to 57 MiB, 3 MiB apart | 14 "no model" answers, 12 of them from runs short of room; every proof passes the gate |
+| far from a limit the run is the old one | `mixed` | none, and `--memlimit=1000000` | the same search, no line about room |
+
+(The numbers are the final build's, `577eff7e`, from `cargo test --release
+--test room_steps -- --nocapture`.)
+
+In the first three and in four of those built for review findings, every
+limit from an eighth above what the run needs with the steps off must give
+an answer; below that a run may die, but only while
+no step is running. The review (see the end of this section)
+built a formula for each place it found, and each is a test now. What the
+megabyte sweeps found before the first round, each fixed: a doubling table in the small embedded solver (2 MiB under a 14 MB
+limit); the growth piece of one megabyte being larger than the whole reserve
+under small limits (now a thousandth of the limit); the capacity of a store
+recorded too large after a shrink; the buffer of our own passes held whole
+beside the solver's copy while the formula was loaded; the grid reader's
+cache doubling to 32 MiB past what the stage had asked for.
+
+**The harness's second try** was tried with a stand-in solver that dies as a
+solver does while its limit is under 20 GB (`tools/feature_ablation.py
+--selftest`, and a two-cell suite through `tools/run_kissat_full.sh`).
+
+**The review** (Codex, on a copy of the tree without the tracker; the last
+rounds are in the commit message). Each finding came with a formula built for it; each is fixed and
+is a test now.
+
+| round | found |
+|---|---|
+| 1 | transitive reduction's copy of one watch list is as long as the longest list, whatever the number of variables; the clean-up's list can hold twice its length; the kissat run script did not retry a death that came after a status line; lowering the passes' stop flag could lose a time-limit alarm |
+| 2 | the older tests' reader of the exit line (a line about other refusals has no gate count) |
+| 3 | two gaps opened by speed tweaks of mine: a look once in 256 clauses never looks at 128 very long clauses; allocations under a kilobyte were not counted, and a pass that keeps 15,000 small lists was never told |
+| 4 | room asked for at a step's start can be gone when a later table is made (elimination's schedule); the table helper approved a batch and did not reserve it |
+| 5 | the walk's own watch store can come to four times its live entries, and its loops went on after a refusal; a captured proof's deletions grew without the helper |
+| 6 | nothing |
+| 7 | a helper solver's per-variable tables doubled to the next power of two, past what was asked for |
+| 8 | nothing |
+| 9 | three cases of one kind, at limits of 18 to 80 MB: a single request inside a step can be larger than all the memory that is left (one list of 100,000 entries moving to the end of the watch store; 100,000 clauses of one literal going into the small solver; the tables of an option of factoring) |
+| 10 | nothing |
+| 11 | a new variable grew the per-variable tables by the standard library's rule (twice what they hold) where the question had been for the next power of two; the room taken before an elimination counted the model's record for both sides where one is written |
+| 12 | nothing |
+| 13 | a push that may be dropped, once the watch store had been grown for it, left its list in place where kissat's push moves the list and doubles it: with plenty of memory the store was laid out as kissat's never is, and its compactions came at other moments (`room_to_push` now moves the list as kissat would; a unit test holds the layout to kissat's push, entry for entry) |
+| 14 | nothing |
+| 15 | nothing (the code with the final write-up) |
+
+Found by my own runs on real formulas while the review went on, not by a
+test and not by the review: the helper-solver question by rule of thumb (the
+`oisc` formula above), the cost of counting every allocation, and the push
+cursor kept in memory ("The cost at the same work").
+
+### Reproduce
+
+```bash
+# from the repository's root
+(cd solver/13-kissat-rs && cargo test --release --test room --test room_steps -- --nocapture)
+python3 tools/feature_ablation.py --selftest && python3 tools/as_report.py --selftest
+# where a run's memory is: one line at each large growth of a store
+SAT_ROOM_TRACE=1 MEM_KB=30720000 WALL=5000 python3 log/memory-2026-11-25/probe.py NAME \
+  solver/13-kissat-rs/target/release/sat-solver FORMULA.cnf --seed=2
+# the formulas of the tests, to look at a failure by hand
+(cd solver/13-kissat-rs && ROOM_STEPS_KEEP=/some/folder cargo test --release --test room_steps -- --ignored keep)
 ```
 
 ## Notes from the RL scheduler's first steps (plan §10)

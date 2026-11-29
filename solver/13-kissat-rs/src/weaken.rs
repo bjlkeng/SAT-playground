@@ -40,8 +40,11 @@ fn push_clause_literal(solver: &mut Solver, ilit: u32) {
 /// Port of `kissat_weaken_clause`.
 pub fn weaken_clause(solver: &mut Solver, lit: u32, ref_: Reference) {
     solver.statistics.weakened += 1; // INC (weakened): METRIC, re-enabled
-    push_witness_literal(solver, lit);
     let size = solver.arena.clause(ref_).size();
+    // Not in kissat (src/room.rs): the stack doubles as before when there is
+    // room for that, and takes less when there is not
+    crate::room::make_room(&mut solver.extend, size as usize);
+    push_witness_literal(solver, lit);
     for i in 0..size {
         let other = solver.arena.clause(ref_).lit(i);
         if lit != other {
@@ -53,6 +56,7 @@ pub fn weaken_clause(solver: &mut Solver, lit: u32, ref_: Reference) {
 /// Port of `kissat_weaken_binary`.
 pub fn weaken_binary(solver: &mut Solver, lit: u32, other: u32) {
     solver.statistics.weakened += 1; // INC (weakened): METRIC, re-enabled
+    crate::room::make_room(&mut solver.extend, 2);
     push_witness_literal(solver, lit);
     push_clause_literal(solver, other);
 }
@@ -60,5 +64,6 @@ pub fn weaken_binary(solver: &mut Solver, lit: u32, other: u32) {
 /// Port of `kissat_weaken_unit`.
 pub fn weaken_unit(solver: &mut Solver, lit: u32) {
     solver.statistics.weakened += 1; // INC (weakened): METRIC, re-enabled
+    crate::room::make_room(&mut solver.extend, 1);
     push_witness_literal(solver, lit);
 }

@@ -54,8 +54,28 @@ pub fn defrag_watches_if_needed(solver: &mut Solver) {
     if usable <= usable_limit {
         return;
     }
+    // Not in kissat (src/room.rs): the compaction sorts the lists by their
+    // place; without room for that it waits
+    if !room_to_defrag(solver) {
+        solver.room.skipped[crate::room::Step::Defrag as usize] += 1;
+        return;
+    }
     solver.statistics.vectors_defrags_needed += 1; // INC (vectors_defrags_needed): METRIC, re-enabled
     defrag_watches(solver);
+}
+
+/// Not in kissat (src/room.rs): whether the compaction of the watch store
+/// has the room it takes itself: the lists in the order of their places,
+/// four bytes a literal, and as much again for the sort.  It gives memory
+/// back, so it may take from the reserve; yes when twice that is left under
+/// the limit, and always without a limit.  Asked only when the store is
+/// large enough for the question to matter.
+pub fn room_to_defrag(solver: &Solver) -> bool {
+    let wanted = 8 * solver.watches.len() as u64;
+    if wanted < crate::room::small() {
+        return true;
+    }
+    crate::room::left().map_or(true, |left| 2 * wanted <= left)
 }
 
 /*------------------------------------------------------------------------*/
@@ -325,7 +345,31 @@ fn move_redundant_clauses_to_the_end(solver: &mut Solver, ref_: Reference) {
     );
     crate::trail::mark_reason_clauses(solver, ref_);
     // clause *redundant = kissat_malloc (solver, bytes_redundant);
-    let mut redundant_buf: Vec<u32> = Vec::with_capacity(((end - begin) * 4) as usize);
+    // Not in kissat (src/room.rs): kissat takes a side buffer the size of
+    // everything from the first learned clause to the end, and copies only
+    // the learned clauses into it.  After an elimination that put its new
+    // clauses behind the learned ones, that is far more than is copied.
+    // Without room for it the learned clauses are counted first and the
+    // buffer is exactly theirs.
+    let mut words_wanted = ((end - begin) * 4) as usize;
+    if !crate::room::spare(solver, crate::room::Step::Collect, bytes_redundant) {
+        let words = solver.arena.words();
+        let end_w = (end * 4) as usize;
+        let mut p = (begin * 4) as usize;
+        let mut learned = 0usize;
+        while p != end_w {
+            let wds = crate::clause::words_of_clause(words[p + 2]);
+            if words[p] & crate::clause::REDUNDANT_BIT != 0 {
+                learned += wds;
+            }
+            p += wds;
+        }
+        words_wanted = learned;
+    }
+    let mut redundant_buf: Vec<u32> = Vec::new();
+    if redundant_buf.try_reserve_exact(words_wanted).is_err() {
+        crate::room::out_of_memory(words_wanted as u64 * 4);
+    }
 
     let mut last_irredundant: Option<u64> = if solver.last_irredundant == INVALID_REF {
         None
@@ -799,7 +843,15 @@ pub fn compacting(solver: &mut Solver) -> bool {
     let inactive = solver.vars - solver.active;
     // unsigned limit = GET_OPTION (compactlim) / 1e2 * solver->vars;
     let limit = (solver.options.compactlim as f64 / 1e2 * solver.vars as f64) as u32;
-    inactive > limit
+    if inactive <= limit {
+        return false;
+    }
+    // Not in kissat (src/room.rs): renumbering builds a second heap of
+    // scores beside the first (12 bytes a variable, and its stack) and a
+    // map (4); without room for that the variables keep their numbers this
+    // time
+    let bytes = 32 * solver.vars as u64;
+    crate::room::spare(solver, crate::room::Step::Compact, bytes)
 }
 
 /// Port of `kissat_initial_sparse_collect`.

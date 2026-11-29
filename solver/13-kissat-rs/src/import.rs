@@ -14,6 +14,7 @@ use crate::literal::{EXTERNAL_MAX_VAR, INVALID_LIT};
 // static adjust_imports_for_external_literal
 fn adjust_imports_for_external_literal(solver: &mut Solver, eidx: u32) {
     while eidx as usize >= solver.import_.len() {
+        crate::room::make_room(&mut solver.import_, 1); // not in kissat: src/room.rs
         solver.import_.push(Import {
             lit: 0,
             extension: false,
@@ -41,6 +42,7 @@ fn adjust_exports_for_external_literal(solver: &mut Solver, eidx: u32, extension
     debug_assert!(!solver.import_[eidx as usize].eliminated);
     solver.import_[eidx as usize].lit = ilit;
     while iidx as usize >= solver.export_.len() {
+        crate::room::make_room(&mut solver.export_, 1); // not in kissat: src/room.rs
         solver.export_.push(0);
     }
     solver.export_[iidx as usize] = eidx as i32; // POKE_STACK (solver->export, iidx, eidx)
@@ -105,6 +107,11 @@ pub fn fresh_literal(solver: &mut Solver) -> u32 {
     debug_assert!(imported <= EXTERNAL_MAX_VAR as usize);
     if imported == EXTERNAL_MAX_VAR as usize {
         // can not get another external variable
+        return INVALID_LIT;
+    }
+    // Not in kissat (src/room.rs): nor one that would double the tables for
+    // the variables without room for that
+    if !crate::resize::room_for_a_variable(solver) {
         return INVALID_LIT;
     }
     debug_assert!(imported <= i32::MAX as usize);

@@ -42,6 +42,7 @@ pub const MAX_VECTORS: u64 = 1u64 << LD_MAX_VECTORS;
 
 pub const INVALID_VECTOR_ELEMENT: u32 = u32::MAX;
 
+
 // kissat_log2_ceiling_of_word (utilities.h).
 #[inline]
 fn log2_ceiling_u64(x: u64) -> u32 {
@@ -101,6 +102,16 @@ pub struct Vectors {
     /// CAPACITY_STACK mirror (entries); see module PORT NOTES.
     capacity: usize,
     pub usable: u64, // C: size_t usable
+    /// Not in kissat (src/room.rs).  While this is set, a push that needs
+    /// the store to grow and finds no memory for it is dropped, and `failed`
+    /// is set, where otherwise the run ends.  Set only around pushes that
+    /// may be lost: the lists of large clauses that a step builds for
+    /// itself and throws away when it winds down (every clause on the list
+    /// of each of its literals).  Never around a watch of the search: a
+    /// lost watch would be a wrong answer.  One list that moves to the end
+    /// of the store can be larger than all that is left (review round 9).
+    pub fallible: bool,
+    pub failed: bool,
 }
 
 impl Default for Vectors {
@@ -115,6 +126,8 @@ impl Vectors {
             stack: crate::uvec::UVec::new(),
             capacity: 0,
             usable: 0,
+            fallible: false,
+            failed: false,
         }
     }
 
@@ -128,16 +141,39 @@ impl Vectors {
         self.stack.len() == self.capacity // FULL_STACK
     }
 
-    /// One ENLARGE_STACK step (doubling; initial capacity 4 entries).
-    fn enlarge_stack(&mut self) {
-        let new_capacity = if self.capacity != 0 {
-            2 * self.capacity
+    /// The capacity after one ENLARGE_STACK step (doubling; initial capacity
+    /// 4 entries).
+    fn doubled(capacity: usize) -> usize {
+        if capacity != 0 {
+            2 * capacity
         } else {
             4 // ENLARGE_STACK quirk: BYTES_PER_ELEMENT == sizeof (unsigned)
-        };
+        }
+    }
+
+    /// One ENLARGE_STACK step.
+    fn enlarge_stack(&mut self) {
+        if !self.enlarge_to(Self::doubled(self.capacity)) {
+            crate::room::out_of_memory(Self::doubled(self.capacity) as u64 * 4);
+        }
+    }
+
+    /// The store grows to `new_capacity` entries; false when there is no
+    /// memory for that and the push at hand may be dropped (`fallible`).
+    /// Otherwise the run ends there, and the line it prints says which step
+    /// ran (src/room.rs).
+    fn enlarge_to(&mut self, new_capacity: usize) -> bool {
+        debug_assert!(new_capacity > self.capacity);
         let len = self.stack.len();
-        self.stack.reserve_exact(new_capacity - len);
+        if self.stack.try_reserve_exact(new_capacity - len).is_err() {
+            if self.fallible {
+                self.failed = true;
+                return false;
+            }
+            crate::room::out_of_memory(new_capacity as u64 * 4);
+        }
         self.capacity = new_capacity;
+        true
     }
 
     /// `*stack->end++ = e` when `!full()`: the capacity mirror guarantees
@@ -178,10 +214,14 @@ impl Vectors {
         }
         let new_capacity = 1usize << log2_ceiling_u64(old_size as u64);
         let new_bytes = new_capacity * 4;
-        if new_bytes == old_bytes {
+        // Not in kissat (src/room.rs): `>=` for kissat's `==`.  A store that
+        // grew by less than a doubling holds no power of two, and the power
+        // of two above its size can be more than it holds: then there is
+        // nothing to give back (and the capacity recorded here must never
+        // be more than what is held).
+        if new_bytes >= old_bytes {
             return;
         }
-        debug_assert!(new_bytes < old_bytes);
         self.stack.shrink_to(new_capacity);
         self.capacity = new_capacity;
     }
@@ -204,6 +244,77 @@ impl Vectors {
     }
 }
 
+/// The shared stack is full: it grows, as kissat's does when there is room
+/// for that.  Apart from `enlarge_vector` so that the usual path (a list
+/// that moves to the end of a stack with room) stays as short as it was.
+#[cold]
+#[inline(never)]
+fn grow_stack(solver: &mut Solver, old_stack_size: usize, new_vector_size: usize) -> bool {
+    let mut capacity = solver.vectors.capacity;
+    #[allow(unused_assignments)]
+    let mut available = capacity - old_stack_size;
+    let old_ptr = solver.vectors.stack.as_ptr();
+    let mut enlarged = 0u32;
+    // kissat doubles until the list fits
+    let old_capacity = capacity;
+    loop {
+        if capacity as u64 == MAX_VECTORS {
+            let bytes_str =
+                crate::format::format_bytes(&mut solver.format, MAX_VECTORS * 4);
+            crate::error::fatal(format_args!(
+                "maximum vector stack size of 2^{} entries {} exhausted",
+                LD_MAX_VECTORS, bytes_str
+            ));
+        }
+        enlarged += 1;
+        capacity = Vectors::doubled(capacity);
+        available = capacity - old_stack_size;
+        if new_vector_size <= available {
+            break;
+        }
+    }
+    // Not in kissat (src/room.rs): without room for that the store
+    // takes less, and a step that can be dropped is told to stop
+    let needed = old_stack_size + new_vector_size;
+    let (bytes, gentle) = crate::room::target(
+        old_capacity as u64 * 4,
+        needed as u64 * 4,
+        capacity as u64 * 4,
+    );
+    if gentle {
+        capacity = ((bytes / 4) as usize).max(needed).min(capacity);
+        available = capacity - old_stack_size;
+    }
+    if !solver.vectors.enlarge_to(capacity) {
+        return false;
+    }
+    if enlarged != 0 {
+        solver.statistics.vectors_enlarged += 1; // INC (vectors_enlarged): METRIC, re-enabled
+        let moved = solver.vectors.stack.as_ptr() != old_ptr;
+        let count_str = crate::format::format_count(&mut solver.format, capacity as u64);
+        let bytes_str = crate::format::format_bytes(&mut solver.format, capacity as u64 * 4);
+        // GET (vectors_enlarged): IGNOREd METRIC -> UINT64_MAX.
+        crate::print::phase(
+            solver,
+            "vectors",
+            u64::MAX,
+            format_args!(
+                "enlarged to {} entries {} ({})",
+                count_str,
+                bytes_str,
+                if moved { "moved" } else { "in place" }
+            ),
+        );
+        // fix_vector_pointers_after_moving_stack: no-op (offsets).
+        if capacity as u64 * 4 >= 256 << 20 {
+            crate::room::trace(solver, "watch-store-grew");
+        }
+    }
+    debug_assert!((capacity as u64) <= MAX_VECTORS);
+    debug_assert!(new_vector_size <= available);
+    true
+}
+
 /// kissat_enlarge_vector: doubles solver.watches[lit] by relocating it to the
 /// end of the shared stack; returns the word offset of the first free slot
 /// (C: pointer just past the copied old contents), which holds
@@ -217,50 +328,13 @@ pub fn enlarge_vector(solver: &mut Solver, lit: u32) -> usize {
         1
     };
     let old_stack_size = solver.vectors.stack.len();
-    let mut capacity = solver.vectors.capacity;
+    let capacity = solver.vectors.capacity;
     debug_assert!((capacity as u64) <= MAX_VECTORS);
-    let mut available = capacity - old_stack_size;
-    if new_vector_size > available {
-        let old_ptr = solver.vectors.stack.as_ptr();
-        let mut enlarged = 0u32;
-        loop {
-            if capacity as u64 == MAX_VECTORS {
-                let bytes_str =
-                    crate::format::format_bytes(&mut solver.format, MAX_VECTORS * 4);
-                crate::error::fatal(format_args!(
-                    "maximum vector stack size of 2^{} entries {} exhausted",
-                    LD_MAX_VECTORS, bytes_str
-                ));
-            }
-            enlarged += 1;
-            solver.vectors.enlarge_stack();
-            capacity = solver.vectors.capacity;
-            available = capacity - old_stack_size;
-            if new_vector_size <= available {
-                break;
-            }
-        }
-        if enlarged != 0 {
-            solver.statistics.vectors_enlarged += 1; // INC (vectors_enlarged): METRIC, re-enabled
-            let moved = solver.vectors.stack.as_ptr() != old_ptr;
-            let count_str = crate::format::format_count(&mut solver.format, capacity as u64);
-            let bytes_str = crate::format::format_bytes(&mut solver.format, capacity as u64 * 4);
-            // GET (vectors_enlarged): IGNOREd METRIC -> UINT64_MAX.
-            crate::print::phase(
-                solver,
-                "vectors",
-                u64::MAX,
-                format_args!(
-                    "enlarged to {} entries {} ({})",
-                    count_str,
-                    bytes_str,
-                    if moved { "moved" } else { "in place" }
-                ),
-            );
-            // fix_vector_pointers_after_moving_stack: no-op (offsets).
-        }
-        debug_assert!((capacity as u64) <= MAX_VECTORS);
-        debug_assert!(new_vector_size <= available);
+    let available = capacity - old_stack_size;
+    if new_vector_size > available && !grow_stack(solver, old_stack_size, new_vector_size) {
+        // only with `fallible` set, and then `room_to_push` has grown the
+        // stack before this call: not reached
+        crate::room::out_of_memory((old_stack_size + new_vector_size) as u64 * 4);
     }
     let begin_old_vector = solver.watches[lit as usize].begin;
     let begin_new_vector = solver.vectors.stack.len();
@@ -337,6 +411,62 @@ pub fn push_vectors(solver: &mut Solver, lit: u32, e: u32) {
         }
     }
     solver.watches[lit as usize].end += 1;
+}
+
+/// Not in kissat (src/room.rs): for a push that may be dropped
+/// (`Vectors::fallible`).  Whether `push_vectors` on this list will find
+/// its room.  When the push has to move the list to the end of the stack
+/// and the stack is too short for that, the stack is grown here, fallibly;
+/// false when there is no memory for it (`failed` is set then, and the
+/// caller does not push).  Kept apart from `push_vectors`, which is inlined
+/// into the search's propagation: a test for this in there cost up to 0.7%
+/// more instructions.
+///
+/// When the stack was grown here, the list is moved here too.  kissat moves
+/// the last list of the stack only when the stack is full, and after the
+/// growth it no longer is: `push_vectors` would append in place, and the
+/// store would be laid out as kissat's never is (review round 13: four
+/// pushes into one list gave begin 1, length 5, no free slot, where kissat's
+/// give begin 4, length 10, five free slots; with that the compactions come
+/// at other moments).  After the move `push_vectors` finds the free slot
+/// behind the list's end, which is what kissat's own push writes to.
+#[cold]
+#[inline(never)]
+pub fn room_to_push(solver: &mut Solver, lit: u32) -> bool {
+    let v = solver.watches[lit as usize];
+    let stack_len = solver.vectors.stack.len();
+    if stack_len == 0 {
+        return true; // the first entry of all: a few bytes
+    }
+    let moves = if v.is_null() {
+        solver.vectors.full()
+    } else if v.end == stack_len {
+        solver.vectors.full()
+    } else {
+        solver.vectors.stack[v.end] != INVALID_VECTOR_ELEMENT
+    };
+    if !moves {
+        return true;
+    }
+    let old = v.size();
+    let new = if old != 0 { 2 * old } else { 1 };
+    if new <= solver.vectors.capacity - stack_len {
+        return true;
+    }
+    if !grow_stack(solver, stack_len, new) {
+        return false;
+    }
+    let _ = enlarge_vector(solver, lit);
+    true
+}
+
+/// Not in kissat: `push_vectors`, or nothing when the push may be dropped
+/// and there is no memory for it.
+pub fn push_or_drop(solver: &mut Solver, lit: u32, e: u32) {
+    if solver.vectors.fallible && !room_to_push(solver, lit) {
+        return;
+    }
+    push_vectors(solver, lit, e);
 }
 
 /// kissat_remove_from_vector: remove the first occurrence of `remove`,
@@ -500,6 +630,14 @@ pub struct PushCursor {
 }
 
 impl PushCursor {
+    /// The capacity of the shared stack as this cursor knows it.  It moves
+    /// whenever the stack has grown (src/room.rs: a loop that connects many
+    /// clauses looks at the memory only then).
+    #[inline(always)]
+    pub fn capacity(&self) -> usize {
+        self.cap
+    }
+
     #[inline(always)]
     pub fn load(solver: &mut Solver) -> Self {
         PushCursor {
@@ -521,8 +659,24 @@ impl PushCursor {
     }
 
     /// kissat_push_vectors (inlinevector.h) with the common cases inline.
+    /// For the watches of the search: never dropped.
     #[inline(always)]
     pub fn push(&mut self, solver: &mut Solver, lit: u32, e: u32) {
+        debug_assert!(!solver.vectors.fallible);
+        self.push_with::<false>(solver, lit, e);
+    }
+
+    /// Not in kissat (src/room.rs): `push` for a list that a step builds
+    /// for itself and throws away when it winds down.  While
+    /// `Vectors::fallible` is set, a push for which the store would have to
+    /// grow and finds no memory is dropped (`Vectors::failed` says so).
+    #[inline(always)]
+    pub fn push_or_drop(&mut self, solver: &mut Solver, lit: u32, e: u32) {
+        self.push_with::<true>(solver, lit, e);
+    }
+
+    #[inline(always)]
+    fn push_with<const MAY_DROP: bool>(&mut self, solver: &mut Solver, lit: u32, e: u32) {
         debug_assert!(e != INVALID_VECTOR_ELEMENT);
         let v = solver.watches[lit as usize];
         if v.begin != 0 {
@@ -543,10 +697,92 @@ impl PushCursor {
             }
         }
         // Slow paths (null vector, full stack, hole exhausted): sync, run the
-        // reference implementation (may relocate the stack), reload.
+        // reference implementation (may relocate the stack), reload.  All of
+        // it stays inline, and the cursor's address is never given to a
+        // function: with `&mut self` handed to a slow path that was not
+        // inlined, the same search took 0.6 to 1.3% more clock ticks at
+        // fewer instructions.  A push that may be dropped (not in kissat,
+        // src/room.rs) asks first, and only while `fallible` is set.
         self.store(solver);
-        crate::vector::push_vectors(solver, lit, e);
+        if MAY_DROP && solver.vectors.fallible && !room_to_push(solver, lit) {
+            // dropped: there is no memory for the stack to grow
+        } else {
+            push_vectors(solver, lit, e);
+        }
         *self = PushCursor::load(solver);
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The watch lists of a few literals after a run of pushes: where each
+    /// list begins and ends, the length of the store, its free slots.
+    fn shape(solver: &Solver, lits: u32) -> (Vec<(usize, usize)>, usize, u64) {
+        let lists = (0..lits)
+            .map(|l| (solver.watches[l as usize].begin, solver.watches[l as usize].end))
+            .collect();
+        (lists, solver.vectors.stack.len(), solver.vectors.usable)
+    }
+
+    /// Not in kissat (src/room.rs; review round 13).  With memory at hand a
+    /// push that may be dropped leaves the watch store exactly as kissat's
+    /// push leaves it: the same lists at the same places, the same length,
+    /// the same count of free slots.  Whatever pattern of pushes: one list
+    /// alone (the last list of a full store, the case that went wrong), and
+    /// several lists in turn (lists in the middle of the store, lists not
+    /// made yet).
+    #[test]
+    fn a_push_that_may_be_dropped_lays_the_store_out_as_kissats_push_does() {
+        let patterns: Vec<Vec<u32>> = vec![
+            vec![0, 0, 0, 0],
+            vec![0; 40],
+            (0..200).map(|i| i % 3).collect(),
+            (0..300).map(|i| (i * 7 + i / 5) % 6).collect(),
+            (0..64).map(|i| if i % 9 == 0 { 5 } else { i % 2 }).collect(),
+        ];
+        for (k, pattern) in patterns.iter().enumerate() {
+            for cursor in [false, true] {
+                let mut plain = crate::internal::init();
+                crate::resize::increase_size(&mut plain, 8);
+                let mut droppy = crate::internal::init();
+                crate::resize::increase_size(&mut droppy, 8);
+                droppy.vectors.fallible = true;
+                for (i, &lit) in pattern.iter().enumerate() {
+                    push_vectors(&mut plain, lit, 1000 + i as u32);
+                }
+                if cursor {
+                    let mut cur = PushCursor::load(&mut droppy);
+                    for (i, &lit) in pattern.iter().enumerate() {
+                        cur.push_or_drop(&mut droppy, lit, 1000 + i as u32);
+                    }
+                    cur.store(&mut droppy);
+                } else {
+                    for (i, &lit) in pattern.iter().enumerate() {
+                        push_or_drop(&mut droppy, lit, 1000 + i as u32);
+                    }
+                }
+                assert!(!droppy.vectors.failed);
+                assert_eq!(
+                    shape(&plain, 6),
+                    shape(&droppy, 6),
+                    "pattern {k}, through the cursor: {cursor}"
+                );
+                assert_eq!(plain.vectors.capacity(), droppy.vectors.capacity(), "pattern {k}");
+                assert_eq!(&plain.vectors.stack[..], &droppy.vectors.stack[..], "pattern {k}");
+            }
+        }
+        // the case of the review, by its numbers
+        let mut solver = crate::internal::init();
+        crate::resize::increase_size(&mut solver, 8);
+        solver.vectors.fallible = true;
+        for e in 1..=4 {
+            push_or_drop(&mut solver, 0, e);
+        }
+        assert_eq!(
+            (solver.watches[0].begin, solver.vectors.stack.len(), solver.vectors.usable),
+            (4, 10, 5)
+        );
+    }
+}

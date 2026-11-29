@@ -976,6 +976,10 @@ fn sub_refute(imp: &Import, net: &Net, eqs: &[[i32; 2]], x: i32, y: i32, capture
     if ticks == 0 || stop.load(Ordering::Relaxed) {
         return Verdict::Unknown;
     }
+    // Not in kissat (src/room.rs): no helper solver without room for it
+    if !crate::room::helper(imp.lits.len() as u64, imp.lits.len() as u64) {
+        return Verdict::Unknown;
+    }
     let mut sub = new_sub();
     crate::internal::set_conflict_limit(&mut sub, PAIR_CONFLICTS);
     crate::internal::set_ticks_limit(&mut sub, ticks);
@@ -1285,6 +1289,12 @@ fn chain_one(f: &Formula, net: &Net, pairs: &[Pair], mut proof: Option<&mut Writ
     // the one load: the circuit, and per pair four clauses of three
     // literals (the budget's end leaves nothing proven and nothing written)
     if reserve(work, size + 16 * pairs.len() as u64 + 6, &stopped).is_err() {
+        return Ok(out);
+    }
+    // Not in kissat (src/room.rs): nor does the lack of room for the one
+    // solver
+    let entries = imp.lits.len() as u64 + 16 * pairs.len() as u64;
+    if !crate::room::helper(entries, entries) {
         return Ok(out);
     }
     // pair i's d is the solver's variable dbase + i

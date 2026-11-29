@@ -1,6 +1,11 @@
 // Faithful Rust reimplementation of kissat 4.0.4 (solver 13).
 // main.rs mirrors main.c + (eventually) application.c.
 
+// Not in kissat: the system's allocator, with one line that names the
+// running step when it has nothing to give (src/room.rs).
+#[global_allocator]
+static ALLOCATOR: room::Reporting = room::Reporting;
+
 pub mod analyze;
 pub mod ands;
 pub mod application;

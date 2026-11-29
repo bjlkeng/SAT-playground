@@ -23,9 +23,12 @@ pub struct Phases {
 pub fn increase_phases(solver: &mut Solver, new_size: u32) {
     let old_size = solver.size;
     debug_assert!(old_size < new_size);
-    solver.phases.best.resize(new_size as usize, 0);
-    solver.phases.saved.resize(new_size as usize, 0);
-    solver.phases.target.resize(new_size as usize, 0);
+    // (not in kissat: taken at exactly the new size; see resize.rs)
+    for table in [&mut solver.phases.best, &mut solver.phases.saved, &mut solver.phases.target] {
+        let more = (new_size as usize).saturating_sub(table.len());
+        table.reserve_exact(more);
+        table.resize(new_size as usize, 0);
+    }
 }
 
 pub fn decrease_phases(solver: &mut Solver, new_size: u32) {

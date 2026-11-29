@@ -264,6 +264,10 @@ fn searching(solver: &mut Solver) -> bool {
 
 /// Port of `kissat_search`.
 pub fn search(solver: &mut Solver) -> i32 {
+    // Not in kissat (src/room.rs): a search counts its allocations from a
+    // kilobyte up, also when it is a helper solver's inside a pass of our
+    // own (which counts every one)
+    let _searching = crate::room::searching();
     crate::report::report(solver, false, '*'); // REPORT (0, '*')
     let mut res = 0;
     if solver.inconsistent {

@@ -93,9 +93,25 @@ pub fn terminated(solver: &mut Solver, bit: i32, name: &str, file: &str, lineno:
             solver.termination.flagged.store(true, Ordering::SeqCst);
             solver.termination.stopped.store(true, Ordering::SeqCst);
         }
+        // Not in kissat (src/room.rs): a helper solver of a pass is
+        // optional as a whole.  When a question about memory was answered
+        // "no" since it was made, it ends as it does when its parent stops:
+        // the pass that asked it reads "unknown" and goes on without it.
+        if crate::room::refusals() != solver.room.born {
+            solver.termination.flagged.store(true, Ordering::SeqCst);
+            solver.termination.stopped.store(true, Ordering::SeqCst);
+        }
     }
     if !solver.termination.flagged.load(Ordering::SeqCst) {
         if !crate::kimits::ticks_limit_hit(solver) {
+            // Not in kissat (src/room.rs): memory is short and a step that
+            // can be dropped is running.  It winds down as it does here for
+            // a time limit; the flag is not raised and the search's own
+            // poll is never answered, so the search goes on after it.
+            if bit != bits::search_terminated_1 && crate::room::stopping(solver) {
+                report_termination(solver, name, file, lineno);
+                return true;
+            }
             return false;
         }
         crate::kimits::report_ticks_limit_hit(solver);
