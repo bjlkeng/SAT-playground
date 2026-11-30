@@ -390,6 +390,23 @@ work is **solver 13** and the RL scheduler on top of it.
   the stock path; `oisc-subrv-and-nested-15`, the largest cell that works
   near the limit, does the same work to the tick. With 30 GB `17.normalised`
   is solved in 191 s, the model checked.
+  On the clock (2026-11-29; old, old again, new; 1,800 s): 344, 345 and 344
+  solved, no contradiction; the new build's 344 are the old build's, each
+  with the same search; the typical cell takes 0.4% longer (the old build
+  against itself: 0.1% less); `17.normalised` dies under 16,000 MiB in every
+  arm and is solved on its second try (219 to 251 s). **Right at the limit a
+  run can differ from one time to the next.** With the old build
+  `oisc-subrv-and-nested-15` did 16.0G ticks in three of six runs and 18.3G
+  to 18.8G in the other three (its control split asks 136 cases for 128,
+  and late in the run a question is refused); the new build did 16.0G in
+  five of five. What makes the old build's runs part was not found (bead
+  `qu3.7`). Before reading a difference on that cell into a change, run it
+  three times a build. Peak-memory notes of the same-search tool on small
+  cells (bead `qu3.6`, closed): for under half a second in the stage before
+  the search there can be a second block the size of the formula's literals
+  (89 MB on `oddball_112_5_ttf`), and whether there is depends on how the
+  solver is started (a work budget set or not), not on the guard: look at a
+  plain run before filing one.
   At the same work the guard costs about four tenths of a percent of the time
   (clock ticks 1.0026 to 1.0058 with the jump switch on both builds; 0.2 to
   0.7% more instructions, most of them moves the compiler put into the
@@ -678,7 +695,8 @@ turns it off; at most `--mem-retry-jobs`, 4, at a time) and
 `tools/run_kissat_full.sh -M/-R` for the runs against kissat. The cell's row
 is the second run's; the first run is in `retries.tsv` (`retries.csv`), and
 `tools/as_report.py` and `tools/compare_full_runs.py` list those cells. On
-2025 this is `17.normalised` (solved in 177 s with 30 GB) and `pj2002_k500`.
+2025 this is `17.normalised` alone (solved on the second try in 219 to 251 s
+in the run of 2026-11-29); `pj2002_k500` no longer dies under 16 GB.
 **Solved counts from before 2026-11-28 have no second try**: compare runs of
 before and after on the cells that needed none.
 

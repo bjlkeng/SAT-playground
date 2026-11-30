@@ -12947,6 +12947,9 @@ one answers under all of them.
 | `pj2002_k500`, 30 GB, 5,000 s | dies after 1,320 s in elimination, 6.8 million variables removed by it, 30,152 conflicts | runs 5,000 s: that elimination removes 23.0 million variables, 405,480 conflicts in all, no answer yet |
 | address space at the worst moment | 23.6 GiB and a request for 8 more | 24.5 GiB at the most; after the sweep 10 to 11 GiB for the rest of the run |
 | a formula of 200,000 such variables, 13 limits from 300 to 1,100 MB | dies under every limit up to 800 MB | answers under every one |
+| the 400 formulas on the clock (30 minutes each), solved | 344, and 345 when the same build is run a second time | 344: the same formulas, with the same search |
+| `17.normalised` in that run | dies while it is read under 16 GB | dies under 16 GB, then is solved on the second try with 30 GB, in every arm (219 to 251 s) |
+| time for the same search, on the typical formula | (the old build against itself: 0.1% less) | 0.4% more |
 
 **What it means.** A run can no longer be lost to a simplification step that
 wanted memory the limit does not give. What a run loses near its limit is
@@ -12962,9 +12965,20 @@ formula is hard for the search too (its solved siblings need 20,000 to
   the limit nothing is different: under work budgets 399 of the 400 formulas
   come out the same as with the committed build in every field the solver
   prints, and the one that differs is `17.normalised`, which cannot be read
-  under 16 GB ("What was measured" below). The 400-formula run on the clock
-  (old, old again, new) was started after that check and is reported there
-  when it has ended.
+  under 16 GB ("What was measured" below). On the clock the new build
+  solves the same 344 formulas as the old one, each with the same search.
+- Right at the limit a run can differ from one time to the next, because
+  "is there room?" is asked of the operating system. The old build shows it
+  on the largest formula that works under 16 GB
+  (`oisc-subrv-and-nested-15`): in three of six runs one question was
+  refused and it did 14 to 17% more work. The new build did the same work
+  in all five of its runs. Why the old build's runs differ is not found
+  (bead `qu3.7`).
+- In the run on the clock the checker did not finish 27 proofs an arm (the
+  same formulas in every arm), and the harness's model check did not finish
+  for `17.normalised` (it holds the whole formula in memory). The new
+  build's model for that formula was checked with a checker that reads the
+  formula as a stream.
 - Our own passes before the search ask by a rule of thumb (room for a few
   copies of the formula, and a quarter of the limit, at most 1 GiB, for
   tables that grow with what they find) and are told to stop when the process
@@ -13205,7 +13219,94 @@ report one: the middle formula 1.0002 of the committed build's, the sum
 against 11,902. Two small formulas are higher in both builds of this change
 that went through the 400: `EDP3-11000` 194 MB against 171, and
 `oddball_112_5_ttf` 589 MB against 499 (589 MB is also what the build before
-the committed one had). Neither is explained yet (bead `qu3.6`).
+the committed one had). Looked at on the quiet host afterwards (bead
+`qu3.6`, `after400c.txt`, `after400c-repeat.txt`): it is not a table the
+guard holds. On `oddball_112_5_ttf` the peak is a spike of under half a
+second, six seconds into the run, in the stage before the search: for a
+moment there are two blocks of 89 MB, the size of the formula's 23.6 million
+literals, where a moment earlier and later there is one (the mappings of
+both builds, traced). In a plain run, as the harness and a competition start
+the solver, the old build has both blocks at once and the new build one: 589
+MB against 499 in three runs of each, the other way round from the table
+above. With a work budget set, as this check sets one, the new build has
+both too. `EDP3-11000` in a plain run: 164 MB (old) against 162 (new). So the
+two notes come from one short-lived second copy of the formula that is
+there or not with the way the solver is started, not from the guard.
+
+**The 400 formulas on the clock** (`tools/feature_ablation.py`, 2026-11-29,
+`log/abtest-room-400c-2026-11-29-09-13-01`; 1,800 s a run, seed 2, 32 jobs,
+16,000 MiB with a second try under 30,000 MiB; three arms for every formula:
+the committed build `961d5dc6`, the same build again to show what one build
+gives against itself, and the final build `577eff7e`; read with
+`tools/as_report.py`, `report400c.txt`). Ten hours.
+
+| | old | old again | new |
+|---|---|---|---|
+| solved of 400 | 344 | 345 | 344 |
+| with a model, refuted | 150, 194 | 151, 194 | 150, 194 |
+| wall PAR-2, of old's | 1 | 0.9925 | 0.9999 |
+| PAR-2 on the work clock, of old's | 1 | 0.9940 | 1.0007 |
+| models checked, proofs checked, checks not finished | 149, 167, 28 | 150, 167, 28 | 149, 167, 28 |
+| contradictions; answers that do not count; stops that are neither the clock nor memory | 0; 0; 0 | 0; 0; 0 | 0; 0; 0 |
+
+- **The same formulas, the same search.** The new build solves exactly the
+  344 formulas the old build solves. The conflict counts are equal on all
+  344; the work is equal on all 344 against the second old arm and on 343
+  against the first (the one is `oisc-subrv-and-nested-15`, below). No
+  formula prints a line about room in the new arm except `pj2002_k500`.
+- **The one formula more** is the old build against itself:
+  `at-least-two-vmpc_28` was solved after 1,786 s in the second old arm and
+  cut by the clock in the first old arm and in the new one. Each arm has
+  four to six solves in the last tenth of the time limit.
+- **Time for the same search** (the 291 formulas both solve in 1 s or more):
+  new over old 1.0023 in sum and 1.0036 for the middle formula, slower on
+  178; old again over old 0.9989 and 0.9992, slower on 132. On the 138
+  formulas of 100 s or more: new over old 1.0002 in sum, 1.0024 for the
+  middle formula. That is the 0.4% of the counters below, at the edge of
+  what a run like this resolves.
+- **The second try.** `17.normalised` died in every arm under 16,000 MiB
+  (after 34, 33 and 51 s: the new build reads further before it dies) and
+  was solved under 30,000 MiB in 226, 219 and 251 s. The harness's model
+  check did not finish for it in any arm.
+- **`pj2002_k500`** ran to the clock in every arm without dying: 6,713
+  conflicts in both old arms, 7,534 in the new one, which went without the
+  tables of substitution five times and of the walk once.
+- **The checks not finished** are the same 28 formulas in every arm: 27
+  proofs and the model above.
+
+Three formulas that read gigabytes took much longer in one arm at the same
+work: `5.normalised` 60, 63 and 249 s (old, old again, new), `20.normalised`
+15, 15 and 23 s, `2.normalised` 186, 138 and 201 s. Old and new side by
+side afterwards on the quiet host, then with the cores swapped
+(`after400c.txt`): 50.1 and 50.1 s, 14.0 and 14.0 s, 32.5 and 32.5 s; swapped
+50.1 and 50.1, 14.0 and 14.5, 32.5 and 33.0. It is the host under 32 jobs,
+as in the run before this one, not the build.
+
+**The largest formula that works near the limit is not the same run every
+time with the old build.** In the first old arm `oisc-subrv-and-nested-15`
+printed `c room refused=1 ... last_used_mb=14999 limit_mb=16000` and took
+1,569 s with 18.79 billion ticks of work; the second old arm and the new arm
+were not refused and took 1,322 and 1,337 s with 16.00 billion. Three runs
+of each build at once on the quiet host afterwards:
+
+| | refused a question | work, billion ticks | seconds | peak address space, GiB |
+|---|---|---|---|---|
+| old, run 1 | no | 16.00 | 1,210 | 13.37 |
+| old, run 2 | yes | 18.79 | 1,370 | 15.32 |
+| old, run 3 | yes | 18.26 | 1,365 | 15.24 |
+| new, runs 1 to 3 | no, no, no | 16.00, 16.00, 16.00 | 1,219, 1,200, 1,222 | 13.11, 13.11, 13.11 |
+
+The old build's long runs are another run from early on: its control split
+(the step that tries the cases of the formula's control word one by one)
+asks 136 cases where the short run asks 128, and late in a long run the
+address space comes within the reserve (15.3 GiB of 15.6) and a question is
+refused. With the probe before the commit (not refused) that is three long
+runs of six for the old build. The new build did 16.00 billion ticks in all
+five of its runs (these three, the arm above, the probe before the commit),
+with 13.11 GiB at the most in each of the four that were measured. What
+makes the old build's runs part was not found (bead `qu3.7`); the address
+space of a short old run never comes near the reserve (13.37 GiB at the
+most), so a refusal is not what starts it.
 
 **The small formula** (`tests/room_steps.rs`, `split`): each of N variables
 sits in two clauses with it and two with its negation, the rest of each
@@ -13340,6 +13441,7 @@ is a test now.
 | 13 | a push that may be dropped, once the watch store had been grown for it, left its list in place where kissat's push moves the list and doubles it: with plenty of memory the store was laid out as kissat's never is, and its compactions came at other moments (`room_to_push` now moves the list as kissat would; a unit test holds the layout to kissat's push, entry for entry) |
 | 14 | nothing |
 | 15 | nothing (the code with the final write-up) |
+| 16 | nothing (the write-up of the run on the clock, in the main checkout with the tracker: the owner's go of 2026-11-29) |
 
 Found by my own runs on real formulas while the review went on, not by a
 test and not by the review: the helper-solver question by rule of thumb (the
