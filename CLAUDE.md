@@ -418,6 +418,47 @@ work is **solver 13** and the RL scheduler on top of it.
   change near the propagation loop, read the clock ticks of old and new built
   with the jump switch, and never hand a hot loop's local state to a function
   that is not inlined.**
+- **The 2024 main track (bead `SAT-playground-dub`, 2026-11-30)** — the owner
+  asked which kinds of formula are left and what to work on next (solver
+  README, "The 2024 main track: what carries over, what is left, and what to
+  work on next"). The shipped solver beside the stock path on 381 of the
+  track's 400 formulas (the other 19 are in the 2026 holdout and are never
+  read; `tools/track_report.py suite`), 1,800 s, seed 0: **313 v 285 solved**,
+  +31 −3, no contradiction. 28 of the 31 gains are formulas a pass or engine
+  settles (symmetry 8, the parity engine 7, the parity pass 6, the arithmetic
+  pass 4, counting 2, the split 1), so the gain of the passes is not a fit to
+  2025. The competition's own results are public, every solver's time on
+  every formula (`tools/track_report.py fetch`; 14 solvers, 5,000 s): its
+  winner solved 296 of the 381, and our default solves 9 that none of the 14
+  did. What is left on 2024 (68) and on 2025 (56) is in eleven classes by
+  name (`tools/track_report.py classes`,
+  `benchmarks/rl/unsolved_classes_2024_2025.tsv`; every 2024 formula in
+  `benchmarks/rl/track_2024.tsv`): a model exists and is not found (9 and
+  23), scheduling written with counts (20 and 7), crafted or puzzle formulas
+  without a model (9 and 9), independent sets (9 and 2), argumentation (3 and
+  6), polynomial multiplication (3 and 2), bit-vector arithmetic, model
+  checking, multiplier checks with a Karatsuba side (4 on 2024), planning.
+  **One thing found is in our own defaults**: on the three satisfiable
+  `mp1-Nb7` polynomial-multiplication formulas the shipped solver finds a
+  model in 3 of 9 runs, and in 9 of 9 with variable addition off
+  (`--factor=0`) or with variable elimination off; the two steps together
+  hide the model. It does nothing for the family's formulas without a model.
+  A run of `--factor=0` on the 400 formulas of 2025 at seeds 2 and 3 was
+  started on 2026-11-30 (`log/sc2024-2026-11-30/switch400.sh`); **no default
+  is changed and nothing is claimed for the switch until it is read**.
+  Proposed next, each with a first step that needs no solver code: that
+  interaction (bead `cr6`); weighted sums written as decision diagrams (the
+  machine-scheduling formulas, bead `d96.16`); the weighing-puzzle decode
+  (bead `d96.7`); a Karatsuba side for the arithmetic pass (bead `skz.28`).
+  The owner has not chosen yet.
+  Rules: **when many competition solvers solve a formula in seconds and we
+  do not, screen our own switches one at a time at three seeds before
+  looking for a new method** (an hour found this one); **before reading a
+  timeout on a satisfiable formula as a class, run two more seeds** (5 of 22
+  such formulas of 2024 fell at a fresh seed with nothing changed; none of
+  the 12 scheduling ones did); the 2024 track is a second suite to look at
+  and is not a holdout (the split was tried on its oisc formulas in
+  November).
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

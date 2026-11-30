@@ -54,6 +54,15 @@ binary with the nine passes promoted since the first look off solves 234, the fi
 look's candidate 212 and our stock 203. The kissat run used before (197) had solvers
 sharing cores. Details: "The 2026 holdout, second look".
 
+**On the 2024 main track (2026-11-30; bead `dub`).** 381 of its 400 formulas
+(the other 19 are in the 2026 holdout and are not read), 1,800 s, seed 0: the
+shipped solver solves **313**, our stock path 285 (+31 / −3, no contradiction).
+The competition's winner solved 296 of them in 5,000 s on its machines, and
+our default solves 9 that none of the competition's 14 solvers did. Details,
+the classes of what is left on 2024 and 2025, and the proposal of what to
+work on next: "The 2024 main track: what carries over, what is left, and what
+to work on next".
+
 **Work clock (plan step A′, 2026-09-15).** The binary prints one extra
 line at every exit, after the `[ resources ]` section:
 
@@ -13460,6 +13469,505 @@ SAT_ROOM_TRACE=1 MEM_KB=30720000 WALL=5000 python3 log/memory-2026-11-25/probe.p
 # the formulas of the tests, to look at a failure by hand
 (cd solver/13-kissat-rs && ROOM_STEPS_KEEP=/some/folder cargo test --release --test room_steps -- --ignored keep)
 ```
+
+## The 2024 main track: what carries over, what is left, and what to work on next (2026-11-30; bead `SAT-playground-dub`)
+
+### In plain words
+
+**The question.** The owner asked (2026-11-30) for an analysis of the 2024
+competition's formulas, with a fresh run if needed: which kinds of formula
+are still unsolved, how that looks next to what is left on 2025, and what to
+work on next.
+
+Three facts first.
+- Everything built since October (the structure passes, the parity engine,
+  the arithmetic pass, the count engine, the walk, the control split) was
+  built while looking at the formulas of 2025. The 2024 track is a year it
+  was not built on. Census tools have read its files, and the control split
+  was tried on its two oisc formulas in November ("The prior-year oisc
+  cells"); nothing else was built or tuned on it. The 2026 set stays the
+  holdout and is not read here.
+- The competition publishes the time of each of its solvers on each formula
+  (14 solvers in the main track, 5,000 s each). So for every 2024 formula we
+  know whether anybody solved it, and who.
+- *Stock* is our solver with our own additions switched off. It is then
+  kissat 4.0.4, the solver this one is a port of.
+
+**What was done.**
+
+1. The 2024 track was made into a list: 381 of its 400 formulas. The other 19
+   are also in the 2026 holdout and are never read.
+2. The shipped solver and stock ran on all 381, side by side, 1,800 s each,
+   every answer checked (seven hours).
+3. The competition's table was put beside it, formula by formula.
+4. The formulas left unsolved on 2024 (68) and on 2025 (56, the run of
+   2026-11-29) were sorted into classes by what the formulas are.
+5. Where a class pointed at something concrete, a short screen was run: a
+   handful of formulas, a few seeds, one option changed at a time.
+
+**A small example.** A student has trained on last year's exam and learned a
+special method for some kinds of question: one for questions about symmetry,
+one for sums of odd and even, one for multiplication. Now the student sits a
+paper never seen before. This is what can be read off it:
+
+| what we look at | on the unseen paper |
+|---|---|
+| questions answered with the special methods switched off | 285 of 381 |
+| questions answered with them | 313 of 381 |
+| the difference | 31 gained and 3 lost; 28 of the 31 are questions one of the methods answers, 27 of them within half a minute |
+| questions nobody in the room answered, and the student did | 9 |
+| questions left open | 68, and they fall into a few kinds |
+
+The kinds of question left open are the result. A kind that comes back every
+year and that others in the room can answer is worth a new method. A kind
+nobody can answer is a research problem.
+
+**The result.** The passes built on 2025 carry over to a year they were not
+built on, and what is left falls into a few classes, four of which have a
+next step proposed below.
+
+| | default | stock |
+|---|---|---|
+| solved of the 381 formulas of 2024 | 313 | 285 |
+| solved only by this one | 31 | 3 |
+| contradictions, bad answers | 0 | 0 |
+| the competition's winner, on its machines, 5,000 s | 296 | |
+
+| what is left unsolved | 2024 | 2025 |
+|---|---|---|
+| a model exists and the search does not find it | 9 | 23 |
+| scheduling written with counts | 20 | 7 |
+| crafted or puzzle formulas without a model | 9 | 9 |
+| independent sets | 9 | 2 |
+| argumentation | 3 | 6 |
+| polynomial multiplication | 3 | 2 |
+| bit-vector arithmetic | 3 | 2 |
+| model checking | 2 | 3 |
+| multiplier checks with a Karatsuba side | 4 | 0 |
+| planning | 3 | 0 |
+| other | 3 | 2 |
+| all | 68 | 56 |
+
+**What it means.**
+- The gain of the passes is not a fit to 2025. On 2024 they bring 28
+  formulas, 27 of them within half a minute. The default solves 9 formulas
+  that none of the competition's 14 solvers finished, 8 of them through a
+  pass or engine.
+- One thing was found that is in our own defaults. On three satisfiable
+  polynomial-multiplication formulas the shipped solver finds a model in 3 of
+  9 runs, and in 9 of 9 when either of two simplification steps is off:
+  variable elimination, or variable addition. The two together hide the
+  model. Ten competition solvers find the 2024 one, eight of them within
+  81 s.
+- The largest class that comes back every year is scheduling. A part of it,
+  the machine-scheduling formulas, writes weighted sums as decision
+  diagrams, and our count readers were built for sums in which every item
+  weighs one.
+- Four in ten of 2025's unsolved formulas (23 of 56) have a model that the
+  search does not find. For seven of them (the weighing puzzle) the model is
+  known to be easy once the puzzle is decoded.
+
+**Caveats.**
+- One seed. A formula solved or lost late in one arm says nothing. Six of
+  the 34 differences between the arms are solves by the search alone, three
+  for each arm, and five of the six come after 1,400 s.
+- The competition's times are from other machines and a limit of 5,000 s.
+  Only "solved or not" is compared.
+- The 14 proof checks that did not finish are unsatisfiable answers without
+  a confirmed proof. They are counted as solved here, as in the runs before.
+- The classes are made by name. A formula's class says what it is, not why
+  it is hard.
+- The screens are small (one family, 3 seeds). They say where to look. What
+  the switch does on other formulas is not known until the 400-formula run
+  below has ended.
+
+**Decision asked of the owner.** Which of the lines under "What to work on
+next" to take up, and in which order. A run that maps the first one (variable
+addition off, the 400 formulas of 2025, two seeds) was started on 2026-11-30
+at 17:41 as the systemd unit `switch400`; it changes no default and can be
+stopped at any time.
+
+### The run
+
+`tools/track_report.py suite` builds the list. The 2024 main track has 400
+formulas. 19 of them are also in the 2026 holdout and were never fetched, so
+nothing here reads them. Of the other 381, 367 were fetched on 2026-11-14
+(bead `d96.11`) and 14 are in the 2025 suite: 7 as the same file, 7 as the
+same formula with its variables renamed, which stands in.
+
+`tools/feature_ablation.py`, the frozen build of commit `7cde158`
+(`577eff7e`, `solver/13-j47-sc2024-snapshot`), seed 0, 1,800 s, 32 solver
+processes at 16,000 MiB (a run that dies on memory would get one more try with
+30,000 MiB; none did), every answer checked. Two arms started side by side:
+`default`, the shipped options, and `stock`, the stock path (the structure
+passes and engines off: the search of kissat 4.0.4). Run folder
+`log/abtest-sc2024-2026-11-30-07-09-29`, seven hours.
+
+| | default | stock |
+|---|---|---|
+| solved of 381 | **313** | **285** |
+| with a model / without | 147 / 166 | 143 / 142 |
+| solved only by this arm | 31 | 3 |
+| contradictions, answers that do not count | 0 | 0 |
+| answers against the known ones (GBD) | 0 | 0 |
+| checks: models confirmed, proofs confirmed, proof checks not finished | 147, 152, 14 | 143, 129, 13 |
+| wall PAR-2 (s) | 329,156 | 436,754 |
+| tick PAR-2, against stock | 0.713 | 1 |
+
+PAR-2 is the summed time of the solved formulas plus twice the time limit for
+each unsolved one; tick PAR-2 is the same sum counted in work units.
+
+### What carries over
+
+The 31 formulas that only the default solves, by what solved them:
+
+| what | formulas | time each |
+|---|---|---|
+| symmetry pass (interchangeable rows) | 8: clique colouring 6, relativized pigeonhole 2 | 0.2 to 7 s |
+| parity engine in the search, after the parity pass | 7: minimum-disagreement parity (`mdp`) | 1 to 27 s |
+| parity pass alone | 6: Tseitin 5, `marg5x5` | under 0.1 s |
+| arithmetic pass | 4: multiplier checks `lec_mult` CvW and DvW, 12x11 and 12x12 | 0.2 s |
+| counting pass | 1: `mchess_17` | under 0.1 s |
+| decision-diagram count | 1: `rook-56-0-0` | 10 s |
+| control split | 1: `oisc-subrv-sll-nested-13` | 447 s |
+| the search, late | 3: `sgen1-sat-180-100` (747 s), `MASG0_72_keystream76_0` (1,548 s), `ctl_4291_567_2` (1,734 s) | |
+
+So 28 of the 31 are formulas a pass or engine settles. Most are in families
+that 2025 has too, so the passes had seen their kind and not these formulas
+(clique colouring, Tseitin, pigeonhole, the chessboard, rooks, multiplier
+checks); `mdp` is a family 2025 does not have; and the split had been tried
+on the oisc formula in November. The other three are late solves, which a
+different seed moves either way, and so are the three that only stock solves
+(`HCP-446-105` at 1,477 s, `preimage_80r_495m_160h` at 1,411 s, `spg_200_316`
+at 1,771 s).
+
+On the formulas both arms solve, the default takes 0.92 of stock's summed
+time. Where a pass or engine changes a run that both solve it is mostly for
+the better (the six other `mdp` formulas: 0.4 to 0.7 s against 69 to
+1,280 s; `rook-42-0-1` 3 s against 1,242 s; `lec_mult_CvD_11x11` 0.1 s against
+619 s). Slower by more than three times and a minute are seven: `x9-12014`
+(1,532 s against 85 s, a satisfiable Hamiltonian-cycle formula),
+three satisfiable `Folkman` formulas (257 to 792 s against 80 to 248 s),
+`asconhashv12_opt64_H11_M2` (421 s against 72 s),
+`mp1-klieber2017s-0500-023-t12` (131 s against 19 s) and `j3037_10_mdd_b`
+(92 s against 29 s). All seven have a model, and one seed says little
+there: the added clauses move the search as another seed would.
+
+The structure passes are off above 10,000,000 clauses (`--structclauses`),
+which is 36 of the 381 formulas. Three of those are unsolved
+(`REGRandom-K4-L3-Seed40`, `string_compare_safety_cbmc_unwinding_900`,
+`Kakuro-easy-097-ext.xml.hg_4`); nothing suggests a pass would read them.
+
+### Beside the competition
+
+The competition's table has every main-track solver's time on every formula
+(14 solvers, 5,000 s, their machines). On the 381 formulas:
+
+| | solved |
+|---|---|
+| kissat-sc2024, the winner, within 5,000 s | 296 |
+| kissat-sc2024 within 1,800 s | 266 |
+| the best of the 14 for each formula, within 5,000 s | 334 |
+| our default, 1,800 s, this host | 313 |
+| our stock, 1,800 s, this host | 285 |
+| our default or any of the 14 | 343 |
+
+The machines differ, so the times are not comparable; solved or not at the
+limit is. Our default solves 31 formulas that kissat-sc2024 did not solve in
+5,000 s, and **9 that none of the 14 solved**: `lec_mult_CvW_12x12` and
+`lec_mult_DvW_12x12` (0.2 s each, the arithmetic pass), `mdp-32-10-unsat`,
+`mdp-32-11-unsat`, `mdp-36-10-sat`, `mdp-36-12-unsat`, `mdp-36-14-sat` (6 to
+27 s, the parity engine), `tseitingrid6x200` (the parity pass) and
+`REGRandom-K4-L2-Seed35` (1,482 s; stock solves it too). The other way round,
+kissat-sc2024 solved 14 that our default did not: one within 1,800 s
+(`spg_200_316`, which our stock solves at 1,771 s) and 13 between 1,800 and
+5,000 s.
+
+One group looked like a weakness of kissat and is not one of ours: the
+competition's kissat timed out on five `linked_list_swap_contents` formulas
+that another solver finished in about 70 s. Both our arms solve all five in
+110 to 300 s.
+
+### What is left: the classes
+
+The default leaves 68 of the 381 formulas of 2024 unsolved, and 56 of the 400
+of 2025 (the run of 2026-11-29, seed 2, the same build). Of 2024's 68, GBD
+knows 34 to have no model and 24 to have one; 10 have no known answer. A
+main-track solver solved 30 of the 68 within 5,000 s (kissat-sc2024 14 of
+them), and a solver of the parallel track 51.
+
+`tools/track_report.py classes` puts each of the 124 into a class by its name
+(`benchmarks/rl/unsolved_classes_2024_2025.tsv`):
+
+| class | 2024 | 2025 | both | with a model, without, not known | of 2024's: solved by a main-track solver, by a parallel one |
+|---|---|---|---|---|---|
+| a model exists and the search does not find it | 9 | 23 | 32 | 30, 0, 2 | 7, 9 |
+| scheduling written with counts | 20 | 7 | 27 | 17, 4, 6 | 7, 16 |
+| crafted or puzzle formulas without a model | 9 | 9 | 18 | 0, 18, 0 | 2, 6 |
+| independent sets in graphs from coding theory | 9 | 2 | 11 | 1, 2, 8 | 1, 1 |
+| argumentation | 3 | 6 | 9 | 2, 5, 2 | 3, 3 |
+| polynomial multiplication | 3 | 2 | 5 | 3, 2, 0 | 3, 3 |
+| bit-vector arithmetic | 3 | 2 | 5 | 0, 4, 1 | 2, 2 |
+| model checking | 2 | 3 | 5 | 0, 5, 0 | 0, 1 |
+| multiplier checks with a Karatsuba side | 4 | 0 | 4 | 0, 4, 0 | 0, 4 |
+| planning | 3 | 0 | 3 | 0, 3, 0 | 2, 3 |
+| other | 3 | 2 | 5 | 0, 3, 2 | 3, 3 |
+| all | 68 | 56 | 124 | | 30, 51 |
+
+What each class is, and what is known about it:
+
+- **Scheduling written with counts** (27). Jobs on identical machines
+  (`pcmax`, 9), break scheduling (`Break`, 6), sports timetables (`ITC2021`,
+  3), `worker` (2), project scheduling (`j30`, 1), school timetables
+  (`SC25_Timetable`, 6). Scheduling is the family that comes back most: 173
+  formulas in the six main tracks of 2020 to 2025. The rules are counts and
+  sums ("at most 3 of these 50", "the jobs on this machine take at most U"),
+  written out as circuits. Our count engine reads between 84 and 78,000
+  counts on each of 2024's twenty, and the search is no better for it, as on
+  2025 ("Count and alldifferent lemmas": neutral). 17 of the 27 are known to
+  have a model. On 2024 a parallel solver found 16 of the 20, so most are in
+  reach of more search.
+- **A model exists and the search does not find it** (32). On 2025: the
+  oddball weighing puzzle (`tto`, 7), Bel's pyramid (5), lockchart group 1
+  (2), van der Waerden (2), `rbsat` (2) and five single formulas. On 2024:
+  nine single formulas, seven of them solved by a main-track solver. For the
+  pyramid five kinds of search were measured in November and the verdict was
+  to stop. For oddball a specialist solver that decodes the puzzle answers in
+  2 to 4 s (the LymphoSAT probe of 2026-10-06), and the decoding has not been
+  built here (bead `d96.7`).
+- **Crafted or puzzle formulas without a model** (18). A mixed bag of ones
+  and twos. Binary pigeonhole (`bphp_p23_h22`): the symmetry-breaking entrant
+  refutes it in under a second, our symmetry pass derives 22 clauses and that
+  is not enough. A parity formula under a count, one a year
+  (`urqh1c5x5...mis-103.debugged`, `dubois50.cnf.mis-99.debugged`). Then
+  `sgen1-unsat`, Schur, van der Waerden, a clique-width formula, a subgraph
+  isomorphism, an equivalence chain, a regular random formula; on 2025
+  lockchart group 3 (3), sudoku N30 (2), `oddball_29_4_ttf`, `baseballcover`
+  and `ncc`.
+- **Independent sets** (11). "Does this graph have K vertices no two of
+  which are joined?", on graphs with 256 to 1,024 vertices from a public list
+  of challenge problems (OEIS A265032), with K close to the best size, where
+  the benchmark's description says the time rises steeply. 8 of the 11 have
+  no answer in GBD. Of 2024's nine, one (`1-ET-512-K-96`) was solved by
+  anybody in the competition; nobody, the parallel solvers included, solved
+  the other eight.
+- **Argumentation** (9). In every track (76 formulas in six years). 2024's
+  three are solved by kissat between 2,160 and 4,150 s, so they are a matter
+  of time; of 2025's six, five had not been solved by any run here when bead
+  `d96.6` was written (2026-11-07). It is also where much of the solved time
+  of 2024 goes: argumentation and the `af-synthesis` formulas take 16,400 s
+  of the 84,400 s that the 313 solved formulas cost (19%). Reading the
+  encodings is bead `d96.6`, open.
+- **Polynomial multiplication** (5). GBD's family of that name (`Nb44T6`,
+  `mp1-Nb7T42` and the like); what the formulas encode was not looked up. In
+  five of the six tracks. The screens below are about this class.
+- **Bit-vector arithmetic** (5). Bit-blasted word arithmetic
+  (`mulhs016`, `bvsub`, two random floating-point formulas, the hypotenuse
+  miter). Parked in November: it needs reasoning over ranges of words.
+- **Model checking** (5). Unrolled circuits. The owner closed the unrolling
+  line on 2026-11-03.
+- **Multiplier checks with a Karatsuba side** (4). The `lec_mult` formulas
+  compare two multiplier circuits out of four designs: Column, Wallace, Dadda
+  and Karatsuba. The arithmetic pass settles five of the six checks between
+  the first three designs in 0.1 to 0.2 s, two of them formulas no competition
+  solver finished. On the sixth (`DvW_11x10`, solved by the search in 389 s;
+  2025's `CvW_11x10` is the same case, "The hypotenuse cell, and lec_mult")
+  and on the nine with a Karatsuba side it says "no adder miter". Of those
+  nine, five are solved by the search in 220 to 1,480 s and four are not
+  solved, by us or by any main-track solver. A likely reason, from the
+  design and not checked on the files: Karatsuba multiplies sums of the
+  inputs' halves, so its partial products are not the other side's.
+- **Planning** (3). Sokoban and openstacks formulas without a plan; kissat
+  solves two of the three between 2,690 and 3,870 s.
+
+Where the solved time goes on 2024 (84,356 s over the 313 solved formulas):
+the Hamiltonian-cycle formulas `x9` 12% (40 formulas, all solved), scheduling
+11%, argumentation 10%, `af-synthesis` 10%, hardware miters 7%. On 2025 the
+largest block is the eleven `oski` model-checking formulas (12%, each 600 to
+1,250 s).
+
+### The screens
+
+A screen here is a table of short runs of the frozen build, at most 32 at a
+time, each pinned to a core under the harness's memory limit; every model is
+checked against the formula (`log/sc2024-2026-11-30/screen.py`; all 0 failed
+checks). They are for finding where to look, not evidence for a default.
+
+**One formula, one switch at a time** (`screen1.tsv`). `mp1-Nb7T42` is a
+polynomial-multiplication formula with a model. Ten of the competition's 14
+solvers found one, eight of them within 81 s; the competition's kissat did
+not in 5,000 s, and neither of our arms in 1,800 s. Stock and 25 single
+switches, three seeds each, 600 s (78 runs):
+
+| setting | seeds solved of 3 | time (s) |
+|---|---|---|
+| stock | 0 | |
+| step-by-step backtracking off (`--chrono=0`) | 3 | 1.5, 13, 1.3 |
+| variable elimination off (`--eliminate=0`) | 3 | 50, 50, 16 |
+| variable addition off (`--factor=0`) | 3 | 40, 11, 78 |
+| probing off (`--probe=0`) | 3 | 8.5, 288, 8.0 |
+| 10 other switches | 1 or 2 | |
+| 11 other switches | 0 | |
+
+Variable elimination removes a variable by replacing the clauses that
+mention it with their combinations. Variable addition (kissat's `factor`)
+does the opposite: it makes up a new variable that lets many clauses be
+written as fewer. Probing off also switches addition off, because the
+addition step is called from the probing round (`src/probe.rs`). A 45 s
+look at seed 0: the shipped setting has eliminated 79% of the variables and
+added 5,715 new ones and has no model after 390,000 conflicts. With addition
+off (71% eliminated) the model comes at 266,400 conflicts; with elimination
+off (4,557 added) at 258,948. So neither step alone is the trouble. The two
+together are.
+
+**The family, with the shipped options as the base** (`screen2.tsv`). The
+satisfiable members of the two years (`mp1-Nb7T42` of 2024, `mp1-Nb7T45` and
+`mp1-Nb7T46` of 2025, `Nb13T165` of 2024), three seeds, 1,800 s:
+
+| setting | the three `mp1-Nb7` formulas, runs solved of 9 | time of the solved runs (s) | `Nb13T165`, of 3 |
+|---|---|---|---|
+| shipped | 3 | 22, 24, 1,250 | 0 |
+| `--factor=0` | 9 | 7 to 110 | 0 |
+| `--eliminate=0` | 9 | 18 to 57 | 0 |
+| `--probe=0` | 9 | 6 to 298 | 0 |
+| `--vivify=0` | 7 | 8 to 419 | 1 (650 s) |
+| `--chrono=0` | 5 | 7 to 183 | 2 (59 s, 61 s) |
+
+On the three `mp1-Nb7` formulas a run with the shipped options found the
+model within half a minute twice in nine runs; one more run took 1,250 s and
+six ran out of time. In the runs of record `mp1-Nb7T42` and `mp1-Nb7T46` are
+unsolved and `mp1-Nb7T45` took 1,327 s. `Nb13T165`, which one of the 14
+competition solvers solved (in 3,898 s), is another case: only plain
+backjumping found its model, twice in a minute.
+
+**The family's two formulas without a model** (`screen4.tsv`), `Nb44T6` (2024; ten
+of the 14 solved it, in 1,390 to 4,228 s on their machines) and `Nb54T6`
+(2025), 5,000 s, shipped, `--factor=0`, `--probe=0`: all six runs time out.
+The switch does nothing for them.
+
+**Is it luck, and does plain backjumping help elsewhere?** (`screen3.tsv`) The 22
+formulas of 2024 that have a model and that the default left unsolved at seed
+0 (polynomial multiplication aside), at the fresh seeds 1 and 2, with the
+shipped options and with `--chrono=0`, 1,800 s:
+
+| | shipped | `--chrono=0` |
+|---|---|---|
+| runs solved of 44 (22 formulas, 2 seeds) | 8 | 8 |
+| of them on the 12 scheduling formulas, of 24 | 0 | 1 |
+| formulas solved at one of the two seeds | 5 | 7 |
+
+- Five of the 22 fall at a fresh seed with nothing changed (`HCP-446-105`,
+  `hcp_CP18_18` and `preimage_80r_495m_160h` at both seeds, `ex065_25` and
+  `two-trees-511v` at one). Their timeout at seed 0 was luck.
+- None of the 12 satisfiable scheduling formulas falls at a fresh seed. With
+  the run of record that is 0 of 36 runs, so their timeout is not luck.
+- Plain backjumping is level with the shipped setting here (8 runs against
+  8). At seed 0, where the shipped setting had failed on all 22 by
+  selection, it solves 6. It is not a general gain; what it does on
+  `mp1-Nb7T42` and `Nb13T165` stays an observation.
+
+### What to work on next: a proposal
+
+Ranked by how many unsolved formulas of the two years a line can reach,
+whether the kind comes back in other years, and how sure the mechanism is.
+Each has a first step that needs no solver code, as the lines before this
+one did.
+
+1. **Why elimination and addition together hide a model** (bead `cr6`;
+   measured; the 400-formula run is the first step and has been started). Two unsolved
+   formulas and one late one for certain; how many more is what the run
+   shows. Then: look at what the solver holds with and without the addition
+   step (`tools/live_set.py`) to see what changes for the search, and decide
+   between a guard on the step and leaving it alone. A change of a default
+   needs the usual evidence: the 400 formulas at two seeds and fresh seeds
+   on the formulas that change sides.
+2. **Weighted sums written as decision diagrams** (bead `d96.16`; the
+   machine-scheduling formulas: 9 unsolved on 2024, 8 of them with a model; the project
+   scheduling formula `j3037_9_mdd_bm1` has decision diagrams in its name
+   and was not read here). The rule "the jobs on this machine take at most
+   U" is written as a decision diagram. Our count readers were built for
+   sums in which every item weighs one; what they take from these diagrams
+   was not checked. The competition's description says the formulas were chosen because
+   kissat failed on them in 500 s, and that the usual methods for the
+   problem are branch-and-bound and integer programming. First step, no
+   solver code: read the weighted sums back out of the diagrams (the
+   diagram detector of `tools/card_census.py` reads the unit-weight case),
+   check the reading against the clauses, and give the bare problem to a
+   solver that reasons with sums (CP-SAT is in the venv from the pyramid
+   work): does it decide the nine, and does a schedule it finds, given to
+   our solver as preferred values, let it finish? Scheduling is the family
+   that comes back most, but this reader covers only the part of it written
+   with weighted sums; on the timetable, break and sports formulas the
+   engine already reads thousands of counts.
+3. **Decoding the weighing puzzle** (oddball `tto`: 7 of 2025's unsolved,
+   all with a model; bead `d96.7`). A specialist that decodes the puzzle
+   answers in 2 to 4 s, so the models are easy once the puzzle is seen. The
+   bead has the encoding and the two searches to measure. One year only so
+   far: the family is new in 2025.
+4. **A Karatsuba side for the arithmetic pass** (bead `skz.28`; 4 unsolved
+   on 2024, no
+   main-track solver has them; 5 more take 220 to 1,480 s). When both sides
+   add up the same partial products, the pass shows that both outputs are
+   the same weighted sum of them. A Karatsuba side adds up other products:
+   it multiplies the sums of the inputs' halves. So one more fact is
+   needed, that this middle product equals the cross products of the
+   halves. First step, by hand on a small pair: read how the generator
+   splits the inputs, state that fact as a lemma, and measure whether a
+   sub-solver proves it in seconds at the 12x12 size (if the inputs are
+   split once, it is a 7x7 multiplication) and whether the pass closes the
+   rest once it has it. The family was submitted as 30 formulas of growing
+   size; 15 were in the 2024 track and 1 in 2025.
+5. **Small things.** The symmetry pass on binary pigeonhole (bead
+   `1v2.3.8`; `bphp_p23_h22`: one formula, the symmetry-breaking entrant
+   needs under a second). The matcher gap on the two 11x10 multiplier checks (time only:
+   both are solved by the search in 360 to 390 s). The small allocations in
+   the search (bead `sep`, a few percent of time on every formula).
+
+Not proposed, with the reason:
+- *Independent sets* (11): no handle was found, and nobody in the
+  competition, parallel solvers included, solved any of 2024's eight that
+  the main track left.
+- *More luck* (a model exists, 2024): the seed screen shows that part of
+  that class is luck at seed 0, and no method is needed for luck.
+- *A longer time limit*: 14 of 2024's 68 are solved by the competition's
+  kissat between 1,800 and 5,000 s. That is the limit, not the solver.
+- *Bit-vector arithmetic, model checking, planning, argumentation*: no
+  handle was found here. The first is parked since November, the second
+  closed by the owner on 2026-11-03, and the argumentation bead (`d96.6`,
+  read the encodings) stays open at low priority.
+
+### Reproduce
+
+```bash
+# from the repository's root
+# the competition's public tables (kept out of git, with GBD's metadata)
+python3 tools/track_report.py fetch benchmarks/gbd/sc2024
+# the 2024 track as a suite folder: 381 links and suite.tsv
+python3 tools/track_report.py suite log/sc2024-2026-11-30/suite
+# the run (a systemd user unit, seven hours)
+bash log/sc2024-2026-11-30/run2024.sh
+# the report and the table of every formula
+python3 tools/track_report.py report log/abtest-sc2024-2026-11-30-07-09-29 \
+  --suite log/sc2024-2026-11-30/suite --competition benchmarks/gbd/sc2024 \
+  --table benchmarks/rl/track_2024.tsv
+python3 tools/as_report.py stock=log/abtest-sc2024-2026-11-30-07-09-29/stock/results.tsv \
+  default=log/abtest-sc2024-2026-11-30-07-09-29/default/results.tsv --baseline stock --timeout 1800
+# the classes of what is left unsolved in the two years
+python3 tools/track_report.py classes --table benchmarks/rl/track_2024.tsv \
+  --results2025 log/abtest-room-400c-2026-11-29-09-13-01/new/results.tsv \
+  --out benchmarks/rl/unsolved_classes_2024_2025.tsv --list
+# a screen: a table of jobs, at most 32 at a time
+python3 log/sc2024-2026-11-30/screen.py log/sc2024-2026-11-30/screen1-jobs.tsv out.tsv --timeout 600
+# the report tool's own rules on a made-up run
+python3 tools/track_report.py selftest
+```
+
+The run folder, the screens (`screen1.tsv` to `screen4.tsv` with their job
+tables), the competition's tables and its proceedings
+(`competition/proceedings.txt`, the benchmark descriptions) are in
+`log/sc2024-2026-11-30/`, which git does not keep. The competition's tables
+are from `https://satcompetition.github.io/2024/downloads/`, the proceedings
+from `http://hdl.handle.net/10138/584822`.
 
 ## Notes from the RL scheduler's first steps (plan §10)
 

@@ -1,0 +1,125 @@
+year	name	family	gbd_result	class	competition	competition_solvers	competition_parallel
+2024	6g_6color_366_050_04	coloring	sat	a model exists	another	4	8
+2024	HCP-446-105	hamiltonian-cycle	sat	a model exists	kissat1800-5000	11	9
+2024	apn-sbox5-cut3-symmbreak	cryptography	sat	a model exists	another	1	6
+2024	circuit_32in64out_with_150gates_6in6out_dist256_seed1.sanitized	random-circuits	sat	a model exists	none	0	3
+2024	ex065_25	tree-decomposition	sat	a model exists	kissat1800-5000	9	9
+2024	hcp_CP18_18	knights-problem	sat	a model exists	kissat1800-5000	7	7
+2024	preimage_80r_495m_160h_seed_379	cryptography	sat	a model exists	kissat1800-5000	14	9
+2024	rbsat-v1150c84314gyes1	rbsat	sat	a model exists	none	0	2
+2024	two-trees-511v.sanitized	binary-tree-parity	sat	a model exists	another	4	9
+2025	6g_6color_366_050_04	dimacs-coloring	sat	a model exists	NA	NA	NA
+2025	TT7F-33-24B	singletons	sat	a model exists	NA	NA	NA
+2025	VanDerWaerden_pd_2-3-23_505	vdw	sat	a model exists	NA	NA	NA
+2025	VanDerWaerden_pd_2-3-27_663	vdw	sat	a model exists	NA	NA	NA
+2025	at-least-two-vmpc_28	at-least-two	sat	a model exists	NA	NA	NA
+2025	bp4_BC012_AM_FPBEQ_ZR.normalised	bp	sat	a model exists	NA	NA	NA
+2025	bp4_BC012_CSO_FPBEQ_FPBLE_ZR.normalised	bp	sat	a model exists	NA	NA	NA
+2025	bp4_LPI_FPBEQ_ZR.normalised	bp	sat	a model exists	NA	NA	NA
+2025	bp4_TCO_CSO_IXA_LP_ZR.normalised	bp	sat	a model exists	NA	NA	NA
+2025	bp4_TCO_CSO_ZR.normalised	bp	sat	a model exists	NA	NA	NA
+2025	connm-ue-csp-sat-n1200-d-0.02-s405595518.shuffled-as.sat05-531	connm-csp	sat	a model exists	NA	NA	NA
+2025	fermat-834855329100173267	factoring	sat	a model exists	NA	NA	NA
+2025	lockchart-group1-L190-K276-p8d4j1.normalised	lockchart	sat	a model exists	NA	NA	NA
+2025	lockchart-group1-L210-K303-p8d4j1.normalised	lockchart	unknown	a model exists	NA	NA	NA
+2025	oddball_51_5_tto_zp.normalised	oddball	sat	a model exists	NA	NA	NA
+2025	oddball_52_5_tto_zp.normalised	oddball	sat	a model exists	NA	NA	NA
+2025	oddball_53_5_tto_zp.normalised	oddball	sat	a model exists	NA	NA	NA
+2025	oddball_54_5_tto_zp.normalised	oddball	sat	a model exists	NA	NA	NA
+2025	oddball_57_5_tto_zp.normalised	oddball	sat	a model exists	NA	NA	NA
+2025	oddball_67_5_tto_zp.normalised	oddball	sat	a model exists	NA	NA	NA
+2025	oddball_80_5_tto_zp.normalised	oddball	unknown	a model exists	NA	NA	NA
+2025	rbsat-v1375c111739gyes10	rbsat	sat	a model exists	NA	NA	NA
+2025	rbsat-v945c61409g3	rbsat	sat	a model exists	NA	NA	NA
+2024	ER_400_20_7.apx_2_DC-AD	argumentation	unsat	argumentation	kissat1800-5000	8	9
+2024	ER_400_20_7.apx_2_DC-ST	argumentation	unsat	argumentation	kissat1800-5000	8	9
+2024	af-synthesis_stb_50_140_1_unsat	maxsat-optimum	unsat	argumentation	kissat1800-5000	12	9
+2025	ER_400_20_7.apx_1_DS-ST	argumentation	sat	argumentation	NA	NA	NA
+2025	ER_500_20_4.apx_1_DC-AD	argumentation	unsat	argumentation	NA	NA	NA
+2025	st_659_37_25_686.normalised	argumentation	sat	argumentation	NA	NA	NA
+2025	st_815_74_9_2860.normalised	argumentation	unknown	argumentation	NA	NA	NA
+2025	st_890_86_9_572.normalised	argumentation	unknown	argumentation	NA	NA	NA
+2025	stb_664_50.apx_2_DC-ST	argumentation	unsat	argumentation	NA	NA	NA
+2024	bvsub_19952.smt2	bitvector	unsat	bit-vector arithmetic	kissat1800-5000	10	5
+2024	mulhs016-sc2009	bitvector	unsat	bit-vector arithmetic	none	0	0
+2024	test_v7_r17_vr5_c1_s25451.smt2-cvc4	bitvector	unsat	bit-vector arithmetic	another	1	8
+2025	hhyp_cec_multi_2	singletons	unknown	bit-vector arithmetic	NA	NA	NA
+2025	test_v7_r12_vr10_c1_s18160.smt2-stp212	smt2	unsat	bit-vector arithmetic	NA	NA	NA
+2024	Dodecahedron-k7	clique-width	unsat	crafted or puzzle, no model	none	0	7
+2024	FmlaEquivChain_4_8_8.sanitized	equivalence-chain-principle	unsat	crafted or puzzle, no model	kissat1800-5000	12	9
+2024	REGRandom-K4-L3-Seed40.sanitized	reg-n	unsat	crafted or puzzle, no model	none	0	2
+2024	SGI_30_80_26_70_4-log.shuffled-as.sat03-208	subgraph-isomorphism	unsat	crafted or puzzle, no model	none	0	5
+2024	Schur_161_5_d38	schur-coloring	unsat	crafted or puzzle, no model	none	0	7
+2024	VanDerWaerden_2-3-14_186	waerden	unsat	crafted or puzzle, no model	none	0	9
+2024	bphp_p23_h22.sanitized	binary-pigeon-hole	unsat	crafted or puzzle, no model	another	1	0
+2024	sgen1-unsat-121-100	sgen	unsat	crafted or puzzle, no model	none	0	0
+2024	urqh1c5x5.shuffled-as.sat03-1468.cnf.mis-103.debugged	tseitin	unsat	crafted or puzzle, no model	none	0	0
+2025	baseballcover12with25_and5positions	baseballcover	unsat	crafted or puzzle, no model	NA	NA	NA
+2025	dubois50.cnf.mis-99.debugged	mis-debugged	unsat	crafted or puzzle, no model	NA	NA	NA
+2025	lockchart-group3-L11-K23-p4d3j1.normalised	lockchart	unsat	crafted or puzzle, no model	NA	NA	NA
+2025	lockchart-group3-L13-K26-p4d3j1.normalised	lockchart	unsat	crafted or puzzle, no model	NA	NA	NA
+2025	lockchart-group3-L15-K29-p4d3j1.normalised	lockchart	unsat	crafted or puzzle, no model	NA	NA	NA
+2025	ncc_none_2_17_4_3_0_0_435991723	ncc	unsat	crafted or puzzle, no model	NA	NA	NA
+2025	oddball_29_4_ttf.normalised	oddball	unsat	crafted or puzzle, no model	NA	NA	NA
+2025	sudoku-N30-16	sudoku	unsat	crafted or puzzle, no model	NA	NA	NA
+2025	sudoku-N30-23	sudoku	unsat	crafted or puzzle, no model	NA	NA	NA
+2024	1-ET-256-K-55.sanitized	independent-set	unsat	independent sets	none	0	0
+2024	1-ET-512-K-110.sanitized	independent-set	unknown	independent sets	none	0	0
+2024	1-ET-512-K-96.sanitized	independent-set	sat	independent sets	kissat1800-5000	4	9
+2024	1-ZC-1024-K-116.sanitized	independent-set	unknown	independent sets	none	0	0
+2024	1-ZC-1024-K-117.sanitized	independent-set	unknown	independent sets	none	0	0
+2024	1-ZC-512-K-63.sanitized	independent-set	unknown	independent sets	none	0	0
+2024	1-ZC-512-K-64.sanitized	independent-set	unknown	independent sets	none	0	0
+2024	1-ZC-512-K-65.sanitized	independent-set	unknown	independent sets	none	0	0
+2024	1-ZC-512-K-67.sanitized	independent-set	unsat	independent sets	none	0	0
+2025	1-ET-512-K-102.sanitized	et-tc	unknown	independent sets	NA	NA	NA
+2025	1-ET-512-K-120.sanitized	et-tc	unknown	independent sets	NA	NA	NA
+2024	2dlx_ca_bp_f_liveness	hardware-verification	unsat	model checking	none	0	0
+2024	g2-hwmcc15deep-bob12s02-k16	hardware-miter	unsat	model checking	none	0	5
+2025	g2-T49.2.0	g2-t	unsat	model checking	NA	NA	NA
+2025	g2-hwmcc15deep-oski15a10b10s-k20	g2-t	unsat	model checking	NA	NA	NA
+2025	valves-gates-1-k617-unsat.shuffled-as.sat03-412	valves	unsat	model checking	NA	NA	NA
+2024	lec_mult_CvK_12x11.sanitized	hardware-miter	unsat	multiplier check, Karatsuba	none	0	9
+2024	lec_mult_CvK_12x12.sanitized	hardware-miter	unsat	multiplier check, Karatsuba	none	0	7
+2024	lec_mult_DvK_12x12.sanitized	hardware-miter	unsat	multiplier check, Karatsuba	none	0	6
+2024	lec_mult_KvW_12x11.sanitized	hardware-miter	unsat	multiplier check, Karatsuba	none	0	9
+2024	Kakuro-easy-097-ext.xml.hg_4	hypertree-decomposition	unsat	other	kissat1800-5000	14	9
+2024	spg_200_316	cellular-automata	unsat	other	kissat<1800	12	9
+2024	string_compare_safety_cbmc_unwinding_900	software-verification	unsat	other	another	11	9
+2025	16_2	singletons	unknown	other	NA	NA	NA
+2025	pj2002_k500	pj	unknown	other	NA	NA	NA
+2024	openstacks-sequencedstrips-nonadl-nonnegated-os-sequencedstrips-p30_3.025-NOTKNOWN	planning	unsat	planning	kissat1800-5000	7	9
+2024	sokoban-p20.sas.cr.25	planning	unsat	planning	kissat1800-5000	9	9
+2024	sokoban-p20.sas.cr.33	planning	unsat	planning	none	0	1
+2024	Nb13T165	polynomial-multiplication	sat	polynomial multiplication	another	1	4
+2024	Nb44T6	polynomial-multiplication	unsat	polynomial multiplication	another	10	9
+2024	mp1-Nb7T42	polynomial-multiplication	sat	polynomial multiplication	another	10	9
+2025	Nb54T6	mp1	unsat	polynomial multiplication	NA	NA	NA
+2025	mp1-Nb7T46	mp1	sat	polynomial multiplication	NA	NA	NA
+2024	Break_18_32.xml	scheduling	sat	scheduling with counts	none	0	9
+2024	Break_20_72.xml	scheduling	sat	scheduling with counts	another	4	9
+2024	Break_triple_20_36.xml	scheduling	sat	scheduling with counts	another	3	5
+2024	Break_unsat_14_23.xml	scheduling	unknown	scheduling with counts	none	0	0
+2024	Break_unsat_16_27.xml	scheduling	unknown	scheduling with counts	none	0	0
+2024	Break_unsat_18_31.xml	scheduling	unknown	scheduling with counts	none	0	0
+2024	ITC2021_Early_10.xml	scheduling	sat	scheduling with counts	none	0	6
+2024	ITC2021_Middle_1.xml	scheduling	unknown	scheduling with counts	none	0	0
+2024	j3037_9_mdd_bm1	scheduling	unsat	scheduling with counts	none	0	4
+2024	pcmax-scheduling-m12-8049-55035-SAT.sanitized	scheduling	sat	scheduling with counts	none	0	3
+2024	pcmax-scheduling-m15-2352-13561-SAT.sanitized	scheduling	sat	scheduling with counts	another	2	9
+2024	pcmax-scheduling-m19-10199-62102-UNSAT.sanitized	scheduling	unsat	scheduling with counts	none	0	7
+2024	pcmax-scheduling-m24-17855-226744-SAT.sanitized	scheduling	sat	scheduling with counts	another	2	9
+2024	pcmax-scheduling-m24-24102-255206-SAT.sanitized	scheduling	sat	scheduling with counts	another	2	9
+2024	pcmax-scheduling-m35-32274-371389-SAT.sanitized	scheduling	sat	scheduling with counts	another	4	9
+2024	pcmax-scheduling-m37-28831-324346-SAT.sanitized	scheduling	sat	scheduling with counts	none	0	6
+2024	pcmax-scheduling-m40-26287-324155-SAT.sanitized	scheduling	sat	scheduling with counts	another	3	6
+2024	pcmax-scheduling-m43-38782-385402-SAT.sanitized	scheduling	sat	scheduling with counts	none	0	2
+2024	worker_30_60_25_0.9	scheduling	unsat	scheduling with counts	none	0	5
+2024	worker_40_80_40_0.9	scheduling	unsat	scheduling with counts	none	0	5
+2025	ITC2021_Late_10.xml	itc2021	sat	scheduling with counts	NA	NA	NA
+2025	SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58.normalised	timetable	sat	scheduling with counts	NA	NA	NA
+2025	SC25_Timetable_C_495_E_43_Cl_35_D_7_T_58.normalised	timetable	unknown	scheduling with counts	NA	NA	NA
+2025	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	timetable	sat	scheduling with counts	NA	NA	NA
+2025	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	timetable	sat	scheduling with counts	NA	NA	NA
+2025	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	timetable	sat	scheduling with counts	NA	NA	NA
+2025	SC25_Timetable_C_498_E_46_Cl_34_D_7_T_50.normalised	timetable	unknown	scheduling with counts	NA	NA	NA
