@@ -14823,6 +14823,410 @@ same-search check on the 400 formulas of 2025 (option off against the
 build before, option on against off, under work budgets), and any run of
 the 2025 track with the option on.
 
+## Weighted sums written as decision diagrams: the first step (2026-11-30/12-01; bead `SAT-playground-d96.16`)
+
+Draft for the solver README. Measured facts only; what waits on the long
+runs is marked **(waits)**.
+
+### In plain words
+
+**The question.** Fifteen formulas of the 2024 track ask one thing: can
+these jobs be put on these machines so that no machine works longer than a
+given time? We solve six of them. The nine others time out, and eight of
+those have an answer "yes". We wanted to know what is in these files, whether
+a solver that can add finds the answers, and what our solver would need.
+
+**A few facts.**
+- A job has a duration. A machine may hold any jobs whose durations add up
+  to at most its room.
+- The file does not say "the durations add up to at most 247". It draws the
+  rule as a decision diagram: a chart of yes/no questions ("is job 5 on this
+  machine?") in which every path ends at "allowed" or at "refused".
+- On top there are pruning rules: clauses that forbid schedules which are
+  only a rearrangement of another one, so that the solver has less to try.
+- The durations themselves are not in the file.
+
+**What was done.**
+1. Wrote a reader (`tools/wsum_read.py`) that sorts every clause of a file
+   into a role: a job's "exactly one machine", a diagram's edge or end, or
+   one of three kinds of pruning rule.
+2. Had the reader find durations and a room for every machine that allow
+   exactly the sets of jobs the diagrams allow, and checked them with whole
+   numbers and no solver: in every diagram the heaviest allowed set fits the
+   room and the lightest refused set does not.
+3. Gave the bare problem (jobs, durations, rooms, nothing else) to a
+   constraint solver that reasons with sums (CP-SAT, one worker), and to two
+   short searches written for the purpose.
+4. Tried to turn a schedule found that way into a model of the file.
+5. Looked at what makes the constraint solver win, by switching its parts
+   off one at a time.
+6. Tried one thing on our own solver that needed no code: guess the job
+   variables first, longest job first, which is the order the diagrams ask
+   their questions in (the hook `--ctlfirst` exists since November).
+7. Ran the reader's detector over both years' suites.
+8. Measured what a machine's diagram rules out through its clauses alone,
+   against what its sum rules out (added 2026-12-01 after a review question;
+   "What a diagram's clauses force, and what its sum forces" below).
+
+**A small example.** Three jobs of 5, 4 and 3 hours, two machines, at most 7
+hours each. Machine 1's diagram asks: "job 5 here?" If yes: "job 4 here?"
+Yes ends at "refused" (9 hours). No: "job 3 here?" Yes is "refused" (8
+hours), no is "allowed". The reader sees only that chart. It answers:
+weights 5, 4, 3 and room 7 allow exactly the same sets, and proves it by the
+two numbers of the check: the heaviest allowed set weighs 7 (jobs 4 and 3),
+the lightest refused set 8 (jobs 5 and 3). A pruning rule in the file then
+says, for example, "two machines in the same state: the next job goes on the
+first of them".
+
+| what | the example | the files |
+|---|---|---|
+| clauses with a role | all | all, in all 15 files (0 unread) |
+| diagrams that are their weighted sum, checked exactly | 2 of 2 | 361 of 361 |
+| the bare problem | 3 jobs, 2 machines | 21 to 69 jobs on 11 to 43 machines |
+
+**The result in one sentence.** The files are read back exactly; the bare
+problem is small but not easy; and two things found models our solver never
+finds, on four of the eight formulas with a model: a short search of the bare
+problem that fills one machine after the other (three formulas, its schedule
+accepted by the file as it is every time), and our own solver told to guess
+the job variables first (two formulas).
+
+| the 15 formulas | decided |
+|---|---|
+| shipped solver, 1,800 s (run of record) | 6 (all "no"; none of the 8 with a model) |
+| CP-SAT on the bare problem, one worker, 170 s | 6 (2 "yes", 4 "no", one of them the formula nobody in the main track decided) |
+| the short search written here, 20 s (300 s for six of them) | 5 (3 "yes", 2 "no") |
+| our solver, job variables guessed first, 170 s (600 s for the eight with a model) | 5 (2 "yes", both unsolved in 1,800 s at three seeds; 3 "no") |
+
+**Corrected on 2026-12-01.** A first draft said that a diagram's clauses
+already rule out everything its sum rules out, so that teaching the solver
+the sum of one machine would add nothing. That was not measured, and it is
+wrong as a general statement. Measured: when jobs are placed in the order
+the diagrams ask about them, the clauses rule out all of it (533,022 of
+533,022 cases); when jobs are placed in any order, they miss 73% (255,889 of
+349,856). Whether that costs the solver anything in a run is not measured
+yet (Caveats).
+
+### The encoding, as read
+
+File name: `pcmax-scheduling-m<machines>-<variables + 1>-<clauses>-<answer>`.
+
+- **Jobs.** A variable for "job j on machine x". Every job: one long clause
+  (at least one machine) and a clause for every pair (at most one). A job
+  with one machine left is a positive unit clause (1 to 131 jobs a file are
+  fixed that way; their durations are gone from the file, only the room they
+  leave is visible). Jobs do not have every machine: the first jobs have 2
+  to 6 of them.
+- **Diagrams.** One for every machine. A node is a variable v with a job
+  variable a and two children: `(-v, a, lo)` and `(-v, -a, hi)`. The root is
+  a unit clause, the "allowed" end a positive unit, the "refused" end a
+  negative unit. A node's two clauses say where the path goes next from a
+  node that is reached; nothing says where a path came from. So a job put on
+  a machine out of turn tells the nodes above it nothing (measured in "What
+  a diagram's clauses force, and what its sum forces"). Every diagram reads
+  its jobs in the same order, longest first.
+- **Pruning rules**, all clauses of negative literals. In the reading's
+  terms (file m15: 714, 5,654, 410 and 395 clauses; no clause of another
+  kind in 14 files, 6 "other" node-and-job clauses in m26):
+  1. two jobs of equal duration: the earlier one is not on a later machine;
+  2. two machines in the same state before a job: the job is not on the
+     later one (the paper's rule 6);
+  3. a machine in the state of "room for exactly this job": the job is not
+     on a later machine (the paper's fill-up rule), in two forms: the state
+     before the job's turn, and a state reached after it.
+  Source for the rules: Akram, Maas, Sanders, Schreiber, "Engineering
+  Optimal Parallel Task Scheduling" (arXiv 2405.15371), rules 2, 6 and 7.
+
+The durations the reader reports are not the generator's. They are the
+smallest whole numbers that allow the same sets (found for 11 files; for 4
+files the search for the smallest ran out of its minute and larger numbers
+that pass the same check are used). Any such numbers state the same problem.
+
+### The table
+
+170 s a run, one core, the frozen build 577eff7e; "bare" is CP-SAT with one
+worker on the bare problem; "fill" the machine-by-machine search of the
+tool, 20 s; "order" is our solver with `--ctlfirst=1 --ctlsplit=0` and the
+job variables as the list; "shipped" is the run of record (1,800 s).
+
+| formula | jobs free + fixed | machines | slack | bare | fill | order | shipped |
+|---|---|---|---|---|---|---|---|
+| m11-1517 UNSAT | 21 + 19 | 11 | 17 | no, 0.1 s | no, 0.03 s | no, 38.6 s | no, 28 s |
+| m13-1655 UNSAT | 25 + 11 | 13 | 99 | - | - | no, 114.9 s | no, 452 s |
+| m13-2011 UNSAT | 27 + 9 | 13 | 123 | - | - | no, 24.6 s | no, 127 s |
+| m19-2974 UNSAT | 27 + 27 | 19 | 76 | - | no, 2.8 s | - | no, 50 s |
+| m19-10199 UNSAT | 36 + 24 | 19 | 21 | no, 153 s | - | - | - |
+| m26-6398 UNSAT | 36 + 54 | 26 | 57 | no, 8.9 s | - | - | no, 114 s |
+| m30-14113 UNSAT | 46 + 80 | 30 | 26 | no, 12.1 s | - | - | no, 487 s |
+| m12-8049 SAT | 35 + 1 | 12 | 6 | - | **yes, 41 s** (300 s run) | - (600 s) | - |
+| m15-2352 SAT | 28 + 12 | 15 | 38 | yes, 6.5 s | **yes, 0.01 s** | **yes, 20.1 s** | - |
+| m24-17855 SAT | 65 + 1 | 24 | 717* | - | - (300 s) | - (600 s) | - |
+| m24-24102 SAT | 64 + 2 | 24 | 710* | - | - (300 s) | - (600 s) | - |
+| m35-32274 SAT | 69 + 21 | 35 | 10,265* | - | **yes, 0.5 s** | - (600 s) | - |
+| m37-28831 SAT | 67 + 131 | 37 | 97 | yes, 44 s | - (300 s) | - (600 s) | - |
+| m40-26287 SAT | 66 + 78 | 40 | 147 | - | - (300 s) | **yes, 302.5 s** (600 s run) | - |
+| m43-38782 SAT | 68 + 58 | 43 | 5,510* | - | - (300 s) | - (600 s) | - |
+
+"-" is no answer in the time given. Slack is the machines' rooms minus the
+jobs' durations, in the reading's units (* the four files without the
+smallest numbers). `log/line2-wsum-2026-11-30/table.tsv`, `fill.tsv`.
+
+m15 with the order: 17.5 s and 13.6 s at seeds 0 and 1 in a first try, both
+models checked against the file. The seven other formulas with a model
+got 600 s with the order at seed 0 (`probe600.tsv`): m40 has a model after
+302.5 s (checked); m12, both m24, m35, m37 and m43 time out. The fill search
+got 300 s on six of them (`fill_long.tsv`): a schedule for m12 after 41 s,
+none for both m24, m37, m40 and m43. Bold marks an answer for a formula the
+shipped solver does not solve. The fill search is 60 lines of Python; in the
+solver's language it would do the same work in a small part of the time.
+
+### From a schedule to a model
+
+A schedule of the bare problem, given to our solver as unit clauses:
+
+| formula | schedule from | as it is | same groups of jobs, machines free | jobs of equal duration may trade places |
+|---|---|---|---|---|
+| m15 | CP-SAT | refused | refused | model in 2.9 s, checked |
+| m37 | CP-SAT | refused | refused | no answer in 120 s |
+| m35 | fill | model, checked | model in 4.0 s, checked | model |
+| m15 | fill | model, checked | | |
+| m12 | fill | model, checked | | |
+
+So the pruning rules refuse the schedule a general solver returns (2 of 2),
+and moving whole groups to other machines does not repair it. The rules' own
+arguments explain why no schedule "of the same loads" need exist: the
+fill-up rule trades one job for a set of smaller ones, which changes loads.
+The fill search takes the machines in order of room and tries the heaviest
+jobs first, and its schedule was accepted as it is on all three formulas it
+solved: the solver only sets the diagram nodes on the walked paths, in under
+a second, and the model passes the check of every clause. Three cases are
+not a proof that this form is always accepted.
+
+CP-SAT given the whole file (clauses and, beside them, the sums stated as
+sums) finds no model of m15 in 60 s, with or without the bare schedule as a
+starting point. Given the file's clauses alone and told to decide the jobs
+in the file's order, it finds one in 14.2 s. In these runs (one formula, one
+run each) the order did it and stating the sums did not. That fits what was
+measured later: asked in their own order, the diagrams' clauses rule out
+everything the sums rule out.
+
+### What the constraint solver uses
+
+On the bare problem, one worker, 60 s (`cpsat_ablate.tsv`):
+
+| formula | as shipped | no linear relaxation | no symmetry detection | no presolve |
+|---|---|---|---|---|
+| m11 (no) | 0.1 s, 52 conflicts | no answer, 963K conflicts | 0.1 s | 0.3 s |
+| m26 (no) | 4.4 s, 684 | no answer, 857K | 2.9 s | 42 s |
+| m30 (no) | 14.8 s, 1,395 | no answer, 633K | 3.3 s | 8.5 s |
+| m15 (yes) | 4.3 s, 1,663 | no answer, 968K | 0.6 s | 57.9 s |
+
+It is the linear relaxation: the solver looks at all the sums together as a
+linear program and learns from that. Without it, it gets nowhere in a
+million conflicts. In that column CP-SAT still knew every sum and still
+ruled out, sum by sum, the jobs that no longer fit (the switch,
+`linearization_level=0`, turns the linear program off and nothing else). So
+the table says two
+things and no more: on the bare problem, CP-SAT needed the relaxation in
+these four runs, and ruling out by one sum at a time was not enough for it
+there. It does not say what one sum at a time would be worth to our solver
+on the files, where the sums are not stated at all. The next part measures
+what the files' clauses do instead. Our own count readers take nothing of
+use from the files today (m15: the count engine reports 15 counts, the
+diagram pass refutes nothing, the free-choice walk declines).
+
+### What a diagram's clauses force, and what its sum forces (2026-12-01)
+
+**The question.** The first draft of this section said: "a propagator for
+one weighted sum at a time would add nothing: a diagram already propagates
+its own sum fully". Nobody had measured it, and the review showed a case on
+m15 where it fails. So: once some jobs are on machines, which other
+placements does a machine's sum rule out, and how many of those do the
+file's clauses rule out by themselves?
+
+**A few facts.**
+- "The sum rules it out": a job that is longer than the room left on a
+  machine cannot go there. A solver that knows the sum sets that job's
+  variable for that machine to false at once.
+- "The clauses rule it out": unit propagation, the one step every SAT solver
+  does all the time. A clause in which every literal but one is false makes
+  that one true. No guessing and no learning.
+- A diagram asks about its jobs in one order, longest first. A node stands
+  for one state of the machine at one question ("job 5 is here, now: job
+  4?").
+
+**What was done.**
+1. Wrote unit propagation as a small function of the reader (no solver) and
+   held it against the textbook definition on toy files.
+2. Checked the review's case. On m15, put the job of variable 21 (duration
+   110) on its machine (room 120). The sum rules out the 27 other jobs that
+   may use that machine (room left 10, the shortest of them takes 46). The
+   clauses rule out none of the 27; variable 12, the review's example, is
+   one of them (`wsum_read.py propagate FILE --true 21 --small 60`).
+3. For each of the 15 files drew 500 partial placements: 1 to 6 jobs picked
+   at random, each put on a machine where it still fits. And 500 more in
+   which the jobs are the first 1 to 6 of the order the diagrams ask in. A
+   placement the clauses refuse outright (a pruning rule forbids it) is
+   dropped and another is drawn.
+4. Counted, for each placement, the job variables the sums rule out, and
+   how many of those unit propagation over the file's clauses sets false
+   too (`wsum_read.py propagate`, `log/line2-wsum-2026-11-30/propagate.tsv`).
+5. Listed for every machine each two jobs that do not fit it together. "Not
+   both" is then a clause that follows from the file. Counted how many of
+   these clauses unit propagation gives already, and repeated step 4 on
+   copies of the files with the clauses added.
+
+**The example.** Three jobs of 5, 4 and 3 hours; a machine with 7 hours. Its
+diagram asks: job 5 here? then job 4? then job 3?
+- Put job 3 on the machine first. 4 hours are left, so job 5 no longer
+  fits: the sum rules it out. In the diagram, the node "job 5 is here, job 4
+  is not, now job 3?" becomes refused. But the node above it asks about job
+  4, which is still open, so nothing travels up to the root. Job 5's
+  variable stays open: missed.
+- Put job 5 on the machine first. 2 hours are left; jobs 4 and 3 no longer
+  fit. Now the root's question is answered and the path is known: the next
+  node says "job 4 here is refused", so job 4's variable becomes false, and
+  the node after it says the same of job 3. Both seen.
+
+This is a selftest case of the tool, with the counts above.
+
+**The result.** Placed in any order, the clauses miss about three quarters
+of what the sums rule out. Placed in the diagrams' own order, they miss
+nothing.
+
+| formula | any jobs: ruled out by the sums | missed by the clauses | first jobs of the diagrams' order: ruled out | missed | any jobs, "not both" clauses added: missed |
+|---|---|---|---|---|---|
+| m11-1517 | 18,450 | 74% | 21,481 | 0 | 0.8% |
+| m12-8049 | 7,013 | 79% | 21,869 | 0 | 34% |
+| m13-1655 | 11,649 | 50% | 23,923 | 0 | 18% |
+| m13-2011 | 6,517 | 43% | 22,167 | 0 | 43% |
+| m15-2352 | 20,941 | 79% | 24,071 | 0 | 4% |
+| m19-2974 | 19,755 | 69% | 23,612 | 0 | 2% |
+| m19-10199 | 15,279 | 77% | 19,489 | 0 | 8% |
+| m24-17855 | 9,664 | 87% | 30,049 | 0 | 41% |
+| m24-24102 | 14,202 | 84% | 50,596 | 0 | 21% |
+| m26-6398 | 29,275 | 67% | 53,721 | 0 | 0.6% |
+| m30-14113 | 26,544 | 73% | 42,069 | 0 | 1.5% |
+| m35-32274 | 28,203 | 63% | 63,516 | 0 | 11% |
+| m37-28831 | 51,152 | 85% | 63,917 | 0 | 0.8% |
+| m40-26287 | 40,807 | 82% | 17,379 | 0 | 3% |
+| m43-38782 | 50,405 | 64% | 55,163 | 0 | 1.7% |
+| all 15 | 349,856 | 73% (255,889) | 533,022 | 0 | 6.4% (21,264 of 333,764) |
+
+Counts are job variables summed over a file's 500 placements. Of the 7,500
+placements in any order, 5,236 have at least one variable the clauses miss.
+With no job placed the sums rule out nothing, in every file.
+
+**Why.** A node's two clauses say: "if this node is reached and its job is
+here, that node is reached next; if its job is not here, that other node."
+A node counts as reached only when every question above it is answered. So
+a job placed out of turn is a fact about a node nobody has reached yet.
+Read backwards, a clause can also say "the next node is refused, so this
+node is not reached or its job goes the other way", but a clause of three
+literals forces something only when two of them are known; with the
+question above still open it forces nothing. In the diagrams' own order
+every earlier question is answered, the path from the root is known, and
+the jobs that no longer fit are refused one after the other (they are the
+next in line, because the order is longest first).
+
+**The "not both" clauses.** For a machine, two jobs whose durations
+together exceed the room cannot both be on it. The 15 files have 497 to
+35,611 such pairs of job variables (146,095 in all; 1% to 22% of a file's
+clause count). Unit propagation over the file gives 31,486 of them already
+in both directions; 78% are new to it in one direction or both (99.9% on
+the two m24 files, none on m13-2011, where it gives all 631). With the
+pairs added as clauses the share missed falls from 73% to 6.4%. What is
+left needs two or more jobs on one machine: three jobs that do not fit
+together while every two do are 603 to 757,284 triples a file, more than
+the file's own clauses on five files, and were not added. No job is too long
+for a machine by itself (0 such variables in all 15 files).
+`implied-counts.tsv`, `implied-pairs-check.tsv`, `propagate-implied.tsv`.
+
+**What it means.** The sentence of the first draft is withdrawn. The
+clauses do a sum's work only while the jobs are decided in the diagrams'
+order, and nothing makes the solver's own search keep to that order (the
+hook `--ctlfirst` does; it found two models, see the table above). This is
+a count of single propagation steps. It is not a measurement of a search:
+whether the solver finds the missing facts by itself, and whether having
+them from the start decides more formulas, are both open (Caveats). The
+runs for the second question are written down and not started:
+`log/line2-wsum-2026-11-30/implied-jobs.tsv`, the 15 formulas at seeds 0, 1
+and 2, each as it is and with its pairs added
+(`log/line2-wsum-2026-11-30/cnf-implied/`), default options.
+
+### The formula without a model that nobody decided
+
+`m19-10199-62102-UNSAT`: 36 jobs for 19 machines with a slack of 21. The
+bare problem has no schedule (CP-SAT, 153 s, 9,694 conflicts), so the
+formula is unsatisfiable for the plain reason and not because of a pruning
+rule. That refutation is no proof for our gate. A proof would need two
+things we do not have: the sums derived from the diagram clauses in
+cutting planes (node by node, bottom up), and a search whose bounds are
+linear combinations of the sums, written out for VeriPB. That is the
+cutting-planes line (bead `dqk`), and it is large.
+
+### Reach
+
+The detector (`wsum_read.py detect`: diagrams whose root and ends are unit
+clauses) over the files under 15 MB packed and 3,000,000 clauses:
+
+| suite | scanned | weighted sums | node-shaped clauses, no asserted diagram | none |
+|---|---|---|---|---|
+| 2024 (381 formulas) | 333 of 344 under the size limit | the 15 pcmax formulas | 83 | 235 |
+| 2025 (400 formulas) | 321 of 346 under the size limit | 0 | 142 | 179 |
+
+One line of the scan does not say what the table says: for m43 the scan
+wrote `not-sums`. Run again on 2026-12-01 the detector says
+`weighted-sums-shared-by-job` for that file, with the tool as it was at the
+review and as it is now (`reach_2024.rerun-m43.tsv`), and the full reading
+of the file agrees (43 of 43 diagrams). Why the scan's line differs was not
+found. No other line of the two scans says `not-sums`. Since 2026-12-01 the
+detector also tries every diagram with weights of its own (two diagrams may
+weigh the same variables differently); with no other `not-sums` line, that
+changes no verdict of these scans.
+
+`j3037_9_mdd_bm1` has no clause pair of this shape at all: its diagrams are
+written another way, and the reader does not cover it. The count census of
+2025 (`benchmarks/rl/card_2025_all.tsv`) lists diagrams on 23 formulas, all
+of them counters (every item weighs one), none weighted. So this encoding is
+the pcmax family alone: 15 formulas of 2024, none of 2025.
+
+### Caveats
+
+- Short runs: 170 s (20 s for the fill search, 60 s for the ablation). The
+  1,800 s runs at three seeds are a job table, not run yet **(waits)**.
+- The order gained two formulas of eight so far, at one seed, and at 170 s
+  it left three refutations unfinished that the shipped solver has (in 50,
+  114 and 487 s). A fixed order of guesses lost on two other families in
+  November.
+- The fill search's three accepted schedules are three cases; five formulas
+  with a model got no schedule from it in 300 s.
+- The detector reads one way of writing a diagram. Files in which a
+  preprocessor has removed the unit clauses show up as "no asserted
+  diagram" and were not tested for weights.
+- CP-SAT ran with one worker; with eight it may decide more of the bare
+  problems.
+- What the clauses miss (73% for jobs placed in any order) is counted on
+  placements drawn at random, 1 to 6 jobs, one seed, with plain unit
+  propagation. These are not the states a search visits, and a solver does
+  more than unit propagation: it learns clauses and rewrites the formula.
+- **Not known yet: does the solver come to hold the missing facts by itself
+  early in a run?** The check for it exists: a snapshot of the clauses the
+  solver holds after the first simplification and after some tens of
+  thousands of conflicts (`tools/live_set.py`, the method of "Writing the
+  encoding afresh"), tested for the "not both" pairs. Not done.
+- **Not known yet: is a file with the missing facts added as clauses decided
+  more often?** The run is written down and not started: 90 runs,
+  `log/line2-wsum-2026-11-30/implied-jobs.tsv` (15 formulas, seeds 0, 1 and
+  2, each as it is and with its "not both" pairs added, default options).
+  The copies are in `log/line2-wsum-2026-11-30/cnf-implied/`; every added
+  clause was tested before it was written, and four known models of three
+  of the formulas satisfy the copies. On m13-2011 the copy differs from the
+  original only by clauses unit propagation gives already.
+- So nothing is decided about a propagator for one machine's sum, for or
+  against. The first draft's "would add nothing" had no measurement behind
+  it; the count above is not one for "would help" either.
+
 ## Notes from the RL scheduler's first steps (plan §10)
 
 These were written under the top heading before the sections above.
