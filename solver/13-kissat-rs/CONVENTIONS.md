@@ -254,6 +254,61 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   goes behind the XOR reading for the same reason, and is checked with the
   same-search run (`log/sorted-bits-2026-11-18/same-search/`: all 400 cells
   with and without it under a conflict limit, the work-clock lines compared).
+- **The weighing pass (`src/structweigh.rs`, `structweigh`, off by default).**
+  It runs first in the stage, in front of every other pass, and also on
+  formulas past `structclauses`, up to its own `structweighclauses`. That is
+  against the letter of the rule just above (a new pass with work of its own
+  goes behind the XOR reading), and for a reason: a model it builds makes
+  every other pass needless, and on the puzzle's formulas the other passes
+  take seconds to minutes. What makes the place safe:
+  (1) its first test looks at the first two clauses and the variable count and
+  is not charged, so on a formula that is not the puzzle the pass has done no
+  work when the next pass starts and the run is the old one tick for tick;
+  (2) where it reads further and then steps aside, the stage's base limits
+  (`budget`, `more`) are taken again from where it stopped, as after the
+  point step, so every later pass has the allowance it would have had, and the
+  search is the old one with `ticks` and `work` higher by the pass's own work,
+  exactly;
+  (3) it derives nothing and touches nothing in the solver until its model has
+  passed `freewalk::satisfies` on every clause of the input; the model then
+  goes through `solver.freewalk.model`, the slot the free-choice walk uses.
+  It reads the stage's buffer as parsed, not a `Formula`, and writes no proof,
+  so it does not need the stage's proof file: it runs too when the proof goes
+  to stdout or the stage's file beside the proof cannot be written, but only
+  after the stage's question about memory (`room_for_the_passes`) was
+  answered "yes". Past `structclauses` the buffer can be there for this pass
+  alone. When no reading follows the pass there, or the pass has built its
+  model, the buffer goes to the solver through `release`: piece by piece
+  (`hand_over`), and held whole only where it becomes the control split's
+  copy of the formula and a solver has room beside it (`room::helper`). A
+  buffer that nothing reads afterwards is never held whole while the solver
+  is loaded from it. One `Clock` holds its work (16
+  units a tick; `pay` before the work; a refused charge ends the pass as
+  `budget`). Every table of the pass is a `Table`, and none is made or grown
+  without a look at `room`, or by an allocation that ends the run when it
+  fails: a table whose length is known first comes from `room_for` or
+  `filled`; a list that grows with what the pass finds (the short clauses
+  kept while reading, the open clauses, the propagation's queue) grows
+  through `push` or `room::try_make_room`. No `vec!`, `collect`, `to_vec`,
+  `clone` or plain `push` on anything whose size comes from the formula. A
+  `Table` is cut down to a page before it is freed. glibc gives a block of
+  128 KB or more a mapping of its own, but raises that mark to the size of
+  every such block that is freed, and tables of the solver below the mark
+  then sit in its heap and cost more address space (a test formula: 27 MB
+  after the pass freed megabytes whole, 23 with them given back small). The
+  other passes of the stage free their tables whole; that is not measured. `tools/oddball_read.py` is its
+  mirror and writes the toys of `tests/structweigh.rs` (`dump_the_toys`
+  compares them byte for byte). After any change to it, re-check: `cargo test
+  --test structweigh` (the declines must stay the same search; the limit
+  sweep; the memory sweeps, a megabyte apart on three formulas) and `cargo test --test room_steps a_buffer_kept`
+  (a formula past `structclauses` under real limits a megabyte apart, the
+  pass on against off); the ten target formulas with each model through
+  `tools/verify_sat.py` (`log/line3-oddball-2026-11-30/targets.sh`); the ten
+  `ttf` formulas without a model for the same search (`ttfsame.py` there);
+  and, when the first test or anything charged before a decline has changed,
+  the 400 formulas with the option on against off (`same400.sh` there). A
+  pass placed behind it must take its limits when it starts, never from a
+  value computed before the weighing pass ran.
 - **A guess is allowed only where a verification follows it** (the
   pairing of entries refinement cannot tell apart, the rows a second
   anchor sorts). A guessed matrix that fails is retried once with the

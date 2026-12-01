@@ -13969,6 +13969,860 @@ tables), the competition's tables and its proceedings
 are from `https://satcompetition.github.io/2024/downloads/`, the proceedings
 from `http://hdl.handle.net/10138/584822`.
 
+## A Karatsuba side for the arithmetic pass: the first step (2026-11-30; bead `SAT-playground-skz.28`)
+
+Draft for the solver README. Measured facts only. No solver code was changed.
+
+### In plain words
+
+**The question.** Nine formulas of the 2024 track ask "do these two multiplier
+circuits always give the same product?" where one circuit multiplies the way
+Karatsuba does. Our arithmetic pass settles the same question in a fifth of a
+second when both circuits are plain multipliers. On the nine it gives up.
+Four of the nine were solved by no solver of the competition's main track.
+What is missing, and can it be supplied with a proof our checker accepts?
+
+**A few facts.**
+- A plain multiplier makes one small product for every pair of input bits
+  and then only adds. Adding is all the pass reasons about: every adder cell
+  says "my inputs add up to my sum plus twice my carry", and those sentences
+  can be added together until only the small products and the result are
+  left. If both circuits end with the same list of small products, they give
+  the same number.
+- Karatsuba's trick saves a multiplication. Split both numbers in a high and
+  a low half, x = a|b and y = c|d. Three products are made: a times c, b
+  times d, and (a+b) times (c+d). The middle of the result is the third
+  product minus the other two.
+- The generator of these formulas (Transalg; we read its source) does this
+  again inside each of the three products, until the pieces are 3 bits or
+  less. At 10 by 10 bits that is 7 splits and 15 small multipliers; at 11 by
+  10 up to 12 by 12 it is 9 splits and 19 small multipliers, four levels
+  deep.
+
+**What was done.**
+1. Read the generator's source and wrote the same circuit in a small tool
+   (`tools/karatsuba_toy.py`), with every word and adder cell named.
+2. Checked the tool's circuit against the real files: every one of the 570
+   to 760 word bits of the tree is a signal of the file, in all five files
+   tried.
+3. Looked at where the pass stops today.
+4. Did the pass's argument by linear algebra on the named cells, to find
+   which extra facts it needs and whether it then closes.
+5. Asked a solver the extra fact as a question, to see what that costs.
+6. Wrote the whole argument as a proof for our checker (VeriPB), first for
+   the tool's own circuits, then laid over the real files, signal by signal.
+7. Looked at the two 11 by 10 formulas without a Karatsuba side where the
+   pass also gives up.
+
+**A small example, in decimal.** 23 times 14, split in tens and ones: a = 2,
+b = 3, c = 1, d = 4.
+
+| step | value |
+|---|---|
+| a times c | 2 |
+| b times d | 12 |
+| (a+b) times (c+d) = 5 times 5 | 25 |
+| middle = 25 - 2 - 12 | 11 |
+| result = 2 hundreds + 11 tens + 12 | 322 |
+
+A plain multiplier makes the four products 2, 8, 3, 12 and adds: 200 + 80 +
+30 + 12 = 322. To see that the two ways agree you need one sentence that is
+not an addition: **5 times 5 is 2 + 8 + 3 + 12**, the product of the two sums
+is the sum of the four products. The pass can add sentences, it cannot
+multiply two of them. That sentence is the missing fact, once for every
+split. There is a second, smaller thing: the circuit subtracts by adding a
+complement and throwing the carry away, which is only right because 25 - 2
+and 23 - 12 never go below zero. That has to be said too, twice for every
+split.
+
+**The result.** With those facts the argument closes, and the checker accepts
+a proof for **every one of the nine real formulas** in a tenth of a second.
+
+| formula | solved today | proof by the tool | checker |
+|---|---|---|---|
+| `lec_mult_KvW_10x10` | search, 224 s | 553 KB | accepted, 0.1 s |
+| `lec_mult_KvW_11x10` | search, 529 s | 675 KB | accepted, 0.1 s |
+| `lec_mult_KvW_12x11` | **nobody in the main track** | 752 KB | accepted, 0.1 s |
+| `lec_mult_CvK_11x10` | search, 474 s | 675 KB | accepted, 0.1 s |
+| `lec_mult_CvK_11x11` | search, 1,480 s | 726 KB | accepted, 0.1 s |
+| `lec_mult_CvK_12x11` | **nobody in the main track** | 750 KB | accepted, 0.1 s |
+| `lec_mult_CvK_12x12` | **nobody in the main track** | 778 KB | accepted, 0.1 s |
+| `lec_mult_DvK_11x10` | search, 511 s | 661 KB | accepted, 0.1 s |
+| `lec_mult_DvK_12x12` | **nobody in the main track** | 758 KB | accepted, 0.1 s |
+
+The tool writes each proof in 0.3 to 0.6 s. With one gate of a real file
+changed (the formula then has a model) the checker rejects the tool's proof.
+
+**What it means.**
+- *The missing fact is one for every split, not one.* Leaving any single one
+  out, the argument does not close (7 of 7 needed at 10 by 10, 9 of 9 at the
+  larger sizes).
+- *No solver is needed for it.* The product fact follows from "the bits of
+  a+b, as a number, are a plus b" by multiplying that sentence with one bit
+  of the other factor at a time: if the bit is 0 both sides are 0, if it is 1
+  the sentence is unchanged. Each such step is three lines of proof.
+- *Asking a solver instead is a bad trade.* The fact as the bead worded it
+  (the middle product against the four products, over the formula's own
+  inputs) takes the solver 143 s at 10 by 10, about as long as the whole
+  formula, and a 181 MB proof that the proof checker did not finish in 175 s.
+- *Where the pass stops today.* Not at the products. It gives every signal
+  one weight and one sign. Karatsuba reads a times c twice, once at its own
+  place and once subtracted in the middle, so 132 cells of the 10 by 10
+  formula are turned down as "weights contradict", and then the signs
+  contradict and the pass returns.
+
+**The two 11 by 10 formulas** (`lec_mult_DvW_11x10` of 2024 and
+`lec_mult_CvW_11x10` of 2025, both solved by the search in 360 to 390 s). The
+cause is the same in both and is small. In the Wallace side at this size two
+half adders stand one after the other (a+b, then that sum plus p) and their
+two carries go into the next column separately. The pass reads the pair as
+one full adder whose carry is "either of the two carries", a gate that exists
+only inside the next cell. The next cell then reads two carries that no cell
+makes, and the pass declines ("side 1 reads 4 signals no cell produces"). Read
+as two half adders, both formulas get a proof the checker accepts (238 KB and
+253 KB).
+
+**Caveats.**
+- The tool knows the generator's tree. It builds the expected circuit from
+  the formula's size and looks for each signal in the file, accepting a
+  signal only if it is exactly the right function of its cell's inputs. The
+  pass in the solver has to do that reading itself; that is the part still
+  to build, and the part that can miss.
+- It is one generator's Karatsuba (split in the middle, ripple sums, the
+  complement subtraction, small Wallace multipliers at the leaves). Another
+  way of writing Karatsuba would not be read; the pass would then decline as
+  it does today.
+- Reach: these nine formulas of the 2024 track (the family has 18 with a
+  Karatsuba side; nine were in the track). The 2025 track has none. The
+  half-adder fix reaches one formula of each year, time only.
+- The proofs above are whole refutations in VeriPB. In the solver the pass
+  hands the solver the clauses "bit k of A = bit k of B" and the usual
+  two-stage gate applies; that path was not run here.
+
+**Waits on a long run** (optional): the middle-product question at 11 by 11
+and 12 by 12 (`jobs-mid-lemma.tsv`, two runs of 1,800 s). It only completes
+the table of a route that is not proposed.
+
+### The generator's Karatsuba, as read from its source
+
+`SemanticLibrary.cpp`, `KaratsubaMultiply` (Transalg, branch `cmake`; the
+competition's generator calls it through `transalg_for_mults_and_sums -m
+Karatsuba`):
+- Both operands are made as long as the longer one (false bits on top).
+  `h = n / 2`; b and d are the low h bits, a and c the rest.
+- `ac = K(a, c)`, `bd = K(b, d)`, `mid = K(a + b, c + d)`; the two sums are
+  ripple adders with the carry kept (one bit wider).
+- `pt = (mid - ac) - bd`. A subtraction `x - y` is `x + (not y + 1)`, both
+  additions cut to the width of x: unsigned, two dropped carries.
+- The result is `bd + pt * 2^h + ac * 2^(2h)`, one ripple chain over three
+  terms, the last carry dropped.
+- Operands of 3 bits or fewer are multiplied by `WallaceMultiply`.
+- The formula's result is cut to n + m bits when the operands differ in
+  length (the file compares n + m bits).
+
+Unsigned throughout. 10 by 10: 7 splits (10, 5, 5, 6, and three of 4), 15
+small multipliers. 11 by 10 to 12 by 12: 9 splits, 19 small multipliers.
+
+### The facts the argument needs, exactly
+
+For a split with halves a, b, c, d (bit lists), sum words s = a + b and t =
+c + d, and writing `[u v]` for the and of two bits:
+
+1. *The product fact.*
+   `sum_{k,l} 2^(k+l) [s_k t_l] = sum_{i,j} 2^(i+j) ([a_i c_j] + [a_i d_j] + [b_i c_j] + [b_i d_j])`.
+   The left side's products are gates of the file where `mid` is a small
+   multiplier; every other product gets a fresh name with its three clauses.
+2. *Two borrow facts.* For each subtraction, with the two dropped carries
+   k1 and k2 (fresh names): `result + 2^m (k1 + k2 - 1) = x - y` follows
+   from the cells; the right side is a sum of products with a total under
+   `2^m`, so `k1 + k2 = 1`.
+3. *The top carry.* `result + 2^w k3 = product`, and the product is under
+   `2^w`, so `k3 = 0`.
+
+Then "the node's result is the sum of the products of its operands' bits"
+follows by adding, node after node, up to the inputs.
+
+### Measurements
+
+Commands and outputs are in `log/line4-karatsuba-2026-11-30/`.
+
+*The argument by linear algebra* (`tools/karatsuba_toy.py emulate N M
+[--minimal]`, modulo a 61-bit prime; `emulate_*.txt`, `minimal_*.txt`):
+
+| size | and gates | cells | splits | closes from the cells alone | with the facts | facts that can be left out |
+|---|---|---|---|---|---|---|
+| 10 x 10 | 3,327 | 538 | 7 | no | yes | none of 7 |
+| 11 x 10 | 4,058 | 689 | 9 | no | yes | none of 9 |
+| 11 x 11 | 4,314 | 700 | 9 | no | yes | none of 9 |
+| 12 x 11 | 4,462 | 722 | 9 | no | yes | none of 9 |
+| 12 x 12 | 4,627 | 734 | 9 | no | yes | none of 9 |
+
+*A fact as a question to a solver* (the frozen build 577eff7e, every
+structure pass and variable addition off; `lemma_times.tsv`):
+
+| question | variables | time | conflicts | DRAT proof | drat-trim |
+|---|---|---|---|---|---|
+| Karatsuba 4x4 = column 4x4 | 391 | 0.02 s | 464 | 11 KB | 0.1 s |
+| Karatsuba 5x5 = column 5x5 | 814 | 0.12 s | 1,907 | 75 KB | 0.2 s |
+| Karatsuba 6x6 = column 6x6 | 979 | 0.49 s | 8,933 | 551 KB | 0.5 s |
+| Karatsuba 7x7 = column 7x7 | 1,750 | 2.0 s | 34,835 | 3.1 MB | 2.0 s |
+| middle product = four products, 10x10 inputs | 1,878 | 143 s | 2,324,266 | 181 MB | not done in 175 s |
+
+*The proof for the tool's own circuits* (`proof_runs*.txt`): 4x4 50 KB, 6x6
+129 KB, 8x8 309 KB, 10x10 493 KB, 12x12 695 KB; each accepted in 0.0 to 0.1
+s; a tampered copy (one cell's sentence off by one) rejected at 4x4, 6x6,
+10x10 and 12x12.
+
+*The proof laid over the real files* (`realproof_final.txt`,
+`realproof_plain.txt`, `control/run.txt`): the table above; no signal of the
+tool's circuit was missing in any file and none had two matches.
+
+## A Karatsuba side for the arithmetic pass, and two half adders read as one (2026-12-01; bead `SAT-playground-skz.28`)
+
+Draft for the solver README. Two options, **both off by default**:
+`--structkara=1` (`src/structkara.rs`) and `--structarithunfuse=1` (in
+`src/structarith.rs`). Built in the work copy `solver/13-j49-line4-work`;
+the patch is `log/line4-karatsuba-2026-11-30/line4.patch`.
+
+### In plain words
+
+**The question.** Fifteen formulas of the 2024 track ask "do these two
+multiplier circuits always give the same product?". Our arithmetic pass
+answers that in a fifth of a second when both circuits are plain
+multipliers. It gave up on eleven of them: nine where one circuit multiplies
+the way Karatsuba does (four of those nine no solver of the competition's
+main track solved), and two plain ones of 11 by 10 bits. Can the pass be
+taught both, with a proof our checkers accept?
+
+**A few facts.**
+- A plain multiplier makes one small product for every pair of input bits
+  and then only adds. The pass reasons about adding: every adder cell says
+  "my inputs add up to my sum plus twice my carry", and those sentences are
+  added together until only the small products and the result are left.
+- Karatsuba's way saves a multiplication. Split both numbers in a high and a
+  low half, x = a|b and y = c|d, and make three products: a times c, b times
+  d, and (a+b) times (c+d). The middle of the result is the third product
+  minus the other two. The generator of these formulas does this again
+  inside each product, down to pieces of three bits.
+- A half adder adds two bits, a full adder three.
+
+**What was built.**
+1. *The Karatsuba step.* When the pass has declined, the step reads the
+   formula as a circuit, finds the two input numbers by trying two input
+   bits at a time, and builds the circuit the generator would have built for
+   numbers of that length. It then looks for every signal of that circuit in
+   the file. A signal counts only if the file builds it from the signals
+   already found and it is exactly the right function of them; one miss and
+   the step declines.
+2. *The check before anything is said.* In whole numbers that cannot
+   overflow unnoticed, the step adds up the cells' sentences. For every
+   split it adds the one sentence that is not an addition (below), and for
+   every subtraction the sentence that it never goes below zero. If both
+   circuits come out as the same sum of small products, the outputs are
+   equal bit by bit.
+3. *The proof.* The same steps are written for the proof checker (VeriPB),
+   and the solver gets one clause for every compared output bit: "this pair
+   does not differ".
+4. *The un-fuse step.* Where the pass declines because some cell reads two
+   carries that no cell makes, it looks for a full adder whose own carry
+   nothing reads and whose carry gate is built from exactly those two
+   carries. That full adder is really two half adders in a row. The pass
+   runs once more with them apart.
+
+**A small example, in decimal.** 23 times 14, split in tens and ones: a = 2,
+b = 3, c = 1, d = 4.
+
+| step | value |
+|---|---|
+| a times c | 2 |
+| b times d | 12 |
+| (a+b) times (c+d) = 5 times 5 | 25 |
+| middle = 25 - 2 - 12 | 11 |
+| result = 2 hundreds + 11 tens + 12 | 322 |
+
+A plain multiplier makes the four products 2, 8, 3 and 12 and adds: 200 + 80
++ 30 + 12 = 322. To see that the two ways agree, one sentence is needed that
+is not an addition: **5 times 5 is 2 + 8 + 3 + 12**. The step gets it from
+"5 is 2 + 3" by multiplying with the other 5 one piece at a time: 2 + 3
+times 1 is 2 + 3, 2 + 3 times 4 is 8 + 12. In the circuit a piece is one
+bit: if the bit is 0 both sides are 0, if it is 1 the sentence is unchanged.
+And "25 - 2 - 12 is 11" is only what the circuit computes because neither
+subtraction goes below zero; the circuit subtracts by adding a complement
+and throwing a carry away.
+
+For the un-fuse step: adding 1 + 1 and then + 1 with two half adders gives
+two carries, one from each. "At least two of the three bits are 1" is the
+same as "one of the two carries is 1", so a gate that says "neither carry"
+looks like a full adder's carry. Taking it for one hides the two real
+carries from the cell that reads them.
+
+**The result.** All eleven are refuted in under half a second, and every
+answer passes the full proof gate (VeriPB for the pass's part, then
+drat-trim).
+
+| formula | before | now | proof gate |
+|---|---|---|---|
+| `lec_mult_KvW_10x10` | search, 224 s | 0.30 s | ok, 0.4 s |
+| `lec_mult_KvW_11x10` | search, 529 s | 0.37 s | ok, 0.5 s |
+| `lec_mult_KvW_12x11` | **unsolved** (nobody in the main track) | 0.41 s | ok, 0.5 s |
+| `lec_mult_CvK_11x10` | search, 474 s | 0.40 s | ok, 0.5 s |
+| `lec_mult_CvK_11x11` | search, 1,480 s | 0.42 s | ok, 0.5 s |
+| `lec_mult_CvK_12x11` | **unsolved** (nobody in the main track) | 0.44 s | ok, 0.5 s |
+| `lec_mult_CvK_12x12` | **unsolved** (nobody in the main track) | 0.45 s | ok, 0.6 s |
+| `lec_mult_DvK_11x10` | search, 511 s | 0.37 s | ok, 0.5 s |
+| `lec_mult_DvK_12x12` | **unsolved** (nobody in the main track) | 0.42 s | ok, 0.5 s |
+| `lec_mult_DvW_11x10` (2024) | search, 389 s | 0.26 s | ok, 0.3 s |
+| `lec_mult_CvW_11x10` (2025) | search, about 360 s | 0.29 s | ok, 0.3 s |
+
+The first nine are with `--structkara=1`, the last two with
+`--structarithunfuse=1`. The pass's part of a proof is 0.6 to 0.85 MB for a
+Karatsuba file and 0.3 to 0.4 MB for the two others.
+
+**What it means.**
+- On the 2024 track the Karatsuba step would turn four unsolved formulas
+  into solved ones (313 would become 317 if nothing else moves) and take
+  five more from minutes to under a second. The un-fuse step takes one
+  formula of each year from six minutes to under a second; it gains no
+  formula.
+- On the 2025 track the Karatsuba step reaches nothing: that track has no
+  such formula.
+- With both options off the solver is the one it was. With them on, a
+  formula without this structure pays for a look at its clause counts, and
+  only if they fit an and-gate circuit with one compare a bit, for one pass
+  over its clauses.
+
+**Caveats.**
+- *One generator.* The step knows the Karatsuba multiplier of the
+  `lec_mult` generator (split in the middle, ripple sums, the complement
+  subtraction, small Wallace multipliers at the leaves) against that
+  generator's column, Wallace and Dadda designs. Karatsuba written another
+  way is not read, and the step declines as before.
+- *Reach.* The family was submitted as 30 formulas; 18 have a Karatsuba
+  side, nine were in the 2024 track. What other years hold is not known.
+- *What the answer rests on.* The reading is a guess from the generator's
+  source. What is derived rests on the cells' exact truth tables and the
+  check in whole numbers, and with a proof file on the checkers. A wrong
+  guess can only make the step decline.
+- *Not yet run.* The re-sweep of the pass's verdict on the 400 formulas of
+  2025 and the 381 of 2024 (pristine build, options off, options on) and
+  the same-search check under work budgets are written as scripts
+  (`resweep.sh`, `samesearch.sh`) and wait for the machine. No Codex review
+  yet.
+- *Two signals for one.* If the file holds two different signals that are
+  both exactly a cell's output, the step declines. That did not happen on
+  any of the files.
+
+### How the step reads a file
+
+1. Every clause must belong to an and gate (three clauses), to a compare of
+   two outputs (four clauses that say "x is p xor q") or be the one long
+   clause over the compares. With n inputs, g gates and k compares,
+   `3 * variables - clauses = 3 n - k - 1`: a formula where that number is
+   not between 7 and 120 is turned down before a clause is looked at.
+2. Gates that repeat an earlier gate are merged (both sides make the same
+   small products).
+3. The input words. Two input bits set at a time: bits of different words
+   light exactly one output, bits of the same word none. That splits the
+   inputs in two words. The pair that lights an output alone is a corner
+   (the two low bits or the two high ones); walking from it gives the order
+   of both words, and one more pattern (3 times 3 is 9) tells the low corner
+   from the high one. 510 random inputs must then give the product.
+4. The expected circuit is built for the two lengths, the Karatsuba side cut
+   to n + m output bits as the files have it, and laid over the file cell by
+   cell. A cell's output is looked for among the file's signals with the
+   same values on 512 patterns, and taken only if its cone ends in the
+   signals of the cell's inputs within 64 gates and its truth table over
+   them is the cell's. For equal lengths both orders of the two words are
+   tried, and the plain side is tried as column, Wallace and Dadda.
+
+### The proof
+
+For a file of 12 by 12 bits: about 21,000 lines, 0.85 MB.
+- `rup`: a repeated gate equals the gate it repeats.
+- `red`: the name of a carry no gate computes ("at least two of the cell's
+  inputs"), and of a product no gate computes (three clauses).
+- `pbc` with a case split over a cell's inputs: the cell's sentence, both
+  ways.
+- Multiplying a sentence by a bit: two `pol` lines and a `pbc` of three
+  lines.
+- `pol`: the sums; and for a borrow, weaken everything but the two dropped
+  carries and divide by 2^m.
+- Bit by bit from the top as the arithmetic pass does, then for every
+  compare the unit clause "this pair does not differ", which the solver
+  gets.
+
+### Tests and tools
+
+- `tests/structkara.rs` (6 tests): six good toys of 4 by 4 to 11 by 10 bits
+  against the three plain designs, most with renamed variables, each
+  refuted with the gate's ok; six faulty toys (a small product dropped or
+  doubled, a sum bit inverted, one gate changed) get the stock answer
+  SATISFIABLE and the step does not fire; the pass's work limit swept across
+  the step (all or nothing, the gate's ok whenever it fired); a pigeonhole
+  formula and a plain check are left alone (the same work); the 2024 file
+  `lec_mult_DvW_11x10` (a test fixture) declines without the un-fuse option
+  and is refuted with it; a 4 by 4 toy with 180,000 more gates in a row
+  above one compared output, each the output once more, is declined and the
+  run answers. (Review fix of 2026-12-01: the look at a cone was a function
+  that called itself and counted a gate on its way back up, so the limit of
+  64 gates did not hold on a long chain; the look followed all 180,000
+  gates down and the run died on its stack. `cone_table` now counts a gate
+  when it first meets it and keeps its way down in a list of at most 64
+  entries. On four of the good toys, 4 by 4 to 11 by 10 bits, a run's work
+  is the same to the tick before and after.)
+- `tools/karatsuba_toy.py`: the step's mirror in Python (the same circuit,
+  the same proof) and the tests' generator (`gen` with `--cut`, `--first`,
+  `--renumber`, `--fault`).
+- `tools/arith_fuzz.py --kara`: random Karatsuba toys with faults on a
+  third; the stock answer, the answer with the steps and that with a proof
+  file must agree, models are checked, refutations go through the gate.
+
+Runs on the work copy's final build (2026-12-01, cores 34 and 70):
+`cargo test --release` passes (26 test binaries, exit 0, `test_all.log`);
+`tools/smoke_test.sh` 9 of 9 (`smoke.log`); `arith_fuzz.py --kara --count
+120 --seed 41`: all 120 agree, the step fired on 66 refutations, each
+through the gate (`fuzz-kara.log`); the old fuzz, `--count 300 --seed 52`,
+with both options at their default: all 300 agree, the pass fired on 152
+(`fuzz-plain.log`). The table's times are `measure11.tsv`; a second run
+(`measure11-final.tsv`) is within 0.03 s of it, every gate ok.
+
+### The build that passed the review (2026-12-01)
+
+The tables above were measured with the work copy's build, and the review
+then changed the code (the walk over a signal's gates is now a loop that
+stops at 64 gates). So the eleven files were run once more with the build
+that passed the review (`975c047d`; `log/chain-2026-12-01/final11.tsv`):
+all eleven UNSATISFIABLE in 0.27 to 0.47 s, every proof accepted by the
+gate in 0.30 to 0.57 s. Not yet run with this build: the same-search check
+on the 400 formulas of 2025 (options off against the build before, options
+on against off, under work budgets), and any run of the 2024 or 2025 track
+with the options on.
+
+## The weighing puzzle read back: models built without a search (2026-11-30; bead `SAT-playground-d96.7`, first step, no solver code)
+
+DRAFT for the solver README. Measured facts only. What waits on long runs is
+marked "waits".
+
+### In plain words
+
+**The question.** Twenty formulas of the 2025 track are one puzzle (`oddball`).
+In the run of record the solver leaves eight of them unsolved after 30
+minutes, seven of them formulas that have a model. Another program is known
+to answer these in seconds. What does it know that our search does not, and
+can we do the same?
+
+**A few facts.**
+- The puzzle: N balls look alike, one is a little too heavy or too light. You
+  have a balance and W weighings, and you must write down in advance which
+  balls go on which pan each time. Afterwards a table tells you, for every
+  possible run of outcomes (left down, level, right down), which ball is the
+  odd one and whether it is heavy or light.
+- The formula asks: is there such a plan? Its unknowns are "in weighing w
+  ball l stands on the left pan opposite ball r" (a pair) and "row ix of the
+  table names ball b as light, or as heavy" (a table entry). Everything else
+  in the file is bookkeeping that Z3, the program the author used, adds when
+  it writes rules like "at most one" as clauses.
+- The files carry extra rules that the author calls strategies. `tto`: the
+  balls must appear in the table in ascending order. `zp`: ball 0 is the
+  heavy one in the top half of the table. `ttf`: ball b must sit in row
+  b + 1.
+
+**What was done.**
+1. Found where the "answers in 2 to 4 s" note came from: the probe of
+   2026-10-06 with the specialist programs of another competition entrant
+   (LymphoSAT). Its program for this puzzle answered ten of the twenty
+   formulas in 1.8 to 3.9 s, all with a model (`log/lymphosat-2026-10-06/matrix.tsv`).
+   The 2025 competition does not publish each solver's time on each formula,
+   so what its solvers did on these is not known.
+2. Read the generator's source and one file side by side and wrote the
+   reading down as a tool (`tools/oddball_read.py read`).
+3. Worked out what a solution is once the bookkeeping is taken away (next
+   paragraph), and built one for every formula that has one (`construct`).
+4. Tested the reading against the clauses by meaning (`check`): plans with
+   one planted mistake must be refused by the formula, correct ones accepted.
+5. For the formulas without a model, looked for the short reason.
+
+**What a solution is.** A ball's places over the W weighings are a word of
+W letters: left, right, off. If that ball is heavy, the scale goes down on
+its side each time it is on, so the word is one row of the table; if it is
+light, it is the mirror row. So a plan is: give every ball its own row, say
+for each ball whether that row is its heavy or its light row, and make sure
+every weighing has as many balls on the left as on the right. Who stands
+opposite whom does not matter. The ascending-order rule costs nothing: the
+balls are alike, so number them by their rows. The ball-0-heavy rule costs
+nothing either: swap the pans in every weighing if needed.
+
+**A small example: 9 balls, 3 weighings** (`oddball_read.py toy 9 3 ... --tto --zp`,
+then `construct`). The tool picks 9 rows and signs so that each weighing is
+level, numbers the balls by row, and pairs the pans:
+
+| weighing | left pan | right pan |
+|---|---|---|
+| 0 | 1, 3, 4, 5 | 0, 2, 6, 7 |
+| 1 | 1, 6, 7 | 0, 5, 8 |
+| 2 | 5, 7, 8 | 1, 2, 4 |
+
+Ball 0 is on the right, on the right, then off. If it is heavy the outcomes
+are "right down, right down, level", and that is the row of the table that
+names it. No other ball has that word or its mirror, so the table never
+names two balls in one row. Finding the nine rows took under a hundredth of
+a second; the rest is filling in.
+
+**The result.** Every one of the nine `tto` formulas and the one `ttf`
+formula that has a model gets a model this way, and the ten other `ttf`
+formulas have none for one plain reason.
+
+| formulas | what the tool does | time (Python, one core) | checked | the solver, run of record (1,800 s) |
+|---|---|---|---|---|
+| 9 `tto_zp` (51 to 80 balls, 19 to 47 million clauses) | builds a model | 84 to 157 s, of which choosing rows and signs 0.00 to 0.02 s and the rest reading the file three times | all 9 pass `tools/verify_sat.py` | 2 solved (250 s, 279 s), 7 time out |
+| `oddball_112_5_ttf` | builds a model | 11.6 s | passes | solved in 522 s |
+| 10 `ttf` (13 to 29 balls) | "no model: an odd number of balls on the scale" | under a second | the two facts it starts from follow by unit propagation (31 and 13 tests, 0 decisions and 0 conflicts each); **no proof written yet** | 9 solved in 4 to 1,301 s, `oddball_29_4_ttf` times out |
+
+The reason for the ten: with the rows forced, it is fixed which balls are on
+the scale in each weighing. Balls on the scale stand in pairs, one left and
+one right. In `oddball_29_4_ttf` the last weighing would hold 19 balls. 19
+is odd. A search has to try pairings to see that; counting sees it at once.
+
+**What it means.**
+- These models are not hard to find. They are hard for our search because of
+  how the puzzle is written. One measurement of why, on formulas written by
+  the tool itself with the same rules (51 balls, 5 weighings): without the
+  ascending-order rule the shipped solver finds a model in 54 s (20,838
+  conflicts); with it, none in 180 s (498,249 conflicts). With 26 and 33
+  balls and 4 weighings the rule costs 260 and 24 times the conflicts. The
+  rule was meant to help a solver by removing copies of the same plan. Here
+  it removes the easy ones. (Short runs, one seed; the full-length runs
+  wait.)
+- Variable addition off, the switch of line 1, does not help here: in the
+  overnight run so far each arm has solved one of the seven (`kept.tsv` of
+  the four arms, read while it ran).
+
+**Caveats.**
+- The tool finds the puzzle by the generator's variable order (pairs first,
+  then table entries) and then checks that order against the file. A copy
+  with shuffled variable numbers would not be read.
+- Of the 18.9 million clauses of `oddball_51_5_tto_zp`, 47,597 mention only
+  pairs and table entries, and each of those is matched to one of the
+  generator's rules. The other 18.8 million contain bookkeeping variables
+  and are not parsed one by one. They are covered by the test by meaning: 28
+  plans on that file, 60 on `oddball_112_5_ttf`, 60 on each of three small
+  `ttf` files, no disagreement between the formula and the rules.
+- The "odd number of balls" reason is an argument, not yet a checked proof.
+  A proof for the gate (VeriPB) is a few lines of adding and halving once
+  "at most one pair per ball" is in hand; it has not been run on a toy.
+- This is one puzzle from one generator. Nothing else among the unsolved
+  formulas of 2024 or 2025 is this puzzle. 20 of the author's 40 proposed
+  formulas were in the 2025 track.
+
+**Waits on long runs** (job tables, to start after the overnight run):
+- `screen-switches-jobs.tsv`: the shipped options and 25 single switches on
+  `oddball_51_5_tto_zp`, three seeds, 600 s (78 runs): is one of our own
+  switches the trouble, as on the polynomial-multiplication formulas?
+- `toy-ordering-jobs.tsv`: the 51-ball formula written by the tool without
+  the order rule, with ball-0-heavy only, and with both, three seeds, 1,800 s
+  (9 runs): the full-length version of the 54 s against 180 s above.
+
+### Names
+
+`tools/oddball_read.py` (`read`, `check`, `construct`, `toy`, `selftest`);
+folder `log/line3-oddball-2026-11-30/` (`construct-tto-17.txt`,
+`construct-tto-53.txt`, `construct-ttf.txt`, `verify.txt`, `check-*.txt`,
+`read-*.txt`, `rupcheck.txt`, `toyruns.tsv`, `models/`); generator
+github.com/acmihal/oddball (`formulation.py`, `strategies.py`, `export.py`,
+read, not run); frozen build 577eff7e for the toy runs.
+
+## The weighing-puzzle pass (2026-12-01; bead `SAT-playground-d96.7`; `--structweigh=1`, off by default)
+
+DRAFT for the solver README, to follow "The weighing puzzle read back".
+Measured with the work copy's build `950a0acd` on one core pair, two runs at
+a time.
+
+### In plain words
+
+**The question.** The first step showed that the `oddball` formulas of 2025
+that have a model can be given one by building it: read the puzzle out of the
+formula, make a plan by hand, fill in the rest. That was a Python tool. Can
+the solver do it itself, in seconds, and without costing anything on the
+other 380 formulas?
+
+**A few facts.**
+- The puzzle: N balls look alike, one is too heavy or too light, and you fix
+  in advance which balls go on which pan in each of W weighings. A table says,
+  for every run of outcomes, which ball it was.
+- A plan is: a row of the table for every ball, a light-or-heavy mark for each
+  row, and every weighing level (as many balls left as right). The rest of the
+  formula is bookkeeping that follows from the plan.
+- The formulas are large: 19 to 47 million clauses. Our other passes do not
+  look at formulas of more than 10 million.
+- "Declines" below means: the pass decides this is not for it and the solver
+  goes on exactly as if the pass were not there.
+
+**What the pass does**, before the search starts:
+1. A first test on the first two clauses of the formula. It is a handful of
+   comparisons. A formula that is not this puzzle ends here.
+2. The reading: one walk over the clauses finds the number of balls and
+   weighings and checks that the clauses "ball b is named in some row" sit
+   where the generator's variable order puts them. Anything unexpected and it
+   declines.
+3. The plan: a small search over N rows and signs until every weighing is
+   level. Balls are numbered by row and the pans are paired in ball order.
+4. The bookkeeping: its own unit propagation over the clauses the plan leaves
+   open. A conflict, or a clause that is still false, and it gives up.
+5. The check: the finished model is tested against every clause of the input.
+   Only then is it handed to the solver, through the same slot the free-choice
+   walk uses, and the solver answers "satisfiable" with it.
+
+Until step 5 the pass only reads the formula and writes tables of its own, so
+giving up cannot leave anything behind in the solver. The work clock is higher
+by the pass's own work and nothing else.
+
+**A small example: 9 balls, 3 weighings.** The pass's line on the toy:
+
+```
+c structweigh status=built balls=9 weighings=3 options=tto+zp open_clauses=943 left_open=286 work=11162 ms=0
+```
+
+It read 9 balls and 3 weighings and the two ordering rules, chose nine rows,
+and set the nine table entries and the pairs of the three weighings to true
+and every other pair and table entry to false. After that 943 clauses were
+not yet satisfied; propagation settled them; 286 bookkeeping variables that
+nothing forced were set false; every clause then held. On the real formulas
+propagation leaves nothing open (`left_open=0`).
+
+**The result.** All ten formulas that have a model are answered in seconds,
+every model checked by `tools/verify_sat.py`.
+
+| formula | whole run (s) | the pass (s) | the pass's work (ticks) | memory (MB) | run of record, 1,800 s |
+|---|---|---|---|---|---|
+| `oddball_51_5_tto_zp` | 7.7 | 0.8 | 15.0M | 337 | time out |
+| `oddball_52_5_tto_zp` | 8.2 | 0.8 | 15.7M | 351 | time out |
+| `oddball_53_5_tto_zp` | 8.3 | 0.9 | 16.3M | 364 | time out |
+| `oddball_54_5_tto_zp` | 8.6 | 0.8 | 16.9M | 378 | time out |
+| `oddball_56_5_tto_zp` | 9.7 | 0.9 | 18.2M | 406 | 279 s |
+| `oddball_57_5_tto_zp` | 9.2 | 1.0 | 18.8M | 415 | time out |
+| `oddball_67_5_tto_zp` | 13.1 | 1.3 | 26.0M | 572 | time out |
+| `oddball_69_5_tto_zp` | 13.0 | 1.4 | 27.6M | 606 | 250 s |
+| `oddball_80_5_tto_zp` | 17.0 | 1.9 | 37.2M | 814 | time out |
+| `oddball_112_5_ttf` | 2.6 | 0.2 | 5.3M | 313 | 522 s |
+
+Most of a run is reading the file and loading it into the solver; the pass
+itself takes one or two seconds.
+
+(The memory column is from the build after the review fixes of 2026-12-01,
+below; every model was checked again. Before them the nine `tto_zp` formulas
+took 822 to 1,805 MB: the formula was held twice more while the solver was
+loaded. The times are the first measurement's. Old build and new, one after
+the other on a quiet core: 4.4 s and 4.3 s on `oddball_51_5_tto_zp`, 11.0 s
+and 9.7 to 10.4 s on `oddball_80_5_tto_zp`.)
+
+**What it costs elsewhere.**
+
+| formula (not the puzzle) | clauses | work, option off | work, option on | seconds off / on |
+|---|---|---|---|---|
+| `pj2008_k80` | 9.2M | 2,355,359,980 | 2,355,359,980 | 140.5 / 144.1 |
+| `GP_100_1000_10` | 41.6M | 1,021,003,667 | 1,021,003,667 | 58.8 / 59.1 |
+| `9.normalised` | 158M | 226,832,347 | 226,832,347 | 137.0 / 137.1 |
+
+(Each pair ran at the same moment on the two threads of one core, to the same
+conflict limit. The work is equal to the tick; the seconds differ by what two
+threads of one core differ.)
+
+On the ten `ttf` formulas that have no model, the pass reads the puzzle, sees
+that a weighing would hold an odd number of balls, says so and steps aside.
+The search is then the old one: at 20,000 conflicts every field of the
+work-clock line is equal, and `ticks` and `work` are higher by the pass's own
+31,330 to 195,645 ticks, exactly (`ttfsame.txt`).
+
+**What it means.** With the option on, seven formulas of the 2025 track that
+time out are solved, and three more take seconds instead of minutes. Nothing
+else is touched. It is a method for one puzzle from one generator; nothing in
+the 2024 track is this puzzle.
+
+**Caveats.**
+- The pass knows the puzzle by where the generator puts its variables and its
+  first clauses. A copy with other variable numbers, or with the clauses in
+  another order, is declined (tested). Nothing wrong can come of a misreading:
+  the model is checked against every clause before it is used.
+- After a model is built the formula is still loaded into the solver, which is
+  most of the 8 to 17 seconds and of the memory. That could be skipped.
+- The pass runs first in the stage, before the other passes, and the stage's
+  work limits are taken again after it. The rule in `CONVENTIONS.md` for a new
+  pass is "behind the XOR reading"; the reason for that rule is met another
+  way here, and the evidence is the same-search tests. The check on all 400
+  formulas is written and not yet run (`same400.sh`).
+- The ten `ttf` formulas without a model are not solved by the pass: it
+  refutes nothing. The counting argument for them is a checked proof now (next
+  part) and is not built into the solver.
+
+### The odd count as a checked proof (not in the solver)
+
+`tools/oddball_odd_proof.py` writes the argument "the balls on the scale stand
+in pairs, and this weighing holds an odd number" as a VeriPB proof and has
+VeriPB check it against the formula. In everyday terms: 19 dancers must all
+dance in couples; add up "everyone has a partner" and "nobody has two", and
+the number of couples would have to be nine and a half.
+
+| formula | balls on the scale in the odd weighing | proof lines | VeriPB | a proof with one ball left out |
+|---|---|---|---|---|
+| toy, 6 balls, plain encoding | 3 | 53 | accepted | rejected |
+| toy, 8 balls, with bookkeeping | 5 | 213 | accepted | rejected |
+| `oddball_13_5_ttf` | 13 | 3,895 | accepted | rejected |
+| `oddball_26_5_ttf` | 17 | 9,273 | accepted | rejected |
+| `oddball_29_4_ttf` (the one that times out) | 19 | 13,023 | accepted | rejected |
+
+Writing and checking takes two to three seconds in Python. What the solver
+would have to do: where the pass now prints `status=no-model
+reason=odd-weighing`, write these steps into the stage's VeriPB file and add
+the empty clause as a derived clause, as the counting passes do. Not built.
+
+### Two fixes from the review (2026-12-01)
+
+The review found two places where the stage around the pass was wrong (the
+pass itself, `src/structweigh.rs`, was not changed for them), and in a second
+round one in the pass and one in the proof tool (below the two).
+
+1. **The formula was held twice while the solver was loaded.** With the pass
+   on, a formula of more clauses than `structclauses` is kept in the stage's
+   buffer for this pass (up to `structweighclauses`). When the pass was done
+   and nothing else read the buffer, the solver was still loaded from it
+   while it was held whole. A test formula of 100,000 clauses of 20 literals:
+   the run without the pass lives with 22 MB of address space, the run with
+   the pass died under 36 MB, although the pass had declined the formula at
+   its first test. Now the buffer goes to the solver a sixteenth at a time
+   and each piece is given back as it goes (`release` in `src/structure.rs`,
+   over the `hand_over` that the stage already had). It stays whole only
+   where the control split takes it as its copy of the formula, which the run
+   without the pass holds too, and only when a solver has room beside it.
+   After a model is built there, no copy is kept for the split (its line
+   says `no-formula` where it said `walk-model`). On the nine target formulas past
+   `structclauses` the run needs less than half the memory (the table above).
+2. **With the proof on stdout the pass was off.** The other passes of the
+   stage write a file beside the proof, so they are off when the proof goes
+   to stdout. This pass writes no proof and was off with them. The 9-ball toy
+   then got the line `status=off` and no answer at a conflict limit of 0; it
+   is `built` and SATISFIABLE now. The stage's question about memory still
+   comes first.
+
+**The second round.** The lists the reading keeps (the short clauses and the
+long all-positive ones) grew without a look at the memory: a formula of 43
+variables with 131,073 copies each of two clauses ended the run under 23 MiB
+on one doubling of 4 MB, where the run without the pass lives with 10. Now
+every table of the pass is asked of the memory guard before it is made, or
+grows through it, and the pass steps aside (`no-room` or `stopped`) when the
+answer is no. The sweep that tests this found a second thing: tables of
+megabytes that the pass freed in one piece made the system's allocator keep
+later tables of the solver in its heap, and a run then needed 27 MB where it
+needs 23 with the pass cut short; the pass now cuts a table down to a page
+before it frees it (`Table`), and 23 MB it is. The pass's line, the answer
+and the work are the same as before on seven toys and five of the real
+formulas. And `tools/oddball_odd_proof.py` failed with an error when one ball
+stood alone on the scale in the odd weighing (`oddball_read.py toy 2 3
+--ttf`): that ball's clause is empty, which is the contradiction, so the
+proof ends there, and VeriPB accepts it. The tool has a `selftest` now (3, 5
+and 1 balls on the scale; each proof accepted, each tampered copy rejected).
+
+Tests: `a_buffer_kept_for_one_pass_alone_costs_no_run_its_life` in
+`tests/room_steps.rs` (every limit a megabyte apart, the pass on against off,
+with the control split off and on; it failed before the fix),
+`the_pass_runs_with_the_proof_on_stdout` (failed before the fix),
+`past_the_stage_s_clause_limit_a_decline_leaves_the_search_alone` and the
+memory sweep run once more past `structclauses` in `tests/structweigh.rs`;
+for the second round `the_tables_of_the_reading_grow_within_the_memory_limit`
+there (the review's formula, and a toy with 200,000 clauses more that the
+pass reads to the end and then refuses; it failed before the fix).
+Checked again on the fixed build: the ten target formulas, every model
+through `tools/verify_sat.py` (`log/chain-2026-12-01/targets-after-fix.tsv`),
+and the ten `ttf` formulas without a model, the same search with the same
+work of the pass as before (`ttfsame-after-fix.txt` there). The check on all
+400 formulas is still not run.
+
+### Reproduce
+
+```
+cd solver/13-kissat-rs && bash build.sh && cargo test --test structweigh
+target/release/sat-solver --structweigh=1 FORMULA.cnf PROOF       # the line "c structweigh status=..."
+bash log/line3-oddball-2026-11-30/targets.sh 17 51_5_tto_zp ...   # the target table (targets.tsv)
+bash log/line3-oddball-2026-11-30/decline.sh STEM ...             # the cost elsewhere (decline.tsv)
+python3 log/line3-oddball-2026-11-30/ttfsame.py                   # the ten ttf formulas, same search
+python3 tools/oddball_odd_proof.py FORMULA.cnf --out DIR          # the odd-count proof
+python3 tools/oddball_odd_proof.py selftest                       # three toys, one with a single ball on the scale
+```
+
+### Names
+
+Code: `src/structweigh.rs` (the pass), `src/structure.rs` (where it runs: first
+in the stage, and for formulas past `structclauses` up to
+`structweighclauses`), options `structweigh` (0), `structweighclauses`
+(50,000,000), `structweighticks` (200,000 K); the model goes through
+`solver.freewalk.model`. Tests: `tests/structweigh.rs` (eight), one in
+`tests/room_steps.rs` and four unit tests in the module. Mirror and toy writer: `tools/oddball_read.py`.
+
+### Two screens of the solver's own switches (2026-12-01)
+
+The rule from the 2024 analysis is to screen our own switches before a new
+method is believed. Three small screens ran on the frozen build `577eff7e`
+(`log/sc2024-2026-11-30/screen.py`, at most 32 runs at a time, every model
+checked against the formula; outputs `screen-switches.tsv`, `shrink.tsv`
+and `toy-ordering.tsv` in `log/line3-oddball-2026-11-30/`). They are for
+finding where to look, not evidence for a default.
+
+**One formula, one switch at a time.** `oddball_51_5_tto_zp`, the shipped
+options and 25 single switches, three seeds, 600 s (78 runs):
+
+| setting | seeds solved of 3 |
+|---|---|
+| shipped | 0 |
+| learned-clause shrinking off (`--shrink=0`) | 3 |
+| `--stable=2` | 2 |
+| nine other switches | 1 |
+| fourteen other switches | 0 |
+
+Shrinking is a step after every conflict: the solver tries to make the
+clause it just learned shorter by replacing the literals of one decision
+level by a single literal that implies them (kissat's `shrink`, 3 by
+default).
+
+**That one switch on all nine `tto_zp` formulas**, three seeds, 600 s (54
+runs): the shipped options solve 2 of 27 runs, `--shrink=0` 20 of 27.
+
+| formula | shipped, of 3 | `--shrink=0`, of 3 | time of its solved runs (s) |
+|---|---|---|---|
+| `oddball_51_5_tto_zp` | 0 | 3 | 126, 286, 339 |
+| `oddball_52_5_tto_zp` | 0 | 3 | 171, 238, 466 |
+| `oddball_53_5_tto_zp` | 0 | 3 | 129, 210, 423 |
+| `oddball_54_5_tto_zp` | 0 | 2 | 156, 336 |
+| `oddball_56_5_tto_zp` | 1 | 3 | 175, 181, 576 |
+| `oddball_57_5_tto_zp` | 0 | 3 | 212, 326, 597 |
+| `oddball_67_5_tto_zp` | 0 | 1 | 515 |
+| `oddball_69_5_tto_zp` | 1 | 2 | 572, 580 |
+| `oddball_80_5_tto_zp` | 0 | 0 | |
+
+**The order rule on toys at full length.** Toys of 51 balls and 5
+weighings written by `tools/oddball_read.py`, three seeds, 1,800 s:
+without the order rule 3 of 3 in 33 to 41 s; with ball 0 heavy only 3 of 3
+in 28 to 40 s; with rows ascending and ball 0 heavy 2 of 3 (147 s, 853 s,
+one timeout). So the order rule makes the search several times to dozens
+of times longer; it does not make it hopeless.
+
+What this means: there are two ways to these models. The pass builds one
+in seconds, for this puzzle only. The switch changes the search on every
+formula and finds 20 of 27 within ten minutes. Why shrinking hurts here
+was not looked into, and what `--shrink=0` does on the 400 formulas of
+2025 is not known: a run at seeds 2 and 3 is queued (`shrink400`).
+**Nothing is claimed for the switch until that run is read**, and the last
+switch that looked like this (variable addition off) lost 11 solved runs
+on the 400 formulas.
+
+### The build that passed the review (2026-12-01)
+
+The ten target formulas once more with the build that passed the review
+(`975c047d`; `log/line3-oddball-2026-11-30/final10.tsv`), one run on a
+core: all ten SATISFIABLE, every model verified by `tools/verify_sat.py`,
+1.6 to 9.6 s a run, 312 to 813 MB. Not yet run with this build: the
+same-search check on the 400 formulas of 2025 (option off against the
+build before, option on against off, under work budgets), and any run of
+the 2025 track with the option on.
+
 ## Notes from the RL scheduler's first steps (plan §10)
 
 These were written under the top heading before the sections above.

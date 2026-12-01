@@ -824,6 +824,80 @@ fn a_table_made_late_in_a_step_asks_again() {
     assert!(met.contains("eliminate"), "no limit touched elimination: {:?}", met);
 }
 
+/// Many long clauses over few variables: 100,000 clauses of 20 literals over
+/// 2,000 variables.  The formula as it is read (4 bytes a literal) is then
+/// nearly as large as the solver's own copy of it, so a buffer that holds
+/// the whole formula while the solver is loaded doubles what the run needs.
+fn bulky_formula() -> Formula {
+    let mut draw = Draw(0x2545_F491_4F6C_DD1D);
+    let mut f = Formula::new();
+    let (vars, clauses, length) = (2_000usize, 100_000usize, 20usize);
+    let first = f.vars as i64 + 1;
+    f.vars += vars;
+    for _ in 0..clauses {
+        let mut clause: Vec<i64> = Vec::with_capacity(length);
+        while clause.len() < length {
+            let v = first + draw.below(vars) as i64;
+            if !clause.iter().any(|&l| l.abs() == v) {
+                clause.push(v * draw.sign());
+            }
+        }
+        f.clauses.push(clause);
+    }
+    f
+}
+
+#[test]
+fn a_buffer_kept_for_one_pass_alone_costs_no_run_its_life() {
+    if !no_limit_of_our_own() {
+        eprintln!("skipped: this process runs under an address-space limit");
+        return;
+    }
+    // The weighing pass (`structweigh`, off by default) has a clause limit
+    // of its own, so with it on the formula is kept in the stage's buffer
+    // past `structclauses`, where no other pass reads it.  The pass
+    // declines this formula at its first test, and the buffer then has to
+    // go to the solver piece by piece: held whole while the solver is
+    // loaded, it cost the run its life at limits where the run without the
+    // pass has room to spare (review of 2026-12-01).  With the control
+    // split on, the buffer is the split's copy of the formula, which the
+    // run without the pass holds too.
+    let fx = Fixture::new("room-steps-buffer");
+    let cnf = fx.path("bulky.cnf");
+    let f = bulky_formula();
+    f.write(&cnf);
+    let start = least_limit_to_start(&fx);
+    for split in ["--ctlsplit=0", "--ctlsplit=1"] {
+        let off = ["--structclauses=10", "--conflicts=1000", split];
+        let on = ["--structweigh=1", "--structclauses=10", "--conflicts=1000", split];
+        let free = solve(&cnf, &on, None);
+        assert_model(&free, &f, "no limit");
+        assert!(free.stdout.contains("c structweigh status=not-the-puzzle at=first-clauses work=0"), "{}: the pass's line:\n{}", split, tail(&free.stdout));
+        let floor = least_limit(&cnf, &f, &off, "the pass off");
+        // every limit from the least the solver starts with to twice what
+        // the run without the pass needs (the buffer is smaller than that)
+        let (mut whole, mut piecewise) = (0, 0);
+        for mb in start..=2 * floor {
+            let o = solve(&cnf, &on, Some(mb * MB));
+            let here = format!("the weighing pass on, {}, under {} MB", split, mb);
+            match how_it_ended(&o, &f, &here) {
+                End::Answered => {}
+                End::Died(name) => {
+                    assert_eq!(name, "none", "{}: died in a step:\n{}\n{}", here, tail(&o.stdout), o.stderr);
+                    assert!(mb < floor + floor / 8 + 1, "{}: died, and the run without the pass lives from {} MB:\n{}", here, floor, o.stderr);
+                }
+            }
+            if o.stdout.contains("c structweigh status=not-the-puzzle") {
+                whole += 1;
+            } else if o.stdout.contains("c structweigh status=no-room") {
+                piecewise += 1;
+            }
+        }
+        eprintln!("the weighing pass on, {}: limits {} to {} MB, the run without the pass needs {} MB; the buffer held the whole formula at {} limits and had no room at {}", split, start, 2 * floor, floor, whole, piecewise);
+        assert!(whole > 0 && piecewise > 0, "{}: the buffer was whole at {} limits and without room at {}", split, whole, piecewise);
+    }
+}
+
 /// One long clause many times: 2,049 copies of a clause of 1,024 literals,
 /// and a random 3-SAT part.  Every literal's list of clauses is just above a
 /// power of two long, which is the worst case for a watch store that is

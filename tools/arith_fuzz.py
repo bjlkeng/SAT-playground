@@ -394,7 +394,7 @@ def solve(cnf, opts, proof=None):
     for l in p.stdout.splitlines():
         if l.startswith("v "):
             model.update(int(t) for t in l[2:].split() if t != "0")
-    fired = "structure pass: arithmetic: two adder networks" in p.stdout
+    fired = "structure pass: arithmetic: two adder networks" in p.stdout or "structure pass: karatsuba:" in p.stdout
     return status, model, fired
 
 
@@ -433,8 +433,55 @@ def one(args):
     return seed, "ok", f"{tag} {off}"
 
 
+def one_kara(args):
+    """A Karatsuba multiplier against a plain one (bead SAT-playground-skz.28): a toy of
+    tools/karatsuba_toy.py of 4 to 8 bits, the variables renamed, on a third of them a fault
+    that makes the sides differ.  The stock answer, the answer with the arithmetic pass and
+    its two steps (`structarithunfuse`, `structkara`), and that with a proof file must agree;
+    every model is checked; a refutation the step made goes through the gate."""
+    seed, out = args
+    rng = random.Random(seed)
+    n = rng.randint(4, 8)
+    m = rng.randint(max(3, n - 2), n)
+    other = rng.choice(["column", "wallace", "dadda"])
+    fault = rng.choice([None, None, "drop", "dup", "invert", "gate"])
+    d = Path(out) / f"k{seed}"
+    d.mkdir(parents=True, exist_ok=True)
+    cnf = d / "m.cnf"
+    cmd = [sys.executable, str(ROOT / "tools" / "karatsuba_toy.py"), "gen", str(n), str(m), str(cnf), "--other", other, "--renumber", str(seed)]
+    if n != m:
+        cmd.append("--cut")
+    if fault:
+        cmd += ["--fault", fault, "--at", str(rng.randint(1, 6))]
+    subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=True)
+    clauses = [[int(t) for t in l.split()[:-1]] for l in cnf.read_text().splitlines() if l and l[0] not in "pc"]
+    steps = ["--structarith=1", "--structarithunfuse=1", "--structkara=1"]
+    off, m_off, _ = solve(cnf, [])
+    on, m_on, fired = solve(cnf, steps)
+    proof = d / "p.drat"
+    onp, m_onp, firedp = solve(cnf, steps, proof)
+    tag = f"n={n} m={m} other={other} fault={fault} fired={fired}"
+    if any(st.startswith("FAILED") for st in (off, on, onp)):
+        return seed, "NOANSWER", f"{tag}: off {off}, on {on}, on+proof {onp}"
+    if not (off == on == onp) or fired != firedp:
+        return seed, "MISMATCH", f"{tag}: off {off}, on {on}, on+proof {onp} (fired with a proof file: {firedp})"
+    if off == "SATISFIABLE":
+        if fired:
+            return seed, "FIREDSAT", tag
+        for name, mod in (("off", m_off), ("on", m_on), ("on+proof", m_onp)):
+            if not check_model(clauses, mod):
+                return seed, "BADMODEL", f"{tag}: {name}"
+    elif off == "UNSATISFIABLE" and firedp:
+        verdict = subprocess.run([sys.executable, str(GATE), str(cnf), str(proof)], capture_output=True, text=True, timeout=300).stdout.strip().splitlines()
+        verdict = verdict[-1] if verdict else "no verdict"
+        if verdict != "ok":
+            return seed, "GATE", f"{tag}: {verdict}"
+    return seed, "ok", f"{tag} {off}"
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--kara", action="store_true", help="Karatsuba toys (tools/karatsuba_toy.py) with the pass's two steps on")
     ap.add_argument("--count", type=int, default=200)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--jobs", type=int, default=4)
@@ -444,7 +491,7 @@ def main():
     counts = {}
     fired_unsat = fired_sat = 0
     with ProcessPoolExecutor(max_workers=args.jobs) as ex:
-        for seed, verdict, info in ex.map(one, seeds):
+        for seed, verdict, info in ex.map(one_kara if args.kara else one, seeds):
             counts[verdict] = counts.get(verdict, 0) + 1
             if "fired=True" in info and info.endswith("UNSATISFIABLE"):
                 fired_unsat += 1

@@ -353,6 +353,7 @@ pub struct Solver {
     pub gaussproof: crate::gaussproof::State, // not in kissat: its proof (src/gaussproof.rs)
     pub card: crate::card::State, // not in kissat: the card engine (src/card.rs)
     pub freewalk: crate::freewalk::FreeWalk, // not in kissat: the free-choice walk (src/freewalk.rs)
+    pub weigh: crate::structweigh::Weigh, // not in kissat: the weighing-puzzle pass (src/structweigh.rs)
     pub control: crate::control::Control, // not in kissat: control words (src/control.rs)
     pub roles: crate::roles::Roles, // not in kissat: decisions counted by role (src/roles.rs)
     pub guide: crate::guide::Guide, // not in kissat: nudges toward the real unknowns (src/guide.rs)

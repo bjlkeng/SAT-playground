@@ -399,6 +399,14 @@ kissat_options! {
     // structcountticks is
     (structarith, 1, 0, 1, "structure pass: linear arithmetic (multiplier miters)"),
     (structarithticks, 20_000, 0, i32::MAX, "structure pass: arithmetic work limit (K)"),
+    // two steps behind the arithmetic pass, both off by default (bead
+    // SAT-playground-skz.28, 2026-11-30; the owner decides what is turned
+    // on): the un-fuse step takes apart a full adder that is really two
+    // half adders in a row and runs the pass again (the 11 x 10 lec_mult
+    // checks); the Karatsuba step reads one side as the Karatsuba
+    // multiplier of the lec_mult generator when the pass has declined
+    // (src/structkara.rs). Both run within structarithticks
+    (structarithunfuse, 0, 0, 1, "structure pass: arithmetic, take apart two half adders read as one full adder"),
     (structclauses, 10_000_000, 0, i32::MAX, "structure pass clause limit"),
     (structcount, 1, 0, 1, "structure pass: pigeonhole counting"),
     (structcountticks, 20_000, 0, i32::MAX, "structure pass: counting work limit (K)"),
@@ -431,6 +439,8 @@ kissat_options! {
     // of the work, and every proof passes the gate
     (structdivassume, 1, 0, 1, "structure pass: the divider's pairs as questions to one solver"),
     (structdivticks, 50_000_000, 0, i32::MAX, "structure pass: divider work limit (K)"),
+    // the Karatsuba step behind the arithmetic pass (bead skz.28; see structarithunfuse)
+    (structkara, 0, 0, 1, "structure pass: a Karatsuba side for the arithmetic pass"),
     (structmore, 2_000_000, 0, i32::MAX, "structure pass work limit (K) after a find"),
     // the number pass (epic SAT-playground-d96.9, bead d96.9.4,
     // src/structnum.rs): numbers stored as sorted bits; a count over them
@@ -463,6 +473,17 @@ kissat_options! {
     (structsym, 1, 0, 1, "structure pass: symmetry fixing"),
     (structsymext, 0, 0, 1, "structure pass: external symmetry tool"),
     (structticks, 1_000_000, 0, i32::MAX, "structure pass work limit (K)"),
+    // the weighing-puzzle pass (bead SAT-playground-d96.7, 2026-11-30,
+    // src/structweigh.rs): the `oddball` formulas read back as the puzzle
+    // they are, a model built from rows and signs and checked against every
+    // input clause. Off by default: the owner decides what goes on.
+    // structweighclauses is its own clause limit, as the free-choice
+    // reading has one (the formulas have 19 to 47 million clauses, past
+    // structclauses); structweighticks its own work limit, counted from
+    // where the stage stands (the largest formula takes about 37,000 K)
+    (structweigh, 0, 0, 1, "structure pass: the weighing puzzle, a model built"),
+    (structweighclauses, 50_000_000, 0, i32::MAX, "structure pass: weighing puzzle clause limit"),
+    (structweighticks, 200_000, 0, i32::MAX, "structure pass: weighing puzzle work limit (K)"),
     (substitute, 1, 0, 1, "equivalent literal substitution"),
     (substituteeffort, 10, 1, 1000, "effort in per mille"),
     (substituterounds, 2, 1, 100, "maximum substitution rounds"),
@@ -951,8 +972,10 @@ mod tests {
         // assumptions), structdivassume (2026-11-18), structnum,
         // structnumticks (2026-11-19), rolecount (2026-11-22), the
         // thirteen guide* options (2026-11-23, an experiment), roleread
-        // (2026-11-24), and memlimit, memwhole (2026-11-25)
-        assert_eq!(OPTION_TABLE.len(), 158 + 93);
+        // (2026-11-24), memlimit, memwhole (2026-11-25), structarithunfuse,
+        // structkara (2026-12-01, bead skz.28), and structweigh,
+        // structweighclauses, structweighticks (2026-12-01, bead d96.7)
+        assert_eq!(OPTION_TABLE.len(), 158 + 98);
     }
 
     #[test]

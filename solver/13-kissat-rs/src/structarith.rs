@@ -737,7 +737,7 @@ fn maj_family(tt: u64) -> Option<u8> {
 /// Half and full adders over the merged netlist, non-overlapping.
 /// The half and full adders, and the cuts (up to three leaves) of every
 /// representative node, which the final-adder step reuses.
-fn find_adders(net: &Netlist, readers: &[u32], work: &mut u64, stop: &dyn Fn(u64) -> bool, fresh: &mut Vec<Fresh>, next_fresh: &mut i32) -> Option<(Vec<Cell>, Vec<Vec<Vec<i32>>>)> {
+fn find_adders(net: &Netlist, readers: &[u32], work: &mut u64, stop: &dyn Fn(u64) -> bool, fresh: &mut Vec<Fresh>, next_fresh: &mut i32, banned: &HashSet<i32>) -> Option<(Vec<Cell>, Vec<Vec<Vec<i32>>>)> {
     // cuts of up to three leaves per representative node
     let nv = net.rep.len();
     if stop(*work + nv as u64) {
@@ -908,7 +908,10 @@ fn find_adders(net: &Netlist, readers: &[u32], work: &mut u64, stop: &dyn Fn(u64
         }
         let nodes = &by_cut[*c];
         let sums: Vec<(i32, u64)> = nodes.iter().copied().filter(|&(v, tt)| (tt == XOR3 || tt == XNOR3) && !used.contains(&v)).collect();
-        let mut carries: Vec<(i32, u8)> = nodes.iter().filter_map(|&(v, tt)| maj_family(tt).filter(|_| !used.contains(&v)).map(|m| (v, m))).collect();
+        // (`banned`: a gate with a majority's table that the un-fuse step
+        // found to be no carry, bead skz.28; empty unless that step asked
+        // for this run)
+        let mut carries: Vec<(i32, u8)> = nodes.iter().filter_map(|&(v, tt)| maj_family(tt).filter(|_| !used.contains(&v) && !banned.contains(&v)).map(|m| (v, m))).collect();
         for &(s, stt) in &sums {
             // the nearest carry by variable number: two circuits over
             // shared partial products each have their own, and a
@@ -1421,6 +1424,7 @@ fn solver_equivalence(clauses: &[Vec<i32>], a: i32, b: i32, conflicts: u32, tick
             ("structcsp", 0),
             ("structdd", 0),
             ("structnum", 0),
+            ("structweigh", 0),
             ("structarith", 0),
             ("structsort", 0),
             ("structdiv", 0),
@@ -2807,7 +2811,19 @@ fn simulate_clauses(clauses: &[Vec<i32>], is_input: &dyn Fn(i32) -> bool, seed: 
 /// the first run derived nothing: the rows can replace a side the
 /// structural reading handled, and then fail where it succeeded (review,
 /// 2026-10-29)
-pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mut u64, stop: &std::sync::atomic::AtomicBool, rows_from_cells: bool) {
+///
+/// The un-fuse step (bead skz.28, `structarithunfuse`, off by default).
+/// Two half adders in a row, a + b and then that sum + p, whose two
+/// carries go into the next column apart, look like one full adder over
+/// (a, b, p) when the next cell holds a gate "neither carry" inside it:
+/// that gate has a majority's table over the three. Read as a full adder,
+/// its carry is a signal nothing reads, the two real carries are leaves no
+/// cell makes, and the pass declines (the Wallace side of the 11 x 10
+/// `lec_mult` checks). `unfuse`, when given, is filled at that decline with
+/// the carries of such cells; the caller runs the pass once more with them
+/// as `banned`, and the cell finder then leaves the two half adders apart.
+/// With `unfuse` None and `banned` empty the pass is the one it was.
+pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mut u64, stop: &std::sync::atomic::AtomicBool, rows_from_cells: bool, banned: &[i32], unfuse: Option<&mut Vec<i32>>) {
     // the work goes straight into the statistics' tick counter, so a signal
     // during the pass reports it; with no allowance left nothing runs
     if *work >= budget || stop.load(std::sync::atomic::Ordering::Relaxed) {
@@ -2901,7 +2917,8 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
     // takes over the stream later)
     let mut fresh: Vec<Fresh> = Vec::new();
     let mut next_fresh: i32 = derived.last_var.max(f.vars) + 1;
-    let Some((mut cells, cuts)) = find_adders(&net, &readers, work, &stopped, &mut fresh, &mut next_fresh) else {
+    let banned: HashSet<i32> = banned.iter().copied().collect();
+    let Some((mut cells, cuts)) = find_adders(&net, &readers, work, &stopped, &mut fresh, &mut next_fresh, &banned) else {
         return;
     };
     // a half adder over (a, y) whose sum g only fed the xor a xor g, which
@@ -5383,6 +5400,45 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         if found.len() > 1 {
             if dbg {
                 eprintln!("structarith: side {} reads {} signals no cell produces: {:?}", s, found.len(), &found[..found.len().min(6)]);
+            }
+            if let Some(out) = unfuse {
+                // full adders of this side whose carry no cell reads and
+                // whose carry gate is built, above the cell's own leaves,
+                // from two of the signals no cell makes: the two half
+                // adders' carries
+                let read: HashSet<i32> = cells.iter().flat_map(|c| c.leaves.iter().copied()).collect();
+                let lost: HashSet<i32> = found.iter().copied().collect();
+                for &ci in &side_cells[s] {
+                    let c = &cells[ci];
+                    *work += 1;
+                    if !c.fa || read.contains(&c.carry_var()) || (c.carry_var() as usize) >= net.rep.len() {
+                        continue;
+                    }
+                    let mut hit = 0;
+                    let mut seen: HashSet<i32> = HashSet::new();
+                    let mut stack = vec![c.carry_var()];
+                    while let Some(u) = stack.pop() {
+                        *work += 1;
+                        let r = net.rep[u as usize].0;
+                        if c.leaves.contains(&r) || !seen.insert(r) || seen.len() > 64 {
+                            continue;
+                        }
+                        if r != c.carry_var() && lost.contains(&r) {
+                            hit += 1;
+                        }
+                        if let Some(g) = net.gates[r as usize].as_ref() {
+                            stack.extend(g.sup.iter().copied());
+                        }
+                    }
+                    if hit >= 2 {
+                        out.push(c.carry_var());
+                    }
+                }
+                out.sort_unstable();
+                out.dedup();
+                if dbg {
+                    eprintln!("structarith: un-fuse: {} full adders whose carry is no signal: {:?}", out.len(), &out[..out.len().min(8)]);
+                }
             }
             return;
         }

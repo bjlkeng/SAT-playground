@@ -99,7 +99,7 @@ impl Derived {
 
 pub fn enabled(solver: &Solver) -> bool {
     let o = &solver.options;
-    o.card != 0 || o.structsym != 0 || o.structpoints != 0 || o.structsymext != 0 || o.structparity != 0 || o.structcount != 0 || o.structcsp != 0 || o.gauss != 0 || o.structarith != 0 || o.structsort != 0 || o.structdiv != 0 || o.structdd != 0 || o.structnum != 0 || o.freeread != 0 || o.freewalk != 0 || crate::roles::wants_reading(solver)
+    o.card != 0 || o.structsym != 0 || o.structpoints != 0 || o.structsymext != 0 || o.structparity != 0 || o.structcount != 0 || o.structcsp != 0 || o.gauss != 0 || o.structarith != 0 || o.structsort != 0 || o.structdiv != 0 || o.structdd != 0 || o.structnum != 0 || o.structweigh != 0 || o.freeread != 0 || o.freewalk != 0 || crate::roles::wants_reading(solver)
 }
 
 /// The free-choice reading runs (for its report, for the walk, or for the
@@ -120,6 +120,10 @@ pub fn prepare(solver: &mut Solver) {
         let mut limit = solver.options.structclauses as u64;
         if reading_on(solver) {
             limit = limit.max(solver.options.freereadclauses as u64);
+        }
+        if solver.options.structweigh != 0 {
+            // the weighing-puzzle pass has a clause limit of its own
+            limit = limit.max(solver.options.structweighclauses as u64);
         }
         solver.structure.buffer_limit = limit;
     }
@@ -200,6 +204,36 @@ fn hand_over(solver: &mut Solver, mut lits: Vec<i32>) {
         lits.truncate(keep);
         lits.shrink_to(keep);
     }
+}
+
+/// Not in kissat (src/room.rs): the buffer goes to the solver when no pass
+/// of the stage reads it any more, on the paths where it was kept for the
+/// weighing-puzzle pass alone (src/structweigh.rs).  Piece by piece
+/// (`hand_over`), so that it is not held whole while the solver is loaded.
+///
+/// One reader can be left, the control split (src/control.rs; `split`: it
+/// may run), which wants the whole formula after the load, as it has it
+/// without the pass.  The buffer then stays and becomes the split's copy,
+/// with no second copy made: when the formula is within the split's clause
+/// limit, and a solver for it has room beside the buffer (`room::helper`,
+/// the estimate for a solver of a formula this size).  Without that room
+/// there is no split, as on the other paths.
+fn release(solver: &mut Solver, lits: Vec<i32>, split: bool) {
+    if split && solver.options.ctlsplit != 0 {
+        if crate::control::over_limit(solver, solver.structure.clauses) {
+            crate::control::drop_formula(solver);
+        } else if crate::room::helper(solver.structure.max_var.max(0) as u64, lits.len() as u64) {
+            for &l in &lits {
+                crate::internal::add(solver, l);
+            }
+            solver.control.formula = lits;
+            return;
+        } else {
+            crate::control::drop_formula(solver);
+            solver.control.no_room = true;
+        }
+    }
+    hand_over(solver, lits);
 }
 
 /// Hand the buffer to the solver in file order and turn buffering off.
@@ -360,6 +394,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             // not in kissat (src/room.rs): the buffer itself found no room
             crate::print::message(solver, "structure pass off: no room for the formula's buffer under the memory limit".to_string());
             println!("c structure status=no-room");
+            if solver.options.structweigh != 0 {
+                println!("c structweigh status=no-room");
+            }
             if solver.options.freeread != 0 {
                 println!("c freeread status=no-room");
             }
@@ -368,6 +405,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             }
         } else if solver.structure.overflow {
             crate::print::message(solver, format!("structure pass off: more than {} clauses", solver.options.structclauses));
+            if solver.options.structweigh != 0 {
+                println!("c structweigh status=overflow structweighclauses={}", solver.options.structweighclauses);
+            }
             if solver.options.freeread != 0 {
                 println!("c freeread status=overflow structclauses={} freereadclauses={}", solver.options.structclauses, solver.options.freereadclauses);
             }
@@ -391,6 +431,37 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         }
         crate::print::message(solver, format!("structure pass off: more than {} clauses", solver.options.structclauses));
         let start = solver.statistics.ticks;
+        // the weighing-puzzle pass (src/structweigh.rs) first: it needs no
+        // proof file and no copy of the formula
+        let weighed = solver.options.structweigh != 0 && {
+            let pass = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
+            let built = weigh(solver, &lits);
+            drop(pass);
+            built
+        };
+        // the buffer may be here for that pass alone: the free-choice
+        // reading keeps its own conditions
+        let reading = reading_on(solver) && solver.structure.clauses <= solver.options.freereadclauses as u64;
+        if weighed || !reading {
+            if weighed {
+                skip_reading(solver);
+            } else if reading_on(solver) {
+                if solver.options.freeread != 0 {
+                    println!("c freeread status=overflow structclauses={} freereadclauses={}", solver.options.structclauses, solver.options.freereadclauses);
+                }
+                if solver.options.freewalk != 0 {
+                    crate::freewalk::unread(solver, "overflow");
+                }
+            }
+            // Not in kissat (src/room.rs): nothing of the stage reads the
+            // buffer after this (it was here for the weighing pass alone, or
+            // that pass has built its model), so it goes to the solver
+            // without being held whole beside the solver's own copy. With a
+            // model built there is no split either.
+            solver.structure.work = solver.statistics.ticks.saturating_sub(start);
+            release(solver, lits, !weighed);
+            return Ok(());
+        }
         if proof_path == Some("-") {
             if solver.options.freeread != 0 {
                 println!("c freeread status=off (the structure pass cannot write its proof)");
@@ -439,12 +510,6 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
     }
     solver.structure.buffering = false;
     let lits = std::mem::take(&mut solver.structure.lits);
-    // the pass's work counts in the work clock and against the tick limit:
-    // the budgets are the tick counts the passes may reach, the base one
-    // for looking, the larger one (structmore) once a symmetry matrix has
-    // been found and verified, so a cell with structure gets more
-    let budget = cap(solver.structure.work_limit, solver);
-    let more = cap((solver.options.structmore as u64).saturating_mul(1000), solver).max(budget);
     let mut proof: Option<Writer> = None;
     let mut proof_ok = true;
     // what the reading's status line says when the stage is off
@@ -482,11 +547,30 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         }
     }
     if !proof_ok {
-        if solver.options.freeread != 0 {
-            println!("c freeread status={}", why_off);
+        // The weighing-puzzle pass (src/structweigh.rs) runs without the
+        // stage's proof file too: it writes no proof, it builds a model and
+        // checks it. Not without room for the stage's tables.
+        let mut weighed = false;
+        if solver.options.structweigh != 0 {
+            if why_unread == "no-room" {
+                println!("c structweigh status=no-room");
+            } else {
+                let start = solver.statistics.ticks;
+                let pass = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
+                weighed = weigh(solver, &lits);
+                drop(pass);
+                solver.structure.work = solver.statistics.ticks.saturating_sub(start);
+            }
         }
-        if solver.options.freewalk != 0 {
-            crate::freewalk::unread(solver, why_unread);
+        if weighed {
+            skip_reading(solver);
+        } else {
+            if solver.options.freeread != 0 {
+                println!("c freeread status={}", why_off);
+            }
+            if solver.options.freewalk != 0 {
+                crate::freewalk::unread(solver, why_unread);
+            }
         }
         // the formula goes to the solver as parsed (and the buffer is given
         // back as it goes: nothing reads it after this)
@@ -498,7 +582,29 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
     // signal during the pass reports it, and they stop on the termination
     // flag (a time limit or a signal)
     let start = solver.statistics.ticks;
-    if proof_ok {
+    // The weighing-puzzle pass (src/structweigh.rs) first, with a limit of
+    // its own: it reads the input as parsed, derives nothing, and a model it
+    // builds makes every other pass needless. Where it declines at its first
+    // test it has done no work. Where it read further its work has moved
+    // the clock, and the stage's base limits are tick counts to stop at: so
+    // they are taken again from where it stopped, as after the point step,
+    // and every later pass has the allowance it would have had.
+    let weighed = solver.options.structweigh != 0 && {
+        let pass = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
+        let built = weigh(solver, &lits);
+        drop(pass);
+        built
+    };
+    if weighed {
+        skip_reading(solver);
+    }
+    // the passes' work counts in the work clock and against the tick limit:
+    // the budgets are the tick counts the passes may reach, the base one
+    // for looking, the larger one (structmore) once a symmetry matrix has
+    // been found and verified, so a cell with structure gets more
+    let budget = cap(solver.structure.work_limit, solver);
+    let more = cap((solver.options.structmore as u64).saturating_mul(1000), solver).max(budget);
+    if proof_ok && !weighed {
         // not in kissat (src/room.rs): the passes take memory in tables
         // nobody asks about one by one.  When the process comes into its
         // reserve while they run, their stop flag is raised: they wind down
@@ -549,12 +655,34 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             let hard = cap(u64::MAX, solver); // the tick limit itself: nothing runs past it
             let before = solver.statistics.ticks;
             let notes = derived.notes.len();
-            crate::structarith::run(&formula, &mut derived, own, hard, &mut solver.statistics.ticks, stop_ref, false);
+            // (the un-fuse step, bead skz.28: with `structarithunfuse` a
+            // run that declines over half-adder carries no cell makes names
+            // the full adders to take apart, and the pass runs once more
+            // without them, both ways, within the same limit)
+            let unfuse_on = solver.options.structarithunfuse != 0;
+            let mut ban: Vec<i32> = Vec::new();
+            crate::structarith::run(&formula, &mut derived, own, hard, &mut solver.statistics.ticks, stop_ref, false, &[], if unfuse_on { Some(&mut ban) } else { None });
             if derived.notes.len() == notes && !derived.refuted && solver.statistics.ticks < own && !stop_ref.load(std::sync::atomic::Ordering::Relaxed) {
                 // once more with the product rows taking their operands
                 // from the cells (a mapped AND tree against another, bead
                 // skz.15), within what is left of the pass's own limit
-                crate::structarith::run(&formula, &mut derived, own, hard, &mut solver.statistics.ticks, stop_ref, true);
+                crate::structarith::run(&formula, &mut derived, own, hard, &mut solver.statistics.ticks, stop_ref, true, &[], if unfuse_on { Some(&mut ban) } else { None });
+            }
+            if unfuse_on && !ban.is_empty() {
+                ban.sort_unstable();
+                ban.dedup();
+                for rows in [false, true] {
+                    if derived.notes.len() == notes && !derived.refuted && solver.statistics.ticks < own && !stop_ref.load(std::sync::atomic::Ordering::Relaxed) {
+                        crate::structarith::run(&formula, &mut derived, own, hard, &mut solver.statistics.ticks, stop_ref, rows, &ban, None);
+                    }
+                }
+            }
+            if derived.notes.len() == notes && solver.options.structkara != 0 && !derived.refuted {
+                // the Karatsuba step (src/structkara.rs, bead skz.28): one
+                // side read as the lec_mult generator's Karatsuba
+                // multiplier, when the pass itself has declined, within
+                // what is left of the pass's own limit
+                crate::structkara::run(&formula, &mut derived, own, &mut solver.statistics.ticks, stop_ref);
             }
             if derived.notes.len() == notes {
                 // what the pass cost where it found nothing, for the reports
@@ -806,6 +934,35 @@ fn room_for_the_reading(solver: &Solver, literals: usize) -> bool {
         bytes += (limit / 4).min(1 << 30);
     }
     crate::room::ask(bytes).is_ok()
+}
+
+/// The weighing-puzzle pass (src/structweigh.rs) on the input as parsed,
+/// within a work limit of its own from where the stage stands. True when it
+/// built a model, checked against every clause of `lits`.
+fn weigh(solver: &mut Solver, lits: &[i32]) -> bool {
+    if solver.options.structweigh == 0 {
+        return false;
+    }
+    if solver.structure.clauses > solver.options.structweighclauses as u64 {
+        println!("c structweigh status=overflow structweighclauses={}", solver.options.structweighclauses);
+        return false;
+    }
+    let budget = cap((solver.options.structweighticks as u64).saturating_mul(1000), solver);
+    let stop: *const std::sync::atomic::AtomicBool = &solver.termination.flagged;
+    // SAFETY: the flag outlives the pass and is only read through it
+    let stop_ref: &std::sync::atomic::AtomicBool = unsafe { &*stop };
+    crate::structweigh::run(solver, lits, budget, stop_ref)
+}
+
+/// The free-choice reading and walk are not run: the weighing-puzzle pass
+/// built a model.
+fn skip_reading(solver: &mut Solver) {
+    if solver.options.freeread != 0 {
+        println!("c freeread status=skipped (the weighing-puzzle pass built a model)");
+    }
+    if solver.options.freewalk != 0 {
+        crate::freewalk::unread(solver, "skipped");
+    }
 }
 
 /// A pass's budget: the tick count it may reach, `allowance` past the work
