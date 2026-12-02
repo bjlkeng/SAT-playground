@@ -511,10 +511,23 @@ work is **solver 13** and the RL scheduler on top of it.
   unfinished checks**; under a usage limit, keep the machine fed from
   chained systemd units, schedule a wake-up after each reset, and give work
   to a fresh agent with a short brief (an agent that inherits the whole
-  conversation costs several times as much). Not done when this was
-  written: the same-search check of commit `4c98cfa` on the 400 formulas
-  (`log/chain-2026-12-01/samesearch/`), and the confirming run on the 2024
-  and 2025 tracks.
+  conversation costs several times as much). The same-search check
+  of commit `4c98cfa` on the 400 formulas of 2025 (2026-12-02; README, "The
+  weighing-puzzle pass", "The same-search check"): with the three options
+  off 400 of 400 are identical to the build before in every exact field;
+  with them on 31 differ, the eleven a step answers, the ten weighing
+  formulas without a model (the pass's own work) and ten circuit formulas
+  where the arithmetic steps look and decline (-4 to +364 ticks, the search
+  equal). **The owner's decisions of 2026-12-02**: the confirming run is
+  queued with both milder settings of variable addition as arms (unit
+  `confirm`, `log/confirm-2026-12-02/`, bead `ayv.1`: the 2025 and 2024
+  tracks at fresh seeds 4 and 5, arms shipped, the two arithmetic steps on,
+  and each addition setting on top; started 2026-12-02 13:38); line 2 is on
+  the backlog; the weighing-puzzle pass is in no arm, and the general form
+  of its counting argument (things that pair up, and an odd number of them)
+  is tested without the puzzle-specific part (bead `d96.17`,
+  `tools/pair_parity.py`); line 4 is fine. No default is changed before the
+  confirming run is read with the owner.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

@@ -14393,10 +14393,17 @@ then changed the code (the walk over a signal's gates is now a loop that
 stops at 64 gates). So the eleven files were run once more with the build
 that passed the review (`975c047d`; `log/chain-2026-12-01/final11.tsv`):
 all eleven UNSATISFIABLE in 0.27 to 0.47 s, every proof accepted by the
-gate in 0.30 to 0.57 s. Not yet run with this build: the same-search check
-on the 400 formulas of 2025 (options off against the build before, options
-on against off, under work budgets), and any run of the 2024 or 2025 track
-with the options on.
+gate in 0.30 to 0.57 s. The same-search check on the 400 formulas of 2025
+(options off against the build before, options on against off, under work
+budgets) was run on 2026-12-02 and is written up once, for all three new
+options, in "The weighing-puzzle pass", part "The same-search check on the
+400 formulas of 2025": with the options off 400 of 400 formulas are
+identical to the build before in every exact field; with them on,
+`lec_mult_CvW_11x10` is refuted after 37 conflicts instead of 4,857,166,
+and on ten circuit formulas where the pass finds no adder miter the stage's
+own work differs by -4 to +364 ticks with the search equal. The 2024 and
+2025 tracks with the two options on are arms of the confirming run that
+started the same day (`log/confirm-2026-12-02/confirm.sh`).
 
 ## The weighing puzzle read back: models built without a search (2026-11-30; bead `SAT-playground-d96.7`, first step, no solver code)
 
@@ -14837,10 +14844,75 @@ this family was not looked into.
 The ten target formulas once more with the build that passed the review
 (`975c047d`; `log/line3-oddball-2026-11-30/final10.tsv`), one run on a
 core: all ten SATISFIABLE, every model verified by `tools/verify_sat.py`,
-1.6 to 9.6 s a run, 312 to 813 MB. Not yet run with this build: the
-same-search check on the 400 formulas of 2025 (option off against the
-build before, option on against off, under work budgets), and any run of
-the 2025 track with the option on.
+1.6 to 9.6 s a run, 312 to 813 MB. The same-search check on the 400
+formulas of 2025 is the next part. Not run with this build: the 2025 track
+with the option on.
+
+### The same-search check on the 400 formulas of 2025 (2026-12-02)
+
+**The question.** Is the committed build, with the three new options off,
+the solver it was? And with them on, does anything change besides the
+formulas the new steps are meant for? The check covers this pass and the
+two arithmetic steps of the section before (`--structkara`,
+`--structarithunfuse`) together.
+
+**How.** Every formula under its own work budget, so that a run does the
+same work on a loaded host as on an idle one (`tools/as_baseline.py`, set
+`full`; `log/chain-2026-12-01/chain6.sh`, outputs in
+`log/chain-2026-12-01/samesearch/`). Three runs: the build before
+(`577eff7e`), the reviewed build (`975c047d`) with its defaults, and the
+reviewed build with `--structarithunfuse=1 --structkara=1 --structweigh=1`.
+Two runs are identical on a formula when the answer, the work-clock line,
+every counter, the printed text, the model and the proofs are the same,
+byte for byte.
+
+**The result.**
+
+| compared | identical | differ |
+|---|---|---|
+| the build before against the reviewed build, options off | 400 of 400 | 0 |
+| options off against options on | 369 of 400 (on 368 of them the printed text differs, in the option lines only) | 31 |
+
+The 31, all of them:
+
+| formulas | what differs with the options on |
+|---|---|
+| the ten weighing formulas that have a model | The pass answers them. Eight end at their work budget unanswered with the options off and are SATISFIABLE with them on; `oddball_56_5_tto_zp` and `oddball_112_5_ttf`, which the search answers, are answered by the pass instead, with no conflict. |
+| `lec_mult_CvW_11x10` | Refuted by the half-adder fix after 37 conflicts instead of 4,857,166. |
+| the ten weighing formulas without a model | The same answer. Eight carry the pass's own work on the clock and nothing else: 31,330 to 195,645 ticks, the numbers measured before the review. `oddball_26_4_ttf` and `oddball_29_4_ttf` end at their work budget unanswered both times, 21 and 39 conflicts earlier, by the pass's work. |
+| `b14`, `b15`, `b20_1`, `b21`, `s38417`, `sqrt-mitern169`, `sqrt-mitern170`, `sqrt-mitern171`, `fermat-834855329100173267`, `mp1-klieber2017s-0300-032-t12` | The same answer, the same conflicts, every number of the search equal. The stage's own work differs by -4 to +364 ticks. |
+
+On the last ten the arithmetic pass finds no adder miter, with the options
+off and on. The difference is inside that pass's slot: where it declines
+over signals no cell makes, the half-adder fix looks at that side's cells
+(a tick a cell); the Karatsuba step looks at the clause counts; and on the
+six formulas where the pass runs to its own work limit of 20,000K the place
+it stops moves by a few ticks (that is how one of them comes out 4 ticks
+lower). Which of the three it is on each formula was not traced.
+
+No run that says SATISFIABLE stands against one that says UNSATISFIABLE.
+The tool's notes on peak memory: 7 between the two builds with the options
+off (0.88 to 1.23 times on formulas under 400 MB, the notes of bead
+`qu3.6`), 18 between off and on, of which 11 are the formulas a step
+answers (a fifth to a half of the memory, since no search runs).
+
+**What it means.** Commit `4c98cfa` leaves the shipped solver as it was:
+with the options off every formula of 2025 has the same search, field for
+field. With the options on, the search changes on the eleven formulas the
+steps answer and on no other; ten weighing formulas pay the pass's reading
+(under 200,000 ticks) and ten circuit formulas a few hundred ticks at most.
+
+**Caveats.** The three options were on together, not one at a time. The
+400 formulas of 2025 only: for the 2024 formulas there is the re-sweep of
+the arithmetic pass's verdicts with the work copy's build (section before)
+and the arms of the confirming run that started on 2026-12-02
+(`log/confirm-2026-12-02/confirm.sh`).
+
+```bash
+D=log/chain-2026-12-01/samesearch
+python3 tools/as_baseline.py compare $D/old $D/off
+python3 tools/as_baseline.py compare $D/off $D/on --ignore-lines 'structarithunfuse|structkara|structweigh'
+```
 
 ## Weighted sums written as decision diagrams: the first step (2026-11-30/12-01; bead `SAT-playground-d96.16`)
 
