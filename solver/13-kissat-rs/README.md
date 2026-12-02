@@ -15227,6 +15227,246 @@ the pcmax family alone: 15 formulas of 2024, none of 2025.
   against. The first draft's "would add nothing" had no measurement behind
   it; the count above is not one for "would help" either.
 
+## Variable addition after elimination hides a model: the cause, and milder settings on the 400 formulas (2026-11-30 to 12-01; bead `SAT-playground-cr6`)
+
+Line 1 of the four lines the owner asked for on 2026-11-30 (epic
+`SAT-playground-ayv`). No solver code is changed and **no default is
+changed**: every setting below is an option kissat already has.
+
+### In plain words
+
+**The question.** On three polynomial-multiplication formulas (`mp1-Nb7T42`
+of 2024, `mp1-Nb7T45` and `mp1-Nb7T46` of 2025) the shipped solver finds a
+model in 3 of 9 runs, and in 9 of 9 with one simplification step switched
+off. Is that step bad in general, and if not, is there a milder setting
+that keeps the 9 of 9?
+
+**The facts needed.**
+- *Variable elimination* removes a variable from the formula by writing out
+  what follows from the clauses that mention it.
+- *Variable addition* (kissat's `factor`) does the opposite: when many
+  clauses share a part, it makes up a new variable that stands for that
+  part, so the clauses can be written shorter.
+- Both run again and again during a search, in rounds. The first round of
+  addition runs before the first elimination on these formulas; the later
+  rounds run after it.
+- The search itself is kissat's. Our solver is a port of it, and the C
+  original behaves the same way here (checked below).
+
+**What was done.**
+1. Variable addition off on all 400 formulas of 2025 at two seeds, beside
+   the shipped options (12 hours).
+2. Short runs on one formula to find which part of the step is the cause.
+3. A screen of 16 settings on the three formulas (144 runs).
+4. The two best milder settings on all 400 formulas at two seeds (12
+   hours).
+
+**An everyday picture.** Think of a long rulebook that an editor tidies
+while you are reading it. One tidy-up invents shorthand: "whenever these
+five rules share a phrase, call the phrase X". Another tidy-up removes
+words that are used rarely, by spelling them out again. One round of
+shorthand does no harm. The trouble starts when the two alternate: the
+editor invents shorthand, the other tidy-up spells most of it out again,
+the editor invents new shorthand for the spelled-out text, and so on. On
+`mp1-Nb7T42` two thirds of the made-up variables have been eliminated
+again after 100,000 conflicts. The reader (the search) keeps losing its
+place.
+
+**The result.** Switching the step off everywhere loses formulas; keeping
+it to two-literal clauses, or to one round, keeps the three formulas and
+loses nothing overall.
+
+| setting | the three `mp1-Nb7` formulas, runs solved of 9 (600 s) | 400 formulas of 2025, solved runs of 800 (two seeds, 1,800 s) |
+|---|---|---|
+| shipped | 2 | 691 |
+| addition off (`--factor=0`) | 9 | 680 |
+| one round of addition only (`--factoreffort=0`) | 9 | 692 |
+| addition on two-literal clauses only (`--factorsize=2`) | 9 | 697 |
+
+**What it means.**
+- The step is useful in general: without it 11 solved runs are lost, six
+  of them on one family (`case`), and one formula goes from 8 seconds to a
+  timeout.
+- The harm on the three formulas comes from the later rounds, not from the
+  step as such. Both milder settings remove that harm.
+- On the 400 formulas "one round only" is level with shipped (+1), and
+  "two-literal clauses only" is 6 solved runs ahead. Six of 800 is inside
+  what luck gives: the shipped options at seed 3 against seed 2 differ on
+  19 formulas. So this is a candidate for a confirming run, not a result.
+- One thing shows in all three variants: the Bel's Pyramid formulas (`bp`)
+  do better with less addition (28 solved runs of 40 shipped; 33, 34 and
+  33 with addition off, one round, two-literal only).
+
+**Caveats.**
+- The run of the two milder settings has no arm with the shipped options
+  of its own. It is compared with the shipped arms of the first run: the
+  same build, seeds, time limit, harness and load, so the searches are the
+  same searches, and what can differ is which side of the limit a late
+  solve falls on.
+- Two seeds. A setting that moves the search on every formula needs fresh
+  seeds on the formulas that change sides before a gain is claimed.
+- What the later rounds change inside the search was not found. What is
+  known is which runs fail, not why the search then misses the model.
+- `--factorsize=2` makes the `case` formulas slower (1.4 times the time on
+  the 24 runs both solve) without losing one.
+- The 2024 track and the 2026 holdout were not run with any of these
+  settings.
+
+**The decision asked.** Whether `--factorsize=2` (or `--factoreffort=0`)
+goes into the confirming run as an arm. The recommendation is yes for
+`--factorsize=2`, with fresh seeds, and no change of a default before it.
+
+### The first run: variable addition off on the 400 formulas
+
+`tools/feature_ablation.py`, the frozen build `577eff7e`, 1,800 s, four
+arms side by side (shipped and `--factor=0`, seeds 2 and 3), every answer
+sent to its checker (`log/abtest-switch400-2026-11-30-17-40-53`; reports
+`switch400-report.txt` and `switch400-byfamily.txt` in
+`log/line1-factor-2026-11-30/`). No contradiction, no answer whose check
+failed. Not every check finished: of the solved runs, the model or proof
+check ended in time on 318, 328, 317 and 325 (shipped seed 2, off seed 2,
+shipped seed 3, off seed 3) and ran out of time on 27, 13, 29 and 14.
+Those answers are counted, as in every run of this harness, and are not
+verified (the `oisc` proofs of the control split and the model of
+`17.normalised` are among them).
+
+| | shipped | addition off | only off | only shipped |
+|---|---|---|---|---|
+| seed 2 | 345 | 341 | 10 | 14 |
+| seed 3 | 346 | 339 | 8 | 15 |
+
+By family, solved runs over both seeds (families that differ by two or
+more): `case` 24 against 18, `bp` 28 against 33, oddball 24 against 22,
+timetable 11 against 13, argumentation 11 against 9. Only the shipped
+options solve, at both seeds: `case11`, `gm16spctrc`,
+`REGRandom-K3-L3-Seed30` (8 s with addition, a timeout without),
+`Circuit_multiplier29`, `sted2_0x0_n219-342`. Only addition off solves, at
+both seeds: `bp4_BC012_CSO_FPBEQ_FPBLE_ZR`, `g2-T49.2.0`.
+
+### Which part of the step is the cause
+
+Short runs on `mp1-Nb7T42` (170 s, three seeds, two runs sharing a core
+while the first run had the machine; `log/line1-factor-2026-11-30/runs/`,
+`resets.txt`).
+
+The formula: "multiply two polynomials of 7 coefficients with 42
+coefficient products". 1,134 choice variables, 26,754 three-input ANDs of
+them, and 25,480 three-variable XORs that form 637 parity chains over
+24,843 helper variables.
+
+| setting | solved in 170 s | variables made by the end |
+|---|---|---|
+| shipped | 0 of 3 | 6,059 to 6,121 |
+| `--factor=0` | 3 of 3 | 0 |
+| `--eliminate=0` | 3 of 3 | 4,557 |
+| `--factoreffort=0` (first round only) | 2 of 3 | 4,557 |
+| `--factorsize=2` | 2 of 2 | 4,563 |
+| `--factordelay=3` (addition only after one elimination) | 0 of 2 | 3,194; 6,006 |
+| the solver's own first round written into the file, addition then off | 3 of 3 | 0 |
+| the same file, addition left on | 1 of 3 | 0; 1,514; 1,716 |
+| C kissat 4.0.4, default | 0 of 1 | 6,107 |
+| C kissat 4.0.4, `--factor=0` | 2 of 2 | 0 |
+
+- **The later rounds are the cause.** With the first round's result
+  written into the file, the run with addition off solves 3 of 3 and the
+  run that goes on adding solves 1 of 3 (the one model came before the
+  first elimination).
+- **It is kissat's behaviour, not the port's.** The C kissat with
+  `--factor=0` finds the model at 266,400 and 62,017 conflicts, the same
+  counts as ours.
+- **Every model comes right after one kind of reset.** In 26 of 26 solved
+  runs the model is found in the stretch right after the solver sets all
+  its saved values to false, 109 to 14,375 conflicts later (once 50,768).
+- **Ruled out:** the choice variables are never eliminated; the share of
+  guesses on made-up variables is the same in a run that solves and one
+  that fails (17.0% against 17.4%); what the solver holds at 60,000
+  conflicts propagates alike in both.
+- **Not found:** what the later rounds change so that the stretch after
+  the reset fails.
+
+### The screen: 16 settings on the three formulas
+
+Three formulas, seeds 0 to 2, 600 s, 144 runs, every model checked
+(`screen.tsv`, read with `screen_table.py`).
+
+| setting | runs solved of 9 | seconds of the solved runs |
+|---|---|---|
+| shipped | 2 | 23, 23 |
+| `--factor=0` | 9 | 7 to 110 |
+| `--factoreffort=0` | 9 | 18 to 103 |
+| `--factorsize=2` | 9 | 6 to 175 |
+| `--factorstructural=1` | 9 | 19 to 228 |
+| `--eliminatebound=0` | 7 | 21 to 246 |
+| `--factorsize=3` | 6 | 6 to 284 |
+| `--factordelay=3` | 4 | 7 to 422 |
+| no addition before the search (`--preprocessfactor=0`) | 3 | 8, 8, 287 |
+| `--factoreffort=10` (a fifth of the later budget) | 2 | 54, 224 |
+| the first round in the file, addition off | 9 | 3 to 164 |
+| the first round in the file, addition on | 5 | 3 to 18 |
+| C kissat, default | 2 | 17, 18 |
+| C kissat, `--factor=0` | 9 | 1 to 102 |
+| C kissat, `--factoreffort=0` | 9 | 13 to 91 |
+
+A small targeted screen picked the second setting for the 400-formula run
+by a rule fixed before it was read (twelve formulas that changed sides in
+the first run, seeds 2 and 3, 600 s; `targeted.tsv`): solved runs of 24,
+shipped 14, `--factorsize=2` 14, `--factoreffort=0` 12,
+`--factorstructural=1` 11, `--factor=0` 10.
+
+### The second run: the two milder settings on the 400 formulas
+
+The same harness, build, seeds and limit, arms `--factoreffort=0` and
+`--factorsize=2` at seeds 2 and 3
+(`log/abtest-cand400-2026-12-01-10-04-55`; reports `cand400-report.txt`,
+`cand400-report-seed3.txt`, `cand400-byfamily-effort0.txt` and
+`cand400-byfamily-fsize2.txt`). No contradiction, no answer whose check
+failed. The checks ended in time on 327, 332, 331 and 330 solved runs (one
+round seed 2, two-literal seed 2, one round seed 3, two-literal seed 3)
+and ran out of time on 17, 17, 17 and 18; those answers are counted and
+not verified.
+
+| | shipped | one round only | only it | only shipped | two-literal only | only it | only shipped |
+|---|---|---|---|---|---|---|---|
+| seed 2 | 345 | 344 | 9 | 10 | 349 | 12 | 8 |
+| seed 3 | 346 | 348 | 12 | 10 | 348 | 10 | 8 |
+
+Wall PAR-2 against the shipped arm of the same seed: one round only 1.000
+and 0.995; two-literal only 0.954 and 0.989. Counted in work: 1.002 and
+1.015; 0.994 and 1.013. Summed time on the runs both solve: 0.99 for both
+settings.
+
+By family, solved runs over both seeds (shipped first):
+
+| family | runs | shipped | one round only | two-literal only |
+|---|---|---|---|---|
+| `bp` | 40 | 28 | 34 | 33 |
+| timetable | 24 | 11 | 12 | 16 |
+| oddball | 40 | 24 | 26 | 23 |
+| `mp1` | 12 | 9 | 10 | 10 |
+| `case` | 24 | 24 | 23 | 24 |
+| argumentation | 22 | 11 | 9 | 11 |
+| `gm-sparrc` | 8 | 8 | 6 | 6 |
+| circuit multiplier | 4 | 4 | 4 | 2 |
+| `sted` | 6 | 6 | 5 | 4 |
+| `hcp` | 6 | 5 | 3 | 4 |
+| all | 800 | 691 | 692 | 697 |
+
+### Reproduce
+
+```bash
+R1=log/abtest-switch400-2026-11-30-17-40-53; R2=log/abtest-cand400-2026-12-01-10-04-55
+python3 tools/as_report.py default2=$R1/default2/results.tsv factor02=$R1/factor02/results.tsv \
+    default3=$R1/default3/results.tsv factor03=$R1/factor03/results.tsv --baseline default2 --timeout 1800
+python3 tools/as_report.py default2=$R1/default2/results.tsv effort02=$R2/effort02/results.tsv fsize22=$R2/fsize22/results.tsv \
+    default3=$R1/default3/results.tsv effort03=$R2/effort03/results.tsv fsize23=$R2/fsize23/results.tsv --baseline default2 --timeout 1800
+python3 log/line1-factor-2026-11-30/screen_table.py log/line1-factor-2026-11-30/screen.tsv
+```
+
+A side finding, not looked into: on `mp1-Nb7T42` the shipped solver prints
+its first report line at 11.4 s, and a search of the same 62,017 conflicts
+takes the C kissat 11.7 s in all and ours 29.5 s (two runs sharing a core).
+That is a cost before the search on a formula of 52,000 variables.
+
 ## Notes from the RL scheduler's first steps (plan §10)
 
 These were written under the top heading before the sections above.
