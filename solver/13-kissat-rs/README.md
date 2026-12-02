@@ -15227,6 +15227,81 @@ the pcmax family alone: 15 formulas of 2024, none of 2025.
   against. The first draft's "would add nothing" had no measurement behind
   it; the count above is not one for "would help" either.
 
+### The screens of 2026-12-02: the diagrams' order, the implied pairs, and more time
+
+Three measurements that the first step left open, all on the frozen build
+`577eff7e`, at most 32 runs at a time, every model checked against its
+formula (`order.tsv`, `implied.tsv`, `cpsat_long.tsv` and
+`fill_long2-*.tsv` in `log/line2-wsum-2026-11-30/`; an UNSATISFIABLE answer
+of a screen is taken as printed, no proof is written).
+
+**The job variables decided first, in the diagrams' order** (the existing
+decide-first option with a list written by `tools/wsum_read.py order`),
+against the default, 15 formulas, seeds 0 to 2, 1,800 s. Solved of 3, and
+the seconds of the solved runs:
+
+| formula | marked | default | diagram order first |
+|---|---|---|---|
+| m15 | SAT | 0 | 3 (8, 11, 12) |
+| m40 | SAT | 1 (1,789) | 2 (60, 183) |
+| m12, m24-17855, m24-24102, m35, m37, m43 | SAT | 0 | 0 |
+| m19-10199 | UNSAT | 0 | 0 |
+| m11 | UNSAT | 3 (22 to 30) | 3 (36 to 40) |
+| m13-1655 | UNSAT | 3 (404 to 490) | 3 (61 to 71) |
+| m13-2011 | UNSAT | 3 (122 to 150) | 3 (12 to 15) |
+| m19-2974 | UNSAT | 3 (44 to 50) | 2 (1,439, 1,717) |
+| m26 | UNSAT | 3 (109 to 155) | 3 (1,093 to 1,368) |
+| m30 | UNSAT | 3 (441 to 553) | 0 |
+| all 15 | | 19 of 45 | 19 of 45 |
+
+On the nine formulas the shipped solver leaves unsolved the order solves 5
+of 27 runs where the default solves 1. On the six it refutes today the
+order is faster on two, ten to thirty times slower on two, and loses one.
+A fixed order helps where the model lies along it and hurts a refutation
+that wants another one, as on the oisc control word and the pyramid's
+labels in November.
+
+**The files with the implied "not both" pairs added** (`tools/wsum_read.py
+implied`, 497 to 35,611 clauses a file), against the files as they are,
+the same seeds and limit:
+
+| formula | marked | file as it is | with the pairs |
+|---|---|---|---|
+| m15 | SAT | 0 | 2 (1,183, 1,606) |
+| m40 | SAT | 1 (1,790) | 1 (1,190) |
+| the seven other unsolved | | 0 | 0 |
+| m11 | UNSAT | 3 (23 to 30) | 3 (34 to 39) |
+| m13-1655 | UNSAT | 3 (407 to 490) | 3 (539 to 550) |
+| m13-2011 | UNSAT | 3 (122 to 153) | 3 (122 to 150) |
+| m19-2974 | UNSAT | 3 (44 to 51) | 3 (121 to 220) |
+| m26 | UNSAT | 3 (109 to 156) | 3 (62 to 79) |
+| m30 | UNSAT | 3 (455 to 568) | 3 (115 to 224) |
+| all 15 | | 19 of 45 | 21 of 45 |
+
+The pairs close most of the propagation gap measured above (73% missed
+down to 6.4%) and that buys two late solves of one formula. So the gap is
+real and is not what keeps these formulas unsolved. The snapshot check
+(does the solver come to hold the pairs by itself) was not done; with this
+result it would explain a small effect, not find a large one.
+
+**More time for the two methods on the bare problem** (1,800 s, one core
+each). The constraint solver with one worker, on the ten bare problems it
+had not decided in 170 s: `m12` has a schedule (134 s, checked) and
+`m19-10199` has none (96 s); eight stay undecided. The machine-by-machine
+fill search on the five formulas with a model it had not decided: none in
+1,800 s.
+
+**Where the line stands.** Between them the prototypes find a model for
+four of the eight unsolved formulas with a model: `m12`, `m15` and `m35`
+by the fill search, `m15` and `m40` by the diagrams' order. Reasoning with
+the sums, the idea the line started from, is not what finds them: the
+bare problems are hard for a constraint solver too. Nothing here is a
+candidate for a default. What could be built is narrow: a model-only fill
+search for this generator's files (three formulas of the 2024 track, none
+of 2025; it needs the durations, which the tool gets from a linear
+programme the solver does not have). **Not built; whether to build it is
+the owner's call.**
+
 ## Variable addition after elimination hides a model: the cause, and milder settings on the 400 formulas (2026-11-30 to 12-01; bead `SAT-playground-cr6`)
 
 Line 1 of the four lines the owner asked for on 2026-11-30 (epic
