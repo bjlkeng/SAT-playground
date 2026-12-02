@@ -14914,6 +14914,228 @@ python3 tools/as_baseline.py compare $D/old $D/off
 python3 tools/as_baseline.py compare $D/off $D/on --ignore-lines 'structarithunfuse|structkara|structweigh'
 ```
 
+## Pairs and an odd count: the weighing formulas refuted by a reading that knows no puzzle (2026-12-02; bead `SAT-playground-d96.17`; tools only, nothing in the solver)
+
+### In plain words
+
+**The question.** Ten weighing formulas of 2025 have no model for a reason
+you can count: in one weighing an odd number of balls has to stand on the
+scale, and balls on the scale stand in pairs. A proof of that existed, from
+a tool that knows where the puzzle's variables sit in the file
+(`tools/oddball_odd_proof.py`). The owner asked on 2026-12-02 for the
+general half of this line without the puzzle-specific part: does the
+argument work as a reading that knows nothing of the puzzle, and where else
+does it apply?
+
+**A few facts.**
+- *Unit propagation* is the solver's basic step: when every literal of a
+  clause but one is false, the last one is true. Everything below is built
+  from it and nothing else.
+- A *group* here is a set of literals of which exactly one is true in every
+  model: "at least one" and, for every two of them, "not both".
+- A *proof* is a file that a separate checker (VeriPB) follows line by
+  line. If the checker accepts it, the formula has no model, whatever the
+  tool that wrote it got right or wrong.
+
+**The argument, by hand.** Three people must each be in exactly one pair.
+The possible pairs are AB, AC and BC.
+
+| person | rule |
+|---|---|
+| A | exactly one of AB, AC |
+| B | exactly one of AB, BC |
+| C | exactly one of AC, BC |
+
+Add the three rules. Every pair is counted twice, once for each of its two
+people, so twice the number of pairs equals 3. An even number is not an
+odd one: no solution. In general: pick groups so that every variable is in
+an even number of them while the number of groups is odd.
+
+**What the reading does**, on any formula:
+1. Sets each variable true, then false, and propagates. If that fails, the
+   opposite value is a fact (a *failed literal*).
+2. Notes for every literal which others propagation then sets false: "not
+   both".
+3. Takes literals that are "not both" two by two and sets them all false.
+   If propagation fails, or sets the last of them true, they are a group.
+4. Looks for groups to pick as in the example. That is linear algebra over
+   "even" and "odd" (Gaussian elimination).
+5. Writes the proof: the facts and the groups' clauses as steps the checker
+   can redo by propagation, then both sums ("at least one" and "at most
+   one" of every picked group) added up and halved.
+
+**What was done.**
+1. A prototype in Python with a self-test (`tools/pair_parity.py`).
+2. Toys: "pair up n points" for 3 to 9 points, with "at most one" written
+   as plain two-literal clauses and with helper variables (a sequential
+   counter), and weighing toys; each as written and in five renamed copies.
+3. The ten real formulas, each as written and in two renamed copies:
+   variables renumbered, a third of them flipped, clauses and literals in
+   another order.
+4. The same analysis in Rust for speed (`tools/pair-parity/`), held to the
+   prototype count for count.
+5. A census: the 400 formulas of the 2025 track and the 381 of the 2024
+   track, 300 s a formula.
+
+**The result.** The reading refutes all ten, in any dress, and reaches one
+formula that is unsolved today.
+
+| test | outcome |
+|---|---|
+| the ten weighing formulas without a model, as written | 10 of 10 refuted in 0.2 to 2.0 s each, every proof accepted |
+| the same in two renamed copies each | 20 of 20 refuted, every proof accepted |
+| a proof with one group left out (30 copies) | all rejected by the checker, as they should be |
+| the search today on the ten (seeds 2 and 3, 1,800 s) | nine solved in 3 to 1,290 s, `oddball_29_4_ttf` unsolved at both seeds |
+| the census, 781 formulas | fires on 14: the ten, two chessboard formulas of 2024 and two crafted formulas of 2025 |
+| of the 14, unsolved today | 1 (`oddball_29_4_ttf`) |
+| the census, no verdict | 149 formulas ran into the time or memory limit |
+
+In the example's terms: in `oddball_19_4_ttf` one weighing holds 19 balls,
+each with 36 possible pairs (18 partners, left or right). The reading
+finds the 19 groups of 36 and picks them: twice the number of pairs would
+be 19.
+
+**What it means.**
+- The argument is general in form. Nothing in the tool knows balls or
+  weighings, a renamed copy is refuted like the original (the
+  puzzle-specific pass declines a renamed copy, by design), and the
+  matching toys written two ways come out the same.
+- Its reach on these two tracks is small. Beyond the ten it fires on
+  `mchess_15` and `mchess_17` (a board with an odd number of squares cannot
+  be covered by dominoes; the counting pass already answers both in 0.0 s)
+  and on `crafted_n10_d6_c4_num8` and `num9` (60 groups of 17; the search
+  answers them in about 130 s, the reading in 20 s). So the gain today
+  would be one formula, and time on eleven.
+- It is not free. It sets every literal once. Where it finds nothing it
+  takes a median of 0.0 s on formulas under 100,000 clauses, 1 s under a
+  million, 13 s under ten million and 46 s above; and on one formula in
+  five it did not finish inside 300 s or 300 million stored "not both"
+  entries, so it says nothing there.
+
+**Caveats.**
+- It sees only what unit propagation sees. A group whose "not both" or "at
+  least one" needs more than propagation stays hidden.
+- On the 149 formulas where it ran into a limit, nothing is known. 25 of
+  them are unsolved today.
+- These are tools. In the solver the reading would need its own work
+  limit, and every formula would pay up to that limit ("What a pass would
+  need", below).
+- The times of the tool are not solver times: it reads the file and runs
+  alone, and the proof check is not in them (the checker takes 0.2 to 1.6
+  s on the weighing formulas; on the crafted ones writing the proof and
+  checking it and a tampered copy took about 45 s).
+- Failed literals, or the formula's own one-literal clauses, refute 18 more
+  formulas of 2025 in the census. That is not this argument, and the solver
+  answers all 18 in under 50 s today.
+
+**The decision asked.** Build the reading as a pass in the solver (off by
+default, to be confirmed like the others), or leave it as a tool. What
+speaks for building: it is general, it carries a proof, and it settles the
+family's formulas without a model, one of them unsolved. What speaks
+against: one formula gained on the two tracks, and a cost on every formula
+up to the pass's limit.
+
+### The ten formulas
+
+Rust tool, one core (`log/pair-parity-2026-12-02/census.tsv`); proofs and
+renamed copies with the Python tool (`ttf.tsv`). "Groups picked" is the set
+the elimination chose for the proof, with the smallest and largest group.
+
+| formula | variables | clauses | failed literals | groups found | groups picked (sizes) | proof lines | tool, s | search today, seeds 2 and 3 |
+|---|---|---|---|---|---|---|---|---|
+| `oddball_19_4_ttf` | 5,322 | 105,988 | 682 | 3,264 | 19 (36) | 13,325 | 0.2 | 87 s, 91 s |
+| `oddball_24_4_ttf` | 7,932 | 166,276 | 1,057 | 5,742 | 27 (2 to 28) | 7,164 | 0.5 | 608 s, 385 s |
+| `oddball_26_4_ttf` | 8,966 | 195,254 | 1,193 | 6,696 | 17 (32) | 10,160 | 0.6 | 1,290 s, 938 s |
+| `oddball_29_4_ttf` | 10,876 | 239,878 | 1,330 | 8,430 | 20 (2 to 36) | 13,975 | 0.8 | unsolved, unsolved |
+| `oddball_13_5_ttf` | 6,201 | 177,402 | 1,276 | 2,028 | 13 (24) | 5,171 | 0.2 | 28 s, 26 s |
+| `oddball_17_5_ttf` | 8,620 | 287,016 | 1,504 | 3,380 | 17 (32) | 10,471 | 0.5 | 3 s, 3 s |
+| `oddball_20_5_ttf` | 11,086 | 389,661 | 2,156 | 5,389 | 17 (2 to 24) | 6,059 | 0.9 | 8 s, 7 s |
+| `oddball_22_5_ttf` | 12,623 | 467,452 | 2,229 | 6,156 | 16 (2 to 24) | 5,888 | 1.1 | 58 s, 52 s |
+| `oddball_24_5_ttf` | 14,240 | 552,424 | 2,575 | 7,333 | 24 (2 to 28) | 8,459 | 1.5 | 223 s, 224 s |
+| `oddball_26_5_ttf` | 15,816 | 648,098 | 2,907 | 8,502 | 20 (17 to 32) | 11,205 | 2.0 | 1,058 s, 751 s |
+
+The 20 renamed copies pick 16 to 31 groups (proofs of 3,784 to 12,936
+lines), all accepted. The picked set is not always "the balls of one
+weighing": where the elimination meets other groups first (helper
+variables form groups of two and three with the pairs) it picks a mix that
+adds up the same way. `oddball_112_5_ttf`, the one forced-row formula that
+has a model, comes out with no contradiction after 123 s and 687 MB.
+
+### The census
+
+`log/pair-parity-2026-12-02/census.py`, four runs at a time on the cores
+the harness leaves free, 300 s a formula, the proof of every refuted
+formula written from the tool's dump and checked.
+
+| outcome | 2025 (400) | 2024 (381) |
+|---|---|---|
+| refuted by the pairing argument, proof accepted | 12 | 2 |
+| refuted by failed literals or the formula's own units | 18 | 0 |
+| no contradiction among the groups found | 279 | 321 |
+| limit: stored "not both" entries | 54 | 48 |
+| limit: time, in the search for groups | 37 | 9 |
+| limit: time, while setting literals | 0 | 1 |
+
+Against today's results (2025: the shipped arm at seed 2 of
+`log/abtest-switch400-2026-11-30-17-40-53`; 2024: `benchmarks/rl/track_2024.tsv`;
+771 of the 781 matched by name): of 122 formulas unsolved today the
+reading refutes 1, finds nothing on 96 and runs into a limit on 25.
+
+The limits by size: no formula under 100,000 clauses (371 of them), 31 of
+211 up to a million, 59 of 107 up to ten million, 59 of 92 above.
+
+The two crafted formulas: 42,048 variables, 11.1 million clauses, 31,568
+failed literals, 42,880 groups, 60 groups of 17 picked, proofs of 40,696
+lines, 20.5 s and 712 MB. Their origin was not looked up. `mchess_16` and
+`mchess_20`, boards with an even number of squares, come out with no
+contradiction, as they must: there the argument is about colours, which
+the counting pass has.
+
+### What a pass in the solver would need (not built)
+
+- **Its own propagation.** The structure stage runs before the search and
+  has no failed literals of the solver's to take. The pass would propagate
+  over the stage's copy of the clauses, as the weighing-puzzle pass does,
+  with its tables asked of the memory guard (`src/room.rs`: `pass`,
+  `make_room`).
+- **A work limit, and that is the cost.** The ten weighing formulas need
+  10 to 71 million of the tool's work units (one unit for every watched
+  clause looked at, the kind of unit the solver's ticks are); the crafted pair 4.5
+  billion. A limit of about 100 million would keep the ten and let the pair
+  go, and a formula that runs to the limit would pay it, two to three
+  seconds of the tool's time. Whether a cheap test can turn most formulas away
+  before any literal is set was not looked for.
+- **The proof.** The facts and the groups' clauses as reverse-unit-
+  propagation lines in the stage's VeriPB file, then the sums, then the
+  empty clause handed to the solver as the counting passes do. The checker
+  took 0.2 to 1.6 s on the ten and their renamed copies.
+- **Its place.** Behind the passes that already answer such formulas (the
+  counting pass has the chessboards) and behind the XOR reading, with the
+  same-search check, as `CONVENTIONS.md` asks of a pass with work of its
+  own.
+- **Not tried:** handing the groups to the parity engine as XOR
+  constraints for use during the search, instead of refuting before it.
+
+### Reproduce, and names
+
+```bash
+python3 tools/pair_parity.py selftest
+python3 tools/pair_parity.py run benchmarks/sat-comp-2025/c569d4b2b2e90a1a70bd23a1169355ef-oddball_13_5_ttf.normalised.cnf.xz --out /tmp/pp
+(cd tools/pair-parity && cargo build --release && cargo test --release)
+tools/pair-parity/target/release/pair-parity FILE --seconds 300 --dump OUT.dump
+python3 tools/pair_parity.py check FILE OUT.dump --out /tmp/pp
+```
+
+Tools: `tools/pair_parity.py` (`run`, `check`, `shuffle`, `toy`,
+`selftest`), `tools/pair-parity/` (Rust; its line on each of the ten
+formulas equals the prototype's in every count and in the work number, and
+the port's own checks say the same of 48 toys and 42 formulas of other
+families).
+Folder `log/pair-parity-2026-12-02/` (`ttf.tsv`, `census.tsv`, `census.py`,
+`run_set.py`, proofs and dumps). The analysis and the checker ran on the
+four cores the harness leaves free while the confirming run had the other
+32; no solver was run for this section.
+
 ## Weighted sums written as decision diagrams: the first step (2026-11-30/12-01; bead `SAT-playground-d96.16`)
 
 Draft for the solver README. Measured facts only; what waits on the long

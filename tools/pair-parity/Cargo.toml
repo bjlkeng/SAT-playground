@@ -1,0 +1,11 @@
+[package]
+name = "pair-parity"
+version = "0.1.0"
+edition = "2021"
+description = "Pairs and an odd count: groups 'exactly one of these' read off a formula by propagation, and elimination over even and odd (bead SAT-playground-d96.17); the fast half of tools/pair_parity.py, a standalone tool, no solver code"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+debug = false

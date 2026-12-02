@@ -528,6 +528,18 @@ work is **solver 13** and the RL scheduler on top of it.
   is tested without the puzzle-specific part (bead `d96.17`,
   `tools/pair_parity.py`); line 4 is fine. No default is changed before the
   confirming run is read with the owner.
+  *The general pairing test* (2026-12-02; README, "Pairs and an odd count";
+  `tools/pair_parity.py`, `tools/pair-parity/`, tools only): a reading built
+  from unit propagation alone (failed literals, "not both", groups "exactly
+  one of these", then elimination over even and odd, then a VeriPB proof by
+  adding up and halving) refutes all ten weighing formulas without a model
+  in 0.2 to 2.0 s, as written and in renamed copies (30 of 30 proofs
+  accepted); `oddball_29_4_ttf` is unsolved today. On the 781 formulas of
+  both tracks it fires on 14: those ten, two chessboard formulas the
+  counting pass already answers, and two crafted formulas the search answers
+  in two minutes; on 149 it runs into its time or memory limit. So it is
+  general in form and gains one formula. Whether it becomes a pass is the
+  owner's call (not built).
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode
