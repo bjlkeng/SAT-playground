@@ -14804,14 +14804,33 @@ in 28 to 40 s; with rows ascending and ball 0 heavy 2 of 3 (147 s, 853 s,
 one timeout). So the order rule makes the search several times to dozens
 of times longer; it does not make it hopeless.
 
+**The switch on the 400 formulas of 2025** (2026-12-02). `--shrink=0` at
+seeds 2 and 3, 1,800 s, the frozen build `577eff7e`
+(`log/abtest-shrink400-2026-12-02-01-11-01`; reports `shrink400-report.txt`,
+`shrink400-report-seed3.txt` and `shrink400-byfamily.txt` in
+`log/line3-oddball-2026-11-30/`). The run has no arm with the shipped
+options of its own: it is compared with the shipped arms of the run of
+2026-11-30 (`log/abtest-switch400-2026-11-30-17-40-53`), the same build,
+seeds, limit, harness and load. No contradiction, no answer whose check
+failed; the checks ended in time on 321 and 313 of its solved runs and ran
+out of time on 25 and 27, which are counted and not verified.
+
+| | shipped | shrinking off | only off | only shipped |
+|---|---|---|---|---|
+| seed 2 | 345 | 346 | 14 | 13 |
+| seed 3 | 346 | 340 | 10 | 16 |
+
+Over both seeds 686 solved runs against 691. The oddball formulas gain 12
+(36 of 40 against 24), and the other families together lose 17: the
+circuit multipliers 1 of 4 against 4, and two runs each on `cfi-rigid`,
+`crusti`, `frb`, lockchart and `sgi`. The runs both solve take 1.03 times
+the time.
+
 What this means: there are two ways to these models. The pass builds one
-in seconds, for this puzzle only. The switch changes the search on every
-formula and finds 20 of 27 within ten minutes. Why shrinking hurts here
-was not looked into, and what `--shrink=0` does on the 400 formulas of
-2025 is not known: a run at seeds 2 and 3 is queued (`shrink400`).
-**Nothing is claimed for the switch until that run is read**, and the last
-switch that looked like this (variable addition off) lost 11 solved runs
-on the 400 formulas.
+in seconds, for this puzzle only, and leaves every other formula alone.
+The switch finds most of them within ten minutes and costs more elsewhere
+than it gains here. **The switch is not proposed.** Why shrinking hurts on
+this family was not looked into.
 
 ### The build that passed the review (2026-12-01)
 

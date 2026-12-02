@@ -443,14 +443,13 @@ work is **solver 13** and the RL scheduler on top of it.
   model in 3 of 9 runs, and in 9 of 9 with variable addition off
   (`--factor=0`) or with variable elimination off; the two steps together
   hide the model. It does nothing for the family's formulas without a model.
-  A run of `--factor=0` on the 400 formulas of 2025 at seeds 2 and 3 was
-  started on 2026-11-30 (`log/sc2024-2026-11-30/switch400.sh`); **no default
-  is changed and nothing is claimed for the switch until it is read**.
+  That switch was then run on the 400 formulas of 2025 and loses (next
+  paragraph); **no default is changed**.
   Proposed next, each with a first step that needs no solver code: that
   interaction (bead `cr6`); weighted sums written as decision diagrams (the
   machine-scheduling formulas, bead `d96.16`); the weighing-puzzle decode
   (bead `d96.7`); a Karatsuba side for the arithmetic pass (bead `skz.28`).
-  The owner has not chosen yet.
+  The owner chose all four on 2026-11-30 (next paragraph).
   Rules: **when many competition solvers solve a formula in seconds and we
   do not, screen our own switches one at a time at three seeds before
   looking for a new method** (an hour found this one); **before reading a
@@ -459,6 +458,63 @@ work is **solver 13** and the RL scheduler on top of it.
   the 12 scheduling ones did); the 2024 track is a second suite to look at
   and is not a holdout (the split was tried on its oisc formulas in
   November).
+- **Four lines after the 2024 analysis (epic `SAT-playground-ayv`, 2026-11-30 to
+  12-02)** — the owner chose all four proposed lines, each on its own, and
+  then a review of what to turn on. **Nothing of it is on by default; that
+  review is still to come.** The solver README sections are named below.
+  (1) *Variable addition* (bead `cr6`; "Variable addition after elimination
+  hides a model"). Off everywhere it loses: 680 solved runs against 691 on
+  the 400 formulas at seeds 2 and 3 (`case` 18 against 24). The harm on the
+  three `mp1-Nb7` formulas comes from the later rounds of addition, those
+  after an elimination, and the C kissat does the same. Two milder settings
+  keep those formulas (9 of 9 runs, shipped 2 of 9) and lose nothing
+  overall: one round only (`--factoreffort=0`) 692, two-literal clauses only
+  (`--factorsize=2`) 697. Six of 800 is inside what luck gives; the pyramid
+  formulas gain in all three variants (33, 34 and 33 solved runs of 40
+  against 28). Candidate for the confirming run: `--factorsize=2`.
+  (2) *Weighted sums written as decision diagrams* (bead `d96.16`; "Weighted
+  sums written as decision diagrams: the first step"; `tools/wsum_read.py`).
+  The 15 machine-scheduling files of 2024 are read back exactly; 2025 has
+  none. A constraint solver's schedules are refused by the files' own
+  pruning rules, and the bare problems are hard for it too. **A diagram
+  written as "from a reached node go here" clauses does not propagate its
+  sum**: with jobs placed in any order unit propagation misses 73% of what
+  the sum rules out, and nothing in the diagram's own order. Adding the
+  implied pairs, or deciding in the diagram's order, does not solve more (21
+  and 19 of 45 runs against 19). A model-only fill search finds models for 3
+  of the 8 unsolved ones: not built, the owner's call.
+  (3) *The weighing puzzle* (bead `d96.7`; "The weighing puzzle read back",
+  "The weighing-puzzle pass"; `--structweigh=1`, `src/structweigh.rs`, **off
+  by default**). It builds a model without a search for the ten oddball
+  formulas that have one, in 1.6 to 9.6 s, every model verified (seven are
+  unsolved today), and stops at its first test with no work on any other
+  formula. The search switch `--shrink=0` also finds most of them (20 of 27
+  runs in 600 s against 2) and loses on the 400 formulas (686 against 691:
+  oddball +12, the rest -17), so it is not proposed. Tools:
+  `tools/oddball_read.py`, `tools/oddball_odd_proof.py` (the ten formulas
+  without a model have an odd-count proof VeriPB accepts; not in the solver).
+  (4) *A Karatsuba side for the arithmetic pass* (bead `skz.28`; "A Karatsuba
+  side for the arithmetic pass, and two half adders read as one";
+  `--structkara=1`, `src/structkara.rs`, and `--structarithunfuse=1`, **both
+  off by default**). The nine Karatsuba multiplier checks of the 2024 track
+  (four solved by no main-track solver of the competition) and two 11x10
+  checks are refuted in under half a second, every proof through the gate.
+  Tool: `tools/karatsuba_toy.py`.
+  Rules: **a claim written into a brief is a claim to measure** (the brief
+  said a diagram propagates its sum fully; the review's counterexample
+  overturned it); **a switch that fixes a family at three seeds is run on
+  the 400 formulas before it is believed** (variable addition off and
+  shrinking off both looked like fixes and both lose); **a run of candidate
+  settings may reuse the shipped arms of an earlier run only with the same
+  build, seeds, limit, harness and load, and has to say so**; **never write
+  "every answer checked" for a harness run: give the finished and the
+  unfinished checks**; under a usage limit, keep the machine fed from
+  chained systemd units, schedule a wake-up after each reset, and give work
+  to a fresh agent with a short brief (an agent that inherits the whole
+  conversation costs several times as much). Not done when this was
+  written: the same-search check of commit `4c98cfa` on the 400 formulas
+  (`log/chain-2026-12-01/samesearch/`), and the confirming run on the 2024
+  and 2025 tracks.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode
@@ -793,8 +849,10 @@ before and after on the cells that needed none.
 - Reference-solver runs go through `tools/run_bench_reference.sh`; pinned
   versions and baseline provenance are in `benchmarks/REFERENCE_SOLVERS.md`.
 
-Calibration: SAT Competition 2025 main track was 5000 s / 30 GB / 8 cores;
-kissat-sc2024 won at PAR-2 2788 and 306/400. PAR-2 = runtime for solved
+Calibration: the SAT Competition main track runs 5000 s / 30 GB / 8 cores.
+In 2024 kissat-sc2024 won at PAR-2 2788 and 306/400 (the published table);
+in 2025 AE-Kissat-MAB won at PAR-2 2265 and 327/400, Kissat-public second
+with 321 (the competition's slides). PAR-2 = runtime for solved
 instances plus twice the timeout for each unsolved one, lower better.
 
 ## Conventions
