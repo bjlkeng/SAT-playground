@@ -99,7 +99,7 @@ impl Derived {
 
 pub fn enabled(solver: &Solver) -> bool {
     let o = &solver.options;
-    o.card != 0 || o.structsym != 0 || o.structpoints != 0 || o.structsymext != 0 || o.structparity != 0 || o.structcount != 0 || o.structcsp != 0 || o.gauss != 0 || o.structarith != 0 || o.structsort != 0 || o.structdiv != 0 || o.structdd != 0 || o.structnum != 0 || o.structweigh != 0 || o.freeread != 0 || o.freewalk != 0 || crate::roles::wants_reading(solver)
+    o.card != 0 || o.structsym != 0 || o.structpoints != 0 || o.structsymext != 0 || o.structparity != 0 || o.structcount != 0 || o.structcsp != 0 || o.gauss != 0 || o.structarith != 0 || o.structsort != 0 || o.structdiv != 0 || o.structdd != 0 || o.structnum != 0 || o.structpair != 0 || o.structweigh != 0 || o.freeread != 0 || o.freewalk != 0 || crate::roles::wants_reading(solver)
 }
 
 /// The free-choice reading runs (for its report, for the walk, or for the
@@ -397,6 +397,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             if solver.options.structweigh != 0 {
                 println!("c structweigh status=no-room");
             }
+            if solver.options.structpair != 0 {
+                println!("c structpair status=no-room where=buffer");
+            }
             if solver.options.freeread != 0 {
                 println!("c freeread status=no-room");
             }
@@ -405,6 +408,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             }
         } else if solver.structure.overflow {
             crate::print::message(solver, format!("structure pass off: more than {} clauses", solver.options.structclauses));
+            if solver.options.structpair != 0 {
+                println!("c structpair status=overflow structclauses={}", solver.options.structclauses);
+            }
             if solver.options.structweigh != 0 {
                 println!("c structweigh status=overflow structweighclauses={}", solver.options.structweighclauses);
             }
@@ -430,6 +436,11 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             }
         }
         crate::print::message(solver, format!("structure pass off: more than {} clauses", solver.options.structclauses));
+        if solver.options.structpair != 0 {
+            // the pairing pass (src/structpair.rs) is a pass of the stage:
+            // not past the stage's clause limit
+            println!("c structpair status=overflow structclauses={}", solver.options.structclauses);
+        }
         let start = solver.statistics.ticks;
         // the weighing-puzzle pass (src/structweigh.rs) first: it needs no
         // proof file and no copy of the formula
@@ -562,6 +573,11 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
                 solver.structure.work = solver.statistics.ticks.saturating_sub(start);
             }
         }
+        if solver.options.structpair != 0 {
+            // the pairing pass (src/structpair.rs) refutes with a proof in
+            // the stage's file: without that file it does not run
+            println!("c structpair status={}", if why_unread == "no-room" { "no-room where=stage" } else { "off where=no-proof-file" });
+        }
         if weighed {
             skip_reading(solver);
         } else {
@@ -597,6 +613,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
     };
     if weighed {
         skip_reading(solver);
+        if solver.options.structpair != 0 {
+            println!("c structpair status=skipped where=model-built");
+        }
     }
     // the passes' work counts in the work clock and against the tick limit:
     // the budgets are the tick counts the passes may reach, the base one
@@ -742,6 +761,31 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             let (xors, mixed) = crate::structparity::xors(&formula, budget, &mut solver.statistics.ticks, stop_ref);
             solver.gauss.xors = xors;
             solver.gauss.mixed = mixed;
+        }
+        if solver.options.structpair != 0 {
+            // the pairing pass (src/structpair.rs): groups "exactly one of
+            // these" by unit propagation over the input alone, refuted when
+            // some of them add up to an odd number of ones over an even
+            // count of every variable. It derives nothing unless it refutes,
+            // and then every line of its proof is in the stage's stream.
+            // Behind everything that stops at the stage's base limit (the
+            // XOR reading just above), as the number pass is and for the
+            // same reason; its own limit is taken here, when it starts, and
+            // so is the limit of every pass behind it. It runs in a guard
+            // of its own (src/room.rs): a "no" to one of its questions about
+            // memory ends this pass and not the ones behind it.
+            if derived.refuted {
+                println!("c structpair status=skipped where=refuted-before");
+            } else if stop_ref.load(std::sync::atomic::Ordering::Relaxed) {
+                // a time limit or a signal; or memory ran short in a pass
+                // before this one (`pass`, the stage's own guard)
+                println!("c structpair status={} where=start", if pass.short() { "no-room" } else { "stopped" });
+            } else {
+                let own = cap((solver.options.structpairticks as u64).saturating_mul(1000), solver);
+                let guard = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
+                crate::structpair::run(&formula, &mut derived, own, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
+                drop(guard);
+            }
         }
         if solver.options.structnum != 0 && !derived.refuted {
             // the number pass (src/structnum.rs), after every pass that

@@ -450,6 +450,15 @@ kissat_options! {
     // its own work limit, counted from where the earlier passes stopped
     (structnum, 0, 0, 1, "structure pass: numbers stored as sorted bits"),
     (structnumticks, 2_000_000, 0, i32::MAX, "structure pass: number work limit (K)"),
+    // the pairing pass (bead SAT-playground-d96.17, 2026-12-02,
+    // src/structpair.rs): groups "exactly one of these" read off the formula
+    // by unit propagation alone; when some of them use every variable an
+    // even number of times and ask for an odd number of ones, the formula is
+    // refuted with a VeriPB proof. Off by default: the owner decides what
+    // goes on. structpairticks is its own work limit, counted from where
+    // the earlier passes stopped
+    (structpair, 0, 0, 1, "structure pass: pairs and an odd count"),
+    (structpairticks, 100_000, 0, i32::MAX, "structure pass: pairing work limit (K)"),
     (structparity, 1, 0, 1, "structure pass: XOR systems"),
     // the point step (bead SAT-playground-1v2.3.4, 2026-11-05): the lines
     // between interchangeable points (the Ramsey cells) get one lex-leader
@@ -974,8 +983,9 @@ mod tests {
         // thirteen guide* options (2026-11-23, an experiment), roleread
         // (2026-11-24), memlimit, memwhole (2026-11-25), structarithunfuse,
         // structkara (2026-12-01, bead skz.28), and structweigh,
-        // structweighclauses, structweighticks (2026-12-01, bead d96.7)
-        assert_eq!(OPTION_TABLE.len(), 158 + 98);
+        // structweighclauses, structweighticks (2026-12-01, bead d96.7),
+        // and structpair, structpairticks (2026-12-02, bead d96.17)
+        assert_eq!(OPTION_TABLE.len(), 158 + 100);
     }
 
     #[test]

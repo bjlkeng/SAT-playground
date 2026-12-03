@@ -538,8 +538,29 @@ work is **solver 13** and the RL scheduler on top of it.
   both tracks it fires on 14: those ten, two chessboard formulas the
   counting pass already answers, and two crafted formulas the search answers
   in two minutes; on 149 it runs into its time or memory limit. So it is
-  general in form and gains one formula. Whether it becomes a pass is the
-  owner's call (not built).
+  general in form and gains one formula.
+  *The pairing pass* (2026-12-02/03; bead `d96.17.1`; README, "The pairing
+  pass"; `--structpair=1`, `src/structpair.rs`, **off by default**). The
+  owner's decision of 2026-12-02: "Build and do a run against 2024 and
+  2025". The tool's reading, ported into the stage before the search, behind
+  the XOR reading, with a work limit of its own (`--structpairticks`,
+  100,000K) in place of the tool's time limit, memory asked through
+  `src/room.rs`, and the refutation written into the stage's VeriPB file
+  before the empty clause is handed over. Where it refutes nothing it
+  derives nothing, and the search is the one without it with the work clock
+  higher by the pass's own work. In the solver it refutes the ten weighing
+  formulas without a model and two renamed copies of each, alone and with
+  the shipped options (60 runs, every proof through the gate, every count
+  equal to the tool's; `tools/pair_pass_check.py`), for 4.5 to 66.5 million
+  ticks. On ten other formulas the search is the same with it on (four of
+  them pay the full limit). Where plain failed literals refute a formula the
+  pass steps aside (`root-conflict`): the search answers those in seconds
+  and its proof is cheaper to check. Eight units of the pass's work count
+  as a tick: a judgement, not yet fitted on a quiet machine. **Not yet
+  run**: the same-search check on the 400 formulas and the run of the pass
+  off against on over both tracks; both are queued behind the confirming
+  run (`log/pair-run-2026-12-03/pairrun.sh`, unit `pairrun`). Whether the
+  pass goes on is the owner's call after that run.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

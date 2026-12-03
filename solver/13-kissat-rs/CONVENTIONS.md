@@ -309,6 +309,86 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   the 400 formulas with the option on against off (`same400.sh` there). A
   pass placed behind it must take its limits when it starts, never from a
   value computed before the weighing pass ran.
+- **The pairing pass (`src/structpair.rs`, `structpair`, off by default).**
+  It refutes by "things that pair up, and an odd number of them": groups of
+  literals of which exactly one is true, read off the formula by unit
+  propagation alone, picked so that every variable is used an even number of
+  times while an odd number of ones is asked for. It is `tools/pair-parity`
+  (the analysis) and `tools/pair_parity.py` (the proof) ported step for step,
+  and those two are its mirrors: a change to what the pass finds goes into the
+  tools too, and `tools/pair_pass_check.py` must show no difference (every
+  count equal, the tool's `work` equal to the pass's `watched`, and on the
+  stock path the proof file equal byte for byte).
+  (1) *Its place*: behind the XOR reading for the parity engine and in front
+  of the number pass, as the rule for a pass with work of its own asks. It
+  takes its limit when it starts (`structpairticks`), is skipped when an
+  earlier pass refuted the formula or the stop flag is up, and does not run
+  where the stage has no file for its proof or past `structclauses`. Every
+  pass behind it takes its own limit when it starts.
+  (2) *What it may do to the run*: hand over the empty clause, as the counting
+  pass does, and nothing else. It does that only after its own check (every
+  clause of the proof tried by propagation, as the checker will try it, and
+  the sum counted directly), after every line of the proof was written, and
+  after the writer was flushed (`structproof::Writer::flush`): a line that
+  only sits in the writer's buffer is not written. A failed write is
+  `proof-failed` and no refutation. The whole proof is paid in one piece and
+  its buffers are made before its first line, so the work limit and the
+  memory guard cannot cut it in the middle; and it is paid with a proof file
+  or without one, so the pass's verdict and its work do not depend on a
+  proof being asked for. In every other case the pass
+  derives nothing and writes nothing, and the search is the one without it
+  with `ticks` and `work` higher by the pass's own work, exactly. Where the
+  formula's units or failed literals alone refute the formula it says
+  `root-conflict` and steps aside.
+  (3) *Work*: one `Clock` for all of it, the propagator's too. A unit is a
+  watched clause looked at, a literal looked at inside a clause, an entry of
+  a list walked or written, or 64 bytes of a table made or wiped; eight units
+  are a tick (`UNITS_PER_TICK`; the module says why eight). `pay` comes
+  before the work; a charge the limit does not cover is refused whole, so the
+  pass's work never passes its limit, and a refusal ends the pass as `limit`
+  with the step in `where=`, never as a result with a step left out. The
+  stop flag is read every 4,096 units. No wall clock, and no hash table of
+  the standard library anywhere in the pass (the groups are told apart by a
+  table of its own that is never walked). The tool's time limit and its cap
+  of 300 million stored entries are not in the pass.
+  (4) *Memory*: every table whose size comes from the formula is asked for in
+  one question (`fixed_bytes`) and all of them are made at once, before any
+  work, so that what grows later asks on top of them. What grows with the
+  pass's findings (what follows from each literal, which can be the square
+  of the formula; the groups; the rows of the elimination; the watch lists)
+  grows through `room::try_make_room` or is made by `table` (`room::ask`,
+  then an allocation that may fail). No `vec!`, `collect`, `to_vec`, `clone`
+  or plain `push` on anything whose size comes from the formula or from the
+  findings. A "no" ends every loop at once (`?` on `End`) and the pass ends
+  as `no-room`. It runs in a guard of its own (`room::pass` around it in the
+  stage), so a "no" to one of its questions lowers the stop flag again when
+  it is over and the passes behind it run as without it. Tables are given
+  back small, as the weighing pass's are; a table cut down in the middle of
+  the pass goes through `Table::fit`, never `shrink_to_fit` (a list that
+  came out empty would be freed whole there).
+  (5) *Its line*, whenever the option is on: `c structpair status=...` in the
+  tool's form, with `watched` (the tool's `work`) and `work` (the ticks the
+  pass added to the solver's clock, exactly). Statuses: `refuted`,
+  `root-conflict`, `none`; `limit` (`where=` the step, or `size` for a
+  formula past the pass's 31-bit numbers); `no-room` (`where=` the step, or
+  `stage`, `buffer`, `start`); `stopped`; `proof-failed`; `check-failed`
+  (never seen: the pass's own check of its result failed); and for a pass
+  that did not run `overflow`, `off where=no-proof-file`, `skipped
+  where=refuted-before|model-built`.
+  After any change to it, re-check: `cargo test --bin sat-solver structpair`
+  (the limit sweeps unit by unit, the proof on a file that takes no byte) and
+  `cargo test --test structpair` (the toys with their proofs through the
+  gate, renamed copies, a tampered proof, the limit sweeps through the
+  options, an untidy file, the declines as the same search, the memory
+  sweeps a megabyte apart on the stock path and the shipped defaults); `python3
+  tools/pair_pass_check.py selftest --solver target/release/sat-solver`; the
+  ten weighing formulas without a model and their renamed copies with
+  `pair_pass_check.py run --proof`, alone and with `--defaults`
+  (`log/pair-pass-2026-12-02/targets.txt`: 30 of 30 `same`, gate `ok`); and
+  the same search on real formulas where it refutes nothing
+  (`log/pair-pass-2026-12-02/samesearch.py`). After a change to what is
+  charged, the thirty runs' `work` again against the default limit (the
+  largest was 66.5 million ticks of 100 million when the pass was built).
 - **A guess is allowed only where a verification follows it** (the
   pairing of entries refinement cannot tell apart, the rows a second
   anchor sorts). A guessed matrix that fails is retried once with the

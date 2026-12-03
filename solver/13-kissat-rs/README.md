@@ -15035,6 +15035,9 @@ family's formulas without a model, one of them unsolved. What speaks
 against: one formula gained on the two tracks, and a cost on every formula
 up to the pass's limit.
 
+**The owner's answer** (2026-12-02): "Build and do a run against 2024 and
+2025". The pass is the next section, "The pairing pass".
+
 ### The ten formulas
 
 Rust tool, one core (`log/pair-parity-2026-12-02/census.tsv`); proofs and
@@ -15091,7 +15094,7 @@ lines, 20.5 s and 712 MB. Their origin was not looked up. `mchess_16` and
 contradiction, as they must: there the argument is about colours, which
 the counting pass has.
 
-### What a pass in the solver would need (not built)
+### What a pass in the solver would need (not built when this was written; built since: the next section)
 
 - **Its own propagation.** The structure stage runs before the search and
   has no failed literals of the solver's to take. The pass would propagate
@@ -15135,6 +15138,268 @@ Folder `log/pair-parity-2026-12-02/` (`ttf.tsv`, `census.tsv`, `census.py`,
 `run_set.py`, proofs and dumps). The analysis and the checker ran on the
 four cores the harness leaves free while the confirming run had the other
 32; no solver was run for this section.
+
+## The pairing pass: pairs and an odd count in the solver (2026-12-02/03; bead `SAT-playground-d96.17.1`; `--structpair=1`, off by default)
+
+### In plain words
+
+**The question.** The section above showed that a counting argument refutes
+ten weighing formulas of 2025 without knowing the puzzle, as a tool beside
+the solver. The owner decided on 2026-12-02: "Build and do a run against 2024
+and 2025". So: can the same argument run inside the solver, before the
+search, with a limit on its work, without ever costing a run its life on
+memory, and with a proof a checker accepts?
+
+**A few facts.**
+- *Unit propagation* is the solver's basic step: when every literal of a
+  clause but one is false, the last one is true.
+- A *group* is a set of literals of which exactly one is true in every model.
+- A *tick* is the solver's unit of work. A work limit in ticks cuts a pass at
+  the same point on a loaded machine and on an idle one; a time limit does
+  not.
+- The *proof* is a file a separate checker follows line by line. If the
+  checker accepts it the formula has no model, whatever the pass got right
+  or wrong.
+
+**The argument, by hand.** Three people must each be in exactly one pair. The
+possible pairs are AB, AC and BC.
+
+| person | rule |
+|---|---|
+| A | exactly one of AB, AC |
+| B | exactly one of AB, BC |
+| C | exactly one of AC, BC |
+
+Add the three rules. Every pair is counted twice, once for each of its two
+people, so twice the number of pairs would be 3. No solution.
+
+**What the pass does**, on any formula:
+1. Sets every literal once and propagates. If that fails, the opposite value
+   is a fact.
+2. Notes which literals each one switches off: "not both".
+3. Takes literals that are "not both" two by two and sets them all false. If
+   propagation fails, they are a group.
+4. Looks for groups to pick as in the example: every variable in an even
+   number of them, and an odd number of groups (elimination over even and
+   odd).
+5. Checks its own claim: every clause it is about to write into the proof is
+   tried by propagation, the way the checker will try it.
+6. Writes the proof, and only then tells the solver "no model".
+
+Where it finds nothing it tells the solver nothing, and the search is the
+one without the pass.
+
+**What was done.**
+1. The tool's analysis was ported into the solver's stage before the search,
+   step for step, with a work limit in place of the tool's time limit.
+2. Every table of the pass asks the memory guard first.
+3. The proof goes into the stage's proof file, in the tool's lines.
+4. Tests: the three-people example and its larger versions (5, 7 and 9
+   points: refuted; 4, 6 and 8: left alone), renamed copies, every work
+   limit from zero up, memory limits a megabyte apart, a proof file that
+   cannot be written.
+5. The ten weighing formulas and two renamed copies of each, with the pass
+   alone and with the shipped options around it.
+6. Ten real formulas of other kinds, pass on against off.
+7. The Codex review, round by round ("The review", below).
+
+**The result.** In the solver the pass refutes all ten formulas and all
+twenty renamed copies, every proof is accepted, and where it refutes nothing
+the search is unchanged.
+
+| test | outcome |
+|---|---|
+| the ten weighing formulas and two renamed copies of each, pass alone | 30 of 30 refuted, every count equal to the tool's, every proof through the gate |
+| the same thirty with the shipped options around the pass | 30 of 30 refuted, every proof through the gate |
+| the pass's work on those runs | 4.5 to 66.5 million ticks; the limit is 100 million |
+| ten real formulas where it refutes nothing, on against off | the same search on 10 of 10; the work clock higher by the pass's own work, exactly |
+| the cost on those ten | six paid 1.8 to 20.8 million ticks; four ran to the limit and paid 100 million |
+| small made-up formulas, each refutation tried on every assignment | 195 refuted by the pairing argument, none of them has a model |
+| the solver's whole test suite; the smoke test | 486 passed, none failed; 9 of 9 |
+
+In the example's terms: in `oddball_19_4_ttf` one weighing holds 19 balls,
+each with 36 possible partners. The pass finds the 19 groups of 36 and picks
+them: twice the number of pairs would be 19.
+
+**What it means.** The tool's result carries over unchanged. One formula
+that is unsolved today (`oddball_29_4_ttf`) and nine that take up to 1,290 s
+are answered before the search starts.
+
+**Caveats.**
+- The pass costs work on every formula it is on for, up to its limit. Four
+  of the ten other formulas tried ran to the limit. What that adds up to on
+  a whole track is what the run on both tracks is for.
+- The same search was shown on ten real formulas, not yet on all 400.
+- No time is reported here: a measurement had the machine's other cores.
+  How many ticks one unit of the pass's work should count for (eight units
+  a tick) is a judgement from numbers measured earlier, not a fit.
+- With no proof file asked for at all, the pass still runs and a refutation
+  rests on its own check, as with the other passes of the stage.
+
+**Still to come, and the decision.** The check of the same search on all
+400 formulas of 2025 and the run of the pass off against on over both tracks
+are queued behind the confirming run (`log/pair-run-2026-12-03/pairrun.sh`).
+Whether the pass goes on by default is the owner's call after that run.
+Nothing is on by default.
+
+### Where it sits, and what it may do
+
+`src/structpair.rs`, called from the stage (`src/structure.rs`) behind the
+XOR reading for the parity engine and in front of the number pass, as the
+rule for a pass with work of its own asks (`CONVENTIONS.md`, "The pairing
+pass"). It takes its own limit when it starts (`--structpairticks`, in
+thousands of ticks, 100,000 by default). It is skipped when an earlier pass
+refuted the formula, and it does not run where the stage has no proof file
+of its own or past the stage's clause limit.
+
+The one thing it may do to a run is hand over the empty clause, after its
+own check, after every proof line was written, and after the writer was
+flushed. A write that fails gives `proof-failed` and no refutation. Where
+the formula's own one-literal clauses or failed literals alone refute it,
+the pass says `root-conflict` and steps aside: the search answers such
+formulas quickly, and its own proof is cheaper to check.
+
+Its line, whenever the option is on:
+`c structpair status=... vars= clauses= root_units= rounds= failed= exclusions= demands= groups= largest_group= picked= picked_sizes= proof_lines= watched= work=`.
+`watched` is the tool's work number, `work` the ticks the pass added to the
+solver's clock, exactly. Statuses: `refuted`, `root-conflict`, `none`,
+`limit where=STEP`, `no-room where=STEP`, `stopped`, `proof-failed`,
+`check-failed` (never seen), and for a pass that did not run `overflow`,
+`off where=no-proof-file`, `skipped where=refuted-before` or
+`where=model-built`.
+
+### Work and memory
+
+One clock holds all the pass's work. A unit is a watched clause looked at
+(the tool's unit), a literal looked at inside a clause, an entry of a list
+walked or written, or 64 bytes of a table made or wiped. The tool counts
+only the first kind; a pass has to pay for every loop, and counted one for
+one that is 3 to 8 units for each of the tool's. Eight units are a tick.
+That keeps the pass's ticks at 0.36 to 1.02 of the tool's number on the
+thirty runs, so the limit of 100 million keeps a margin of 1.5 over the
+largest of them (66.5 million, `oddball_26_5_ttf` as written).
+
+Where the units go on three of the formulas (`SAT_STRUCT_DEBUG=1`): the
+search for groups 57 to 72%, setting every literal 19 to 33%, the pass's own
+check 2 to 6%. A third to a half of all units are literals looked at inside
+long clauses.
+
+A charge the limit does not cover is refused whole, so the pass's work never
+passes its limit, and a refusal ends the pass as `limit`, never as a result
+with a step left out. Nothing reads a wall clock and nothing walks a hash
+table, so the same formula costs the same every time.
+
+Memory: every table whose size comes from the formula is asked for in one
+question before any work; what grows with the findings ("what follows from
+each literal" can be the square of the formula) grows only through the
+memory guard (`src/room.rs`). A "no" ends the pass as `no-room` and the run
+goes on. Under real limits a megabyte apart, on two formulas made for it,
+the run never dies in the pass.
+
+### The ten formulas in the solver
+
+`tools/pair_pass_check.py run --proof` runs the solver with the pass beside
+the Rust tool and sends every refutation through `tools/proof_gate.py`.
+As written / renamed copy 1 / renamed copy 2; the numbers are the same with
+the pass alone in the stage and with the shipped options around it.
+
+| formula | groups picked (sizes) | proof lines | work, million ticks | gate |
+|---|---|---|---|---|
+| `oddball_19_4_ttf` | 19 (36) / 24 (5 to 36) / 28 (5 to 36) | 13,321 / 12,391 / 12,932 | 7.8 / 5.6 / 5.6 | ok |
+| `oddball_24_4_ttf` | 27 (2 to 28) / 22 (5 to 28) / 21 (4 to 28) | 7,160 / 6,357 / 6,088 | 17.0 / 13.2 / 13.2 | ok |
+| `oddball_26_4_ttf` | 17 (32) / 24 (2 to 32) / 31 (3 to 32) | 10,156 / 8,287 / 9,899 | 22.3 / 17.4 / 17.4 | ok |
+| `oddball_29_4_ttf` | 20 (2 to 36) / 26 (3 to 36) / 24 (3 to 36) | 13,971 / 12,564 / 12,596 | 29.9 / 24.1 / 24.0 | ok |
+| `oddball_13_5_ttf` | 13 (24) / 16 (5 to 24) / 21 (5 to 24) | 5,167 / 4,311 / 3,780 | 8.8 / 4.5 / 4.6 | ok |
+| `oddball_17_5_ttf` | 17 (32) / 22 (5 to 32) / 28 (5 to 32) | 10,467 / 9,092 / 9,039 | 17.7 / 9.4 / 9.4 | ok |
+| `oddball_20_5_ttf` | 17 (2 to 24) / 18 (3 to 24) / 21 (3 to 24) | 6,055 / 4,618 / 4,532 | 30.7 / 17.6 / 17.6 | ok |
+| `oddball_22_5_ttf` | 16 (2 to 24) / 21 (3 to 24) / 21 (3 to 24) | 5,884 / 4,276 / 4,432 | 38.1 / 22.6 / 22.5 | ok |
+| `oddball_24_5_ttf` | 24 (2 to 28) / 22 (3 to 28) / 24 (3 to 28) | 8,455 / 6,925 / 6,285 | 51.5 / 31.3 / 31.2 | ok |
+| `oddball_26_5_ttf` | 20 (17 to 32) / 24 (4 to 32) / 27 (3 to 32) | 11,201 / 9,540 / 9,574 | 66.5 / 40.8 / 40.7 | ok |
+
+All 60 runs (30 alone, 30 with the shipped options): refuted before the
+first conflict, every count equal to the tool's, every proof accepted. With
+the pass alone in the stage the proof file is the tool's proof byte for
+byte.
+
+### Where it refutes nothing: the same search on ten formulas
+
+Pass on against off, seed 0, 20,000 conflicts, the shipped options
+(`log/pair-pass-2026-12-02/samesearch.py`). Every field of the work-clock
+line is equal but `ticks` and `work`, which are higher by the pass's own
+work, exactly.
+
+| formula | the pass's line | the pass's work, ticks |
+|---|---|---|
+| `uniqinv40prop` | none | 1,822,912 |
+| `fermat-834855329100173267` | none | 4,466,517 |
+| `dislog_a14_x14_n24` | none | 7,872,333 |
+| `s38417` | none | 13,400,734 |
+| `Break_triple_12_20` | none | 14,933,942 |
+| `lockchart-group2-rnd0.3-L18-K36-P8D4J1` | none | 20,758,666 |
+| `b14` | limit, in the search for groups | 99,986,288 |
+| `b18` | limit, while setting literals | 99,999,999 |
+| `grs-32-128` | limit, while setting literals | 99,999,615 |
+| `oddball_112_5_ttf` (has a model) | limit, while setting literals | 100,000,000 |
+
+The same on the stock path with the pass alone: 10 of 10. The new build with
+the option off against the build before, on the same ten: every work-clock
+field equal on 10 of 10. `b14` is `none` in the tool's census and `limit` in
+the pass: the tool does not count the work the pass has to pay for.
+
+### The review
+
+Codex, round 1: two findings, both fixed. (1) A list of the pass that came
+out empty in the middle of the pass was freed whole, where every other
+table is first cut down to a page (the glibc effect described under "The
+weighing pass" in `CONVENTIONS.md`); it now goes the same way
+(`Table::fit`). (2) `tools/pair_pass_check.py` called it a difference when
+the pass was cut in its second round of setting literals and showed one
+round where the tool, which ran on, showed two; a count the cut step was
+still working on is no longer compared, and the tool's self-test has the
+case. Found outside the review, in a dry run of the queued check: the proof's
+terms were paid only when a proof file was asked for, so the pass's work
+differed by the proof with and without a file (2,786 ticks on
+`oddball_13_5_ttf`). The proof is now paid either way, so the pass's verdict
+at a limit cannot depend on a proof being asked for.
+
+Round 2: one finding, in the check tool again, fixed. The tool beside the
+pass can also be cut inside its first step by its cap of stored entries,
+which it reports under another step's name; its round count is then how far
+it came, as in round 1's case. The rounds are now compared only when both
+lines show the count that is written when that step ends (`failed`).
+
+Round 3: the same kind once more (the tool out of time in its very first
+propagation shows a partial count of root units). Fixed as a class this
+time: the two counts a line can show before their step is over (`root_units`
+in the tool, `rounds` in both) are compared only where a later count in the
+same line proves the step had ended; every other count is written once, at
+its step's end, in both sources.
+
+Round 4: no findings ("I found no actionable bugs introduced by these
+changes"). After it, with the final build (`ffe4dbef`): the solver's whole
+test suite (486 passed, none failed, 3 ignored), the smoke test (9 of 9),
+the check tool's self-test, the thirty runs of the table above alone and
+with the shipped options (60 of 60 refuted, every count equal to the tool's,
+every proof through the gate), and the ten formulas of the same-search
+table, pass on against off and the new build with the pass off against the
+build before (10 of 10 each).
+
+### Reproduce, and names
+
+```bash
+cd solver/13-kissat-rs && cargo test --release --bin sat-solver structpair && cargo test --release --test structpair
+python3 tools/pair_pass_check.py selftest --solver solver/13-kissat-rs/target/release/sat-solver
+python3 tools/pair_pass_check.py run --solver solver/13-kissat-rs/target/release/sat-solver --out /tmp/pp --proof --defaults $(cat log/pair-pass-2026-12-02/targets.txt)
+solver/13-kissat-rs/target/release/sat-solver --structpair=1 FILE.cnf PROOF
+```
+
+`src/structpair.rs`; options `structpair`, `structpairticks`;
+`tests/structpair.rs`; `tools/pair_pass_check.py`; `CONVENTIONS.md`, "The
+pairing pass"; folder `log/pair-pass-2026-12-02/` (`NOTES.md` has every
+command and output line); the queued run `log/pair-run-2026-12-03/`. The
+tests and runs of this section ran on the four cores the harness leaves
+free, at most four at a time, while the confirming run had the other 32.
+Machine: Xeon Gold 6154, rustc 1.96.1, VeriPB 3.0.2.
 
 ## Weighted sums written as decision diagrams: the first step (2026-11-30/12-01; bead `SAT-playground-d96.16`)
 

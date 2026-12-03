@@ -343,6 +343,18 @@ impl Writer {
         Ok(self.constraints)
     }
 
+    /// Send every line written so far to the file. A pass that claims
+    /// something only once its lines are written calls this first: until
+    /// then a line may sit in the writer's buffer, and a write that fails
+    /// shows only here.
+    pub fn flush(&mut self) -> std::io::Result<()> {
+        if let Err(e) = self.out.flush() {
+            self.failed = true;
+            return Err(e);
+        }
+        Ok(())
+    }
+
     /// Mark a derived constraint as part of F' (it is added to the solver's
     /// formula by the caller).
     pub fn keep(&mut self, id: u64) {
