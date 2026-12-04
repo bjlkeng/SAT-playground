@@ -460,8 +460,8 @@ work is **solver 13** and the RL scheduler on top of it.
   November).
 - **Four lines after the 2024 analysis (epic `SAT-playground-ayv`, 2026-11-30 to
   12-02)** — the owner chose all four proposed lines, each on its own, and
-  then a review of what to turn on. **Nothing of it is on by default; that
-  review is still to come.** The solver README sections are named below.
+  then a review of what to turn on. **Nothing of it is on by default; the
+  confirming run is read (below) and the decisions are with the owner.** The solver README sections are named below.
   (1) *Variable addition* (bead `cr6`; "Variable addition after elimination
   hides a model"). Off everywhere it loses: 680 solved runs against 691 on
   the 400 formulas at seeds 2 and 3 (`case` 18 against 24). The harm on the
@@ -528,6 +528,41 @@ work is **solver 13** and the RL scheduler on top of it.
   is tested without the puzzle-specific part (bead `d96.17`,
   `tools/pair_parity.py`); line 4 is fine. No default is changed before the
   confirming run is read with the owner.
+  *The confirming run* (2026-12-02 to 12-04; README, "The confirming run";
+  `log/confirm-2026-12-02/read/analyse.py`): 6,248 runs, no contradiction,
+  no answer that failed its check. Solved runs of 1,562: shipped 1,313, with
+  the two arithmetic steps 1,320, with two-literal addition on top 1,318,
+  with one round on top 1,316. **The two steps gain the same four Karatsuba
+  checks of 2024 at both seeds, in half a second each, and lose nothing**:
+  every other formula has the same search (ten circuit formulas pay up to
+  364 ticks of looking), six more multiplier checks of 2024 and one of 2025
+  drop from minutes to under a second, and the three other formulas that
+  change sides are solves in the last 30 s of the limit. **Neither milder
+  setting of variable addition solves more**: against the steps arm
+  two-literal only is +26 -28 runs (23 formulas better, 19 worse), one round
+  +29 -33 (24 better, 26 worse); on 2025 over seeds 2 to 5 two-literal only
+  is 1,381 against 1,374 of 1,600 (25 formulas better, 17 worse) and one
+  round 1,374 against 1,374. What the milder settings do: the three
+  `mp1-Nb7` formulas in 6 of 6 runs (shipped 4 of 6); for two-literal only
+  the pyramid formulas +11 -3 runs over four seeds (six formulas better,
+  three worse: inside luck) and three single formulas lost at nearly every
+  seed (`gm16spctrc`, `sted2_0x0_n219-342`, `Circuit_multiplier29`); and
+  twelve `oski` formulas of 2025
+  whose proofs the checker does not finish in 3,600 s with the shipped
+  setting are confirmed with either milder one, at both seeds. The Karatsuba
+  step reads one generator's multipliers (`lec_mult`), as the divider and
+  sorter passes read theirs; the half-adder step is general. The 2026
+  holdout was not looked at. **The decisions asked of the owner on
+  2026-12-04: the two steps on or off; variable addition as shipped, or one
+  of the two settings.** Rules: **a setting that fixes the formulas it was
+  found on and is level everywhere else is not a gain; read the formulas
+  that change sides, not the difference of two totals, and count a formula
+  once with its seeds together** (the same formula at two seeds is not two
+  coins: the pyramid's +11 -3 runs were nine formulas, and the review's
+  recount moved its p from 0.06 to 0.18; fourteen formulas are in both
+  suites; `analyse.py`, `flip`); **count the proofs the
+  checker finishes as a number of its own** (a setting can leave the solved
+  count alone and still change which answers get confirmed).
   *The general pairing test* (2026-12-02; README, "Pairs and an odd count";
   `tools/pair_parity.py`, `tools/pair-parity/`, tools only): a reading built
   from unit propagation alone (failed literals, "not both", groups "exactly

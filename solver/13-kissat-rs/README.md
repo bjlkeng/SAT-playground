@@ -16120,6 +16120,228 @@ its first report line at 11.4 s, and a search of the same 62,017 conflicts
 takes the C kissat 11.7 s in all and ours 29.5 s (two runs sharing a core).
 That is a cost before the search on a formula of 52,000 variables.
 
+## The confirming run: the two arithmetic steps and two milder settings of variable addition, both tracks, fresh seeds (2026-12-02 to 12-04; epic `SAT-playground-ayv`, bead `ayv.1`)
+
+### In plain words
+
+**The question.** Four lines of work after the 2024 analysis left three
+things that could be turned on: two new steps for multiplier checks, and one
+of two milder settings of a clean-up step. Before the owner decides, do they
+hold up on formulas and seeds that nothing was tuned on?
+
+**A few facts.**
+- A *seed* starts the solver's guessing somewhere else. The same solver at
+  two seeds solves a slightly different set of formulas: here 18 to 25
+  formulas of a track differ between seeds 4 and 5 of the shipped solver.
+  That is what luck gives.
+- A formula *changes sides* when one setting solves it and the other does
+  not. A setting is better only if it wins clearly more of those than it
+  loses. The same formula at two seeds is one formula, not two: it is
+  counted once, with its seeds together.
+- *Variable addition* is a clean-up step: it invents helper variables to
+  write the formula shorter.
+- The *two arithmetic steps*: one reads a multiplier built by the Karatsuba
+  method (three small multiplications where the school method needs four);
+  the other reads two half adders that were written as one cell. Both let the
+  arithmetic pass prove "these two multiplier circuits always agree" without
+  a search.
+
+**The example.** Flip a coin 42 times. A split as uneven as 23 to 19, or
+more, comes up about two times in three: it says nothing about the coin. A
+coin that lands heads eight times of eight, for a reason you can name, is
+another matter. The run below has one of each kind.
+
+**What was done.**
+1. One frozen build (`975c047d`). Four settings of it, started side by side
+   for every formula so that they share the machine's good and bad moments:
+   *shipped*; *steps* (shipped plus the two arithmetic steps); *steps +
+   two-literal only* (variable addition on two-literal clauses only);
+   *steps + one round* (variable addition once, not again after later
+   clean-ups).
+2. The 400 formulas of the 2025 track and the 381 of the 2024 track, at
+   seeds 4 and 5 (the settings were picked at seeds 2 and 3), 1,800 s a run,
+   32 runs at a time, every answer sent to a checker.
+3. Read cell by cell: which formulas change sides, and why.
+
+**The result.** The two steps gain four formulas on the 2024 track at both
+seeds and lose none; neither milder setting of variable addition solves
+more than the shipped one.
+
+| solved runs | shipped | steps | steps + two-literal only | steps + one round |
+|---|---|---|---|---|
+| 2025, seed 4 (400) | 342 | 342 | 342 | 345 |
+| 2025, seed 5 (400) | 343 | 341 | 342 | 337 |
+| 2024, seed 4 (381) | 316 | 320 | 320 | 319 |
+| 2024, seed 5 (381) | 312 | 317 | 314 | 315 |
+| all four runs (1,562) | 1,313 | 1,320 | 1,318 | 1,316 |
+
+In the example's terms:
+- *The steps are the second coin.* The same four Karatsuba multiplier checks
+  go from "not solved in 1,800 s" to "refuted in half a second" at both
+  seeds, eight wins of eight, and the reason is known: the step reads the
+  multiplier and proves the check without a search, whatever the seed. The
+  steps lose nothing: every other formula has the same search with them on. The three other formulas that change sides
+  between shipped and steps are solves in the last 30 s of the limit (two
+  lost, one won), the same search a little slower or faster on the clock.
+- *The addition settings are the first coin.* Against steps, 42 formulas
+  come out differently with two-literal only, 23 of them better and 19
+  worse; with one round 50 formulas, 24 better and 26 worse.
+
+**What it means.**
+- The two arithmetic steps do what was measured before and nothing else.
+  On 2024 they answer four formulas the shipped solver does not, and six
+  more multiplier checks drop from 193 to 1,418 s to under a second. On 2025
+  one multiplier check drops from 245 to 316 s to under a second and no
+  solved count moves.
+- Variable addition is as good as shipped, as far as solved count goes.
+  The two milder settings do keep the three formulas that started this line
+  (6 of 6 runs here, the shipped setting 4 of 6), and they have one
+  side-effect worth knowing: twelve model-checking formulas of 2025 whose
+  proofs the checker does not finish in its hour with the shipped setting
+  are confirmed with either milder one, at both seeds.
+
+**Caveats.**
+- No contradiction and no answer that failed its check, in 6,248 runs. Not
+  every answer was confirmed: of the shipped arm's 1,313 answers the checker
+  confirmed 1,228 and did not finish 85 proofs or models in its time (steps
+  1,234 and 86; two-literal only 1,257 and 61; one round 1,253 and 63).
+- The Karatsuba step reads the multipliers of one generator (`lec_mult`).
+  It is a reader for one family of files, like the readers for dividers and
+  sorters, not a general method. The half-adder step is general.
+- Nothing here was run on the 2026 holdout.
+- The run used the machine's 32 cores throughout, so times near the limit
+  move by seconds from arm to arm: three formulas changed sides between
+  shipped and steps for that reason alone.
+
+**The decisions asked.**
+1. Turn the two arithmetic steps on by default (`--structkara`,
+   `--structarithunfuse`), or leave them off.
+2. Variable addition: leave it as shipped, or take two-literal only, or one
+   round.
+
+### The two steps against shipped, formula by formula
+
+Every formula where the result, the conflict count or the work differs
+between *shipped* and *steps* (`analyse.py steps`):
+
+| track, seed | formulas that differ | what they are |
+|---|---|---|
+| 2025, seed 4 | 10 | `lec_mult_CvW_11x10`: 245 s to 0.5 s, 37 conflicts for 3,739,805. Nine circuit formulas where the steps look and decline: the same conflicts, -4 to +364 ticks of work (`s38417`, `b14`, `b15`, `b20_1`, `b21`, `sqrt-mitern169`, `170`, `171`, `mp1-klieber2017s-0300-032-t12`). |
+| 2025, seed 5 | 12 | The same ten (`lec_mult_CvW_11x10`: 316 s to 0.3 s), and two solves at the edge of the limit that the steps arm misses with the same search: `Kakuro-easy-132-ext.xml.hg_8` (shipped at 1,785 s) and `oddball_56_5_tto_zp` (shipped at 1,799 s). |
+| 2024, seed 4 | 11 | Four Karatsuba checks unsolved by shipped, refuted in 0.4 to 0.5 s: `lec_mult_KvW_12x11`, `CvK_12x12`, `CvK_12x11`, `DvK_12x12`. Five more Karatsuba checks from 219 to 1,418 s down to 0.3 to 0.7 s (`DvK_11x10`, `KvW_11x10`, `CvK_11x10`, `KvW_10x10`, `CvK_11x11`). `lec_mult_DvW_11x10` (the half-adder step): 381 s to 0.3 s. `sgen1-sat-180-100`: the same search, +432 ticks. |
+| 2024, seed 5 | 11 | The same four gained and the same six faster (193 to 1,370 s down to 0.3 to 0.5 s), and `af-synthesis_stb_50_40_9_unsat`, which the steps arm solves at 1,773 s and shipped misses: the same search, at the edge of the limit. |
+
+So the steps' own effect is +4 on 2024 at each seed and 0 on 2025; the rest
+of the difference of 1,320 against 1,313 is three solves in the last 30 s of
+the limit (-2 on 2025 at seed 5, +1 on 2024 at seed 5). Every `lec_mult`
+answer of the steps arm was confirmed by the checker (16 a seed). Summed
+over the four runs the steps arm has 0.971 of the shipped arm's wall PAR-2
+and 0.954 of its tick PAR-2.
+
+### The two addition settings against steps
+
+Runs that change sides (`analyse.py switch`), and then the same by formula.
+A formula is counted once: its net is its solved runs with the setting less
+its solved runs with steps, over its seeds. Fourteen formulas are in both
+suites (the same search in both); they are taken once a seed, from their
+2025 run. The test asks: if the setting made no difference, each formula's
+net would as likely have the other sign; how often does giving every net a
+random sign make a total at least as far from zero as the one seen?
+
+| setting | 2025 s4 | 2025 s5 | 2024 s4 | 2024 s5 | all four, runs | by formula | the test |
+|---|---|---|---|---|---|---|---|
+| two-literal only (`--factorsize=2`) | +7 -7 | +10 -9 | +4 -4 | +5 -8 | +26 -28 | 23 better, 19 worse | p = 0.90 |
+| one round (`--factoreffort=0`) | +10 -7 | +8 -12 | +6 -7 | +5 -7 | +29 -33 | 24 better, 26 worse | p = 0.60 |
+
+For scale, the same setting at seed 4 against seed 5: 25 formulas of 2025
+differ for shipped, 25 for steps, 16 for two-literal only, 26 for one
+round; 18, 19, 10 and 14 of 2024.
+
+With the 2025 runs of seeds 2 and 3 (`log/abtest-switch400-2026-11-30-17-40-53`
+for shipped, `log/abtest-cand400-2026-12-01-10-04-55` for the two settings:
+the same harness and limit, another build, `577eff7e`, whose defaults have
+the same search on all 400 formulas; the candidates of those seeds ran in
+another harness run than their shipped arms and are compared with shipped,
+there being no steps arm) the 2025 track has four seeds:
+
+| 2025, seeds 2 to 5 (1,600 runs) | base | setting | runs that change sides | by formula | the test |
+|---|---|---|---|---|---|
+| two-literal only | 1,374 | 1,381 | +39 -32 | 25 better, 17 worse | p = 0.59 |
+| one round | 1,374 | 1,374 | +39 -39 | 23 better, 19 worse | p = 1.00 |
+
+By family over those four seeds (`analyse.py fourseeds`), two-literal only:
+the pyramid formulas (`bp`) 66 solved runs against 58 of 80, +11 -3 runs
+from nine formulas, six better and three worse (p = 0.18); timetables +6 -1
+runs, four formulas better and none worse (p = 0.12); oddball +6 -8. One
+round: pyramid +8 -3 runs, six formulas better and two worse (p = 0.23);
+oddball +10 -10. No family's difference is outside what luck gives. What
+does repeat is single formulas: two-literal only loses `gm16spctrc` and
+`sted2_0x0_n219-342` at all four seeds and `Circuit_multiplier29` at three,
+and gains `bp4_BC012_AM_FPBEQ_ZR` at three; one round loses `gm16spctrc` at
+all four and `ER_400_20_7.apx_2_DS-ST` at three. On 2024 (two seeds) both
+settings come out three runs behind steps (634 against 637).
+
+The three formulas that started the line (`mp1-Nb7T45` and `T46` in the 2025
+suite, `T42` in the 2024 suite): shipped and steps find a model in 4 of 6
+runs (all three at seed 4 in 7 to 9 s, one of three at seed 5), each milder
+setting in 6 of 6 (7 to 117 s).
+
+The proofs (`analyse.py proofs`): of the formulas both steps and a milder
+setting refute, twelve HWMCC `oski` formulas of 2025 have a proof the checker
+does not finish in its 3,600 s with steps and confirms with two-literal
+only, and the same twelve with one round, at both seeds (`oski15a01b01s_opt`
+and eleven of its siblings). On 2024 it is one or two formulas either way. That is why the milder arms show 61 and 63 unfinished
+checks against 85 and 86.
+
+Summed over the four runs, against steps: two-literal only has 1.002 of the
+wall PAR-2 and 1.006 of the tick PAR-2, one round 1.011 and 1.014.
+
+### Checks, and what was not confirmed
+
+`tools/as_report.py`, part 0, for each of the four runs: contradictions 0,
+answers that do not count 0, stops that are neither the clock nor the memory
+cap 0. `17.normalised` died under 16,000 MiB in every arm of both 2025 runs
+and was solved on its second try with 30,000 MiB (219 to 258 s; its model is
+too large for the checker's time). No other run needed a second try.
+Fourteen formulas are in both suites, so the sums over both tracks hold
+them twice (28 of an arm's 1,562 runs). Of their 112 pairs of runs one came
+out differently in the two tracks: `HCP-446-105` with one round at seed 5,
+solved at 1,788 s in the 2025 run and not in the 2024 run.
+
+| answers the checker confirmed / did not finish | shipped | steps | two-literal only | one round |
+|---|---|---|---|---|
+| 2025, seed 4 | 315 / 27 | 314 / 28 | 325 / 17 | 328 / 17 |
+| 2025, seed 5 | 315 / 28 | 313 / 28 | 325 / 17 | 319 / 18 |
+| 2024, seed 4 | 300 / 16 | 304 / 16 | 305 / 15 | 304 / 15 |
+| 2024, seed 5 | 298 / 14 | 303 / 14 | 302 / 12 | 302 / 13 |
+
+### Reproduce, and names
+
+```bash
+bash log/confirm-2026-12-02/confirm.sh        # the four harness runs (unit confirm), about 49 hours
+R=log/abtest-confirm25s4-2026-12-02-13-38-57
+python3 tools/as_report.py ship4=$R/ship4/results.tsv pass4=$R/pass4/results.tsv fsize4=$R/fsize4/results.tsv effort4=$R/effort4/results.tsv --baseline ship4 --timeout 1800
+python3 log/confirm-2026-12-02/read/analyse.py totals checks steps switch fourseeds family proofs mp1
+```
+
+Arms: `shipN` (`--seed=N`), `passN` (+ `--structkara=1
+--structarithunfuse=1`), `fsizeN` (+ `--factorsize=2`), `effortN` (+
+`--factoreffort=0`). Runs: `log/abtest-confirm25s4-2026-12-02-13-38-57`,
+`log/abtest-confirm24s4-2026-12-03-02-21-54`,
+`log/abtest-confirm25s5-2026-12-03-14-10-04`,
+`log/abtest-confirm24s5-2026-12-04-03-13-17`; the reports and the analysis's
+output (`analysis-r2.txt`) in `log/confirm-2026-12-02/read/`. Codex review of
+this section, two rounds, the second clean. The first found that the tests
+had counted one formula's seeds as independent coins (the pyramid's +11 -3
+runs are nine formulas) and formulas of both suites twice; they now count a
+formula once (`flip` in `analyse.py`), which moved the pyramid's p from 0.06
+to 0.18 and no conclusion. Frozen build
+`solver/13-j50-confirm-snapshot` (`975c047d`, the solver of commit `4c98cfa`).
+The gate before the run: "The weighing-puzzle pass", "The same-search check
+on the 400 formulas of 2025". Machine: Xeon Gold 6154, 32 solver processes at
+16,000 MiB, each job's checkers on the job's own core. Started 2026-12-02
+13:38, ended 2026-12-04 15:04.
+
 ## Notes from the RL scheduler's first steps (plan §10)
 
 These were written under the top heading before the sections above.
