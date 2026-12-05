@@ -164,16 +164,30 @@ single 2026 holdout), since 2026-10-13 `structcount` too, and since
 2026-10-18 the parity engine `gauss` (`src/gauss.rs`, README "The
 parity engine"), since 2026-10-20 `structarith`, since 2026-10-27
 `structsort`, since 2026-10-28 `structdiv`, since 2026-10-31 `structdd`,
-since 2026-11-02 the count and alldifferent engine `card` (`src/card.rs`)
-and since 2026-11-06 the point step `structpoints` (`src/structpoints.rs`):
+since 2026-11-02 the count and alldifferent engine `card` (`src/card.rs`),
+since 2026-11-06 the point step `structpoints` (`src/structpoints.rs`),
+since 2026-11-12 the free-choice walk `freewalk`, since 2026-11-18 the
+control split `ctlsplit`, and since 2026-12-04 the two steps behind the
+arithmetic pass, `structarithunfuse` and `structkara`:
 the stock kissat path is
 `--structsym=0 --structparity=0 --structcount=0 --structarith=0
 --structsort=0 --structdiv=0 --structdd=0 --gauss=0 --card=0
---structpoints=0`, which `tools/parity.py`
+--structpoints=0 --freewalk=0 --ctlsplit=0 --structarithunfuse=0
+--structkara=0 --factorsize=5`, which `tools/parity.py`
 adds unless told `--structure` and the test helpers' `run`/`run_with_proof`
 add always
 (`tests/common/mod.rs`, `STOCK_PATH`); a test of the shipped defaults
-uses `run_shipped`. The divider and square-root pass (`src/structdiv.rs`,
+uses `run_shipped`. **One kissat option has a default that is not
+kissat's**: `factorsize` is 2 since 2026-12-04 (kissat: 5), the owner's
+call after the confirming run, so variable addition works on two-literal
+clauses only. That is why the stock path names `--factorsize=5`: without
+it `tools/parity.py` and every test of exact counters would compare
+another search with the C. The two steps act only inside the arithmetic
+pass, which the stock path has off; the lists name them all the same, so
+that a test or tool that turns the pass back on alone (`--structarith=1`
+on top of the stock path) still tests the pass without them. The helper
+solvers of the passes and of the split run with `factor` off, so
+`factorsize` does not reach them. The divider and square-root pass (`src/structdiv.rs`,
 `structdiv`) has sub-solvers that, like the sorter's and the arithmetic
 pass's, run with every `struct*` option, `gauss` and `card` off. A promoted default is exactly the measured
 configuration; a change to a pass's budget or detection is a new

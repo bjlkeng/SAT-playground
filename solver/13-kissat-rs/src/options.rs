@@ -201,7 +201,16 @@ kissat_options! {
     (factoreffort, 50, 0, 1_000_000, "bounded variable effort in per mille"),
     (factorhops, 3, 1, 10, "structural factoring heuristic hops"),
     (factoriniticks, 700, 1, 1_000_000, "initial ticks ticks in millions"),
-    (factorsize, 5, 2, i32::MAX, "bounded variable addition clause size"),
+    // Not kissat's default, which is 5: 2 since 2026-12-04, the owner's call
+    // after the confirming run (epic SAT-playground-ayv, beads cr6, ayv.2;
+    // README "The confirming run"). With 2, variable addition works on
+    // two-literal clauses only. Measured on the 2025 and 2024 tracks at
+    // seeds 4 and 5 it is level in solved runs (1,318 against 1,320 of
+    // 1,562; 23 formulas better, 19 worse), it keeps the three mp1-Nb7
+    // formulas the default of 5 hides a model on (6 of 6 runs against 4 of
+    // 6), and twelve oski proofs the checker did not finish get confirmed.
+    // The stock kissat path adds --factorsize=5
+    (factorsize, 2, 2, i32::MAX, "bounded variable addition clause size"),
     (factorstructural, 0, 0, 1, "structural bounded variable addition"),
     (fastel, 0, 0, 1, "initial fast variable elimination"),
     (fastelclslim, 100, 1, i32::MAX, "fast elimination clause length limit"),
@@ -399,14 +408,21 @@ kissat_options! {
     // structcountticks is
     (structarith, 1, 0, 1, "structure pass: linear arithmetic (multiplier miters)"),
     (structarithticks, 20_000, 0, i32::MAX, "structure pass: arithmetic work limit (K)"),
-    // two steps behind the arithmetic pass, both off by default (bead
-    // SAT-playground-skz.28, 2026-11-30; the owner decides what is turned
-    // on): the un-fuse step takes apart a full adder that is really two
-    // half adders in a row and runs the pass again (the 11 x 10 lec_mult
-    // checks); the Karatsuba step reads one side as the Karatsuba
+    // two steps behind the arithmetic pass (bead SAT-playground-skz.28,
+    // 2026-11-30): the un-fuse step takes apart a full adder that is really
+    // two half adders in a row and runs the pass again (the 11 x 10
+    // lec_mult checks); the Karatsuba step reads one side as the Karatsuba
     // multiplier of the lec_mult generator when the pass has declined
-    // (src/structkara.rs). Both run within structarithticks
-    (structarithunfuse, 0, 0, 1, "structure pass: arithmetic, take apart two half adders read as one full adder"),
+    // (src/structkara.rs). Both run within structarithticks. Both on by
+    // default since 2026-12-04, the owner's call after the confirming run
+    // (bead ayv.2; README "The confirming run"): on the 2025 and 2024
+    // tracks at seeds 4 and 5 they gain the same four Karatsuba checks of
+    // 2024 at both seeds and lose nothing, and every other formula keeps
+    // its search. They act only inside the arithmetic pass, so the stock
+    // kissat path (--structarith=0) is without them; its lists name
+    // --structarithunfuse=0 and --structkara=0 all the same, for the tests
+    // that turn the pass back on alone
+    (structarithunfuse, 1, 0, 1, "structure pass: arithmetic, take apart two half adders read as one full adder"),
     (structclauses, 10_000_000, 0, i32::MAX, "structure pass clause limit"),
     (structcount, 1, 0, 1, "structure pass: pigeonhole counting"),
     (structcountticks, 20_000, 0, i32::MAX, "structure pass: counting work limit (K)"),
@@ -439,8 +455,9 @@ kissat_options! {
     // of the work, and every proof passes the gate
     (structdivassume, 1, 0, 1, "structure pass: the divider's pairs as questions to one solver"),
     (structdivticks, 50_000_000, 0, i32::MAX, "structure pass: divider work limit (K)"),
-    // the Karatsuba step behind the arithmetic pass (bead skz.28; see structarithunfuse)
-    (structkara, 0, 0, 1, "structure pass: a Karatsuba side for the arithmetic pass"),
+    // the Karatsuba step behind the arithmetic pass (bead skz.28; see
+    // structarithunfuse; on by default since 2026-12-04)
+    (structkara, 1, 0, 1, "structure pass: a Karatsuba side for the arithmetic pass"),
     (structmore, 2_000_000, 0, i32::MAX, "structure pass work limit (K) after a find"),
     // the number pass (epic SAT-playground-d96.9, bead d96.9.4,
     // src/structnum.rs): numbers stored as sorted bits; a count over them
@@ -1016,6 +1033,17 @@ mod tests {
         assert_eq!(options.reluctantint, 1024);
         assert_eq!(options.reluctantlim, 1_048_576);
         assert_eq!(options.defragsize, 262_144);
+    }
+
+    #[test]
+    fn the_defaults_turned_on_after_the_confirming_run() {
+        // 2026-12-04, the owner's call (bead SAT-playground-ayv.2): the two
+        // steps behind the arithmetic pass are on, and variable addition
+        // works on two-literal clauses only. kissat's own factorsize is 5:
+        // the first kissat option whose default is not kissat's, so every
+        // stock option list gives --factorsize=5
+        let options = Options::default();
+        assert_eq!((options.structkara, options.structarithunfuse, options.factorsize), (1, 1, 2));
     }
 
     #[test]

@@ -1,5 +1,7 @@
 //! The two steps behind the arithmetic pass (bead SAT-playground-skz.28),
-//! both off by default.
+//! both on by default since 2026-12-04 (bead SAT-playground-ayv.2; the stock
+//! path of the test helpers names them off, so each test here turns on what
+//! it tests).
 //!
 //! The Karatsuba step (`structkara`, `src/structkara.rs`): a check of the
 //! generator's Karatsuba multiplier against a plain one is refuted with a
@@ -274,4 +276,47 @@ fn two_half_adders_in_a_row_are_taken_apart() {
     assert_eq!(status(&out), "s UNSATISFIABLE");
     assert!(out.contains("arithmetic: two adder networks"), "{}", out);
     assert_eq!(gate(&cnf, &proof), "ok");
+}
+
+/// The binary's own defaults with the given options and a proof file.
+fn shipped_with_proof(cnf: &Path, proof: &Path, options: &[&str]) -> String {
+    let mut cmd = Command::new(solver_bin());
+    for key in common::SOLVER_ENV_VARS {
+        cmd.env_remove(key);
+    }
+    let out = cmd.arg("-n").args(options).arg(cnf).arg(proof).output().expect("run sat-solver");
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+#[test]
+fn both_steps_are_on_by_default() {
+    // (since 2026-12-04, the owner's call after the confirming run; bead
+    // SAT-playground-ayv.2)  With no option at all a Karatsuba check and the
+    // 11 x 10 check are refuted by the steps, with the answer, the stage's
+    // lines, the work and the proof files of a run that is given the two
+    // options; with both set to 0 the pass declines as it did.
+    let fx = Fixture::new("structkara_default");
+    let kara = fx.path("k6.cnf");
+    toy(&kara, &["6", "6", "--other", "wallace", "--renumber", "5"]);
+    let dvw = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/lec_mult_DvW_11x10.cnf");
+    let told = |out: &str| -> Vec<String> {
+        out.lines().filter(|l| l.starts_with("s ") || l.contains("structure pass:") || l.starts_with("c workclock ")).map(str::to_string).collect()
+    };
+    for (name, cnf, mark) in [("k6", kara.as_path(), "structure pass: karatsuba:"), ("dvw", dvw.as_path(), "arithmetic: two adder networks")] {
+        let (plain, given) = (fx.path(&format!("{}.plain.proof", name)), fx.path(&format!("{}.given.proof", name)));
+        let a = shipped_with_proof(cnf, &plain, &[]);
+        let b = shipped_with_proof(cnf, &given, &["--structkara=1", "--structarithunfuse=1"]);
+        assert_eq!(status(&a), "s UNSATISFIABLE", "{}", name);
+        assert!(a.contains(mark), "{}: the step did not fire with no option:\n{}", name, a);
+        assert!(told(&a).iter().any(|l| l.starts_with("c workclock ")), "{}: no work-clock line", name);
+        assert_eq!(told(&a), told(&b), "{}", name);
+        for tail in ["", ".pbp", ".derived.cnf"] {
+            let file = |p: &Path| std::fs::read(format!("{}{}", p.display(), tail)).ok();
+            assert!(!tail.is_empty() || file(&plain).is_some(), "{}: no proof file", name);
+            assert_eq!(file(&plain), file(&given), "{}: proof file {:?}", name, tail);
+        }
+        assert_eq!(gate(cnf, &plain), "ok", "{}", name);
+        let off = common::run_shipped(cnf, &["--structkara=0", "--structarithunfuse=0", "--conflicts=1"], &[]);
+        assert!(off.stdout.contains("arithmetic: no adder miter") && !off.stdout.contains("karatsuba"), "{}:\n{}", name, off.stdout);
+    }
 }

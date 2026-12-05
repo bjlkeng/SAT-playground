@@ -73,8 +73,13 @@ work is **solver 13** and the RL scheduler on top of it.
   (`structsym` and `structparity` are on by default since 2026-10-10,
   `structcount` since 2026-10-13, `gauss` since 2026-10-18, `structarith`
   since 2026-10-20, `structsort` since 2026-10-27, `structdiv` since
-  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
-  engine"), as do the test helpers.
+  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
+  engine"), as do the test helpers. **Since 2026-12-04 one kissat option
+  has a default that is not kissat's: `factorsize` is 2 (kissat: 5), so
+  variable addition works on two-literal clauses only. The stock path
+  therefore adds `--factorsize=5`** (with `--structarithunfuse=0
+  --structkara=0`); a new stock option list has to name all three (search
+  the tools for `--factorsize=5`).
 - **Netlist recovery (epic `SAT-playground-skz`, 2026-10-19)** — the next
   line after the structure pass and the parity engine: recover gates,
   adder cells, words and arithmetic blocks from the CNF and feed them to
@@ -460,8 +465,11 @@ work is **solver 13** and the RL scheduler on top of it.
   November).
 - **Four lines after the 2024 analysis (epic `SAT-playground-ayv`, 2026-11-30 to
   12-02)** — the owner chose all four proposed lines, each on its own, and
-  then a review of what to turn on. **Nothing of it is on by default; the
-  confirming run is read (below) and the decisions are with the owner.** The solver README sections are named below.
+  then a review of what to turn on. **On by default since 2026-12-04, the
+  owner's call after the confirming run (below): the two arithmetic steps
+  of line 4 (`structkara`, `structarithunfuse`) and variable addition on
+  two-literal clauses only (`factorsize` 2). The weighing-puzzle pass and
+  the pairing pass are off.** The solver README sections are named below.
   (1) *Variable addition* (bead `cr6`; "Variable addition after elimination
   hides a model"). Off everywhere it loses: 680 solved runs against 691 on
   the 400 formulas at seeds 2 and 3 (`case` 18 against 24). The harm on the
@@ -496,7 +504,7 @@ work is **solver 13** and the RL scheduler on top of it.
   (4) *A Karatsuba side for the arithmetic pass* (bead `skz.28`; "A Karatsuba
   side for the arithmetic pass, and two half adders read as one";
   `--structkara=1`, `src/structkara.rs`, and `--structarithunfuse=1`, **both
-  off by default**). The nine Karatsuba multiplier checks of the 2024 track
+  on by default since 2026-12-04**). The nine Karatsuba multiplier checks of the 2024 track
   (four solved by no main-track solver of the competition) and two 11x10
   checks are refuted in under half a second, every proof through the gate.
   Tool: `tools/karatsuba_toy.py`.
@@ -552,9 +560,27 @@ work is **solver 13** and the RL scheduler on top of it.
   setting are confirmed with either milder one, at both seeds. The Karatsuba
   step reads one generator's multipliers (`lec_mult`), as the divider and
   sorter passes read theirs; the half-adder step is general. The 2026
-  holdout was not looked at. **The decisions asked of the owner on
-  2026-12-04: the two steps on or off; variable addition as shipped, or one
-  of the two settings.** Rules: **a setting that fixes the formulas it was
+  holdout was not looked at. **The owner's decisions of 2026-12-04: "1. Yes
+  turn on default" for the two steps, and "2. Two literals" for variable
+  addition** (I had recommended the steps on and addition as shipped; the
+  owner took the two-literal setting with the solved count level, for the
+  `mp1-Nb7` formulas and the proofs the checker finishes). *The default
+  flip* (bead `ayv.2`; README, "The default flip of 2026-12-04"):
+  `structkara` 1, `structarithunfuse` 1, `factorsize` 2 in
+  `src/options.rs`; the old values in every stock option list
+  (`tools/parity.py`, the test helpers' `STOCK_PATH`, fifteen tools); the
+  helper solvers of the passes and the split run with variable addition and
+  the arithmetic pass off, so the values do not reach them. Checked
+  under work limits (`tools/as_baseline.py`, every exact field): the build
+  of the confirming run given the three options against the new build with
+  no option, 100 of the 100 medium formulas identical; the old values
+  against the old default, 100 of 100; the stock path 9 of 9, and at parity
+  with the C kissat on the tool's corpus and on three real formulas where
+  variable addition runs (without `--factorsize=5` in the list one of them
+  does 97.1M propagations where the C does 122.6M). The comparison on all
+  400 formulas was running at the commit (`log/flip-2026-12-04/flipcheck.sh`,
+  unit `flipcheck`). The
+  2026 holdout has not been run with the new defaults. Rules: **a setting that fixes the formulas it was
   found on and is level everywhere else is not a gain; read the formulas
   that change sides, not the difference of two totals, and count a formula
   once with its seeds together** (the same formula at two seeds is not two
@@ -591,11 +617,22 @@ work is **solver 13** and the RL scheduler on top of it.
   them pay the full limit). Where plain failed literals refute a formula the
   pass steps aside (`root-conflict`): the search answers those in seconds
   and its proof is cheaper to check. Eight units of the pass's work count
-  as a tick: a judgement, not yet fitted on a quiet machine. **Not yet
-  run**: the same-search check on the 400 formulas and the run of the pass
-  off against on over both tracks; both are queued behind the confirming
-  run (`log/pair-run-2026-12-03/pairrun.sh`, unit `pairrun`). Whether the
-  pass goes on is the owner's call after that run.
+  as a tick: a judgement, not yet fitted on a quiet machine. The
+  same-search check on the 400 formulas (2026-12-04, the first start, unit
+  `pairrun`): with the pass off the build is the build before on 400 of
+  400; with it on, 383 formulas have the same search with the clock higher
+  by the pass's work exactly, 10 are refuted, 6 were cut by the check's wall
+  limit, and `17.normalised` dies while it is read in both runs. The gate
+  called that last one a difference and refused the clock runs; it is not
+  one. A tick of the pass cost about 99 ns there, a tick of the whole run
+  54 ns, so eight units a tick looks too cheap by about two times, and a
+  formula that pays the whole limit loses 7 s typically and up to 96 s.
+  **The run on both tracks is the second start, on the defaults of
+  2026-12-04** (`log/pair-run-2026-12-04/pairrun2.sh`, unit `pairrun2`).
+  Whether the pass goes on is the owner's call after that run. Rule: **a
+  gate that compares two runs has to say what it does with a formula that
+  dies before the thing compared, in both runs** (one such formula stopped
+  this run's first start).
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

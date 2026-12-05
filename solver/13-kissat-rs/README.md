@@ -63,6 +63,16 @@ the classes of what is left on 2024 and 2025, and the proposal of what to
 work on next: "The 2024 main track: what carries over, what is left, and what
 to work on next".
 
+**The defaults since 2026-12-04 (bead `ayv.2`).** Three more values are on,
+the owner's call after a run on both tracks at fresh seeds 4 and 5: the two
+steps behind the arithmetic pass (`structkara`, `structarithunfuse`) and
+variable addition on two-literal clauses only (`factorsize` 2, where kissat
+has 5). That set solved **1,318 of 1,562 runs** where the default before
+solved 1,313 (the 400 formulas of 2025 and the 381 of 2024, two seeds,
+1,800 s, no contradiction). The numbers above are older defaults'. The 2026
+holdout has not been run with this set. Details: "The confirming run" and
+"The default flip of 2026-12-04".
+
 **Work clock (plan step A′, 2026-09-15).** The binary prints one extra
 line at every exit, after the `[ resources ]` section:
 
@@ -228,9 +238,17 @@ proofs on those cells are not verified ("The control split in two stages" below)
 pass asks its row pairs of one solver since 2026-11-18 (`structdivassume`, the owner's
 "implement"): the same pairs or one more, 0.43 to 0.70 of the pass's work on the five 2025
 cells, every proof through the gate ("The divider pass's pairs asked of one solver" below;
-it needs no stock option, `--structdiv=0` turns the whole pass off). The stock kissat path is `--structsym=0 --structparity=0
+it needs no stock option, `--structdiv=0` turns the whole pass off). The two steps behind
+the arithmetic pass, `structarithunfuse` and `structkara`, are on by default since
+2026-12-04, the owner's call: on the 2025 and 2024 tracks at fresh seeds 4 and 5 they gain
+the same four Karatsuba checks of 2024 at both seeds and lose nothing, and every other
+formula keeps its search. Since the same day variable addition works on two-literal clauses
+only (`factorsize` 2, the owner's call; kissat's own default is 5, and this is the first
+kissat option whose default is not kissat's): level in solved runs, 1,318 against 1,320 of
+1,562, with the three `mp1-Nb7` formulas kept and twelve more proofs the checker finishes
+("The confirming run" and "The default flip of 2026-12-04" below). The stock kissat path is `--structsym=0 --structparity=0
 --structcount=0 --structarith=0 --structsort=0 --structdiv=0
---structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0` and `--ctlsplit=0`), which `tools/parity.py` passes unless
+--structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, and since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`), which `tools/parity.py` passes unless
 told `--structure`, and the test helpers' `run` too
 (`tests/common/mod.rs`, `STOCK_PATH`). A promoted configuration is
 exactly the measured one:
@@ -14179,7 +14197,9 @@ tool's circuit was missing in any file and none had two matches.
 
 ## A Karatsuba side for the arithmetic pass, and two half adders read as one (2026-12-01; bead `SAT-playground-skz.28`)
 
-Draft for the solver README. Two options, **both off by default**:
+Two options, both off by default when this was written and **both on by
+default since 2026-12-04**, the owner's call after the confirming run ("The
+default flip of 2026-12-04" below):
 `--structkara=1` (`src/structkara.rs`) and `--structarithunfuse=1` (in
 `src/structarith.rs`). Built in the work copy `solver/13-j49-line4-work`;
 the patch is `log/line4-karatsuba-2026-11-30/line4.patch`.
@@ -15242,6 +15262,41 @@ are queued behind the confirming run (`log/pair-run-2026-12-03/pairrun.sh`).
 Whether the pass goes on by default is the owner's call after that run.
 Nothing is on by default.
 
+**The first start, 2026-12-04: both checks ran, and the gate refused the
+clock runs for one formula that is no difference.** The new build with the
+pass off is the build before on 400 of 400 formulas, in every exact field.
+With the pass on against off under a conflict limit: 383 formulas have the
+same search, field for field, with the work clock higher by the pass's own
+work exactly; 10 are refuted by the pass (the ten weighing formulas); 6 were
+ended by the check's wall limit in one of the two runs and are not compared;
+and one, `17.normalised`, cannot be read under 16 GB and dies while it is
+read, with the pass or without it, at the same point (9,594,085 ticks in
+both). It never reaches the stage, so it prints no line of the pass, and the
+comparison had been written to call a missing line a difference. Nothing was
+run on the clock. The corrected comparison
+(`log/pair-run-2026-12-04/compare.py`, which counts such a formula on its
+own) gives `VERDICT ok` on the same outputs
+(`log/pair-run-2026-12-03/same/compare-off-on-corrected.txt`). The pass's
+line on the 389 formulas that reach the stage and are not refuted by it:
+`none` 160, its limit reached while it looks for failed literals 67, the
+stage's clause limit 55, skipped because an earlier pass had refuted the
+formula 48, its limit reached among the groups 46 or the exclusions 6,
+`root-conflict` 7. Its work on the 383 compared formulas is 12.91G ticks,
+and those runs took 1,272 s more process time than the runs without it:
+about 99 ns for a tick of the pass, beside 31 other runs, where a tick of
+those whole runs costs 54 ns (433.5G ticks in 23,442 s, the reading of the
+file included). So eight units a tick looks too cheap by about two times;
+that is still to be measured on a quiet machine. The 115 compared formulas
+that pay the pass's whole limit lose 7 s each in the middle and up to 96 s
+(`baseballcover12with25_and5p`).
+
+**The second start is on the defaults of 2026-12-04.** Between the two
+starts the owner turned three options on ("The default flip of 2026-12-04"
+below). The clock runs had not begun, so they are now run on the build with
+the new defaults: the same check of pass off against on, then both tracks
+at seed 4 (`log/pair-run-2026-12-04/pairrun2.sh`, unit `pairrun2`, behind
+the flip's own check). What is measured is then what would be turned on.
+
 ### Where it sits, and what it may do
 
 `src/structpair.rs`, called from the stage (`src/structure.rs`) behind the
@@ -15884,7 +15939,11 @@ the owner's call.**
 
 Line 1 of the four lines the owner asked for on 2026-11-30 (epic
 `SAT-playground-ayv`). No solver code is changed and **no default is
-changed**: every setting below is an option kissat already has.
+changed** in this section: every setting below is an option kissat already
+has. (Since 2026-12-04 the two-literal setting, `--factorsize=2`, is the
+default, the owner's call after the confirming run: "The default flip of
+2026-12-04" below. "Shipped" in this section is the default of the time,
+`factorsize` 5.)
 
 ### In plain words
 
@@ -16219,6 +16278,12 @@ In the example's terms:
 2. Variable addition: leave it as shipped, or take two-literal only, or one
    round.
 
+**The owner's answers** (2026-12-04): "1. Yes turn on default" and "2. Two
+literals". Both are done: "The default flip of 2026-12-04" below. (The
+recommendation put to the owner was the steps on and variable addition as
+shipped, with two-literal only "if one setting is wanted". The owner took
+two-literal with the solved count level.)
+
 ### The two steps against shipped, formula by formula
 
 Every formula where the result, the conflict count or the work differs
@@ -16341,6 +16406,173 @@ The gate before the run: "The weighing-puzzle pass", "The same-search check
 on the 400 formulas of 2025". Machine: Xeon Gold 6154, 32 solver processes at
 16,000 MiB, each job's checkers on the job's own core. Started 2026-12-02
 13:38, ended 2026-12-04 15:04.
+
+## The default flip of 2026-12-04: the two arithmetic steps on, and variable addition on two-literal clauses only (bead `SAT-playground-ayv.2`)
+
+**The owner's decisions** (2026-12-04, on the two questions of "The
+confirming run" above): "1. Yes turn on default" for the two steps behind
+the arithmetic pass, and "2. Two literals" for variable addition.
+
+### In plain words
+
+**The question.** The run that was measured gave the solver three options
+by hand. The new build has them as its defaults. Is the new build, given
+nothing, that same run, formula for formula? Do the old values still give
+the old solver? And is the stock path, the one compared with the C kissat,
+what it was?
+
+**A few facts.**
+
+- A *default* is what the solver does when it is given no option.
+- The *stock path* is the solver with everything of ours off: the search
+  the C kissat does. Tools and tests ask for it with a list of options.
+- *Variable addition* is a clean-up step that invents helper variables to
+  write the formula shorter. Its option `factorsize` is the longest clause
+  it may work on. kissat's value is 5; ours is now 2, clauses of two
+  literals only. It is the first kissat option whose default here is not
+  kissat's.
+- The *two steps* act inside the arithmetic pass, when it has looked at a
+  multiplier check and declined: one takes apart two half adders that were
+  read as one cell, the other reads a multiplier built by the Karatsuba
+  method.
+
+**The example.** A kitchen cooked a dish for a tasting from a recipe card
+with three changes written in the margin by hand. The tasters liked it, so
+the card is printed again with the three changes in the text. Two things
+can now go wrong. The new card, followed with no notes, may not be the dish
+that was tasted (a change copied wrongly, or a helper in the kitchen who
+never reads the card). And anyone who wants the original recipe, to compare
+with the cookbook it came from, now has to write the three old values in
+the margin, or they compare another dish.
+
+**What was done.**
+
+1. The three values in the option table (`src/options.rs`): `structkara` 1,
+   `structarithunfuse` 1, `factorsize` 2.
+2. The old values written into every stock option list: `tools/parity.py`
+   (which `tools/as_baseline.py` reads), the test helpers' `STOCK_PATH`,
+   and fifteen fuzz, check and census tools. This is the note in the margin
+   for the original recipe.
+3. The helpers in the kitchen: the solvers the passes and the split start
+   for themselves run with variable addition off and the arithmetic pass
+   off, so none of the three values reaches them. Read in the code, and
+   covered by the comparisons below.
+4. Two new tests: the three values are the defaults; and with no option at
+   all a Karatsuba check and the 11 x 10 check are refuted by the steps,
+   with the same lines, the same work and the same proof files as with the
+   options given.
+5. The comparison: cook from both cards and compare every step, not the
+   taste. `tools/as_baseline.py` runs a formula under a work limit, so the
+   run ends at the same point however busy the machine is, and `compare`
+   checks every exact field of two runs: the answer, the work-clock line,
+   the counters, the model, the size and hash of each proof file, and the
+   output text apart from the lines that say an option differs from its
+   default.
+
+**The result.** On every formula compared so far the new build with no
+option is the old build given the three options, in every exact field; the
+old values give the old default back; and the stock path is the C kissat's
+search as before.
+
+| the new build (`5a6857d5`) | against the build of the confirming run (`975c047d`) | formulas | identical |
+|---|---|---|---|
+| **no option at all**, the 100 medium formulas of 2025, 2G units of work each | given the three options by hand | 100 | **100** |
+| given the three old values, the same formulas | no option | 100 | 100 |
+| the stock path with today's list, `tests/cnf` | the same list | 9 | 9 |
+| the stock path, `tools/parity.py`: its own corpus with `--phases`, and three of the 100 at 30,000 conflicts | the C kissat 4.0.4, 80 counters a formula | 9 and 3 | 9 and 3 |
+| **no option at all**, the 400 formulas of 2025, each under its own work budget | given the three options by hand | 400 | *running when this was written* |
+
+In the example's terms: the dish cooked from the new card with no notes is,
+step for step, the dish of the tasting. On `bp4_CSO_AM_IXA_LP`, one of the
+100, variable addition runs 25 times within the 2G units; the old build
+with the note `--factorsize=2` and the new build with no note make the same
+31,501 helper variables and stop at the same unit of work, and the proof
+files have the same hash. The only lines that differ are the three where
+the old build says that an option is not at its default.
+
+The note in the margin does its work too. On the stock path of the same
+formula, variable addition runs nine times in the first 30,000 conflicts.
+With kissat's value written in, `--factorsize=5`, it makes 32,650 helper
+variables and all 80 counters are the C kissat's. With the list as it was
+before today and the new default of 2, it makes 30,531 and does 97.1
+million propagations where the C does 122.6 million: another search.
+
+**What it means.** With no option the solver is now the arm `fsize` of the
+confirming run: on the two tracks at seeds 4 and 5 that arm solved 1,318
+runs of 1,562, where the old default solved 1,313 and the two steps alone
+1,320. The four Karatsuba checks of 2024 are refuted in half a second, the
+three `mp1-Nb7` formulas are found in 6 of 6 runs, and twelve `oski` proofs
+of 2025 that the checker did not finish are confirmed.
+
+**Caveats.**
+
+- **The full comparison was still running when this was written.** The
+  100 medium formulas are a sample; the same comparison on all 400 formulas
+  of 2025, each under its own work budget, is the last row of the table
+  (`log/flip-2026-12-04/flipcheck.sh`, unit `flipcheck`).
+- **The 2026 holdout has not been run with these defaults.** It is looked
+  at once for a promoted set, and that is the owner's word to give.
+- **The numbers above this section are the old defaults'.** "Shipped" in
+  every section before this date has `factorsize` 5 and the two steps off.
+- **The Karatsuba step reads one generator's multipliers** (`lec_mult`),
+  as the divider and sorter passes read theirs. The owner turned it on with
+  that said. The half-adder step and the two-literal setting are general.
+- **Two-literal addition is not a gain in solved count.** Against the two
+  steps alone it is 23 formulas better and 19 worse, inside what luck
+  gives, and it loses `gm16spctrc` and `sted2_0x0_n219-342` at four of four
+  seeds and `Circuit_multiplier29` at three. What it buys is the three
+  `mp1-Nb7` formulas and the proofs the checker finishes.
+- **A stock option list written from memory is now wrong in a new way.**
+  Until this date every option of ours was off on the stock path and every
+  kissat option had kissat's value. A list without `--factorsize=5` now
+  runs another search than the C kissat does, and nothing fails loudly:
+  `tools/parity.py` would show it, a tool that only reads the solver's
+  lines would not.
+- **An older frozen build does not know the two step options.** A tool
+  given `--solver` with a snapshot from before commit `4c98cfa` (2026-12-01)
+  stops at `--structkara=0`. Take the two names out of that tool's list for
+  such a run.
+
+### What changed, and names
+
+`src/options.rs`: `structkara` 1, `structarithunfuse` 1, `factorsize` 2
+(with the measured numbers in the comments), and a unit test of the three
+values. `--structarithunfuse=0 --structkara=0 --factorsize=5` added to the
+stock list of `tools/parity.py`, of `tests/common/mod.rs` (`STOCK_PATH`)
+and of `tools/arith_fuzz.py`, `assume_fuzz.py`, `card_census.py`,
+`card_fuzz.py`, `card_read_check.py`, `dd_fuzz.py`, `divsqrt_census.py`,
+`free_read_check.py`, `free_walk_check.py`, `grid_read_check.py`,
+`number_pass_check.py`, `number_read.py`, `pair_pass_check.py`,
+`relearn_census.py` and `sorter_proof.py`. The two step options act only
+inside the arithmetic pass, which the stock path has off; the lists name
+them all the same, so that a test or tool that turns the pass back on alone
+still tests the pass without the steps (the tests of
+`tests/structkara.rs` do exactly that). `tests/structkara.rs`: the new test
+`both_steps_are_on_by_default`. `tools/as_baseline.py selftest` now asks
+that the stock list holds the three. The helper solvers
+(`src/structarith.rs`, `src/structsort.rs`, `src/structdiv.rs`,
+`src/control.rs`) set `factor` 0 and `structarith` 0 and are not changed.
+
+Gates on the new build: `cargo test` 488 passed, 0 failed, 3 ignored (two
+new); the smoke test 9 of 9; the self-tests of `tools/as_baseline.py` and
+`tools/pair_pass_check.py`. Everything was run on the four cores a 32-job
+run leaves free, beside the comparisons, so nothing here is a timing
+measurement.
+
+```bash
+bash log/flip-2026-12-04/gates.sh r1                              # build, tests, smoke test, self-tests
+bash log/flip-2026-12-04/sample.sh log/flip-2026-12-04/sat-solver-r1   # the three sample comparisons
+bash log/flip-2026-12-04/flipcheck.sh                            # the 400 formulas, the old values, the stock path
+python3 tools/as_baseline.py compare log/flip-2026-12-04/sample/old-given log/flip-2026-12-04/sample/new-plain \
+  --ignore-lines "^c --(structkara|structarithunfuse|factorsize)=\S+ \(different from default '\S+'\)$"
+```
+
+Frozen build `solver/13-j52-flip-snapshot` (`5a6857d5`); the old build is
+`log/chain-2026-12-01/sat-solver-975c047d`, the binary of the confirming
+run. Outputs in `log/flip-2026-12-04/` (`sample/`, `full/`, `gates-r1*.txt`).
+Codex review of the change, one round, clean: "No actionable regressions
+found. The new defaults retain explicit stock-path overrides, and the
+targeted tests, C kissat comparisons, and smoke tests all passed."
 
 ## Notes from the RL scheduler's first steps (plan §10)
 

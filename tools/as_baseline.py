@@ -681,6 +681,8 @@ def cmd_selftest(_args):
     assert len(budgets) == 400 and min(budgets.values()) > 0, len(budgets)
     opts = stock_options()
     assert "--gauss=0" in opts and "--card=0" in opts and "--freewalk=0" in opts and "--ctlsplit=0" in opts, opts
+    # kissat's own value of an option whose default the solver changed (2026-12-04)
+    assert "--factorsize=5" in opts and "--structkara=0" in opts and "--structarithunfuse=0" in opts, opts
     print(f"selftest ok ({len(opts)} stock options: {' '.join(opts)})")
     return 0
 
