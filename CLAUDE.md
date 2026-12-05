@@ -73,13 +73,14 @@ work is **solver 13** and the RL scheduler on top of it.
   (`structsym` and `structparity` are on by default since 2026-10-10,
   `structcount` since 2026-10-13, `gauss` since 2026-10-18, `structarith`
   since 2026-10-20, `structsort` since 2026-10-27, `structdiv` since
-  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
+  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
   engine"), as do the test helpers. **Since 2026-12-04 one kissat option
   has a default that is not kissat's: `factorsize` is 2 (kissat: 5), so
   variable addition works on two-literal clauses only. The stock path
   therefore adds `--factorsize=5`** (with `--structarithunfuse=0
-  --structkara=0`); a new stock option list has to name all three (search
-  the tools for `--factorsize=5`).
+  --structkara=0`, and `--structpair=0` since 2026-12-05); a new stock
+  option list has to name all four (search the tools for
+  `--factorsize=5`).
 - **Netlist recovery (epic `SAT-playground-skz`, 2026-10-19)** — the next
   line after the structure pass and the parity engine: recover gates,
   adder cells, words and arithmetic blocks from the CNF and feed them to
@@ -468,8 +469,9 @@ work is **solver 13** and the RL scheduler on top of it.
   then a review of what to turn on. **On by default since 2026-12-04, the
   owner's call after the confirming run (below): the two arithmetic steps
   of line 4 (`structkara`, `structarithunfuse`) and variable addition on
-  two-literal clauses only (`factorsize` 2). The weighing-puzzle pass and
-  the pairing pass are off.** The solver README sections are named below.
+  two-literal clauses only (`factorsize` 2). On by default since 2026-12-05,
+  the owner's call after its run on both tracks: the pairing pass
+  (`structpair`). The weighing-puzzle pass is off.** The solver README sections are named below.
   (1) *Variable addition* (bead `cr6`; "Variable addition after elimination
   hides a model"). Off everywhere it loses: 680 solved runs against 691 on
   the 400 formulas at seeds 2 and 3 (`case` 18 against 24). The harm on the
@@ -604,7 +606,8 @@ work is **solver 13** and the RL scheduler on top of it.
   in two minutes; on 149 it runs into its time or memory limit. So it is
   general in form and gains one formula.
   *The pairing pass* (2026-12-02/03; bead `d96.17.1`; README, "The pairing
-  pass"; `--structpair=1`, `src/structpair.rs`, **off by default**). The
+  pass"; `--structpair`, `src/structpair.rs`, **on by default since
+  2026-12-05**, built and measured as an option that was off). The
   owner's decision of 2026-12-02: "Build and do a run against 2024 and
   2025". The tool's reading, ported into the stage before the search, behind
   the XOR reading, with a work limit of its own (`--structpairticks`,
@@ -650,9 +653,25 @@ work is **solver 13** and the RL scheduler on top of it.
   under load two to three times). The constant stays 8. **The shipped arm
   of that run is also the default flip on the clock**: against the arm
   `fsize4` of the confirming run, all 661 formulas both solve have the same
-  conflicts and the same work, on 2024 too. **The decisions asked of the
-  owner on 2026-12-05: the pass on by default, or off; and whether to look
-  at the 2026 holdout once for the default set.** Rule: **a
+  conflicts and the same work, on 2024 too. **The owner's answers of 2026-12-05:
+  "1. On by default." for the pass and "2. Not yet." for a look at the 2026
+  holdout with the default set.** *The flip* (README, "On by default since
+  2026-12-05"): `structpair` 1 in `src/options.rs`; `--structpair=0` in
+  every stock option list (the same files as the flip of 2026-12-04; with
+  every other pass off the stage would run for this pass alone); the
+  helper solvers named it 0 already. Under work limits, every exact field:
+  the build of the run given `--structpair=1` against the new build with
+  no option, 100 of the 100 medium formulas identical; `--structpair=0`
+  against the default before, 100 of 100; the stock path 9 of 9. The
+  400-formula comparison was not run (the owner asked why more runs were
+  needed after the run on both tracks; for one option of our own the
+  sample was taken as enough). The 2026 holdout has not been run with the
+  defaults of 2026-12-04 or with the pass. Rules: **when a pass goes on by
+  default, a test that compared "the option given" with "no option" turns
+  into a comparison of on with on and passes without testing anything:
+  give the 0 by name in the helper**; **a work budget counts the pass's
+  work, so a formula solved just under its budget with the pass off is
+  cut with it on, in the same search**; **a
   gate that compares two runs has to say what it does with a formula that
   dies before the thing compared, in both runs** (one such formula stopped
   this run's first start).

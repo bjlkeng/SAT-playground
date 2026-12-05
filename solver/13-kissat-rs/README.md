@@ -73,6 +73,13 @@ solved 1,313 (the 400 formulas of 2025 and the 381 of 2024, two seeds,
 holdout has not been run with this set. Details: "The confirming run" and
 "The default flip of 2026-12-04".
 
+**Since 2026-12-05 the pairing pass is on too** (`structpair`, bead
+`d96.17.1`; the owner's call after its run on both tracks): at seed 4 and
+1,800 s that set solved **343 of the 400 formulas of 2025 and 320 of the
+381 of 2024**, where the defaults of the day before solved 341 and 320 in
+the same run. Details: "The pairing pass", "The run on both tracks" and
+"On by default since 2026-12-05".
+
 **Work clock (plan step A′, 2026-09-15).** The binary prints one extra
 line at every exit, after the `[ resources ]` section:
 
@@ -246,9 +253,12 @@ formula keeps its search. Since the same day variable addition works on two-lite
 only (`factorsize` 2, the owner's call; kissat's own default is 5, and this is the first
 kissat option whose default is not kissat's): level in solved runs, 1,318 against 1,320 of
 1,562, with the three `mp1-Nb7` formulas kept and twelve more proofs the checker finishes
-("The confirming run" and "The default flip of 2026-12-04" below). The stock kissat path is `--structsym=0 --structparity=0
+("The confirming run" and "The default flip of 2026-12-04" below). Since 2026-12-05 the pairing pass is on
+(`structpair`, the owner's call after its run on both tracks: it refutes the ten weighing formulas of 2025 in
+seconds, one of them a formula the search does not get, and every other formula keeps its search and pays
+the looking; "The pairing pass" below). The stock kissat path is `--structsym=0 --structparity=0
 --structcount=0 --structarith=0 --structsort=0 --structdiv=0
---structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, and since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`), which `tools/parity.py` passes unless
+--structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, and since 2026-12-05 `--structpair=0`), which `tools/parity.py` passes unless
 told `--structure`, and the test helpers' `run` too
 (`tests/common/mod.rs`, `STOCK_PATH`). A promoted configuration is
 exactly the measured one:
@@ -15159,7 +15169,13 @@ Folder `log/pair-parity-2026-12-02/` (`ttf.tsv`, `census.tsv`, `census.py`,
 four cores the harness leaves free while the confirming run had the other
 32; no solver was run for this section.
 
-## The pairing pass: pairs and an odd count in the solver (2026-12-02/03; bead `SAT-playground-d96.17.1`; `--structpair=1`, off by default)
+## The pairing pass: pairs and an odd count in the solver (2026-12-02/03; bead `SAT-playground-d96.17.1`; `--structpair`, on by default since 2026-12-05)
+
+**On by default since 2026-12-05**, the owner's call after the run on both
+tracks (the parts "The run on both tracks" and "On by default since
+2026-12-05" below). The parts before those were written while the pass was
+off: where they say "with the pass on" they mean `--structpair=1` given by
+hand, and "off" is today `--structpair=0`.
 
 ### In plain words
 
@@ -15428,6 +15444,10 @@ quarter of the formulas where the pass looks until its limit.
 **The decision asked.** Turn the pairing pass on by default, or leave it
 off.
 
+**The owner's answers** (2026-12-05): "1. On by default." for the pass, and
+"2. Not yet." for a look at the 2026 holdout with the default set. The
+flip is the part "On by default since 2026-12-05" below.
+
 #### The pass's line, formula by formula (`analyse.py cost`)
 
 | the pass's line in the pass arm | 2025 | work | 2024 | work |
@@ -15518,6 +15538,121 @@ reports in `log/pair-run-2026-12-04/read/` (`report-25s4.txt`,
 (`5a6857d5`, the solver of commit `3db214a`). Machine: Xeon Gold 6154, 32
 solver processes at 16,000 MiB, each job's checkers on the job's own core.
 Started 2026-12-04 23:44, ended 2026-12-05 12:26.
+
+### On by default since 2026-12-05
+
+**The owner's decision** (2026-12-05, on the two questions of "The run on
+both tracks" above): "1. On by default." for the pass, and "2. Not yet."
+for a look at the 2026 holdout.
+
+**The question.** The run that was measured gave the solver the pass by
+hand, as an option. The new build has it as its default. Is the new build,
+given nothing, that same run? Does switching the pass off give the solver
+of the day before? And is the stock path, the one compared with the C
+kissat, what it was?
+
+**A few facts.**
+
+- A *default* is what the solver does when it is given no option.
+- The *stock path* is the solver with everything of ours off. Tools and
+  tests ask for it with a list of options. A pass that is on by default has
+  to be switched off by name in every such list, or the list is no longer
+  the stock path: with every other pass off, the stage before the search
+  would still run, for this pass alone.
+- *The same in every exact field*: the answer, the line of work counters,
+  the model, and the size and checksum of every proof file. Under a work
+  limit a run ends at the same point on a busy machine and on an idle one,
+  so two runs can be compared this way.
+
+**The example.** A hallway light that someone switched on by hand every
+evening now comes on by itself. Three things to check: the hallway is as
+bright as on the evenings it was switched by hand; the switch still turns
+it off; and the list "everything off before we leave" now names the hallway
+too.
+
+**What was done.**
+
+1. `structpair` is 1 in `src/options.rs`. Its work limit stays the one
+   that was measured (100,000K ticks).
+2. `--structpair=0` was added to the stock list of `tools/parity.py`, of
+   the test helpers and of fifteen tools. The helper solvers of the other
+   passes and of the split named `structpair` 0 already.
+3. Tests that compared "the pass given" with "no option" used to compare
+   on with off. With the new default they would compare on with on and pass
+   without testing anything. The helper of `tests/structpair.rs` now gives
+   `--structpair=0` itself unless a test turns the pass on, and one list in
+   `tests/room_steps.rs` that means "everything off" names it.
+4. Two new tests: the default is 1; and with no option at all the odd toys
+   are refuted with the answer, the pass's line, the work and the proof
+   files of a run given `--structpair=1`, and an even toy keeps its search.
+5. Three comparisons under work limits, old build (`5a6857d5`, the build
+   of the run on both tracks) against new build (`c6a7ef01`), every exact
+   field.
+
+**The result.** The new build with no option is the measured arm, and
+`--structpair=0` is the default of the day before.
+
+| comparison (2G units of work a run) | formulas | identical in every exact field |
+|---|---|---|
+| old build given `--structpair=1` against new build with no option, the 100 medium formulas | 100 | 100 |
+| old build with no option against new build given `--structpair=0`, the same 100 | 100 | 100 |
+| the stock path on the test corpus, old against new, both with today's list | 9 | 9 |
+
+In the example's terms: the hallway is as bright as on the evenings it was
+switched by hand, the switch still turns it off, and the "everything off"
+list works. In the 100 formulas the pass refutes two weighing formulas
+(`oddball_20_5_ttf`, `oddball_24_5_ttf`; the second is not answered within
+the budget with the pass off), steps aside on 3 where failed literals
+already refute, is skipped on 13 that an earlier pass refutes, is not run
+on 10 that are past the stage's clause limit, looks to its end on 44 and
+runs into its own limit on 28. One formula (`6s299b685_Iter30`) gets its
+model at 1.91G units with the pass off and is cut at the 2G budget with it
+on, 0.1G of the pass's work later, in the same search: a work budget counts
+the pass's work.
+
+**Caveats.**
+
+- **The comparison is on 100 formulas, not on all 400.** For the flip of
+  2026-12-04 all 400 were compared, because a kissat option changed its
+  value there. Here one option of our own changed, and the owner asked why
+  more runs were needed when the pass had just been measured on both
+  tracks; the 400-formula comparison was written
+  (`log/pairdefault-2026-12-05/check.sh`, about six hours) and not run.
+- **The measured numbers are one seed** (seed 4): 343 against 341 on 2025,
+  320 against 320 on 2024. The gain that does not depend on a seed is one
+  formula, `oddball_29_4_ttf`.
+- **The 2026 holdout has not been run** with the defaults of 2026-12-04 or
+  with the pass. The owner's answer: not yet.
+- **"Shipped" in every section before this date has the pass off.**
+- **A stock option list without `--structpair=0` is no longer the stock
+  path**, and it fails quietly: the search is the same, the work clock is
+  higher by the pass's work, and on a formula with an odd pairing the run
+  ends before the search.
+- **An older frozen build does not know the option.** A tool given
+  `--solver` with a snapshot from before commit `21d478c` (the commit that
+  added the pass) stops at `--structpair=0`; take the name out of that
+  tool's list for such a run.
+
+**Gates on the new build:** `cargo test` 490 passed, 0 failed, 3 ignored
+(two new); the smoke test 9 of 9; the self-tests of `tools/as_baseline.py`
+and `tools/pair_pass_check.py`.
+
+```bash
+bash log/pairdefault-2026-12-05/gates.sh r1                                   # build, tests, smoke test, self-tests
+bash log/pairdefault-2026-12-05/sample.sh old                                 # the old build's two runs
+bash log/pairdefault-2026-12-05/sample.sh new log/pairdefault-2026-12-05/sat-solver-r1   # the new build's runs and the three comparisons
+python3 tools/as_baseline.py compare log/pairdefault-2026-12-05/sample/old-given log/pairdefault-2026-12-05/sample/new-plain \
+  --ignore-lines "^c --structpair=\S+ \(different from default '\S+'\)$"
+```
+
+Names: frozen builds `solver/13-j53-pairdefault-snapshot` (`c6a7ef01`, new)
+and `solver/13-j52-flip-snapshot` (`5a6857d5`, old); outputs in
+`log/pairdefault-2026-12-05/` (`sample/`, `gates-r1*.txt`); changed files
+`src/options.rs`, `tests/common/mod.rs` (`STOCK_PATH`),
+`tests/structpair.rs` (`the_pass_is_on_by_default`), `tests/room_steps.rs`,
+`tools/parity.py`, `tools/as_baseline.py` (its self-test asks that the
+stock list holds `--structpair=0`) and the fifteen tools named in "The
+default flip of 2026-12-04".
 
 ### Where it sits, and what it may do
 

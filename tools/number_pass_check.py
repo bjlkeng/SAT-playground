@@ -64,7 +64,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SOLVER = ROOT / "solver" / "13-kissat-rs" / "target" / "release" / "sat-solver"
 # every other pass and engine off: the number pass alone decides what is derived
 STOCK = ["--structsym=0", "--structparity=0", "--structcount=0", "--structarith=0", "--structsort=0", "--structdiv=0",
-         "--structdd=0", "--gauss=0", "--card=0", "--structpoints=0", "--freewalk=0", "--ctlsplit=0", "--structarithunfuse=0", "--structkara=0", "--factorsize=5"]
+         "--structdd=0", "--gauss=0", "--card=0", "--structpoints=0", "--freewalk=0", "--ctlsplit=0", "--structarithunfuse=0", "--structkara=0", "--factorsize=5", "--structpair=0"]
 KINDS = {"equal", "bound", "dead", "unit"}
 MAX_BITS = 62
 

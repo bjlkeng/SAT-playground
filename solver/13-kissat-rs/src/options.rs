@@ -471,10 +471,16 @@ kissat_options! {
     // src/structpair.rs): groups "exactly one of these" read off the formula
     // by unit propagation alone; when some of them use every variable an
     // even number of times and ask for an odd number of ones, the formula is
-    // refuted with a VeriPB proof. Off by default: the owner decides what
-    // goes on. structpairticks is its own work limit, counted from where
-    // the earlier passes stopped
-    (structpair, 0, 0, 1, "structure pass: pairs and an odd count"),
+    // refuted with a VeriPB proof. On by default since 2026-12-05, the
+    // owner's call after the run on both tracks (bead d96.17.1, seed 4,
+    // 1,800 s): 343 solved against 341 on the 400 formulas of 2025 and 320
+    // against 320 on the 381 of 2024; it refutes the ten weighing formulas
+    // of 2025 in 1.0 to 5.7 s (one of them the search does not get), and
+    // every other formula keeps its search and pays the looking (0.18% and
+    // 0.10% of the work; a formula where the pass reaches its limit loses
+    // 2 to 8 s). The stock path gives --structpair=0. structpairticks is
+    // its own work limit, counted from where the earlier passes stopped
+    (structpair, 1, 0, 1, "structure pass: pairs and an odd count"),
     (structpairticks, 100_000, 0, i32::MAX, "structure pass: pairing work limit (K)"),
     (structparity, 1, 0, 1, "structure pass: XOR systems"),
     // the point step (bead SAT-playground-1v2.3.4, 2026-11-05): the lines
@@ -1044,6 +1050,16 @@ mod tests {
         // stock option list gives --factorsize=5
         let options = Options::default();
         assert_eq!((options.structkara, options.structarithunfuse, options.factorsize), (1, 1, 2));
+    }
+
+    #[test]
+    fn the_pairing_pass_is_on_by_default() {
+        // 2026-12-05, the owner's call after the run on both tracks (bead
+        // SAT-playground-d96.17.1); its work limit is the one that was
+        // measured. Every stock option list gives --structpair=0: with all
+        // the other passes off the stage would run for this pass alone
+        let options = Options::default();
+        assert_eq!((options.structpair, options.structpairticks), (1, 100_000));
     }
 
     #[test]

@@ -167,13 +167,14 @@ parity engine"), since 2026-10-20 `structarith`, since 2026-10-27
 since 2026-11-02 the count and alldifferent engine `card` (`src/card.rs`),
 since 2026-11-06 the point step `structpoints` (`src/structpoints.rs`),
 since 2026-11-12 the free-choice walk `freewalk`, since 2026-11-18 the
-control split `ctlsplit`, and since 2026-12-04 the two steps behind the
-arithmetic pass, `structarithunfuse` and `structkara`:
+control split `ctlsplit`, since 2026-12-04 the two steps behind the
+arithmetic pass, `structarithunfuse` and `structkara`, and since
+2026-12-05 the pairing pass `structpair` (`src/structpair.rs`):
 the stock kissat path is
 `--structsym=0 --structparity=0 --structcount=0 --structarith=0
 --structsort=0 --structdiv=0 --structdd=0 --gauss=0 --card=0
 --structpoints=0 --freewalk=0 --ctlsplit=0 --structarithunfuse=0
---structkara=0 --factorsize=5`, which `tools/parity.py`
+--structkara=0 --factorsize=5 --structpair=0`, which `tools/parity.py`
 adds unless told `--structure` and the test helpers' `run`/`run_with_proof`
 add always
 (`tests/common/mod.rs`, `STOCK_PATH`); a test of the shipped defaults
@@ -323,7 +324,12 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   the 400 formulas with the option on against off (`same400.sh` there). A
   pass placed behind it must take its limits when it starts, never from a
   value computed before the weighing pass ran.
-- **The pairing pass (`src/structpair.rs`, `structpair`, off by default).**
+- **The pairing pass (`src/structpair.rs`, `structpair`, on by default since
+  2026-12-05, the owner's call after the run on both tracks; the stock path
+  gives `--structpair=0`, since with every other pass off the stage would
+  run for this pass alone; a test that compares a run with the pass to the
+  same run without it gives the 0 itself, as the helper of
+  `tests/structpair.rs` does).**
   It refutes by "things that pair up, and an odd number of them": groups of
   literals of which exactly one is true, read off the formula by unit
   propagation alone, picked so that every variable is used an even number of

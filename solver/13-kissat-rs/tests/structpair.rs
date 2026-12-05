@@ -1,5 +1,5 @@
 //! The pairing pass (bead SAT-playground-d96.17, src/structpair.rs,
-//! `--structpair=1`, off by default): groups "exactly one of these" read off
+//! `--structpair`, on by default since 2026-12-05): groups "exactly one of these" read off
 //! the formula by unit propagation; when some of them use every variable an
 //! even number of times and ask for an odd number of ones, the formula is
 //! refuted before the search, with a proof in the stage's VeriPB file.
@@ -149,10 +149,18 @@ struct Limits<'a> {
 
 /// Run the solver with a model printed. `stock`: the structure passes and
 /// engines of the shipped defaults off (the pass alone in the stage).
+///
+/// The pass is off unless `options` turn it on, in both kinds of run: the
+/// stock list names `--structpair=0`, and a run with the shipped defaults
+/// is given it here (the pass is on by default since 2026-12-05, and these
+/// tests compare a run with the pass to the same run without it). The later
+/// option wins. `the_pass_is_on_by_default` runs the binary with no option.
 fn solve(cnf: &Path, options: &[&str], stock: bool, limits: Limits) -> Outcome {
     let mut cmd = Command::new(solver_bin());
     if stock {
         cmd.args(common::STOCK_PATH);
+    } else {
+        cmd.arg("--structpair=0");
     }
     cmd.args(options).arg(cnf);
     if let Some(proof) = limits.proof {
@@ -309,6 +317,59 @@ fn odd_toys_are_refuted_with_a_checked_proof_and_even_ones_are_left_alone() {
             // off: no line
             let off = solve(&cnf, &[], true, Limits::default());
             assert!(off.line().is_none(), "{}: a line with the option off", what);
+        }
+    }
+}
+
+/// Run the binary with nothing but `options`, the formula and a proof file.
+fn shipped(cnf: &Path, proof: &Path, options: &[&str]) -> Outcome {
+    let mut cmd = Command::new(solver_bin());
+    for key in common::SOLVER_ENV_VARS {
+        cmd.env_remove(key);
+    }
+    let out = cmd.args(options).arg(cnf).arg(proof).output().expect("run sat-solver");
+    Outcome { stdout: String::from_utf8_lossy(&out.stdout).into_owned(), stderr: String::from_utf8_lossy(&out.stderr).into_owned(), code: out.status.code().unwrap_or(-1) }
+}
+
+#[test]
+fn the_pass_is_on_by_default() {
+    // (since 2026-12-05, the owner's call after the run on both tracks; bead
+    // SAT-playground-d96.17.1)  With no option at all the pass runs: an odd
+    // toy is refuted by it, with the answer, the pass's line, the work and
+    // the proof files of a run that is given --structpair=1, and the gate
+    // accepts the proof; an even toy gets its line and a model, and the
+    // search is the one of a run with --structpair=0 with the clock higher
+    // by the pass's own work. With --structpair=0 there is no line.
+    let fx = Fixture::new("pair-default");
+    let told = |o: &Outcome| -> Vec<String> {
+        o.stdout.lines().filter(|l| l.starts_with("s ") || l.starts_with("c structpair ") || l.starts_with("c workclock ")).map(str::to_string).collect()
+    };
+    for counter in [false, true] {
+        for n in [6usize, 7, 9] {
+            let what = format!("{} {}, no option", kind(counter), n);
+            let (vars, clauses) = toy(counter, n);
+            let cnf = fx.path(&format!("{}{}.cnf", kind(counter), n));
+            write_cnf(&cnf, vars, &clauses);
+            let (plain, given, off) = (fx.path(&format!("{}{}.plain.drat", kind(counter), n)), fx.path(&format!("{}{}.given.drat", kind(counter), n)), fx.path(&format!("{}{}.off.drat", kind(counter), n)));
+            let a = shipped(&cnf, &plain, &[]);
+            let b = shipped(&cnf, &given, &["--structpair=1"]);
+            let c = shipped(&cnf, &off, &["--structpair=0"]);
+            assert!(a.line().is_some(), "{}: no line of the pass", what);
+            assert!(c.line().is_none(), "{}: a line with --structpair=0", what);
+            assert_eq!(told(&a), told(&b), "{}", what);
+            for tail in ["", ".pbp", ".derived.cnf"] {
+                let file = |p: &Path| fs::read(format!("{}{}", p.display(), tail)).ok();
+                assert!(!tail.is_empty() || file(&plain).is_some(), "{}: no proof file", what);
+                assert_eq!(file(&plain), file(&given), "{}: proof file {:?}", what, tail);
+            }
+            if n % 2 == 1 {
+                assert_refuted(&a, &cnf, &plain, &what);
+                assert_eq!(c.answer(), "UNSATISFIABLE", "{}: the run with the pass off", what);
+            } else {
+                assert_eq!(a.field("status"), "none", "{}: {:?}", what, a.line());
+                assert_model(&a, &clauses, &what);
+                assert_same_search(&a, &c, a.number("work"), &what);
+            }
         }
     }
 }
