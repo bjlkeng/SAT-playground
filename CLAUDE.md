@@ -577,9 +577,10 @@ work is **solver 13** and the RL scheduler on top of it.
   against the old default, 100 of 100; the stock path 9 of 9, and at parity
   with the C kissat on the tool's corpus and on three real formulas where
   variable addition runs (without `--factorsize=5` in the list one of them
-  does 97.1M propagations where the C does 122.6M). The comparison on all
-  400 formulas was running at the commit (`log/flip-2026-12-04/flipcheck.sh`,
-  unit `flipcheck`). The
+  does 97.1M propagations where the C does 122.6M). On all 400 formulas of
+  2025, each under its own work budget, the two are identical too
+  (`log/flip-2026-12-04/flipcheck.sh`; the old values at 10G of work and
+  the stock path, each on the 100 medium formulas: 100 of 100). The
   2026 holdout has not been run with the new defaults. Rules: **a setting that fixes the formulas it was
   found on and is level everywhere else is not a gain; read the formulas
   that change sides, not the difference of two totals, and count a formula
@@ -595,7 +596,9 @@ work is **solver 13** and the RL scheduler on top of it.
   one of these", then elimination over even and odd, then a VeriPB proof by
   adding up and halving) refutes all ten weighing formulas without a model
   in 0.2 to 2.0 s, as written and in renamed copies (30 of 30 proofs
-  accepted); `oddball_29_4_ttf` is unsolved today. On the 781 formulas of
+  accepted); the search gets `oddball_29_4_ttf` at one seed in four, near
+  the limit (the old default at seed 4 in 1,619 s; not at seeds 2, 3 and 5,
+  and not with the new default at seeds 4 and 5). On the 781 formulas of
   both tracks it fires on 14: those ten, two chessboard formulas the
   counting pass already answers, and two crafted formulas the search answers
   in two minutes; on 149 it runs into its time or memory limit. So it is

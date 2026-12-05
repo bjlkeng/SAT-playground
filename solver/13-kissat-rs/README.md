@@ -15288,7 +15288,11 @@ those whole runs costs 54 ns (433.5G ticks in 23,442 s, the reading of the
 file included). So eight units a tick looks too cheap by about two times;
 that is still to be measured on a quiet machine. The 115 compared formulas
 that pay the pass's whole limit lose 7 s each in the middle and up to 96 s
-(`baseballcover12with25_and5p`).
+(`baseballcover12with25_and5p`). One correction to the text above:
+`oddball_29_4_ttf` is called unsolved there, from seeds 2 and 3. In the
+confirming run the default of the time refuted it at seed 4 in 1,619 s and
+not at seed 5, and the two-literal setting, now the default, at neither.
+So the search gets it at one seed in four, near the limit.
 
 **The second start is on the defaults of 2026-12-04.** Between the two
 starts the owner turned three options on ("The default flip of 2026-12-04"
@@ -16469,9 +16473,9 @@ the margin, or they compare another dish.
    output text apart from the lines that say an option differs from its
    default.
 
-**The result.** On every formula compared so far the new build with no
-option is the old build given the three options, in every exact field; the
-old values give the old default back; and the stock path is the C kissat's
+**The result.** On all 400 formulas of 2025 the new build with no option
+is the old build given the three options, in every exact field; the old
+values give the old default back; and the stock path is the C kissat's
 search as before.
 
 | the new build (`5a6857d5`) | against the build of the confirming run (`975c047d`) | formulas | identical |
@@ -16480,7 +16484,9 @@ search as before.
 | given the three old values, the same formulas | no option | 100 | 100 |
 | the stock path with today's list, `tests/cnf` | the same list | 9 | 9 |
 | the stock path, `tools/parity.py`: its own corpus with `--phases`, and three of the 100 at 30,000 conflicts | the C kissat 4.0.4, 80 counters a formula | 9 and 3 | 9 and 3 |
-| **no option at all**, the 400 formulas of 2025, each under its own work budget | given the three options by hand | 400 | *running when this was written* |
+| **no option at all**, the 400 formulas of 2025, each under its own work budget | given the three options by hand | 400 | **400** |
+| given the three old values, the 100 medium formulas, 10G units of work each | no option | 100 | 100 |
+| the stock path with today's list, the 100 medium formulas, 2G each | the same list | 100 | 100 |
 
 In the example's terms: the dish cooked from the new card with no notes is,
 step for step, the dish of the tasting. On `bp4_CSO_AM_IXA_LP`, one of the
@@ -16506,10 +16512,15 @@ of 2025 that the checker did not finish are confirmed.
 
 **Caveats.**
 
-- **The full comparison was still running when this was written.** The
-  100 medium formulas are a sample; the same comparison on all 400 formulas
-  of 2025, each under its own work budget, is the last row of the table
-  (`log/flip-2026-12-04/flipcheck.sh`, unit `flipcheck`).
+- **The comparison is under work budgets and on the 2025 track.** Of the
+  400 formulas, both runs end 123 with a model and 191 with a refutation,
+  stop 85 at the formula's work budget at the same unit of work, and die
+  on one while it is read (`17.normalised`, which does not fit into this
+  tool's 16 GiB; the same point in both). The 2024 formulas were not
+  compared this way. The pairing pass's run that follows has the new
+  default as its shipped arm at seed 4 on both tracks, on the clock; set
+  beside the arm `fsize4` of the confirming run it shows the flip there
+  too ("The pairing pass").
 - **The 2026 holdout has not been run with these defaults.** It is looked
   at once for a promoted set, and that is the owner's word to give.
 - **The numbers above this section are the old defaults'.** "Shipped" in
