@@ -630,9 +630,29 @@ work is **solver 13** and the RL scheduler on top of it.
   one. A tick of the pass cost about 99 ns there, a tick of the whole run
   54 ns, so eight units a tick looks too cheap by about two times, and a
   formula that pays the whole limit loses 7 s typically and up to 96 s.
-  **The run on both tracks is the second start, on the defaults of
-  2026-12-04** (`log/pair-run-2026-12-04/pairrun2.sh`, unit `pairrun2`).
-  Whether the pass goes on is the owner's call after that run. Rule: **a
+  *The run on both tracks* (2026-12-04/05, the second start, on the
+  defaults of 2026-12-04; README, "The run on both tracks";
+  `log/pair-run-2026-12-04/read/analyse.py`): seed 4, 1,800 s, shipped
+  against shipped with the pass. **2025: 343 solved against 341; 2024: 320
+  against 320; no contradiction, no answer that failed its check.** The
+  pass refutes the ten weighing formulas of 2025 in 1.0 to 5.7 s, every
+  proof confirmed: `oddball_29_4_ttf` is the formula gained, and the other
+  nine the search refutes too, in 3.7 to 1,494 s. The second formula of the
+  +2 is a solve at 98% of the limit with the same search. On 2024 it
+  refutes nothing. Every other formula both arms solve has the same
+  conflict count (652 of 661), and with six formulas compared afterwards
+  every formula of 2025 has a same-search verdict (389 the same, 10
+  refuted, `17.normalised`). Cost: the pass runs into its limit on 119 of
+  the 400 and 75 of the 381 formulas; its work is 0.18% and 0.10% of the
+  arm's tick PAR-2 sum; a formula at the limit loses 5 to 8 s under load
+  and 2.3 to 7.5 s on an idle machine, where a tick of the pass costs 0.8
+  to 2.2 times a tick of the search (1.45 in the middle of nine formulas;
+  under load two to three times). The constant stays 8. **The shipped arm
+  of that run is also the default flip on the clock**: against the arm
+  `fsize4` of the confirming run, all 661 formulas both solve have the same
+  conflicts and the same work, on 2024 too. **The decisions asked of the
+  owner on 2026-12-05: the pass on by default, or off; and whether to look
+  at the 2026 holdout once for the default set.** Rule: **a
   gate that compares two runs has to say what it does with a formula that
   dies before the thing compared, in both runs** (one such formula stopped
   this run's first start).

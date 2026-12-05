@@ -15301,6 +15301,224 @@ the new defaults: the same check of pass off against on, then both tracks
 at seed 4 (`log/pair-run-2026-12-04/pairrun2.sh`, unit `pairrun2`, behind
 the flip's own check). What is measured is then what would be turned on.
 
+### The run on both tracks (2026-12-04/05; on the defaults of 2026-12-04)
+
+**The question.** With the pass on, does the solver solve more of the 781
+formulas of the two tracks, and what does the pass cost the formulas it
+does nothing for?
+
+**A few facts.**
+- The pass looks before the search, for at most 100 million ticks of its own
+  work. If it finds the counting argument it ends the run with "no model"
+  and a proof. If not, it says nothing and the search starts as it would
+  have.
+- *The same search* means the same number of conflicts (dead ends) before
+  the answer. Two runs with the same search differ only in what the clock
+  did to them.
+- A run is *solved* when the answer comes inside 1,800 s. A solve at
+  1,770 s is a coin: a few seconds on a busy machine decide it.
+
+**The example.** The three people who must each be in one pair are the whole
+argument: three rules, every pair counted twice, so twice the number of
+pairs would be 3. The pass finds that pattern or it does not. A formula
+without it pays for the looking and gets nothing.
+
+**What was done.**
+1. One frozen build with the defaults of 2026-12-04 (`5a6857d5`), two arms
+   started side by side on every formula: *shipped*, and *pass* (shipped
+   plus `--structpair=1`).
+2. Before the clock: the pass off against on under a conflict limit on the
+   400 formulas of 2025, as at the first start.
+3. On the clock: the 400 formulas of 2025 and the 381 of 2024, seed 4,
+   1,800 s, answers checked.
+4. Read formula by formula: every outcome that differs, every formula both
+   arms solve with another conflict count, the pass's own line, and its
+   work.
+5. Set the shipped arm beside the arm of the confirming run that became the
+   default (`fsize4`, the build before, given the three options by hand).
+6. On the idle machine afterwards: what a tick of the pass costs in seconds
+   beside a tick of the search, on nine formulas where the pass reaches its
+   limit.
+
+**The result.** The pass gains one formula on 2025 and none on 2024, loses
+none, and leaves every other search as it was.
+
+| | shipped | pass |
+|---|---|---|
+| solved, 2025 (400) | 341 | 343 |
+| solved, 2024 (381) | 320 | 320 |
+| refuted by the pass | | 10 on 2025, 0 on 2024 |
+| formulas both solve, with the same conflict count | | 652 of 661; the other 9 are refuted by the pass |
+| contradictions; answers that do not count | 0; 0 | 0; 0 |
+| wall PAR-2, pass against shipped | | 0.975 on 2025, 1.001 on 2024 |
+
+In the example's terms:
+
+- **Where the pattern is there, the pass ends the run in seconds.** It is
+  in the ten weighing formulas of 2025 that have no model, as the tool had
+  said. `oddball_29_4_ttf` is refuted in 2.1 s where the shipped arm runs
+  into the limit (42 million conflicts); that is the formula gained. The
+  other nine the search refutes too, in 3.7 to 1,494 s; with the pass they
+  take 1.0 to 5.7 s. All ten proofs are confirmed by the checker.
+- **The second formula of the "+2" is a coin, not the pass.**
+  `lockchart-group1-L210-K303-p8d4j1` is solved by the pass arm at 1,770 s
+  and missed by the shipped arm, with the same search (the pass found
+  nothing there and paid its whole limit). In the confirming run the same
+  search solved it at 1,741 s.
+- **Where the pattern is not there, nothing changes but the clock.** On
+  2024 the pass refutes nothing: the chessboard formulas (`mchess_15`,
+  `16`, `17`) are answered by the counting pass before it, so it is skipped
+  there. All 320 formulas both arms solve have the same conflict count, and
+  the same 61 are unsolved.
+
+**What it costs.**
+
+| | 2025 | 2024 |
+|---|---|---|
+| formulas where the pass runs into its limit | 119 of 400 | 75 of 381 |
+| the pass's work, all formulas | 13.60G ticks | 8.78G ticks |
+| as a share of the arm's tick PAR-2 sum | 0.18% | 0.10% |
+| seconds lost on a formula at the limit, typical | 8.0 s | 5.2 s |
+| time of the formulas at the limit that both arms solve | +2.85% | +2.85% |
+| time of the other formulas both arms solve | -0.35% and +0.22% | -0.51% and +0.47% |
+
+The last row is the noise of the run: two groups of formulas on which the
+pass does little or nothing differ by a few tenths of a percent either way.
+The seconds are from a loaded machine, the two arms side by side.
+
+**On the idle machine afterwards** the whole limit costs 2.3 to 7.5 s, 5.4 s
+in the middle of nine formulas. A tick of the pass costs 23 to 75 ns there,
+and a tick of the search on the same formula 25 to 77 ns. Formula by formula
+the pass's tick is 0.8 to 2.2 times the search's, 1.45 in the middle. So
+"eight units of the pass's work are one tick" is right to within a factor of
+about one and a half: the pass's work is counted some 40% too low, on a
+tenth to a fifth of a percent of the total. Under load it had looked like a
+factor of two to three (a tick of the pass at 85 to 114 ns): with 32 runs
+sharing the machine's memory the pass slows down more than the search does.
+The constant stays 8. The run that was measured has it, and a fitted 6 would
+move the work clock of every formula for a correction of under a tenth of a
+percent of tick PAR-2.
+
+**What it means.** The run is what the census of the tool had forecast: the
+ten weighing formulas on 2025, nothing new on 2024, one formula gained. The
+argument is general in form and it is found in one family. For that the
+solver pays about a seventh of a percent of its work, and 5 to 8 s on the
+quarter of the formulas where the pass looks until its limit.
+
+**Caveats.**
+- **One seed.** The gain is certain in kind (a refutation with a checked
+  proof does not depend on the seed), and its size depends on the seed:
+  the search by itself got `oddball_29_4_ttf` at one seed of four with the
+  defaults before 2026-12-04, and at none of two with the new ones.
+- **Not every answer was confirmed.** No answer failed its check. The
+  checker confirmed 324 of the shipped arm's 341 answers on 2025 and did
+  not finish 17 (pass: 326 and 17); on 2024, 306 and 14 (pass: 305 and 15:
+  one proof of the same search, `ctl_4291_567_2_unsat`, ran past the
+  checker's hour in one arm and not in the other).
+- **`17.normalised` needs its second try with 30 GB in both arms**, as in
+  every run (solved in 218 and 220 s).
+- **The check before the clock left six formulas out**, because one of
+  their two runs ran past that check's 1,200 s. They were compared
+  afterwards on the idle machine at 20,000 conflicts: the same search on
+  six of six (`log/pair-run-2026-12-04/six/`). With them every formula of
+  2025 has a verdict: 389 the same search, 10 refuted by the pass, and
+  `17.normalised`, which dies while it is read in both runs.
+- **The 2026 holdout was not looked at.**
+
+**The decision asked.** Turn the pairing pass on by default, or leave it
+off.
+
+#### The pass's line, formula by formula (`analyse.py cost`)
+
+| the pass's line in the pass arm | 2025 | work | 2024 | work |
+|---|---|---|---|---|
+| `none`: looked to its end and found no odd pairing | 160 | 1.38G | 249 | 1.29G |
+| limit reached while it looks for failed literals | 67 | 6.70G | 24 | 2.40G |
+| limit reached among the groups | 46 | 4.60G | 46 | 4.60G |
+| limit reached among the "not both" pairs | 6 | 0.60G | 2 | 0.19G |
+| limit reached in the elimination over even and odd | 0 | | 3 | 0.30G |
+| `overflow`: past the stage's clause limit, not read | 56 | 0 | 36 | 0 |
+| skipped: an earlier pass had refuted the formula | 48 | 0 | 21 | 0 |
+| `root-conflict`: plain failed literals refute it; left to the search | 7 | 0.03G | 0 | |
+| `refuted` | 10 | 0.29G | 0 | |
+| all | 400 | 13.60G | 381 | 8.78G |
+
+#### Every formula whose outcome or conflict count differs (`analyse.py differ`)
+
+| formula | shipped | pass | why |
+|---|---|---|---|
+| `oddball_29_4_ttf` | not solved (42,003,061 conflicts at the limit) | refuted in 2.1 s | the pass, 29.9M ticks |
+| `lockchart-group1-L210-K303-p8d4j1` | not solved (78,008 conflicts at the limit) | model at 1,770 s, 83,468 conflicts | the same search; a solve at 98% of the limit |
+| `oddball_26_4_ttf` | refuted in 1,494 s | 1.7 s | the pass, 22.3M ticks |
+| `oddball_26_5_ttf` | 704 s | 5.7 s | the pass, 66.5M ticks |
+| `oddball_24_4_ttf` | 389 s | 1.5 s | the pass, 17.0M ticks |
+| `oddball_24_5_ttf` | 222 s | 4.6 s | the pass, 51.5M ticks |
+| `oddball_19_4_ttf` | 103 s | 1.0 s | the pass, 7.8M ticks |
+| `oddball_22_5_ttf` | 80 s | 3.5 s | the pass, 38.1M ticks |
+| `oddball_13_5_ttf` | 28 s | 1.5 s | the pass, 8.8M ticks |
+| `oddball_20_5_ttf` | 10.5 s | 3.0 s | the pass, 30.7M ticks |
+| `oddball_17_5_ttf` | 3.7 s | 2.4 s | the pass, 17.7M ticks |
+
+On 2024 no formula differs in outcome or in conflict count.
+
+#### The new default on the clock, beside the arm that was measured (`analyse.py cross`)
+
+The shipped arm of this run is the new default with no option. The arm
+`fsize4` of the confirming run is the build before, given the three options
+by hand, at the same seed and limit. Under work budgets the two are
+identical on the 400 formulas of 2025 ("The default flip of 2026-12-04").
+On the clock, and on the 2024 track too:
+
+| | 2025 | 2024 |
+|---|---|---|
+| solved by the new default / by `fsize4` | 341 / 342 | 320 / 320 |
+| solved by both | 341 | 320 |
+| of them with another conflict count, or another work | 0, 0 | 0, 0 |
+| solved by one only | `lockchart-group1-L210-K303-p8d4j1`: there at 1,741 s, not here | none |
+
+So the flip is the measured arm on the clock as well, formula for formula,
+and on the track the work-budget check did not cover.
+
+#### What a tick costs on the idle machine (`quiet.py`)
+
+One process at a time on one core, the smallest of three runs. "Pass" is the
+run stopped before the search with the pass on, less the same run with it
+off. "Search" is the first 50,000 conflicts.
+
+| formula | the pass stops | seconds for its limit | ns a tick of the pass | ns a tick of the search | ratio |
+|---|---|---|---|---|---|
+| `mp1-blockpuzzle_9x9_s1_free9` | among the groups | 2.3 | 23 | 29 | 0.79 |
+| `gm16spctrc` | among the groups | 5.3 | 53 | 25 | 2.11 |
+| `spg_300_300` | among the groups | 5.8 | 58 | 77 | 0.76 |
+| `bp4_CB_LP_FPBLE` | looking for failed literals | 7.0 | 70 | 31 | 2.22 |
+| `oski15a01b02s_opt` | looking for failed literals | 6.5 | 65 | 54 | 1.19 |
+| `pj2008_k80` | looking for failed literals | 7.5 | 75 | 52 | 1.45 |
+| `aaai10-planning-ipc5-pathways-17-step20` | among the "not both" pairs | 4.5 | 45 | 25 | 1.80 |
+| `b17` | among the "not both" pairs | 5.4 | 54 | 30 | 1.82 |
+| `reconf10_68_queen14_1` | among the "not both" pairs | 4.6 | 46 | 41 | 1.12 |
+
+#### Reproduce, and names
+
+```bash
+bash log/pair-run-2026-12-04/pairrun2.sh        # the check, the gate and the two clock runs (unit pairrun2), about 14 hours
+R=log/abtest-pairb25s4-2026-12-04-23-44-56
+python3 tools/as_report.py ship4=$R/ship4/results.tsv pair4=$R/pair4/results.tsv --baseline ship4 --timeout 1800
+python3 log/pair-run-2026-12-04/read/analyse.py totals checks differ cost cross
+python3 log/pair-run-2026-12-04/read/quiet.py log/pair-run-2026-12-04/read/quiet.tsv 3     # idle machine only
+```
+
+Arms: `ship4` (`--seed=4`), `pair4` (+ `--structpair=1`). Runs:
+`log/abtest-pairb25s4-2026-12-04-23-44-56`,
+`log/abtest-pairb24s4-2026-12-05-06-19-59`; the check before the clock in
+`log/pair-run-2026-12-04/same/` (383 the same search, 10 refuted, 6 not
+compared, `17.normalised` dead before the stage in both: the first start's
+counts, with 12.91G ticks of the pass and 1,328 s more process time);
+reports in `log/pair-run-2026-12-04/read/` (`report-25s4.txt`,
+`report-24s4.txt`, `quiet.tsv`). Frozen build `solver/13-j52-flip-snapshot`
+(`5a6857d5`, the solver of commit `3db214a`). Machine: Xeon Gold 6154, 32
+solver processes at 16,000 MiB, each job's checkers on the job's own core.
+Started 2026-12-04 23:44, ended 2026-12-05 12:26.
+
 ### Where it sits, and what it may do
 
 `src/structpair.rs`, called from the stage (`src/structure.rs`) behind the
