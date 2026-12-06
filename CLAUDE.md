@@ -675,7 +675,7 @@ work is **solver 13** and the RL scheduler on top of it.
   gate that compares two runs has to say what it does with a formula that
   dies before the thing compared, in both runs** (one such formula stopped
   this run's first start).
-- **The 2023 main track and two measurements (2026-12-05/06; beads
+- **The 2023 main track and two measurements, each with no solver code (2026-12-05/06; beads
   `SAT-playground-ami`, `sep`, `d96.18`)** — the owner chose three items after
   the pairing pass went on by default (solver README, "The 2023 main track: a
   third year" and "Memory requests: where they are made, and the time before
@@ -719,6 +719,34 @@ work is **solver 13** and the RL scheduler on top of it.
   on the four cores a 32-job run leaves free, at most four processes at a
   time. Tools: `log/alloc-2026-12-05/` (`shim/count_malloc.so`, `rate.py`,
   `upfront.py`, `sites.py`, `sitediff.py`).
+  *The recovered counts handed to a solver that reasons with sums* (bead
+  `d96.18`; solver README, "The recovered counts, handed to a solver that
+  reasons with sums"; `tools/sums_try.py`, tools only). The counts and
+  at-most-one groups our readers find on the 27 unsolved scheduling formulas
+  of 2024 and 2025, given to Exact (cutting planes, venv
+  `~/.cache/sat13-pb/venv`) and to CP-SAT (one worker) in four forms, 1,800 s
+  a run: **7 of 27 answered**, every model checked, no two runs disagreeing.
+  Five of the six `SC25_Timetable` formulas: the four models in 12 of 12 runs
+  of Exact over three seeds (ours: 16 of 132 runs), and one formula of
+  unknown answer refuted in 10 to 15 s; two of the nine `pcmax` formulas by
+  CP-SAT with the weighted sums of `tools/wsum_read.py`; nothing on break
+  scheduling, `ITC2021`, `j3037`, `worker`, or the 2023 track's two open
+  timetable formulas. The refutation is plain adding up: 30 counts "at least
+  2 of these 58" against 58 groups "at most one of these 34"
+  (`log/sums-2026-12-05/read/core.py`). **Our count engine reads those counts
+  and never checks them that way: a recovered count is only ever a network's
+  cap, never a row with its need** (`card::build`); a toy shows it
+  (`log/sums-2026-12-05/toy/toy.py`: 12 pupils who each need two of 23 slots;
+  the default: no answer in 120 s). Candidate, not built, the owner's call:
+  counts as rows in the engine's networks. Cutting-planes learning in the
+  search (bead `dqk`) is not what this calls for. Rules: **recovered counts
+  put beside the clauses they come from test nothing: a sums solver then
+  explains every step by a pair and learns clauses (ten pigeons: no answer in
+  60 s beside, at once in place); hand them over in place of what they say**;
+  **a "no model" from an outside solver is its word, not a proof** (Exact's
+  proof format is 1.1, our checker reads 2.0 and 3.0); when an outside solver
+  refutes a formula fast, ask it for the smallest contradictory set
+  (`extractMUS`) before proposing a method: it named the argument in 36 s.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

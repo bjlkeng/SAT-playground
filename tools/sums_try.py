@@ -17,7 +17,7 @@ needs time that doubles with every pigeon.  Does that solve the formulas we do n
       columns (literals of which at most one is true) and the rows (clauses).
 
   sums_try.py solve FILE.cnf[.xz] --arm ARM --engine ENGINE [--reading JSON] [--wsums JSON]
-                    [--timeout S] [--solver P]
+                    [--timeout S] [--solver P] [--seed N]
       One run, one JSON line.  Arms, each a model the engine gets:
         clauses   the file's clauses and nothing else (what the engine does with the file)
         counts    the clauses, and every count and every column of the reading as one
@@ -44,8 +44,8 @@ needs time that doubles with every pigeon.  Does that solve the formulas we do n
       UNSAT answer is the engine's word: no proof is written or checked.
 
   sums_try.py batch JOBS.tsv OUT_DIR [--jobs N] [--timeout S]
-      JOBS.tsv: file, arm, engine, reading, wsums (tab separated, a head line; `-` for none;
-      the arm without "+wsums").
+      JOBS.tsv: file, arm, engine, reading, wsums and, if wanted, a seed for the engine (tab
+      separated, a head line; `-` for none; the arm without "+wsums").
       Runs them N at a time, each on a core of its own (the harness's layout: 0-15, 18-33),
       16 GiB of address space each, and appends each result to OUT_DIR/results.jsonl.  A job
       whose line is there already is not run again.
@@ -238,9 +238,9 @@ def fill_in(a, cnf_clauses, nvars, value, left_out):
     return full, "filled"
 
 
-def run_exact(nvars, clauses, extra, timeout):
+def run_exact(nvars, clauses, extra, timeout, seed):
     import exact
-    s = exact.Exact()
+    s = exact.Exact([("seed", str(seed))] if seed is not None else [])
     names = [f"x{v}" for v in range(nvars + 1)]
     for v in range(1, nvars + 1):
         s.addVariable(names[v])
@@ -262,7 +262,7 @@ def run_exact(nvars, clauses, extra, timeout):
     return {"UNSAT": "UNSATISFIABLE", "INCONSISTENT": "UNSATISFIABLE"}.get(state, "UNKNOWN:" + state), None, info
 
 
-def run_cpsat(nvars, clauses, extra, timeout):
+def run_cpsat(nvars, clauses, extra, timeout, seed):
     from ortools.sat.python import cp_model
     m = cp_model.CpModel()
     x = [None] + [m.NewBoolVar(f"x{v}") for v in range(1, nvars + 1)]
@@ -276,6 +276,8 @@ def run_cpsat(nvars, clauses, extra, timeout):
             m.Add(e <= high)
     sv = cp_model.CpSolver()
     sv.parameters.num_search_workers = 1
+    if seed is not None:
+        sv.parameters.random_seed = seed
     sv.parameters.max_time_in_seconds = timeout
     built = time.time()
     st = sv.Solve(m)
@@ -289,7 +291,7 @@ def cmd_solve(a):
     t0 = time.time()
     nvars, clauses = read_cnf(a.file)
     kept, extra, left_out = constraints(a, nvars, clauses)
-    status, value, info = (run_exact if a.engine == "exact" else run_cpsat)(nvars, kept, extra, a.timeout)
+    status, value, info = (run_exact if a.engine == "exact" else run_cpsat)(nvars, kept, extra, a.timeout, a.seed)
     solve_seconds = round(time.time() - info.pop("built_at"), 2)
     ok = None
     if status == "SATISFIABLE" and left_out:
@@ -302,7 +304,7 @@ def cmd_solve(a):
         if not ok:
             status = "BAD-MODEL"
     out = {"file": os.path.basename(a.file), "arm": a.arm + ("+wsums" if a.wsums else ""), "engine": a.engine,
-           "status": status, "model_checked": ok, "seconds": round(time.time() - t0, 2),
+           "seed": "default" if a.seed is None else str(a.seed), "status": status, "model_checked": ok, "seconds": round(time.time() - t0, 2),
            "solve_seconds": solve_seconds, "variables": nvars, "clauses": len(clauses), "kept_clauses": len(kept),
            "left_out_variables": len(left_out) if left_out is not None else 0, "added": len(extra), **info}
     print(json.dumps(out), flush=True)
@@ -318,23 +320,29 @@ def cmd_batch(a):
     if os.path.exists(res):
         for line in open(res):
             r = json.loads(line)
-            done.add((r["file"], r["arm"], r["engine"]))
+            done.add((r["file"], r["arm"], r["engine"], r.get("seed", "default")))
     jobs = []
     for i, line in enumerate(open(a.jobs).read().splitlines()[1:]):
-        f, arm, engine, reading, wsums = line.split("\t")
-        if (os.path.basename(f), arm + ("+wsums" if wsums != "-" else ""), engine) not in done:
-            jobs.append((f, arm, engine, reading, wsums))
+        f, arm, engine, reading, wsums, seed = (line.split("\t") + ["-"])[:6]
+        try:                                   # the seed as `solve` records it: "02" is 2
+            seed = "default" if seed == "-" else str(int(seed))
+        except ValueError:
+            sys.exit(f"{a.jobs}, line {i + 2}: the seed {seed!r} is no whole number")
+        if (os.path.basename(f), arm + ("+wsums" if wsums != "-" else ""), engine, seed) not in done:
+            jobs.append((f, arm, engine, reading, wsums, seed))
     cores = ([int(c) for c in a.cores.split(",")] if a.cores else list(range(0, 16)) + list(range(18, 34)))[:a.n]
     free = list(reversed(cores))
     print(f"{len(jobs)} jobs to run, {len(done)} done before, {len(cores)} at a time", flush=True)
 
     def one(job):
-        f, arm, engine, reading, wsums = job
+        f, arm, engine, reading, wsums, seed = job
         core = free.pop()
         cmd = [PY[engine], os.path.abspath(__file__), "solve", f, "--arm", arm, "--engine", engine,
                "--timeout", str(a.timeout)]
         if a.solver:
             cmd += ["--solver", a.solver]
+        if seed != "default":
+            cmd += ["--seed", seed]
         if reading != "-":
             cmd += ["--reading", reading]
         if wsums != "-":
@@ -360,11 +368,12 @@ def cmd_batch(a):
             r = json.loads(line)
         except ValueError:
             r = {"file": os.path.basename(f), "arm": arm + ("+wsums" if wsums != "-" else ""), "engine": engine,
+                 "seed": seed,
                  "status": f"NO-RESULT(exit {p.returncode})", "seconds": round(time.time() - t0, 2),
                  "error": (err or "")[-300:]}
         with open(res, "a") as out_f:
             out_f.write(json.dumps(r) + "\n")
-        print(r["file"][:50], arm, engine, r["status"], r["seconds"], flush=True)
+        print(r["file"][:50], arm, engine, seed, r["status"], r["seconds"], flush=True)
 
     with concurrent.futures.ThreadPoolExecutor(len(cores)) as pool:
         list(pool.map(one, jobs))
@@ -433,6 +442,7 @@ def main():
     p.add_argument("--reading")
     p.add_argument("--wsums")
     p.add_argument("--solver", help="for the arm relaxed: the solver that fills in the left-out variables")
+    p.add_argument("--seed", type=int, help="a seed for the engine (its own default when left out)")
     p.add_argument("--timeout", type=float, default=1800)
     p.set_defaults(func=cmd_solve)
     p = sub.add_parser("batch")

@@ -17244,6 +17244,145 @@ Names: `log/alloc-2026-12-05/` (`rate-default.tsv`, `rate-default-0.tsv`,
 `rate-stock.tsv`, `upfront.tsv`, the DHAT profiles `dhat-*.json`, the time
 profiles `perf-*.txt`), the build with symbols in `target-sym/`.
 
+## The recovered counts, handed to a solver that reasons with sums (2026-12-05/06; bead `SAT-playground-d96.18`; tools only, nothing in the solver)
+
+**The question.** Scheduling written with counts is the largest class the
+default leaves unsolved: 20 formulas of the 2024 track and 7 of 2025. Our
+count reader recovers the counts those files were written from, and our count
+engine uses them one propagation at a time, with no gain in solved formulas.
+A pseudo-Boolean solver can do more with a count: it adds counts up and
+divides (cutting planes). Before any such reasoning is built into the solver:
+does a solver of that kind, given our recovered counts, answer these formulas?
+
+**In everyday terms.** Twelve pupils each need two lessons with the one piano
+teacher, and the week has 23 lesson slots. Anyone who adds up sees it at
+once: 24 lessons do not fit into 23 slots. A solver that only learns clauses
+cannot add up. It tries a timetable, fails, learns "not this pupil here when
+that one is there", and tries the next; the number of such lessons it needs
+doubles with every pupil.
+
+| the toy (`log/sums-2026-12-05/toy/toy.py`): every pupil needs 2 slots, a slot takes one pupil | our default | Exact, given the sums |
+|---|---|---|
+| 4 pupils, 7 slots | refuted in 0.02 s, 53 conflicts | at once |
+| 8 pupils, 15 slots | 11.6 s, 309,515 conflicts | 3.8 s |
+| 12 pupils, 23 slots | no answer in 120 s (2.9 million conflicts) | 40 s |
+
+**What was done.**
+1. `tools/sums_try.py read` runs the solver's own readers on a formula and
+   writes what they return: every count ("at least 2 of these 58") and every
+   group of which at most one may be true (a column of a grid).
+2. `tools/sums_try.py solve` gives a formula to an outside solver in one of
+   four forms: the **clauses** alone; the clauses with the **counts** beside
+   them; the sums **in place of** the two-literal clauses they say already
+   (the arm `native`, the same formula); and the sums without the encodings'
+   bookkeeping (the arm `relaxed`: every clause over a variable no count, group
+   or row names is left out; a weaker formula, whose models our solver then
+   has to fill in). For the nine machine-scheduling files the weighted sums of
+   `tools/wsum_read.py` can be added to any form.
+3. Two outside solvers: **Exact** 2.2.1 (cutting planes; a fork of
+   RoundingSat) and **CP-SAT** with one worker (clause learning with a linear
+   relaxation). Each lives in a tools environment of its own and is no part
+   of the solver.
+4. 198 runs on the 27 formulas, 1,800 s a run, 32 at a time. A model is
+   checked against every clause of the file before it counts. A "no model" is
+   the outside solver's word: no proof was checked.
+
+**A lesson from the tool's own test.** Ten pigeons in nine holes, written with
+pairs. Given each hole's "at most one" as a sum **beside** the pairs, Exact
+finds nothing in 60 s: it explains every step by a pair and learns clauses.
+Given the sums **in place of** the pairs it refutes the formula at once. So
+"add the recovered counts to the file" is not a test of what sums can do.
+
+**The result.** 7 of the 27 formulas are answered. No two runs disagree, no
+answer goes against a known one, and all 5 models pass the check.
+
+| family | formulas | answered | how |
+|---|---|---|---|
+| timetable, 2025 (`SC25_Timetable`) | 6 | 5 | 4 models in 95 to 1,014 s and one "no model" in 10 s, by Exact with the sums in place of the pairs |
+| machine scheduling, 2024 (`pcmax`) | 9 | 2 | one model in 94 s, one "no model" in 70 s, by CP-SAT with the weighted sums; no solver of the 2024 competition solved either |
+| break scheduling, sports timetabling (`ITC2021`), `j3037`, `worker` | 12 | 0 | nothing in any form |
+
+By form and solver (formulas answered): the clauses alone, Exact 2 and CP-SAT
+0; the sums in place of the pairs, Exact 5 and CP-SAT 1; with the weighted
+sums, CP-SAT 2 and Exact 0 of the nine; the weaker form, 1 each (the
+refutation), and in 38 of its 54 runs a model of the weaker formula that does
+not extend to the file.
+
+*The timetable models.* Exact was then run at two more seeds on the six
+timetable formulas: it finds the model of each of the four that have one in
+**12 of 12 runs** (41 to 1,014 s). Our solver found them in 16 of 132 runs
+since 2026-11-20 (3, 6, 3 and 4 of 33 each, over many arms and seeds). With
+the clauses alone Exact finds two of the four, in 558 and 1,274 s: part of
+the gain is another solver's search, part is the counts.
+
+*The timetable refutation.* `SC25_Timetable_C_495_E_43_Cl_35_D_7_T_58`
+(answer not known before; 0 of our 33 runs) is refuted by Exact in 10, 14 and
+15 s at three seeds, by CP-SAT in 44 s, and in the weaker form by both in 16
+and 17 s. With the clauses alone neither refutes it in 1,800 s. The smallest
+contradictory set of handed-over counts (Exact's `extractMUS`,
+`read/core.py`) is **30 counts "at least 2 of these 58" and 58 groups "at most
+one of these 34"**: 60 places wanted where 58 are allowed, the piano teacher
+above. (The 90 constraints alone are not contradictory: four of the counts'
+literals are in no group of the set, and the file's clauses rule those out.)
+
+*Why our count engine does not see it.* It reads these counts and groups
+(1,480 counts and 4,268 grids on that formula) and checks networks of them,
+where rows want true literals and caps allow few. But a network's rows are
+clauses ("at least one") or cliques of pairs, and a recovered count is only
+ever a network's cap (`card::build`): one with a need of two is never a row
+against the groups. The toy says the same: the engine reads the 12 counts,
+finds no violation, and the search runs out of time. **That is a small change
+inside the engine we have, not cutting-planes learning in the search**: a
+network that takes a recovered count as a row with its need would see 24
+against 23 at the root, and the proof is the sum our checker already takes.
+Not built; the owner's call.
+
+*Machine scheduling.* With the weighted sums ("the durations of my jobs add up
+to at most my room") CP-SAT finds the model of `pcmax-...-m12-8049-55035-SAT`
+in 94 s and refutes `pcmax-...-m19-10199-62102-UNSAT` in 70 and 78 s. Seven
+of the nine stay open, and Exact answers none of the nine.
+
+*The 2023 track's two timetable formulas that nobody solves* got the same arms
+afterwards: no answer.
+
+**What it means.**
+- Counting does answer formulas we do not: five timetable formulas of 2025
+  and two machine-scheduling formulas of 2024, of 27.
+- The one refutation is plain adding up at the root. The candidate for the
+  solver is small: counts as rows in the count engine's networks.
+- The four timetable models are found every time by a solver that propagates
+  the counts natively and learns from them. Whether that is its propagation,
+  its learning or its search was not separated; the clauses-alone runs say it
+  is partly the search.
+- 20 of the 27 are answered by nothing here. Break scheduling, sports
+  timetabling and the rest of machine scheduling need something else.
+- For cutting planes in the search (bead `dqk`): this gives it one family of
+  models (4 formulas) and no refutation that needs it. Not a case for building
+  it now.
+
+**Caveats.** A "no model" from an outside solver is not a proof our gate
+accepts: Exact can write a proof (`proof-log`), in a format (1.1) our checker
+does not read. One run a form and solver, except the timetable formulas at
+three seeds. The runs shared the machine 32 at a time, so a "no answer" at
+1,800 s is not sharp. The engines are tools: Exact's licence is AGPL-3.0, and
+nothing of it is linked into the solver.
+
+**Reproduce.**
+```
+python3 tools/sums_try.py selftest
+python3 tools/sums_try.py read FILE.cnf.xz --json R.json
+~/.cache/sat13-pb/venv/bin/python tools/sums_try.py solve FILE.cnf.xz --arm native --engine exact --reading R.json
+python3 tools/sums_try.py batch log/sums-2026-12-05/jobs.tsv log/sums-2026-12-05/out --jobs 32
+python3 log/sums-2026-12-05/read/analyse.py
+~/.cache/sat13-pb/venv/bin/python log/sums-2026-12-05/read/core.py FILE.cnf.xz R.json
+```
+The environments: `uv venv ~/.cache/sat13-pb/venv --python 3.12` and
+`uv pip install exact`; CP-SAT is in `~/.cache/sat13-cpsat/venv`.
+
+Names: `log/sums-2026-12-05/` (`formulas.tsv`, `jobs.tsv`, `out/results.jsonl`,
+`out23/`, `out-seeds/`, `reading/`, `wsums/`, `read/analyse.py`,
+`read/core.py`, `toy/`), units `sumsbatch`, `sumsbatch23`, `sumsbatchseeds`.
+
 ## Notes from the RL scheduler's first steps (plan §10)
 
 These were written under the top heading before the sections above.
