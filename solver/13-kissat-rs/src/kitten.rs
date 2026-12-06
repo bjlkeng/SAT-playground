@@ -876,12 +876,15 @@ fn backtrack(kitten: &mut Kitten, jump: u32) {
 
 /// C `completely_backtrack_to_root_level` (non-static, internal).
 fn completely_backtrack_to_root_level(kitten: &mut Kitten) {
-    let trail = std::mem::take(&mut kitten.trail);
+    let mut trail = std::mem::take(&mut kitten.trail);
     for &lit in trail.iter() {
         unassign(kitten, lit);
     }
-    // trail was taken (CLEAR_STACK).
-    drop(trail);
+    // C: CLEAR_STACK (*trail) empties the trail and keeps its memory.  (The
+    // port dropped the vector here until 2026-12-06, so every later solve
+    // grew the trail again from nothing.)
+    trail.clear();
+    kitten.trail = trail;
     let units = std::mem::take(&mut kitten.units);
     for &ref_ in units.iter() {
         debug_assert!(kitten.k_size(ref_) == 1);
@@ -1773,6 +1776,32 @@ mod tests {
         // Statistics were exercised.
         assert!(solver.statistics.kitten_solved == 1);
         assert!(solver.statistics.kitten_ticks > 0);
+    }
+
+    #[test]
+    fn the_trail_keeps_its_memory_when_a_solve_is_taken_back() {
+        // C kitten: `CLEAR_STACK (*trail)` in completely_backtrack_to_root_level
+        // empties the trail and keeps its memory.  The port used to drop the
+        // vector, so the trail grew again from nothing in every later solve
+        // (the largest source of the search's allocator calls on three
+        // profiled formulas; bead SAT-playground-sep).
+        let mut solver = test_solver();
+        let mut kitten = kitten_embedded();
+        // six free variables in three clauses: the model needs decisions
+        for v in 0..3 {
+            kitten_clause(&mut kitten, &mut solver, &[elit(2 * v, false), elit(2 * v + 1, false)]);
+        }
+        assert_eq!(kitten_solve(&mut kitten, &mut solver), 10);
+        let held = kitten.trail.capacity();
+        assert!(kitten.trail.len() >= 3 && held >= kitten.trail.len());
+        // an assumption after a solve takes the solve back to the root level
+        kitten_assume(&mut kitten, elit(0, true));
+        assert!(kitten.trail.is_empty());
+        assert_eq!(kitten.trail.capacity(), held, "the emptied trail gave its memory away");
+        // and the next solve is the same solve as ever
+        assert_eq!(kitten_solve(&mut kitten, &mut solver), 10);
+        assert_eq!(kitten_value(&kitten, elit(0, false)), -1);
+        assert_eq!(kitten_value(&kitten, elit(1, false)), 1);
     }
 
     #[test]
