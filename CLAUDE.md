@@ -782,9 +782,52 @@ work is **solver 13** and the RL scheduler on top of it.
   been run with it. *B, the slip of the port* (bead `sep`): `kitten` keeps
   its trail's memory; the same search on 100 of 100 and 9 of 9; the search's
   allocator calls drop by a third to two thirds on the five formulas where
-  it asked most. *C*: the count engine's networks with counts as rows (bead
-  `d96.19`), interval matching (`d96.20`) and the time before the search
-  (`594`).
+  it asked most. *C1, counts as rows* (bead `d96.19`; README, "Counts as
+  rows"; `--carddemand=1`, **off by default**): in the count engine a
+  recovered count was only ever a network's cap. With the option, the counts
+  that want two or more are rows against the at-most-one groups over their
+  literals (the grid reader's columns and cliques of the file's own pairs;
+  a literal counts for the group that holds the most of the counts'
+  literals), read once at the root before the first look, a contradiction
+  taken and nothing else (`card::build_demand`, `card::demand`,
+  `room::Step::Demand`). It refutes the pupils toy (12 pupils who need two of
+  23 slots: 2.6 s, the default no answer in 120 s) and
+  `SC25_Timetable_C_495_E_43_Cl_35_D_7_T_58` of 2025 in 13 s, the proof
+  through the gate; the answer was not known and 33 of our runs never got
+  it. On the 1,169 formulas of the three tracks a network forms on 84 and
+  the read refutes two (that one, and a 2023 formula the default refutes in
+  1.7 s), none with a model. Where it refutes nothing the search is the same
+  (294 of 296 formulas to 100,000 conflicts, the work higher by the option's
+  own, exactly; 2 cut by the wall limit), and with the option off the build
+  is the build before (100 of 100, 9 of 9). The review found two rules of
+  the engine broken for the new networks (CONVENTIONS, "The card engine"):
+  **a new kind of network has to be named where the stage decides to keep
+  its proof file open, and its build has to put its work on the clock at
+  every poll**. Not on by default: the owner's call. *A bug found by its test* (bead `ayw`): the grid reader's list of
+  what a literal excludes grew by plain doubling, and under limits of 28 to
+  36 MB a run died in the stage before the search, with every option as
+  shipped; it asks first now (`room::make_room`). *C2, interval matching*
+  (bead `d96.20`; README, "Interval matching: why 7 fall and 13 do not"; a
+  study by a delegated agent, its key numbers run again): the 20 formulas
+  are a matching that is short by one; the reader hands the engine the rows
+  in partial grids and on 13 no grid holds the whole shortage; one network
+  of every row, read once, would be short on all 20 and on `worker_30_60_25`
+  and `worker_40_80_40` of 2024 (every refutation accepted by VeriPB), and
+  on none of 40 formulas with a model. Proposed, not built: that
+  whole-formula check. *C3, the time before the first conflict* (bead `594`;
+  README, "The time before the first conflict, step by step";
+  `benchmarks/rl/passtime_2026-12-06.tsv`): our steps are 48% of the 31,600
+  s the 1,169 formulas take to their first conflict; the free walk 7,600 s
+  on 26 formulas (15 of them without a find, up to 979 s), the symmetry
+  passes' refinement 2,672 s, the pairing pass 2,575 s; a unit of the last
+  two costs 36 to 41 ns in the middle and 178 to 362 at the 90th
+  percentile, where a search tick costs about 54. Rules: **a prototype of a
+  matching check has to give every literal to one group, and which group
+  decides whether a shortage is seen** (pairs alone, columns alone, both by
+  size: three different answers); **a profile file named by the formula
+  alone is shared by a formula that is in two suites**; **a new test under
+  memory limits can find an old hole: run it with the option off before
+  blaming the change**.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

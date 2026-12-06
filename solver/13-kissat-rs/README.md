@@ -17560,6 +17560,247 @@ Names: frozen builds `solver/13-j53-pairdefault-snapshot` (before,
 `d9166f8a`), `solver/13-j55-oneround-snapshot` (new, `585a59aa`);
 `log/oneround-2026-12-06/` (`check.sh`, `check.txt`, `sample/`, `gates.sh`).
 
+## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
+
+**The question.** Our steps before the search cost time also where they find
+nothing ("Memory requests", above). Which step costs how many seconds, on
+which formulas, and where is a step's own work count a poor guide to its time?
+
+**In everyday terms.** Before a mechanic starts on a car he runs a fixed list
+of checks. Each check has a limit, written as a number of steps, not as
+minutes. On a small car a thousand steps take a minute; on a truck, where
+every step means walking around it, the same thousand take half an hour. The
+limits here are of that kind.
+
+**What was done.**
+1. Every formula of the three tracks (400 of 2025, 381 of 2024, 388 of 2023)
+   was run once to its first conflict under a time profiler (`perf record`,
+   199 samples a second; the build of 2026-12-05 with symbols; 32 runs at a
+   time, as in a track run).
+2. The samples were summed by module of the solver, so that every formula has
+   the seconds each step took, beside the work the step counts for itself
+   (`log/passtime-2026-12-06/sweep.py`, `analyse.py`;
+   `benchmarks/rl/passtime_2026-12-06.tsv` has a line a formula).
+
+**The result.** The 1,169 formulas take 31,595 s to their first conflict: 3.9
+s in the middle, 57 s at the 90th percentile, 1,138 s at most. Our own steps
+are 48% of that, kissat's own preprocessing 32%, the library's sorting,
+hashing, copying and memory requests 11% (they cannot be given to a step
+without call stacks; two profiles with stacks said most of it is our steps').
+
+| step of ours | seconds, all formulas | formulas where it takes 1 s, 10 s, 30 s or more | most |
+|---|---|---|---|
+| free walk (a local search for a model, before the search) | 7,600 | 26, 26, 23 | 979 s |
+| symmetry and point passes (their sorting of variables into look-alike groups) | 2,672 | 268, 72, 13 | 136 s |
+| pairing pass | 2,575 | 295, 82, 10 | 82 s |
+| grid reader | 855 | 346, 2, 0 | 14 s |
+| free-choice reading | 716 | 138, 12, 1 | 43 s |
+| control split's reading, parity pass, arithmetic pass, counting pass, count reader | 76 to 131 each | 70 in all, 0, 0 | 6 s |
+
+Without the 26 formulas the walk runs on, our steps take 1.3 s in the middle,
+6.5 s on average, 18 s at the 90th percentile and 155 s at most.
+
+*The free walk* is a third of all the time before the first conflict, on 26
+formulas. It finds a model on 11 of them, in 20 to 246 s. On the other 15 it
+spends its whole budget and finds none: about 270 s on eight formulas of 2023
+(seven social golfer formulas and one formula that has no model), 340 to 354
+s on the three lockchart formulas that have no model, and 892 to 979 s on the
+four largest lockchart formulas, where the search is then left half of its
+1,800 s. The budget was chosen with that known ("Free choices: the 400-cell
+run": only the full budget finds one more lockchart model, and the walk runs
+17 to 20 minutes on that group).
+
+*A unit of work is not a unit of time.* Nanoseconds a unit of a step's own
+work count, over the formulas where the step did a million units or more (a
+tick of the search costs about 54):
+
+| step | middle | 90th percentile | most | the most seconds for one formula |
+|---|---|---|---|---|
+| pairing pass | 36 | 178 | 819 | 82 s for its limit of 100M units |
+| point pass, with the sorting it shares | 41 | 362 | 2,703 | 136 s for 256M units |
+| free walk | 39 | 126 | 136 | 979 s for its budget of 7,200M units |
+| grid reader | 21 | 42 | 150 | 14 s for 91M units |
+| arithmetic pass | 9 | 15 | 52 | 1 s |
+| count reader, control split's reading, count engine's build | 3 to 4 | 5 to 7 | 10 to 21 | 6 s |
+
+So the pairing pass and the point pass cost what the search costs on a
+typical formula, and five to fifty times that on large formulas, where every
+step is a cache miss. The pairing pass was built with "eight of its steps are
+one tick" and a limit of 100,000K ticks: that is 4 s on a typical formula at
+the limit and 18 s at the 90th percentile.
+
+**What it means, and what could be done** (nothing here is built; each is a
+change to a limit and needs a run on the tracks, since a pass with a tighter
+limit finishes on fewer formulas):
+1. *The pairing pass and the point pass on large formulas.* Count their work
+   so that it follows memory, as kissat's own ticks do (a step that touches a
+   new cache line costs more), or give them a second, smaller limit above a
+   formula size. At stake: about 5,200 s of the 31,600, 82 and 72 formulas
+   with 10 s or more. The ten weighing formulas the pairing pass refutes need
+   4.5 to 66.5 million units and are small, so they would stay.
+2. *The free walk where it cannot win.* It has no way to know that a formula
+   has no model. A third of its budget would have found 10 of its 11 models
+   here (all but one need under 2.1G units) and cut the 15 misses to a third:
+   about 4,600 s saved for one formula lost at this seed. The budget is the
+   owner's measured choice of 2026-11-12; this is the data for looking at it
+   again, not a proposal to change it.
+3. *The readers' memory requests and sorting* (the grid reader, the gate
+   search of the arithmetic pass): the same work in fewer instructions, the
+   same search. At stake: a part of the library's 3,600 s.
+
+**Caveats.** One run a formula, beside 31 others: seconds are as in a track
+run, not as on a quiet machine. The run stops at the first conflict, so
+kissat's own first preprocessing is in it and later rounds are not. On the
+formulas the control split or the divider pass answers, their own solving
+shows under kissat's modules. Module is not step where code is shared: the
+sorting of variables into groups serves the point pass and the symmetry pass.
+
+**Reproduce.**
+```bash
+python3 log/passtime-2026-12-06/sweep.py log/passtime-2026-12-06/sweep.jsonl --jobs 32   # about 45 minutes
+python3 log/passtime-2026-12-06/analyse.py --list --table benchmarks/rl/passtime_2026-12-06.tsv
+```
+
+Names: `log/passtime-2026-12-06/` (`sweep.py`, `sweep.jsonl`, `analyse.py`;
+`sweep-first.jsonl` is the first sweep, in which 22 formulas that are in two
+suites shared a profile file and were run again), the build with symbols in
+`log/alloc-2026-12-05/target-sym/`.
+
+## Interval matching: why 7 fall and 13 do not (2026-12-06; bead `SAT-playground-d96.20`; a study, no solver code)
+
+**The question.** Twenty formulas of the 2023 track form one family, none has
+a model, and three solvers of that competition refute each at once. Our count
+engine refutes 7 in a second and none of the other 13 in 1,800 s ("The 2023
+main track", above). How are the files written, what argument refutes them,
+and what do the 7 have that the 13 lack?
+
+**In everyday terms.** Guests are to be seated, each on a chair from their own
+list, one guest a chair. There is exactly one guest too many. Nobody has to
+try seatings: find a group of guests whose lists together name one chair
+fewer than the group has guests, and add up. Our engine can add up. It is
+handed the guests in several partial groups, never all in one, and no single
+group is short.
+
+**How the files are written** (`log/sc2023-2026-12-05/intervals/decode.py`;
+all 20 have this form). Words used below: a *row* is a clause "this guest
+takes one of these chairs"; a *column* is a set of literals of which at most
+one is true ("this chair seats one guest"); the *witness* is the smallest
+group of guests whose lists name one chair too few; a *grid* is a group of
+rows with their columns as our reader returns it, and the count engine checks
+one grid at a time.
+1. One variable for every allowed pair of guest and chair. (Guests are right
+   ends of intervals and chairs left ends; a pair is allowed when the two
+   intervals overlap and neither holds the other.)
+2. About half the variables have their sign flipped at random. That is why
+   the two-literal clauses show all three sign patterns in the ratio 1 : 2 :
+   1; it is not a hidden encoding.
+3. A clause for every guest over its pairs: 82 to 85 rows of 1 to 97
+   literals.
+4. For every chair "not both" for every two of its pairs: 91 to 97 columns,
+   49,000 to 71,000 pair clauses.
+5. 17 to 82 variables left over from removed guests sit in columns only.
+
+**The toy by hand.** Five intervals, a holds b holds c, and d holds e. Three
+guests are left, each with the same two chairs on its list.
+
+| | |
+|---|---|
+| rows | 3 clauses, each "one of my 2 chairs" |
+| columns | 2 groups, each "at most one of the 3 guests on this chair" |
+| unit propagation | sees nothing: no clause is a unit |
+| the sum of the 3 rows and the 2 columns | every pair cancels: 0 is at least 1 |
+
+**The argument, checked.** On every one of the 20 formulas the largest
+matching of guests to chairs is short by exactly one. The witness has 36 to 66
+rows on one column fewer. Its sum, written as a proof from the file's own
+clauses, is accepted by VeriPB on all 20 (`hall_proof.py`; 383 to 1,375
+lines).
+
+**What separates the 7 from the 13.**
+
+| | the 7 we refute | the 13 we do not |
+|---|---|---|
+| witness, rows | 45 to 66 | 36 to 60 |
+| grids the reader returns | 7 to 37 | 4 to 21 |
+| grids that hold every row of the witness | 1 to 29 | 0 |
+
+On the 13 no grid holds the whole witness, for two reasons:
+- On seven of them the witness has one to four rows with only two pairs left
+  after the solver's first simplification, and the grid reader takes no
+  clause with fewer than three literals left as a row. 14 of the 15 such rows
+  of the family are in no grid.
+- On the other six every row of the witness is in some grid, but the best
+  grid lacks one to three of them: the reader grows a grid around one row,
+  with joining rules made for dense puzzles.
+
+(The first look, `hall.py`, had said "not short" for all 20. It counted each
+grid's piece of a chair as a chair of its own: 303 pieces for 97 chairs on
+`intervals244`.)
+
+**What a whole network would see** (`prototype.py`, a script, not the
+solver):
+
+| one network, tested once | short on |
+|---|---|
+| all the rows the reader already holds, the columns covered afresh | 13 of 20 (the 7, and 6 of the 13) |
+| every row, the two-literal ones too | 20 of 20 |
+
+**Beyond the family.** The same test on the other formulas the default leaves
+unsolved on the three tracks, and on 40 formulas of 2023 that have a model:
+
+| test | unsolved formulas tested | short | of the 40 with a model |
+|---|---|---|---|
+| all of the reader's grids as one network, columns covered afresh | 195 of 203 | 2 | 0 |
+| straight on the file as written, no reader | 177 of 203 | 2 | 0 |
+
+Both find the same two: `worker_30_60_25_0.9` and `worker_40_80_40_0.9` of the
+2024 track, which the default does not solve and no sequential solver of that
+competition solved. Their refutations (23 rows on 22 columns, 35 on 34) are
+accepted by VeriPB from the files' clauses alone (`merged_proof.py`). There
+each real column holds two literals of one row, and the grid reader never
+puts two literals of one row into a column, so it splits every column in two
+and the shortage disappears. Nothing on 2025.
+
+**The proposal** (not built; the owner's call). One more network for the count
+engine, tested once before the search, as the networks with counts as rows
+are ("Counts as rows", below):
+1. rows: every clause whose literals all sit in at-most-one groups, with no
+   joining rule, two-literal clauses included;
+2. columns: the at-most-one groups over those literals covered afresh, each as
+   large as the exclusions allow, two literals of one row allowed in one;
+3. one exact matching; when it is short, the sum the engine writes today; when
+   not, the network is dropped and the search pays nothing.
+At stake: the 13 formulas of 2023 and the two of 2024; nothing on 2025.
+General in form, narrow in reach on these three years.
+
+**Caveats.** No timings (the machine was busy). The census is a lower bound:
+one greedy choice of rows and columns, and nothing propagated first in the
+as-written test; 8 and 26 of the unsolved formulas were too large for the
+Python tools. What the cover and the two-literal rows would cost inside the
+solver is not measured. How the three competition solvers do it is read from
+the proceedings only ("detect pigeonhole contradiction while preprocessing";
+they are by the benchmark's author). The reason a row was turned down by the
+reader's joining rules is read from `src/gridread.rs`, not traced.
+
+**Reproduce** (with `I=log/sc2023-2026-12-05/intervals`,
+`Q=log/sc2023-2026-12-05/suite`,
+`S=solver/13-j53-pairdefault-snapshot/target/release/sat-solver`):
+```bash
+python3 $I/decode.py $Q/*-intervals*.cnf.xz                                   # the form of the 20 files
+python3 $I/grids.py --solver $S --out $I/grids --core 16 $Q/*-intervals*.cnf.xz
+python3 $I/analyse.py --suite $Q --grids $I/grids --track log/sc2023-2026-12-05/track_2023.tsv --tsv $I/intervals_table.tsv
+python3 $I/prototype.py --suite $Q --grids $I/grids --track log/sc2023-2026-12-05/track_2023.tsv --tsv $I/prototype_table.tsv
+python3 $I/hall_proof.py --out $I/proofs --core 17 $Q/*-intervals*.cnf.xz     # the 20 proofs, through VeriPB
+python3 $I/toy.py five
+python3 $I/table.py --census $I/census.jsonl                                 # the census sums
+```
+
+Names: everything is in `log/sc2023-2026-12-05/intervals/` (`decode.py`,
+`grids.py`, `analyse.py`, `prototype.py`, `hall_proof.py`, `merged_proof.py`,
+`census.py`, `rawcensus.py`, `table.py`, `toy.py`; `intervals_table.tsv` has
+a line a formula). The study was done by a delegated agent; the decode, two
+of the 20 proofs and one of the two `worker` proofs were run again here.
+
 ## Counts as rows: the count engine adds a recovered count up as a demand (2026-12-06; bead `SAT-playground-d96.19`; `--carddemand`, off by default)
 
 **The question.** A solver that adds counts up refutes one timetable formula
