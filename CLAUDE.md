@@ -690,9 +690,28 @@ work is **solver 13** and the RL scheduler on top of it.
   variable addition on two-literal clauses only never sees their repeated
   pieces (clauses of four to six literals); with kissat's size
   (`--factorsize=5`), also with one round only (`--factoreffort=0`), the
-  default refutes them in 2 to 17 s. Both are being run on the 388 formulas
-  (`log/sc2023-2026-12-05/run2023b.sh`); **no default is changed without the
-  owner's word**. Left on 2023: 95, the largest blocks a cipher family nobody
+  default refutes them in 2 to 17 s. Both were then run on the 388 formulas
+  (`log/sc2023-2026-12-05/run2023b.sh`, `read/analyse_b.py`; read beside the
+  first run's default arm: the same build, seed, limit and harness): **293
+  for the default, 291 for kissat's size, 291 for one round**, +8 −10 and
+  +6 −8 against the default, no contradiction. So the settings are level on
+  2023 as on 2024 and 2025; the four `or_randxor` formulas are the only
+  difference with a cause, and everything else that changes sides is single
+  models and refutations near the limit. What each setting loses for a
+  reason over the three years: two-literal, `or_randxor` and three single
+  formulas of 2025 (`gm16spctrc`, `sted2_0x0_n219-342`,
+  `Circuit_multiplier29`); kissat's size, the `mp1-Nb7` models in two of six
+  runs and twelve `oski` proofs the checker does not finish; one round keeps
+  `or_randxor`, `mp1-Nb7` and those proofs, and loses the three single
+  formulas much as two-literal does (1 solved run of 6 against 0; kissat's
+  size 5). In totals one round is two solved runs behind two-literal on
+  2024 and 2025 (1,316 against 1,318) and two formulas on 2023. **No default
+  is changed without the owner's word**, and **a setting found on the
+  formulas it fixes has to be run on the whole year, and looked up in the
+  runs we have, before it is put to the owner as better** (I wrote that one
+  round "has what two-literal was chosen for and does not lose these four",
+  and then "loses none known", before reading either; both were too
+  strong). Left on 2023: 95, the largest blocks a cipher family nobody
   solves (17), interval matching (13, no model, refuted at once by three
   competition solvers; our count engine refutes the family's other 7 in a
   second) and social golfer (12). The table is

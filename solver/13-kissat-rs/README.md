@@ -17031,10 +17031,53 @@ The one-round setting is the other milder setting of the confirming run
 ("The confirming run"): there it was level with the two-literal setting on
 2024 and 2025 (1,316 against 1,318 solved runs of 1,562), it keeps the
 `mp1-Nb7` formulas, and with it the checker finishes the twelve `oski`
-proofs too. So it has what the two-literal setting was chosen for, and it
-does not lose these four. **Both settings with kissat's size are being run on
-the 388 formulas** (unit `sc2023brun`, `log/sc2023-2026-12-05/run2023b.sh`;
-its result is added below when it has ended). No default is changed.
+proofs too.
+
+**Both settings with kissat's size, on all 388 formulas** (2026-12-06;
+`log/sc2023-2026-12-05/run2023b.sh`, `read/analyse_b.py`). They are read
+beside the default arm of the run above: the same frozen build, seed 0,
+1,800 s, the same harness with 32 runs at a time (the arm beside it was the
+stock path then, and is the other setting here).
+
+| setting | solved of 388 | confirmed, not finished by the checker | against the default: only this, only the default |
+|---|---|---|---|
+| the default (two-literal clauses only) | 293 | 273, 20 | |
+| kissat's size (`--factorsize=5`) | 291 | 266, 25 | 8, 10 |
+| kissat's size, one round only (`--factoreffort=0` too) | 291 | 268, 23 | 6, 8 |
+
+No two of the arms contradict each other, and no answer failed a check. **On
+the whole year the three settings are level.** The four `or_randxor` formulas
+are the only difference with a cause: both settings with kissat's size refute
+them in 2 to 17 s. Everything else that changes sides is single formulas: for
+the one-round setting, a set-covering model and a satcoin refutation at
+1,618 s gained; a social golfer model, two production-planning models, two
+timetable models (567 and 654 s), and three refutations at 1,258 to 1,799 s
+lost. For kissat's size: two social golfer models, a satcoin and a chessboard
+refutation gained; the two timetable models, a production-planning model and
+seven refutations at 1,109 to 1,799 s lost (four of them satcoin: 8 solved
+against 11). A model found or missed and a refutation near the limit are what
+one seed cannot tell from luck. No default is changed.
+
+So over three years no setting of variable addition solves more than
+another, and each has formulas it loses for a reason. The three single
+formulas are from the confirming run (2025, seeds 4 and 5; solved runs of
+two):
+
+| | two-literal only (the default) | kissat's size | kissat's size, one round |
+|---|---|---|---|
+| the four `or_randxor` formulas (2023) | 0 of 4 | 4 of 4 | 4 of 4 |
+| the three `mp1-Nb7` models (solved runs of six) | 6 | 4 | 6 |
+| the twelve `oski` proofs the checker finishes | yes | no | yes |
+| `gm16spctrc` | 0 | 2 | 0 |
+| `sted2_0x0_n219-342` | 0 | 2 | 1 |
+| `Circuit_multiplier29` | 0 | 1 | 0 |
+| solved runs, 2024 and 2025, seeds 4 and 5 (of 1,562) | 1,318 | 1,320 | 1,316 |
+| solved, 2023, seed 0 (of 388) | 293 | 291 | 291 |
+
+One round does on every one of these lines what two-literal does or better,
+and it is two solved runs behind it in both totals, which one seed or two
+cannot tell from luck. The later rounds of addition with kissat's size are
+what the three single formulas need and what hides the `mp1-Nb7` models.
 
 The other four formulas only the stock path solves are solves at 424 to
 1,656 s (two satcoin formulas, a chessboard formula, a social golfer model):
@@ -17077,18 +17120,29 @@ some other solver solved. By family:
 **What it means.**
 - The gain of the passes is not a fit to 2025: on a third year it is +35
   formulas over the stock path (2024: +28, 2025: +31 at the time).
-- The one loss with a cause is our own setting for variable addition.
+- The one loss with a cause is our own setting for variable addition, and on
+  the whole year that setting is level with the two others.
 - The largest block that looks within reach is **interval matching**: 13
   formulas without a model that three competition solvers (all by the author
   of the family) refute at once, and of which our count engine already refutes
-  the other 7 of the family in a second each. What the 13 lack has not been
-  looked at yet. A first step needs no solver code: read the 20 formulas, find
-  what the 7 have and the 13 do not.
+  the other 7 of the family in a second each. A first look
+  (`log/sc2023-2026-12-05/intervals/`): the family's description says each
+  formula is a matching problem between interval endpoints with exactly one
+  endpoint too many. On the 7 the engine's first check at the root finds the
+  violation; on the 13 it runs 1,400 to 2,500 checks during the search and
+  finds none at the root. A plain matching over the rows and at-most-one
+  groups our reader returns is not short on any of the 20 (`hall.py`), so
+  what the engine uses on the 7 is more than that, and what the 13 lack was
+  not found. The files are mostly two-literal clauses of all three sign
+  patterns: the next step is to decode that encoding (bead
+  `SAT-playground-d96.20`), no solver code.
 
 **Caveats.** One seed. 2023 is a third suite to look at, not a holdout: the
 control split was tried on its two `oisc` formulas, and censuses of ours have
 read files of earlier years. The competition's times are from its machines.
-The 2026 holdout was not looked at.
+The two settings of variable addition were run later than the default arm
+they are read beside (the same build, seed, limit and harness; another night's
+load). The 2026 holdout was not looked at.
 
 **Reproduce.**
 ```
@@ -17102,8 +17156,10 @@ python3 log/sc2023-2026-12-05/read/analyse.py
 ```
 
 Names: suite and run in `log/sc2023-2026-12-05/` (`run2023.sh`, `report.txt`,
-`read/analyse.py`, `orx/` for the four formulas, `run2023b.sh` for the two
-settings), run folder `log/abtest-sc2023-2026-12-05-19-21-53`, the table one
+`read/analyse.py`, `orx/` for the four formulas, `run2023b.sh` and
+`read/analyse_b.py` for the two settings), run folders
+`log/abtest-sc2023-2026-12-05-19-21-53` and
+`log/abtest-sc2023b-2026-12-06-05-53-43`, the table one
 line a formula in `benchmarks/rl/track_2023.tsv`, frozen build
 `solver/13-j53-pairdefault-snapshot`.
 
