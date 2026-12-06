@@ -198,19 +198,23 @@ kissat_options! {
     (factor, 1, 0, 1, "bounded variable addition"),
     (factorcandrounds, 2, 0, i32::MAX, "candidates reduction rounds"),
     (factordelay, 4, 0, 12, "delaying factor"),
-    (factoreffort, 50, 0, 1_000_000, "bounded variable effort in per mille"),
+    // Not kissat's default, which is 50: 0 since 2026-12-06, the owner's
+    // call ("A. One round") after the 2023 track was read (bead
+    // SAT-playground-ayv.3; README "One round of variable addition"). With 0
+    // variable addition runs in its first round only, on clauses of kissat's
+    // own size. It keeps what the two-literal setting of 2026-12-04 was
+    // chosen for (the three mp1-Nb7 models, 6 of 6 runs; the twelve oski
+    // proofs the checker finishes) and does not lose the four or_randxor
+    // formulas of 2023 as that setting did. In solved runs it is level: 1,316
+    // against 1,318 of 1,562 on 2024 and 2025 at seeds 4 and 5, 291 against
+    // 293 of 388 on 2023. The stock kissat path adds --factoreffort=50
+    (factoreffort, 0, 0, 1_000_000, "bounded variable effort in per mille"),
     (factorhops, 3, 1, 10, "structural factoring heuristic hops"),
     (factoriniticks, 700, 1, 1_000_000, "initial ticks ticks in millions"),
-    // Not kissat's default, which is 5: 2 since 2026-12-04, the owner's call
-    // after the confirming run (epic SAT-playground-ayv, beads cr6, ayv.2;
-    // README "The confirming run"). With 2, variable addition works on
-    // two-literal clauses only. Measured on the 2025 and 2024 tracks at
-    // seeds 4 and 5 it is level in solved runs (1,318 against 1,320 of
-    // 1,562; 23 formulas better, 19 worse), it keeps the three mp1-Nb7
-    // formulas the default of 5 hides a model on (6 of 6 runs against 4 of
-    // 6), and twelve oski proofs the checker did not finish get confirmed.
-    // The stock kissat path adds --factorsize=5
-    (factorsize, 2, 2, i32::MAX, "bounded variable addition clause size"),
+    // kissat's default again since 2026-12-06 (it was 2, two-literal clauses
+    // only, from 2026-12-04; see factoreffort above). The stock option lists
+    // keep --factorsize=5 for the builds of those two days
+    (factorsize, 5, 2, i32::MAX, "bounded variable addition clause size"),
     (factorstructural, 0, 0, 1, "structural bounded variable addition"),
     (fastel, 0, 0, 1, "initial fast variable elimination"),
     (fastelclslim, 100, 1, i32::MAX, "fast elimination clause length limit"),
@@ -1044,12 +1048,14 @@ mod tests {
     #[test]
     fn the_defaults_turned_on_after_the_confirming_run() {
         // 2026-12-04, the owner's call (bead SAT-playground-ayv.2): the two
-        // steps behind the arithmetic pass are on, and variable addition
-        // works on two-literal clauses only. kissat's own factorsize is 5:
-        // the first kissat option whose default is not kissat's, so every
-        // stock option list gives --factorsize=5
+        // steps behind the arithmetic pass are on. Variable addition, set to
+        // two-literal clauses only that day, is at kissat's clause size again
+        // since 2026-12-06 and runs one round only (bead ayv.3):
+        // factoreffort is the kissat option whose default is not kissat's
+        // (50), so every stock option list gives --factoreffort=50
         let options = Options::default();
-        assert_eq!((options.structkara, options.structarithunfuse, options.factorsize), (1, 1, 2));
+        assert_eq!((options.structkara, options.structarithunfuse), (1, 1));
+        assert_eq!((options.factorsize, options.factoreffort), (5, 0));
     }
 
     #[test]

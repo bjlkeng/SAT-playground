@@ -74,13 +74,15 @@ work is **solver 13** and the RL scheduler on top of it.
   `structcount` since 2026-10-13, `gauss` since 2026-10-18, `structarith`
   since 2026-10-20, `structsort` since 2026-10-27, `structdiv` since
   2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
-  engine"), as do the test helpers. **Since 2026-12-04 one kissat option
-  has a default that is not kissat's: `factorsize` is 2 (kissat: 5), so
-  variable addition works on two-literal clauses only. The stock path
-  therefore adds `--factorsize=5`** (with `--structarithunfuse=0
-  --structkara=0`, and `--structpair=0` since 2026-12-05); a new stock
-  option list has to name all four (search the tools for
-  `--factorsize=5`).
+  engine"), as do the test helpers. **One kissat option has a default
+  that is not kissat's: since 2026-12-06 `factoreffort` is 0 (kissat: 50),
+  so variable addition runs in its first round only, on clauses of kissat's
+  size. The stock path therefore adds `--factoreffort=50`** (with
+  `--factorsize=5`, which was the option that differed from 2026-12-04 to
+  12-06 and stays in the lists for the builds of those days,
+  `--structarithunfuse=0 --structkara=0`, and `--structpair=0` since
+  2026-12-05); a new stock option list has to name all five (search the
+  tools for `--factorsize=5`).
 - **Netlist recovery (epic `SAT-playground-skz`, 2026-10-19)** — the next
   line after the structure pass and the parity engine: recover gates,
   adder cells, words and arithmetic blocks from the CNF and feed them to
@@ -766,6 +768,23 @@ work is **solver 13** and the RL scheduler on top of it.
   proof format is 1.1, our checker reads 2.0 and 3.0); when an outside solver
   refutes a formula fast, ask it for the smallest contradictory set
   (`extractMUS`) before proposing a method: it named the argument in 36 s.
+  **The owner's answers of 2026-12-06: "A. One round", "B. Yes", "C. Do all
+  three".** *A, the default of variable addition* (bead `ayv.3`; README, "One
+  round of variable addition, on by default since 2026-12-06"): `factorsize`
+  5 again and `factoreffort` 0 (kissat: 50) in `src/options.rs`;
+  `--factoreffort=50` in every stock option list beside `--factorsize=5`.
+  Under work limits, every exact field: the build before given the two
+  options against the new build with no option, 100 of the 100 medium
+  formulas identical; the new build given the old values against the build
+  before, 100 of 100; the stock path 9 of 9, and at parity with the C kissat
+  on the tool's corpus and on three real formulas. It is level in solved
+  formulas with the setting it replaces, not a gain. The 2026 holdout has not
+  been run with it. *B, the slip of the port* (bead `sep`): `kitten` keeps
+  its trail's memory; the same search on 100 of 100 and 9 of 9; the search's
+  allocator calls drop by a third to two thirds on the five formulas where
+  it asked most. *C*: the count engine's networks with counts as rows (bead
+  `d96.19`), interval matching (`d96.20`) and the time before the search
+  (`594`).
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

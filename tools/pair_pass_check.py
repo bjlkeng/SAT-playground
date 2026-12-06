@@ -89,7 +89,7 @@ DEFAULT_TOOL = ROOT / "tools" / "pair-parity" / "target" / "release" / "pair-par
 # and engine of the shipped defaults off (tests/common/mod.rs, STOCK_PATH)
 STOCK_PATH = ["--structsym=0", "--structparity=0", "--structcount=0", "--structarith=0", "--structsort=0",
               "--structdiv=0", "--structdd=0", "--gauss=0", "--card=0", "--structpoints=0", "--freewalk=0",
-              "--ctlsplit=0", "--structarithunfuse=0", "--structkara=0", "--factorsize=5", "--structpair=0"]
+              "--ctlsplit=0", "--structarithunfuse=0", "--structkara=0", "--factorsize=5", "--factoreffort=50", "--structpair=0"]
 # what both lines count, in the order of the line
 COUNTS = ("clauses", "root_units", "rounds", "failed", "exclusions", "demands", "groups", "largest_group",
           "picked", "picked_sizes")

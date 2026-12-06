@@ -73,6 +73,13 @@ solved 1,313 (the 400 formulas of 2025 and the 381 of 2024, two seeds,
 holdout has not been run with this set. Details: "The confirming run" and
 "The default flip of 2026-12-04".
 
+**Since 2026-12-06 variable addition runs one round only, on clauses of
+kissat's own size** (`factorsize` 5 again, `factoreffort` 0 where kissat has
+50; the owner's call after the 2023 track was read; bead `ayv.3`). The
+two-literal setting of 2026-12-04 lost four formulas of 2023 that this one
+keeps; in solved runs the two are level on all three years. Details: "One
+round of variable addition, on by default since 2026-12-06".
+
 **Since 2026-12-05 the pairing pass is on too** (`structpair`, bead
 `d96.17.1`; the owner's call after its run on both tracks): at seed 4 and
 1,800 s that set solved **343 of the 400 formulas of 2025 and 320 of the
@@ -253,12 +260,16 @@ formula keeps its search. Since the same day variable addition works on two-lite
 only (`factorsize` 2, the owner's call; kissat's own default is 5, and this is the first
 kissat option whose default is not kissat's): level in solved runs, 1,318 against 1,320 of
 1,562, with the three `mp1-Nb7` formulas kept and twelve more proofs the checker finishes
-("The confirming run" and "The default flip of 2026-12-04" below). Since 2026-12-05 the pairing pass is on
+("The confirming run" and "The default flip of 2026-12-04" below). Since 2026-12-06 that setting is replaced,
+the owner's call after the 2023 track: variable addition works on clauses of kissat's size again (`factorsize` 5) and
+runs in its first round only (`factoreffort` 0; kissat's own default is 50, and this is now the one kissat option
+whose default is not kissat's). It keeps the `mp1-Nb7` formulas and those proofs, and the four `or_randxor`
+formulas of 2023 that the two-literal setting lost ("One round of variable addition" below). Since 2026-12-05 the pairing pass is on
 (`structpair`, the owner's call after its run on both tracks: it refutes the ten weighing formulas of 2025 in
 seconds, one of them a formula the search does not get, and every other formula keeps its search and pays
 the looking; "The pairing pass" below). The stock kissat path is `--structsym=0 --structparity=0
 --structcount=0 --structarith=0 --structsort=0 --structdiv=0
---structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, and since 2026-12-05 `--structpair=0`), which `tools/parity.py` passes unless
+--structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, and since 2026-12-06 `--factoreffort=50`), which `tools/parity.py` passes unless
 told `--structure`, and the test helpers' `run` too
 (`tests/common/mod.rs`, `STOCK_PATH`). A promoted configuration is
 exactly the measured one:
@@ -16297,10 +16308,12 @@ the owner's call.**
 Line 1 of the four lines the owner asked for on 2026-11-30 (epic
 `SAT-playground-ayv`). No solver code is changed and **no default is
 changed** in this section: every setting below is an option kissat already
-has. (Since 2026-12-04 the two-literal setting, `--factorsize=2`, is the
-default, the owner's call after the confirming run: "The default flip of
-2026-12-04" below. "Shipped" in this section is the default of the time,
-`factorsize` 5.)
+has. (From 2026-12-04 to 12-06 the two-literal setting, `--factorsize=2`,
+was the default, the owner's call after the confirming run: "The default
+flip of 2026-12-04" below. Since 2026-12-06 it is one round with kissat's
+size, `--factoreffort=0`: "One round of variable addition" below. "Shipped"
+in this section is the default of the time, `factorsize` 5 with every
+round.)
 
 ### In plain words
 
@@ -17279,6 +17292,29 @@ next change to the solver; and whether the time before the search is worth a
 line of its own. Its first step would need no solver code: the time of every
 pass on every formula of the three tracks, beside its work count.
 
+**The slip, fixed on 2026-12-06** (the owner's "B. Yes"). `kitten` now empties
+its list of assigned variables and keeps the memory, as the C does
+(`completely_backtrack_to_root_level` in `src/kitten.rs`; a unit test holds
+the list's capacity across a solve that is taken back, and failed before the
+fix with 0 against 8). The search is the same: the build with the fix alone
+against the build before, under work limits, is identical in every exact
+field on 100 of the 100 medium formulas and on 9 of 9 of the stock path
+(answer, work clock, counters, model, proof bytes). What it saves, on the five
+profile formulas whose search asked most (requests a conflict between 20,000
+and 100,000 conflicts, the same conflicts and work in both builds):
+
+| formula | before | after |
+|---|---|---|
+| `sudoku-N30-12` | 180.9 | 71.0 |
+| `2018D_VexRiscv-regch0-20-p1_step` | 50.7 | 19.0 |
+| `velev-pipe-sat-1.0-b7` | 45.8 | 31.5 |
+| `bp4_CSO_IXA_ZR` | 16.4 | 8.4 |
+| `mp1-Nb7T46` | 8.0 | 4.0 |
+
+That is under one percent of the search's instructions at most, as measured
+above; it was fixed because the port is meant to do what the C does
+(`log/alloc-2026-12-05/fix.sh`, `fix-before.tsv`, `fix-after.tsv`).
+
 **Caveats.** The share of the allocator is an estimate from one formula's cost
 per request. The two profiles are two formulas. The run of 2024 is from before
 the pairing pass was on by default. Seconds from a track run are taken under
@@ -17438,6 +17474,91 @@ The environments: `uv venv ~/.cache/sat13-pb/venv --python 3.12` and
 Names: `log/sums-2026-12-05/` (`formulas.tsv`, `jobs.tsv`, `out/results.jsonl`,
 `out23/`, `out-seeds/`, `reading/`, `wsums/`, `read/analyse.py`,
 `read/core.py`, `toy/`), units `sumsbatch`, `sumsbatch23`, `sumsbatchseeds`.
+
+## One round of variable addition, on by default since 2026-12-06 (bead `SAT-playground-ayv.3`)
+
+**The question.** Variable addition is kissat's step that gives a name to a
+piece many clauses repeat and writes those clauses shorter, like an
+abbreviation in a long text. On 2026-12-04 the owner chose to let it work on
+two-literal clauses only: level in solved formulas, and it kept three models
+and twelve checked proofs that kissat's own setting lost. The 2023 track then
+showed what that setting loses: four formulas whose repeated pieces sit in
+clauses of four to six literals ("The 2023 main track", above). Which setting
+keeps both?
+
+**The owner's answer of 2026-12-06: "A. One round".** Variable addition works
+on clauses of kissat's own size again, and runs in its first round only.
+
+| | until 2026-12-04 (kissat's) | 2026-12-04 to 12-06 | since 2026-12-06 |
+|---|---|---|---|
+| longest clause looked at (`factorsize`) | 5 | 2 | 5 |
+| effort of the later rounds (`factoreffort`) | 50 | 50 | 0: the first round only |
+
+What each setting does, on the formulas where a cause is known and in total
+(the table of "The 2023 main track", repeated here):
+
+| | two-literal only | kissat's own | one round |
+|---|---|---|---|
+| the four `or_randxor` formulas (2023) | 0 of 4 | 4 of 4 | 4 of 4 |
+| the three `mp1-Nb7` models (solved runs of six) | 6 | 4 | 6 |
+| the twelve `oski` proofs the checker finishes | yes | no | yes |
+| `gm16spctrc`, `sted2_0x0_n219-342`, `Circuit_multiplier29` (solved runs of six) | 0 | 5 | 1 |
+| solved runs, 2024 and 2025, seeds 4 and 5 (of 1,562) | 1,318 | 1,320 | 1,316 |
+| solved, 2023, seed 0 (of 388) | 293 | 291 | 291 |
+
+So the new default is not a gain in solved formulas: it is level, two behind
+the setting it replaces in both totals, which one or two seeds cannot tell
+from luck. What it changes for a reason is the four formulas of 2023.
+
+**What was changed.**
+1. `src/options.rs`: `factorsize` 5 (kissat's again) and `factoreffort` 0
+   (kissat: 50), with a unit test of both.
+2. Every stock option list now holds `--factoreffort=50`: `tools/parity.py`,
+   the test helpers' `STOCK_PATH`, and fifteen tools. `factoreffort` is now
+   the one kissat option whose default is not kissat's. The lists keep
+   `--factorsize=5`, so that a build of 2026-12-04 to 12-06 run through
+   today's lists is on the stock path too. The helper solvers of the passes
+   and of the split run with variable addition off, so neither value reaches
+   them.
+
+**Is the new default the setting that was measured?** Checked under work
+limits (`tools/as_baseline.py`: the 100 medium formulas at 2G of work each;
+every exact field: answer, work clock, counters, model, proof bytes), with the
+frozen builds before and after:
+
+| comparison | formulas | identical |
+|---|---|---|
+| the build before, given `--factorsize=5 --factoreffort=0`, against the new build with no option | 100 | 100 |
+| the new build given the old values, `--factorsize=2 --factoreffort=50`, against the build before with no option | 100 | 100 |
+| the stock path, before and after | 9 | 9 |
+| the stock path against the C kissat 4.0.4, 80 counters a formula: the tool's corpus, and three real formulas to 30,000 conflicts (`mp1-Nb7T46`, `case9`, `bp4_CSO_IXA_ZR`) | 9 and 3 | 9 and 3 |
+
+The setting itself was measured as an arm of earlier runs: `effort4` and
+`effort5` of the confirming run (2025 and 2024, seeds 4 and 5) and `oneround`
+of the 2023 run, which is the build before with exactly these two options.
+
+Gates on the new build (`585a59aa`): `cargo test` 491 passed, 0 failed, 3
+ignored; the smoke test 9 of 9; the selftests of `tools/as_baseline.py`,
+`tools/track_report.py` and `tools/sums_try.py`.
+
+**Caveats.** Level in solved formulas, as said. The 2023 numbers are one seed.
+The three single formulas of 2025 that kissat's own setting solves are lost by
+this one much as by the two-literal one. The 2026 holdout has not been run
+with this default, nor with any default since 2026-11-13.
+
+**Reproduce.**
+```bash
+bash log/oneround-2026-12-06/gates.sh r1      # build, tests, smoke test, selftests
+bash log/oneround-2026-12-06/check.sh         # the comparisons (about 20 minutes at 32 runs)
+python3 tools/as_baseline.py compare log/oneround-2026-12-06/sample/old-given log/oneround-2026-12-06/sample/new-plain \
+  --ignore-lines "^c --(factorsize|factoreffort)=\S+ \(different from default '\S+'\)$"
+(cd solver/13-kissat-rs && python3 tools/parity.py --corpus default)
+```
+
+Names: frozen builds `solver/13-j53-pairdefault-snapshot` (before,
+`c6a7ef01`), `solver/13-j54-kitten-snapshot` (the helper solver's fix alone,
+`d9166f8a`), `solver/13-j55-oneround-snapshot` (new, `585a59aa`);
+`log/oneround-2026-12-06/` (`check.sh`, `check.txt`, `sample/`, `gates.sh`).
 
 ## Notes from the RL scheduler's first steps (plan §10)
 
