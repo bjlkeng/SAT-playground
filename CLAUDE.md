@@ -675,6 +675,50 @@ work is **solver 13** and the RL scheduler on top of it.
   gate that compares two runs has to say what it does with a formula that
   dies before the thing compared, in both runs** (one such formula stopped
   this run's first start).
+- **The 2023 main track and two measurements (2026-12-05/06; beads
+  `SAT-playground-ami`, `sep`, `d96.18`)** — the owner chose three items after
+  the pairing pass went on by default (solver README, "The 2023 main track: a
+  third year" and "Memory requests: where they are made, and the time before
+  the search"). *A third year.* 388 of the 2023 track's 400 formulas (12 are
+  in the 2026 holdout and never read; `tools/track_report.py --year 2023`),
+  the default beside the stock path, 1,800 s, seed 0: **293 v 258 solved**,
+  +43 −8, no contradiction; 38 of the 43 gains are formulas a step of ours
+  settles (parity 10, counting 11, symmetry 7, the free walk 4 on social
+  golfer, arithmetic 3, the split 2, a decision-diagram count 1), 15 of the
+  293 no solver of the 2023 competition solved. **The default loses the four
+  `or_randxor` formulas, and the cause is the setting of 2026-12-04**:
+  variable addition on two-literal clauses only never sees their repeated
+  pieces (clauses of four to six literals); with kissat's size
+  (`--factorsize=5`), also with one round only (`--factoreffort=0`), the
+  default refutes them in 2 to 17 s. Both are being run on the 388 formulas
+  (`log/sc2023-2026-12-05/run2023b.sh`); **no default is changed without the
+  owner's word**. Left on 2023: 95, the largest blocks a cipher family nobody
+  solves (17), interval matching (13, no model, refuted at once by three
+  competition solvers; our count engine refutes the family's other 7 in a
+  second) and social golfer (12). The table is
+  `benchmarks/rl/track_2023.tsv`. 2023 is a third suite to look at, not a
+  holdout (the split was tried on its two `oisc` formulas). *Memory requests.*
+  A note had said the search makes 120 small allocations a conflict; it had
+  divided one run's whole count by its conflicts. Counted at two conflict
+  limits the search makes 1 to 2 on most formulas and at most 181, under 1%
+  of its instructions, all from kissat's inprocessing as ported (one site is a
+  slip of the port: `kitten`'s trail is dropped where the C keeps its memory;
+  not fixed yet, the owner's call). 99% of the requests are made once, by the
+  stage before the search. **What costs time is that stage's own work where
+  it finds nothing**: on formulas both arms solve with the same search the
+  default takes 1.7 to 2.6 s longer in the middle, about 6.5 s on average
+  and up to 304 s (the free walk on a formula without a model; the pairing
+  pass at its limit and the symmetry refinement take 24 to 33 s each on two
+  large formulas; the readings of the walk and the split 40 to 54 s on the
+  largest). Rules: **a count over a whole run divided by its conflicts is
+  not a rate: run to two limits and take the difference, and name the sites
+  from a profile before quoting either**; **read a new year for the formulas
+  only the stock path solves, and screen our own switches on them at once**
+  (that found the addition setting in minutes); counts of allocator calls
+  and instructions do not depend on the machine's load, so they can be taken
+  on the four cores a 32-job run leaves free, at most four processes at a
+  time. Tools: `log/alloc-2026-12-05/` (`shim/count_malloc.so`, `rate.py`,
+  `upfront.py`, `sites.py`, `sitediff.py`).
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

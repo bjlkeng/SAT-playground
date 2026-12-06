@@ -2,7 +2,8 @@
 """A prior year's main track: our run beside the competition's own results.
 
 Written for the 2024 main track (2026-11-30; solver README, "The 2024 main
-track: where the next gains are").  Three steps:
+track: where the next gains are"), and since 2026-12-05 for the 2023 track too:
+`--year 2023` before the step's name (2024 when it is left out).  Three steps:
 
   track_report.py suite OUT_DIR
       The track as a suite folder for tools/feature_ablation.py: one link an
@@ -18,7 +19,10 @@ track: where the next gains are").  Three steps:
       The competition's public tables into OUT_DIR: detailed_main.csv (every
       main-track solver's time on every instance at 5,000 s; 10000 means not
       solved), detailed_parallel.csv, and meta.csv (the organisers' family
-      names).  From https://satcompetition.github.io/2024/downloads/.
+      names).  From https://satcompetition.github.io/YEAR/downloads/.  The
+      2023 archive names its files another way and writes its family table
+      with commas; they are stored here under the 2024 names and layout, so
+      the report reads one form.
 
   track_report.py report RUN_DIR --suite DIR --competition DIR [--table T]
       RUN_DIR is the harness's run folder with the arms `default` and `stock`
@@ -62,11 +66,37 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import as_report  # noqa: E402  (the rules for what a run is: solved, bad, timeout, memory, early)
-YEAR = 2024
-TRACK = f"main_{YEAR}"
-DOWNLOADS = f"https://satcompetition.github.io/{YEAR}/downloads/"
 SOLVED = ("SATISFIABLE", "UNSATISFIABLE")
-KISSAT = "kissat-sc2024"
+# What differs by year: the kissat that ran in that competition (the reference the unsolved
+# instances are sorted by), and how the public tables are packed.  `archive` holds the tables;
+# `tables` maps a file in it to the name it gets here; `meta` is the family table, either a file
+# of its own beside the archive (2024: lines "hash filename family author", space separated) or a
+# file inside the archive (2023: a CSV "hash,author,family,filename").
+YEARS = {
+    2024: {"kissat": "kissat-sc2024", "archive": "detailed_results.zip",
+           "tables": {"detailed_main.csv": "detailed_main.csv", "detailed_parallel.csv": "detailed_parallel.csv"},
+           "meta": ("beside", "meta.csv")},
+    2023: {"kissat": "kissat-3.1.0", "archive": "sc2023-detailed-results.zip",
+           "tables": {"results_main_detailed.csv": "detailed_main.csv",
+                      "results_parallel_detailed.csv": "detailed_parallel.csv"},
+           "meta": ("inside", "bench_meta.csv")},
+}
+
+
+def set_year(year):
+    """The year the steps work on: the track's name in GBD, the competition's reference kissat and
+    the column of the table that holds its time (kissat_sc2024_s for 2024, as before)."""
+    global YEAR, TRACK, DOWNLOADS, KISSAT, KCOL
+    if year not in YEARS:
+        sys.exit(f"no settings for the year {year}: known are {sorted(YEARS)}")
+    YEAR = year
+    TRACK = f"main_{YEAR}"
+    DOWNLOADS = f"https://satcompetition.github.io/{YEAR}/downloads/"
+    KISSAT = YEARS[YEAR]["kissat"]
+    KCOL = re.sub(r"\W", "_", KISSAT) + "_s"
+
+
+set_year(2024)
 LIMIT = 5000.0          # the competition's time limit; its tables write 10000 for "not solved"
 OURS = 1800.0           # the time limit of our runs: where the competition's times are cut for the
                         # comparison, and the limit of a run whose rows record none (a kept.tsv)
@@ -130,17 +160,39 @@ def cmd_fetch(a):
         with urllib.request.urlopen(req, timeout=120) as r:
             return r.read()
 
-    with open(os.path.join(a.out, "meta.csv"), "wb") as f:
-        f.write(get("meta.csv"))
-    z = zipfile.ZipFile(io.BytesIO(get("detailed_results.zip")))
-    for info in z.infolist():
-        name = info.filename
+    y = YEARS[YEAR]
+    where, meta_name = y["meta"]
+    z = zipfile.ZipFile(io.BytesIO(get(y["archive"])))
+    names = {info.filename for info in z.infolist()}
+    for name in names:
         if os.path.basename(name) != name or not name.endswith(".csv"):
-            sys.exit(f"unexpected file in detailed_results.zip: {name!r}")
-        with open(os.path.join(a.out, name), "wb") as f:
-            f.write(z.read(info))
-        print(f"{name}: {info.file_size} bytes")
+            sys.exit(f"unexpected file in {y['archive']}: {name!r}")
+    wanted = list(y["tables"]) + ([meta_name] if where == "inside" else [])
+    missing = [n for n in wanted if n not in names]
+    if missing:
+        sys.exit(f"{y['archive']} has no {missing}")
+    for name, local in y["tables"].items():
+        data = z.read(name)
+        with open(os.path.join(a.out, local), "wb") as f:
+            f.write(data)
+        print(f"{local} (the archive's {name}): {len(data)} bytes")
+    meta = get(meta_name).decode() if where == "beside" else meta_lines(z.read(meta_name).decode())
+    with open(os.path.join(a.out, "meta.csv"), "w") as f:
+        f.write(meta)
     print(f"meta.csv and the tables are in {a.out}")
+
+
+def meta_lines(text):
+    """The 2023 family table (a CSV: hash,author,family,filename) as the 2024 one: a head line and
+    then "hash filename family author", space separated.  A field with a space would shift the
+    columns of that layout, so it is refused."""
+    out = ["hash filename family author"]
+    for r in csv.DictReader(io.StringIO(text)):
+        fields = [r["hash"], r["filename"], r["family"], r["author"]]
+        if any(" " in x or not x for x in fields):
+            sys.exit(f"the family table has an empty field or one with a space: {fields}")
+        out.append(" ".join(fields))
+    return "\n".join(out) + "\n"
 
 
 # -------------------------------------------------------------------- report
@@ -154,9 +206,12 @@ def load_competition(d, suite):
     solvers = [k for k in main[0] if k not in ("hash", "vresult")]
     comp = {r["hash"]: {s: float(r[s]) for s in solvers if float(r[s]) < LIMIT} for r in main}
     par = {}
+    npar = 0
     for r in csv.DictReader(open(os.path.join(d, "detailed_parallel.csv"))):
+        names = [s for s in r if s not in ("hash", "result", "aresult")]    # the answer column: 2024, 2023
+        npar = len(names)
         if r["hash"] in suite:
-            par[r["hash"]] = sum(1 for s in r if s not in ("hash", "result") and float(r[s]) < LIMIT)
+            par[r["hash"]] = sum(1 for s in names if float(r[s]) < LIMIT)
     meta = {}
     for line in open(os.path.join(d, "meta.csv")).read().splitlines()[1:]:
         p = line.split(" ")
@@ -165,7 +220,7 @@ def load_competition(d, suite):
     missing = [h for h in suite if h not in comp or h not in meta]
     if missing:
         sys.exit(f"{len(missing)} suite instances are not in the competition's tables, e.g. {missing[0]}")
-    return solvers, comp, par, meta
+    return solvers, comp, par, meta, npar
 
 
 def read_rows(path):
@@ -236,6 +291,8 @@ def passes_fired(lines):
                     fired.append(f"derived={m.group(1)}" + (",refuted" if "refuted" in body else ""))
         elif ln.startswith("c parity engine on"):
             fired.append("gauss")
+        elif ln.startswith("c parity engine: the XOR system is inconsistent"):
+            fired.append("gauss:inconsistent")      # refuted before the search, by elimination alone
         elif ln.startswith("c freewalk "):
             m = re.search(r"status=(\S+)", ln)
             if m and m.group(1) in ("found", "walked"):
@@ -293,7 +350,7 @@ def shares(clock):
 
 def cmd_report(a):
     suite = load_suite(a.suite)
-    solvers, comp, par, meta = load_competition(a.competition, suite)
+    solvers, comp, par, meta, npar = load_competition(a.competition, suite)
     loaded = {arm: load_arm(a.run, arm) for arm in ("default", "stock")}
     arms = {arm: loaded[arm][0] for arm in loaded}
     live = [arm for arm in loaded if loaded[arm][1]]
@@ -317,7 +374,7 @@ def cmd_report(a):
             "hash": h, "name": name.replace(".cnf.xz", ""), "family": family, "gbd_family": s["family"],
             "gbd_result": s["result"], "tracks": s["tracks"], "source": s["status"],
             "comp_class": comp_class(times), "comp_solvers": len(times), "comp_parallel": par.get(h, 0),
-            "kissat_sc2024_s": f"{times[KISSAT]:.0f}" if KISSAT in times else "",
+            KCOL: f"{times[KISSAT]:.0f}" if KISSAT in times else "",
             "comp_best": best[0], "comp_best_s": f"{best[1]:.0f}" if times else "",
             "_default_limit": float(d["limit"]) if d else OURS, "_stock_limit": float(k["limit"]) if k else OURS,
             "default": d["status"] if d else "", "default_s": f"{d['time']:.1f}" if d else "",
@@ -366,8 +423,8 @@ def cmd_report(a):
     for r in sorted(os_, key=lambda r: (r["family"], r["name"])):
         print(line(r, "stock"))
 
-    print("\nby family (the organisers' names): instances, solved by default, by stock, by kissat-sc2024 "
-          "at 5,000 s, by any of the 14; default's unsolved that a main-track solver solved; "
+    print(f"\nby family (the organisers' names): instances, solved by default, by stock, by {KISSAT} "
+          f"at 5,000 s, by any of the {len(solvers)}; default's unsolved that a main-track solver solved; "
           "default's solved time in s")
     fam = collections.defaultdict(list)
     for r in done:
@@ -375,7 +432,7 @@ def cmd_report(a):
     for f, l in sorted(fam.items(), key=lambda x: (-len(x[1]), x[0])):
         nd = sum(r["default"] in SOLVED for r in l)
         ns = sum(r["stock"] in SOLVED for r in l)
-        nk = sum(bool(r["kissat_sc2024_s"]) for r in l)
+        nk = sum(bool(r[KCOL]) for r in l)
         nv = sum(r["comp_solvers"] > 0 for r in l)
         reach = sum(r["default"] not in SOLVED and r["comp_solvers"] > 0 for r in l)
         t = sum(float(r["default_s"]) for r in l if r["default"] in SOLVED)
@@ -389,15 +446,16 @@ def cmd_report(a):
         for r in sorted(l, key=lambda r: (r["family"], r["name"])):
             print(f"    {r['family']:26s} {r['name'][:50]:50s} gbd {r['gbd_result']:7s} "
                   f"default {r['default'][:7]:7s} stock {r['stock'][:5]:5s} "
-                  f"kissat {r['kissat_sc2024_s'] or '-':>5s}  best {r['comp_best']}:{r['comp_best_s']}  "
-                  f"({r['comp_solvers']}/14, par {r['comp_parallel']}/9) [{r['fired']}] {r['default_shares']}")
+                  f"kissat {r[KCOL] or '-':>5s}  best {r['comp_best']}:{r['comp_best_s']}  "
+                  f"({r['comp_solvers']}/{len(solvers)}, par {r['comp_parallel']}/{npar}) [{r['fired']}] "
+                  f"{r['default_shares']}")
 
-    print("\nsolved by default but not by kissat-sc2024 in the competition's 5,000 s:")
-    for r in sorted((r for r in done if r["default"] in SOLVED and not r["kissat_sc2024_s"]),
+    print(f"\nsolved by default but not by {KISSAT} in the competition's 5,000 s:")
+    for r in sorted((r for r in done if r["default"] in SOLVED and not r[KCOL]),
                     key=lambda r: (r["family"], r["name"])):
         print(f"    {r['family']:26s} {r['name'][:50]:50s} {r['default'][:5]} {float(r['default_s']):7.1f} s "
               f"stock {r['stock'][:5]:5s} best {r['comp_best'] or '-'}:{r['comp_best_s']} "
-              f"({r['comp_solvers']}/14) [{r['fired']}]")
+              f"({r['comp_solvers']}/{len(solvers)}) [{r['fired']}]")
 
 
 # ------------------------------------------------------------------- classes
@@ -486,6 +544,7 @@ def cmd_selftest(a):
     """The report's own rules on a made-up run of four instances."""
     import contextlib
     import tempfile
+    set_year(2024)              # the made-up run below is a 2024 one, whatever --year was given
     head = "config\tinstance\tseed\tresult\ttime_s\tconflicts\tpropagations\tdecisions\ttimeout\tverified\tticks\teliminate_resolutions\twork\tnote\n"
 
     def row(arm, inst, result, secs, verified, seed="0", note="", limit=1800):
@@ -562,10 +621,25 @@ def cmd_selftest(a):
             assert "more than one seed" in str(e), e
         else:
             raise AssertionError("a run of two seeds was read as one")
+    # the 2023 family table comes out in the 2024 layout, and a field with a space is refused
+    assert meta_lines("hash,author,family,filename\nh1,who,fam,a.cnf.xz\n") == \
+        "hash filename family author\nh1 a.cnf.xz fam who\n"
+    try:
+        meta_lines("hash,author,family,filename\nh1,who,my fam,a.cnf.xz\n")
+    except SystemExit as e:
+        assert "space" in str(e), e
+    else:
+        raise AssertionError("a family with a space was taken")
+    set_year(2023)
+    assert (TRACK, KISSAT, KCOL) == ("main_2023", "kissat-3.1.0", "kissat_3_1_0_s"), (TRACK, KISSAT, KCOL)
+    set_year(2024)
+    assert (TRACK, KISSAT, KCOL) == ("main_2024", "kissat-sc2024", "kissat_sc2024_s"), (TRACK, KISSAT, KCOL)
     assert passes_fired(["c structure pass: 1 derived clause (1 unit), refuted, work 5K"]) == ["derived=1,refuted"]
     assert passes_fired(["c structure pass: 48 derived clauses (48 units), equisatisfiable extension, work 3K",
                          "c structure pass: points: no point symmetry, work 2K"]) == ["derived=48"]
     assert passes_fired(["c structure pass: 0 derived clauses, work 3K"]) == []
+    assert passes_fired(["c parity engine: 127 XOR constraints in the input, the matrix is built after preprocessing",
+                         "c parity engine: the XOR system is inconsistent"]) == ["gauss:inconsistent"]
     assert class_of("pcmax-scheduling-m12-8049-55035-SAT", "sat") == "scheduling with counts"
     assert class_of("lec_mult_CvK_12x12", "unsat") == "multiplier check, Karatsuba"
     assert class_of("lec_mult_CvW_12x12", "unsat") == "other"
@@ -579,6 +653,7 @@ def cmd_selftest(a):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--year", type=int, default=2024, help="the track's year (2023 or 2024; 2024 when left out)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("suite")
     p.add_argument("out")
@@ -601,6 +676,7 @@ def main(argv=None):
     p.add_argument("--list", action="store_true")
     p.set_defaults(func=cmd_classes)
     a = ap.parse_args(argv)
+    set_year(a.year)
     a.func(a)
 
 

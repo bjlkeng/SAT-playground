@@ -16938,6 +16938,312 @@ Codex review of the change, one round, clean: "No actionable regressions
 found. The new defaults retain explicit stock-path overrides, and the
 targeted tests, C kissat comparisons, and smoke tests all passed."
 
+## The 2023 main track: a third year (2026-12-05/06; bead `SAT-playground-ami`)
+
+**The question.** Our passes and engines were chosen on the 2025 formulas and
+then checked on the 2024 track, where most of the gain carried over. The owner
+asked for a third year run the same way: does the gain carry to formulas no
+option was chosen on, and what is left unsolved there?
+
+**In everyday terms.** A student practised on last year's exam paper (2025) and
+then sat the paper of the year before (2024). Now they sit a third paper
+(2023). If the marks hold, they learned the subject and not the paper. And the
+questions they still get wrong on the third paper say what to study next.
+
+**What was done.**
+1. The 2023 track has 400 formulas. Twelve are also in the 2026 holdout and are
+   never read; the other 388 are the suite (`tools/track_report.py --year 2023
+   suite`). 355 of them are in no other track we have looked at, 30 are also in
+   an earlier year's track, 4 in 2024's and 3 in 2025's.
+2. Two arms side by side on the frozen build of 2026-12-05 (`c6a7ef01`), 1,800 s
+   a run, seed 0, 32 runs at a time: the **default**, and the **stock path**
+   (every pass and engine of ours off, kissat's own setting for variable
+   addition: the search of kissat 4.0.4).
+3. The competition's own table of 2023 (42 solvers, 5,000 s a run, on its
+   machines) was fetched and put beside our run
+   (`tools/track_report.py --year 2023 fetch` and `report`).
+
+**The result.** The default solves **293 of the 388, the stock path 258**: 43
+formulas only the default solves, 8 only the stock path. No contradiction, and
+no answer against an answer already known for the formula.
+
+| | default | stock path |
+|---|---|---|
+| solved | 293 | 258 |
+| with a model (each model checked) | 116 | 112 |
+| refuted, proof confirmed by the checker | 157 | 124 |
+| refuted, check not finished in the checker's hour | 20 | 22 |
+| answers that failed a check | 0 | 0 |
+
+38 of the 43 gains are formulas one of our steps settles, most of them in
+seconds:
+
+| step | formulas | which | time |
+|---|---|---|---|
+| parity pass (adds up the XOR rules) | 9 | Tseitin | under 5 s |
+| count engine (matching and counting in the search) | 11 | interval matching 7, pigeonhole 3, one relativized pigeonhole | 0.1 to 39 s |
+| symmetry pass | 7 | clique colouring 4, relativized pigeonhole 3 | 0.2 to 39 s |
+| free walk (a local search over the real choices) | 4 | social golfer | 45 to 272 s |
+| arithmetic pass | 3 | multiplier checks of 14 to 16 bits | 0.3 s |
+| control split | 2 | the two `oisc` formulas | 662 and 892 s |
+| parity engine | 1 | `pmg-12-UNSAT` | at once |
+| count by decision diagram | 1 | a rooks formula | 4.5 s |
+| no step named (solves at 1,006 to 1,799 s) | 5 | | luck or time |
+
+The two `oisc` formulas are not new evidence: the control split was tried on
+them when it was built. Without them, 36 of 41.
+
+Beside the competition's solvers: the best of the 42 there solved 274 of these
+388 formulas in its 5,000 s (251 within 1,800 s), kissat 3.1.0 solved 245 (220
+within 1,800 s). Our default solves 293 in 1,800 s on our machine, 65 of them
+formulas kissat 3.1.0 did not solve in 5,000 s, and **15 that none of the 42
+solved**: three multiplier checks, three pigeonhole formulas, three social
+golfer formulas, three Tseitin formulas, two relativized pigeonhole formulas
+and one `oisc` formula. Their machines and ours differ, so only the direction
+of this comparison counts.
+
+**The free walk carries to a family it was not chosen on.** On 2025 its test
+let in only the lockchart formulas. On 2023 the test lets in 14 formulas: the
+walk finds a model on six social golfer formulas (four that the stock path
+does not solve, two that it solves in 35 s where the stock path takes 80 s),
+and it walks its whole budget without a model on eight (seven social golfer
+formulas nobody solves or whose answer is not known, and one formula that has
+no model, below).
+
+**What the default loses: four formulas, by the setting of 2026-12-04.** The
+four `or_randxor` formulas are refuted by the stock path in 1.5 to 17 s and
+not by the default in 1,800 s. Nothing of ours fires on them. The cause is the
+one kissat option whose default is ours since 2026-12-04: variable addition on
+two-literal clauses only (`factorsize` 2; kissat: 5). Variable addition gives
+a name to a piece that many clauses repeat, and writes those clauses shorter.
+In these formulas the repeated pieces sit in clauses of four to six literals,
+so the two-literal setting never sees them:
+
+| setting, on the four formulas (300 s a run) | refuted | variables added |
+|---|---|---|
+| the default (two-literal clauses only) | 0 of 4 | 0 |
+| the default with kissat's size (`--factorsize=5`) | 4 of 4, 2.1 to 17.5 s | 420 to 516 |
+| kissat's size, one round only (`--factorsize=5 --factoreffort=0`) | 4 of 4, 2.0 to 17.4 s, the same search | 420 to 516 |
+| three-literal clauses (`--factorsize=3`) | 0 of 4 | 195 to 274 |
+| the stock path with the two-literal setting | 0 of 4 | 0 |
+
+The one-round setting is the other milder setting of the confirming run
+("The confirming run"): there it was level with the two-literal setting on
+2024 and 2025 (1,316 against 1,318 solved runs of 1,562), it keeps the
+`mp1-Nb7` formulas, and with it the checker finishes the twelve `oski`
+proofs too. So it has what the two-literal setting was chosen for, and it
+does not lose these four. **Both settings with kissat's size are being run on
+the 388 formulas** (unit `sc2023brun`, `log/sc2023-2026-12-05/run2023b.sh`;
+its result is added below when it has ended). No default is changed.
+
+The other four formulas only the stock path solves are solves at 424 to
+1,656 s (two satcoin formulas, a chessboard formula, a social golfer model):
+time or luck, as far as one seed says.
+
+**The time before the search, on this year.** 56 formulas are solved by both
+arms with the same conflict count, so the search is the same and the
+difference is what our steps cost before it: the default takes 1.7 s longer
+in the middle, 6.8 s on average, 40 s at the 90th percentile and 304 s at
+most. Over the 250 formulas both arms solve, the default's times add up to
+69,480 s and the stock path's to 66,208 s. Three places stand out:
+- `iso-icl004` has no model, and kissat's own preprocessing refutes it at
+  once. The free walk's test lets it in, and the walk spends its whole budget
+  (7.2G of work, 304 s) looking for a model that does not exist.
+- The hashtable formulas (10 million variables, 46 million clauses) are over
+  the size limit of the stage before the search, and still cost 40 to 54 s
+  more: the readings of the free walk and of the control split run on them
+  (1,087M ticks of the 1,947M on `hash_table_find_safety_size_18`).
+- The pairing pass and the symmetry passes' refinement on large formulas, as
+  profiled in "Memory requests" below.
+
+**What is left: 95 formulas.** 39 of them no solver of the competition solved
+either, 11 kissat 3.1.0 solved only after 1,800 s, 6 it solved within 1,800 s
+(four are the largest hashtable formulas, where its machine is faster), and 39
+some other solver solved. By family:
+
+| family | unsolved | what is known |
+|---|---|---|
+| cryptography (Simon cipher) | 17 | all have a model; 16 no solver of the competition found |
+| interval matching | 13 | no model; three solvers of the competition refute each **at once**; kissat 3.1.0 none |
+| social golfer | 12 | 6 have a model, 6 not known; 7 no solver solved |
+| production planning (`PRP`) | 8 | models; formulas over the size limit of our stage |
+| argumentation | 6 | not known; no solver solved them |
+| `grs` | 5 | no model; kissat in 4,227 s for one |
+| hashtable safety | 4 | no model; kissat 3.1.0 in 862 to 1,327 s on its machine |
+| `or_randxor` | 4 | the setting above |
+| mutilated chessboard | 4 | no model |
+| 16 more families | 22 | one to three each |
+
+**What it means.**
+- The gain of the passes is not a fit to 2025: on a third year it is +35
+  formulas over the stock path (2024: +28, 2025: +31 at the time).
+- The one loss with a cause is our own setting for variable addition.
+- The largest block that looks within reach is **interval matching**: 13
+  formulas without a model that three competition solvers (all by the author
+  of the family) refute at once, and of which our count engine already refutes
+  the other 7 of the family in a second each. What the 13 lack has not been
+  looked at yet. A first step needs no solver code: read the 20 formulas, find
+  what the 7 have and the 13 do not.
+
+**Caveats.** One seed. 2023 is a third suite to look at, not a holdout: the
+control split was tried on its two `oisc` formulas, and censuses of ours have
+read files of earlier years. The competition's times are from its machines.
+The 2026 holdout was not looked at.
+
+**Reproduce.**
+```
+python3 tools/track_report.py --year 2023 suite log/sc2023-2026-12-05/suite
+python3 tools/track_report.py --year 2023 fetch log/sc2023-2026-12-05/competition
+bash log/sc2023-2026-12-05/run2023.sh        # as a systemd user unit; about 8 hours
+python3 tools/track_report.py --year 2023 report log/abtest-sc2023-2026-12-05-19-21-53 \
+  --suite log/sc2023-2026-12-05/suite --competition log/sc2023-2026-12-05/competition \
+  --table benchmarks/rl/track_2023.tsv
+python3 log/sc2023-2026-12-05/read/analyse.py
+```
+
+Names: suite and run in `log/sc2023-2026-12-05/` (`run2023.sh`, `report.txt`,
+`read/analyse.py`, `orx/` for the four formulas, `run2023b.sh` for the two
+settings), run folder `log/abtest-sc2023-2026-12-05-19-21-53`, the table one
+line a formula in `benchmarks/rl/track_2023.tsv`, frozen build
+`solver/13-j53-pairdefault-snapshot`.
+
+## Memory requests: where they are made, and the time before the search (2026-12-05; bead `SAT-playground-sep`; measured, no solver code changed)
+
+**The question.** A note of 2026-11-29 said the search asks the system for a
+small piece of memory about 120 times a conflict, where the C kissat asks for
+none, and guessed that this costs 2% or more of the instructions. The owner
+chose it as work: take those requests out of the search. First: where do they
+come from?
+
+**In everyday terms.** A cook who walks to the storeroom for every pinch of
+salt loses time at every step of the recipe. The note said our cook does that.
+Counted properly, the cook makes nearly all the trips while setting up the
+kitchen, before cooking starts, and hardly any while cooking.
+
+**What was done.**
+1. A small counter was put in front of the system's allocator
+   (`log/alloc-2026-12-05/shim/count_malloc.so`, loaded with `LD_PRELOAD`), and
+   one formula was run to 20,000 conflicts and again to 100,000. What the
+   search asks for is the difference of the two counts. The old note had
+   divided one run's whole count by its conflicts.
+2. The same on the 20 formulas of `benchmarks/profile20`, with the
+   instructions counted beside them (`perf stat`; `rate.py`, `upfront.py`).
+   Counts and instructions do not depend on how busy the machine is.
+3. The code lines were named with valgrind's DHAT on a build with symbols, at
+   two conflict limits again (`sites.py`, `sitediff.py`).
+4. For the cost in seconds, the two arms of track runs were compared on the
+   formulas where the search is the same in both.
+
+**The result: the search asks for almost nothing.** On the formula of the old
+note (`SCPC-500-1`) the run makes 11,920,033 requests to 20,000 conflicts and
+12,075,077 to 100,000. So 99% are made before the search, and the search asks
+1.9 times a conflict, not 120.
+
+| on the 20 formulas | |
+|---|---|
+| reach both conflict limits | 9 (the other 11 are answered earlier) |
+| requests a conflict in the search | 0.9 to 1.5 on four, 8 and 16 on two, 46 and 51 on two, 181 on one |
+| their share of the search's instructions | 0.07% to 0.36% on eight, 0.90% on `sudoku-N30-12` |
+| requests before the first conflict | 2 to 118 million on 19 (a tiny Tseitin formula: 7,753); the stock path to 20,000 conflicts: 0.03 to 10 million |
+| their share of the instructions before the first conflict | 6% to 19% (40% on `case9`, where that part is 1.2G instructions in all) |
+
+(The shares are the number of requests times 210 instructions, what a request
+costs with its release in a callgrind run of `SCPC-500-1`.)
+
+Where the search's requests come from, on the three formulas with the most
+(the conflict loop itself asks less than once a conflict, for sort buffers):
+
+| site | `sudoku-N30-12` | `velev-pipe-sat-1.0-b7` | `2018D_VexRiscv` |
+|---|---|---|---|
+| the small helper solver's list of assigned variables (`kitten.rs:709`) | 61% | 26% | 64% |
+| sweeping, the new partition (`sweep.rs:559`) | 17% | 9% | 23% |
+| finding definitions (`definition.rs:61`) | 10% | 3% | 11% |
+| variable addition, the quotient lists (`factor.rs:209`, `528`, `529`) | 11% | 59% | 0% |
+
+All of it is kissat's inprocessing as we ported it. **The first line is a slip
+of the port.** `completely_backtrack_to_root_level` in kissat's `kitten.c`
+empties the list of assigned variables and keeps its memory (`CLEAR_STACK`).
+Our port takes the list and drops it, so the list grows again from nothing at
+every call. Keeping the memory is a change of a few lines that cannot change
+the search. (The C allocates in sweeping and in variable addition too, so the
+other lines are not slips.)
+
+Where the requests before the search come from, on `SCPC-500-1`: 10.9 of the
+11.9 million are made by the stage before the search, 6.3 million of them by
+two lines of the arithmetic pass's gate search (`structarith.rs:337` and
+`340`, a fresh list for every clause looked at) and 2.3 million by the grid
+reader (`gridread.rs:1684`, a fresh list for every row looked at).
+
+**Found on the side: the time before the search.** Before its first conflict
+the default runs many times the instructions of the stock path on these
+formulas; the difference is our own steps. In billions: `sudoku-N30-12` 199
+against 15, `6s299b685_Iter30` 234 against 36, `velev-pipe-sat-1.0-b7` 210
+against 33, `2018D_VexRiscv` 128 against 13, `bp4_CSO_IXA_ZR` 78 against 7,
+`SCPC-500-13` 12.8 against 0.3 (`upfront.tsv` has all 20). In seconds, from
+the track runs, on the formulas both arms solve with the same conflict count:
+
+| run | formulas | default minus stock: middle, average, 90th percentile, most |
+|---|---|---|
+| 2024 track, 2026-11-30 (before the pairing pass was on) | 146 | 2.6 s, 6.4 s, 21 s, 70 s |
+| 2023 track, 2026-12-05 (today's defaults) | 56 | 1.7 s, 6.8 s, 40 s, 304 s |
+
+A time profile (`perf record`) of two large formulas where the default needs
+87 s and 89 s to its first conflict, and the stock path 0.9 s and 8 s:
+
+| step | `g2-ak128boothbg2msaig` | `oski15a08b00s` |
+|---|---|---|
+| the pairing pass, running to its work limit (`structpair`, nearly all in `Prop::propagate`) | 35% (30 s) | 27% (24 s) |
+| the symmetry passes sorting variables into look-alike groups (`structsym`, nearly all in `Work::refine_rounds`) | 38% (33 s) | 29% (26 s) |
+| sorting (the library's sort, called by those) | 10% | 11% |
+| the grid reader | 8% | 2.5% |
+| the allocator | 3% | 9% |
+
+So on large formulas a unit of these two passes' work costs several times what
+a unit of the search costs: the pairing pass's limit of 100,000K units, set as
+if eight of its steps were one tick, takes 24 to 30 s here, where the run on
+both tracks had found 5 to 8 s for a typical formula at the limit and 96 s at
+most. Two more places are in "The 2023 main track" above: the free walk on a
+formula without a model (304 s), and the readings of the walk and of the
+control split on the largest formulas (40 to 54 s).
+
+**What it means.**
+- There is nothing to gain from memory requests in the search: under 1% of its
+  instructions on the worst formula measured, a tenth of that on most.
+- The requests before the search are a tenth of that part's instructions.
+  Taking most of them out would save a fraction of a second on most formulas
+  and a few seconds on the largest.
+- The larger cost is the work of the steps before the search itself, on
+  formulas where they find nothing: seconds on most formulas, a minute and
+  more on some. It moves no solved count by more than a formula or two near
+  the limit; in summed time it is about 5% of the time of the formulas both
+  arms solve (2023: 69,480 s against 66,208 s).
+
+**For the owner** (asked on 2026-12-06): fix the slip of the port, with the
+next change to the solver; and whether the time before the search is worth a
+line of its own. Its first step would need no solver code: the time of every
+pass on every formula of the three tracks, beside its work count.
+
+**Caveats.** The share of the allocator is an estimate from one formula's cost
+per request. The two profiles are two formulas. The run of 2024 is from before
+the pairing pass was on by default. Seconds from a track run are taken under
+the load of 32 runs.
+
+**Reproduce** (counts only, four processes on the cores a 32-job run leaves
+free):
+```
+cd log/alloc-2026-12-05
+gcc -O2 -shared -fPIC -o shim/count_malloc.so shim/count_malloc.c
+python3 rate.py SOLVER rate-default.tsv                    # requests to 20,000 and 100,000 conflicts
+python3 rate.py SOLVER rate-default-0.tsv --low 0 --high 20000
+python3 upfront.py SOLVER upfront.tsv --cores 16,17,34,35  # instructions, default and stock
+valgrind --tool=dhat --dhat-out-file=A.json BUILD-WITH-SYMBOLS -n --conflicts=20000 FILE.cnf
+python3 sitediff.py A.json B.json 40000                    # the sites of the conflicts in between
+```
+
+Names: `log/alloc-2026-12-05/` (`rate-default.tsv`, `rate-default-0.tsv`,
+`rate-stock.tsv`, `upfront.tsv`, the DHAT profiles `dhat-*.json`, the time
+profiles `perf-*.txt`), the build with symbols in `target-sym/`.
+
 ## Notes from the RL scheduler's first steps (plan §10)
 
 These were written under the top heading before the sections above.
