@@ -77,6 +77,10 @@ pub struct Net {
 const KIND_COUNT: u8 = 0;
 const KIND_GRID: u8 = 1;
 const KIND_MULTI: u8 = 2;
+/// Not one of the looks' networks (option `carddemand`): its rows are recovered
+/// counts that want two or more of their literals, its caps the at-most-one
+/// groups over those literals. `demand` reads it once, at the root.
+const KIND_DEMAND: u8 = 3;
 
 #[derive(Default)]
 pub struct State {
@@ -86,6 +90,13 @@ pub struct State {
     pub grids: Vec<crate::gridread::Grid>,
     pub cards: Vec<Card>,
     pub nets: Vec<Net>,
+    /// Networks with counts as rows (`carddemand`). No look reads them and the
+    /// literal index does not hold them: `demand` reads each once, at the root.
+    demand: Vec<Net>,
+    /// That one read is still to come.
+    pub demand_pending: bool,
+    /// It is running: its work goes on a count of its own, not on the looks' share.
+    demand_pass: bool,
     /// A Card literal to the networks holding it: a network can only get
     /// tighter when one of its Cards' literals becomes false.
     lit_start: Vec<u32>,
@@ -157,11 +168,28 @@ pub struct Stats {
     pub count_read_ticks: u64,
     pub grid_read_ticks: u64,
     pub build_ticks: u64,
+    /// The networks with counts as rows: how many, their rows and caps, the reads
+    /// done, those that found the rows short, those the limit left out, and the
+    /// work of their build and of the reads.
+    pub demand_nets: u64,
+    pub demand_rows: u64,
+    pub demand_caps: u64,
+    pub demand_read: u64,
+    pub demand_short: u64,
+    pub demand_no_room: u64,
+    pub demand_build: u64,
+    pub demand_ticks: u64,
 }
 
 impl State {
     /// The proof stream could not start: no lemma could be proved, so the engine
     /// holds nothing to read in the search.
+    /// The engine has something to read in the search: networks of the looks, or
+    /// networks with counts as rows. A run that writes a proof keeps the stage's
+    /// proof stream alive for either kind (src/structure.rs).
+    pub fn has_networks(&self) -> bool {
+        !self.nets.is_empty() || !self.demand.is_empty()
+    }
     pub fn clear_for_lost_proof(&mut self) {
         self.s.nets = 0;
         self.s.cards = 0;
@@ -169,6 +197,11 @@ impl State {
         self.cards = Vec::new();
         self.reading = Default::default();
         self.grids = Vec::new();
+        self.s.demand_nets = 0;
+        self.s.demand_rows = 0;
+        self.s.demand_caps = 0;
+        self.demand = Vec::new();
+        self.demand_pending = false;
     }
 }
 
@@ -242,17 +275,92 @@ pub fn start(solver: &mut Solver) {
     let mut g = std::mem::take(&mut solver.card);
     // a lemma with no line in the stream would break the DRAT proof, so a run that
     // writes a proof has the engine only while the stream is alive
-    g.on = !g.nets.is_empty() && (solver.proof.is_none() || solver.gaussproof.active());
+    g.on = (!g.nets.is_empty() || !g.demand.is_empty()) && (solver.proof.is_none() || solver.gaussproof.active());
     if !g.on {
+        g.demand = Vec::new();
         solver.card = g;
         return;
     }
+    g.demand_pending = !g.demand.is_empty();
     // everything starts dirty: the first look reads every network once
     for n in 0..g.nets.len() {
         g.dirty[n] = true;
         g.queue.push_back(n as u32);
     }
     solver.card = g;
+}
+
+/// The one read of the networks with counts as rows is still to come.
+#[inline]
+pub fn demand_due(solver: &Solver) -> bool {
+    solver.card.demand_pending
+}
+
+/// That read: every such network once, at the root, within a limit of its own
+/// (`carddemandticks`). A network whose rows want more than its caps allow gives
+/// the contradiction, as in a look. Nothing else is taken from the read, no
+/// forced literal and no clause, and its work is not on the looks' share: a run
+/// it does not refute is the run without it, with the work clock higher by the
+/// read's own work.
+pub fn demand(solver: &mut Solver) -> Option<Conflict> {
+    let mut g = std::mem::take(&mut solver.card);
+    solver.card.s = g.s;
+    g.demand_pending = false;
+    let nets = std::mem::take(&mut g.demand);
+    let mut result = None;
+    // The read's own tables, for the largest network (they are made anew for
+    // each): three words an edge and a few for every row and cap of the flow,
+    // and the sum's scratch. It is a step that can be dropped (src/room.rs):
+    // without room for them it does not start, and when memory runs short
+    // while it reads, `over` ends the read in progress.
+    let bytes = nets.iter().map(|n| 32 * n.cost + 64 * (n.rows.len() + n.caps.len()) as u64).max().unwrap_or(0);
+    if solver.level == 0 && !crate::room::enter(solver, crate::room::Step::Demand, bytes) {
+        g.s.demand_no_room += nets.len() as u64;
+    } else if solver.level == 0 {
+        let saved = (g.work, g.published, g.room, g.cut, g.current_kind);
+        g.work = 0;
+        g.published = 0;
+        let mut room = (solver.options.carddemandticks as u64).saturating_mul(1000);
+        if solver.limited.ticks {
+            room = room.min(solver.limits.ticks.saturating_sub(solver.statistics.work_clock()));
+        }
+        g.room = room;
+        g.demand_pass = true;
+        g.current_kind = KIND_DEMAND;
+        for net in &nets {
+            if crate::room::stopping(solver) {
+                g.s.demand_no_room += 1;
+                continue;
+            }
+            // a read is one piece: started only when the limit has room for the network
+            if net.cost > g.room.saturating_sub(g.work) {
+                g.s.demand_no_room += 1;
+                continue;
+            }
+            g.s.demand_read += 1;
+            g.cut = false;
+            let out = eval_inner(solver, &mut g, &net.rows, &net.caps);
+            publish(solver, &mut g);
+            match out {
+                Out::Conflict(c) => {
+                    result = Some(c);
+                    break;
+                }
+                Out::Nothing if g.cut => g.s.demand_no_room += 1,
+                _ => {}
+            }
+        }
+        publish(solver, &mut g);
+        g.demand_pass = false;
+        (g.work, g.published, g.room, g.cut, g.current_kind) = saved;
+        crate::room::leave(solver);
+    }
+    // with no network for the looks the engine has nothing more to do
+    if g.nets.is_empty() {
+        g.on = false;
+    }
+    solver.card = g;
+    result
 }
 
 /// A look is due between conflicts (with `cardrestart=0`), or a forced literal
@@ -632,7 +740,19 @@ pub fn build(solver: &mut Solver, f: &crate::structure::Formula, budget: u64, st
             index(&mut g, f.vars as usize);
         }
     }
-    if g.nets.is_empty() {
+    // the networks with counts as rows come last: what they cost takes nothing
+    // from the networks of the looks
+    if solver.options.carddemand != 0 && !stopped(work) {
+        let before = work;
+        let reading = std::mem::take(&mut g.reading);
+        let grids = std::mem::take(&mut g.grids);
+        let most = (solver.options.cardproofmax as u64).saturating_mul(1000);
+        work = build_demand(&mut g, f, &reading, &grids, &mut clause_card, &mut count_card, most, work, &stopped, &mut solver.statistics.ticks);
+        g.reading = reading;
+        g.grids = grids;
+        g.s.demand_build = work - before;
+    }
+    if g.nets.is_empty() && g.demand.is_empty() {
         g.cards = Vec::new();
         g.reading = Default::default();
         g.grids = Vec::new();
@@ -641,6 +761,313 @@ pub fn build(solver: &mut Solver, f: &crate::structure::Formula, budget: u64, st
     g.s.cards = g.cards.len() as u64;
     solver.statistics.ticks = work;
     solver.card = g;
+}
+
+/// Networks whose rows are counts (option `carddemand`). A recovered count that
+/// wants two or more of its literals ("at least 2 of these 58") is a row. A cap is
+/// an at-most-one group over such literals: a grid's column, or a clique of the
+/// input's pair clauses. A literal counts for one cap only, the first that holds
+/// it (`eval_inner`), so the caps go by how many of the counts' literals they
+/// hold, the most first. Rows tied by a cap are one network. Twelve pupils who
+/// each need two of 23 lesson slots are 12 rows that want 24 against 23 caps that
+/// allow one each.
+#[allow(clippy::too_many_arguments)]
+fn build_demand(
+    g: &mut State,
+    f: &crate::structure::Formula,
+    reading: &crate::cardread::Reading,
+    grids: &[crate::gridread::Grid],
+    clause_card: &mut [u32],
+    count_card: &mut [u32],
+    most_terms: u64,
+    mut work: u64,
+    stopped: &dyn Fn(u64) -> bool,
+    clock: &mut u64,
+) -> u64 {
+    // every poll puts the work on the solver's clock: a signal can end the run at
+    // any point, and the exit line must not lose what was done. A piece that the
+    // poll lets through is paid by the caller at once, so it goes on the clock
+    // with the poll
+    let mut stopped = |work: u64, ahead: u64| -> bool {
+        let stop = stopped(work.saturating_add(ahead));
+        *clock = if stop { work } else { work.saturating_add(ahead) };
+        stop
+    };
+    let nl = 2 * (f.vars as usize + 1);
+    work += reading.found.len() as u64 / 16;
+    let wanting: Vec<u32> = (0..reading.found.len() as u32).filter(|&ci| reading.found[ci as usize].need >= 2).collect();
+    if wanting.is_empty() {
+        return work;
+    }
+    let held: u64 = wanting.iter().map(|&ci| reading.found[ci as usize].lits.len() as u64).sum();
+    // the tables are one piece: two per literal here, and the three of the reads
+    // when the looks have no network and so made none
+    let tables = 2 * nl as u64 + if g.coef.len() < nl { 3 * nl as u64 } else { 0 };
+    if stopped(work, tables.saturating_add(held)) {
+        return work;
+    }
+    work += tables + held;
+    // an item: a literal that a count wanting two or more holds
+    let mut item = vec![false; nl];
+    for &ci in &wanting {
+        for &l in &reading.found[ci as usize].lits {
+            item[lx(l)] = true;
+        }
+    }
+    // the candidate caps: (items held, kind, where). Kind 0 is a grid's column
+    // (grid, column), 1 a clique of pair clauses (its place in `cliques`), 2 one
+    // pair clause (its index)
+    let mut cands: Vec<(u32, u8, u32, u32)> = Vec::new();
+    for (gi, grid) in grids.iter().enumerate() {
+        let size: u64 = grid.cols.iter().map(|c| c.lits.len() as u64).sum();
+        if stopped(work, size) {
+            return work;
+        }
+        work += size;
+        for (ci, col) in grid.cols.iter().enumerate() {
+            let cover = col.lits.iter().filter(|&&l| item[lx(l)]).count() as u32;
+            if cover >= 2 {
+                cands.push((cover, 0, gi as u32, ci as u32));
+            }
+        }
+    }
+    // the input's pair clauses (-x v -y) over two items, each from both sides
+    if stopped(work, f.len() as u64) {
+        return work;
+    }
+    work += f.len() as u64;
+    let mut pairs: Vec<(i32, i32, u32)> = Vec::new();
+    for i in 0..f.len() {
+        let c = f.clause(i);
+        if c.len() == 2 && !f.taut[i] && !f.dup[i] && c[0] != c[1] && item[lx(-c[0])] && item[lx(-c[1])] {
+            pairs.push((c[0], c[1], i as u32));
+            pairs.push((c[1], c[0], i as u32));
+        }
+    }
+    if stopped(work, 4 * pairs.len() as u64) {
+        return work;
+    }
+    work += 4 * pairs.len() as u64;
+    pairs.sort_unstable();
+    pairs.dedup_by_key(|p| (p.0, p.1));
+    // cliques of them, grown from the literal with the most partners, as for the
+    // rows of a count's network: (the clause literals, the pair clauses in the
+    // order the proof adds them up)
+    let mut cliques: Vec<(Vec<i32>, Vec<u32>)> = Vec::new();
+    {
+        let mut degree: Vec<(i32, i32)> = Vec::new();
+        let mut i = 0;
+        while i < pairs.len() {
+            let mut j = i;
+            while j < pairs.len() && pairs[j].0 == pairs[i].0 {
+                j += 1;
+            }
+            degree.push((-((j - i) as i32), pairs[i].0));
+            i = j;
+        }
+        degree.sort_unstable();
+        work += degree.len() as u64;
+        // a clause literal -x to its number of partners and to "already in a clique"
+        let mut partners_of = vec![0i32; nl];
+        for &(d, l) in &degree {
+            partners_of[lx(l)] = d;
+        }
+        let mut used = vec![false; nl];
+        let pair_id = |a: i32, b: i32| -> Option<u32> { pairs.binary_search_by_key(&(a, b), |p| (p.0, p.1)).ok().map(|k| pairs[k].2) };
+        for &(_, v) in &degree {
+            if stopped(work, 0) {
+                return work;
+            }
+            if used[lx(v)] {
+                continue;
+            }
+            let mut q = vec![v];
+            let mut ids: Vec<u32> = Vec::new();
+            let mut partners: Vec<(i32, i32)> = Vec::new();
+            let mut k = pairs.partition_point(|p| p.0 < v);
+            while k < pairs.len() && pairs[k].0 == v {
+                let u = pairs[k].1;
+                if !used[lx(u)] {
+                    partners.push((partners_of[lx(u)], u));
+                }
+                k += 1;
+            }
+            work += partners.len() as u64 * 4;
+            partners.sort_unstable();
+            for &(_, u) in &partners {
+                if q.len() >= MAX_CLIQUE || stopped(work, 0) {
+                    break;
+                }
+                let links: Option<Vec<u32>> = q.iter().map(|&w| pair_id(w, u)).collect();
+                work += q.len() as u64;
+                if let Some(links) = links {
+                    ids.extend(links);
+                    q.push(u);
+                }
+            }
+            if q.len() >= 2 {
+                for &l in &q {
+                    used[lx(l)] = true;
+                }
+                if q.len() == 2 {
+                    cands.push((2, 2, ids[0], 0));
+                } else {
+                    cands.push((q.len() as u32, 1, cliques.len() as u32, 0));
+                    cliques.push((q, ids));
+                }
+            }
+        }
+    }
+    if cands.is_empty() {
+        return work;
+    }
+    work += cands.len() as u64;
+    // the most items first; the rest of the key only makes the order the same on every run
+    cands.sort_unstable_by(|x, y| y.0.cmp(&x.0).then(x.1.cmp(&y.1)).then(x.2.cmp(&y.2)).then(x.3.cmp(&y.3)));
+    // a candidate's items, each as the item literal x
+    let items_of = |k: usize, out: &mut Vec<i32>| {
+        out.clear();
+        let (_, kind, a, b) = cands[k];
+        match kind {
+            0 => out.extend(grids[a as usize].cols[b as usize].lits.iter().copied()),
+            1 => out.extend(cliques[a as usize].0.iter().map(|&l| -l)),
+            _ => out.extend(f.clause(a as usize).iter().map(|&l| -l)),
+        }
+    };
+    let sizes: u64 = (0..cands.len()).map(|k| cands[k].0 as u64).sum::<u64>().saturating_mul(8);
+    if stopped(work, sizes) {
+        return work;
+    }
+    work += sizes;
+    // an item goes to the first candidate that holds it; a candidate left with
+    // fewer than two items caps nothing and is dropped, and the items are dealt
+    // out once more among those that stay
+    let mut cap_of_item = vec![0u32; nl];
+    let mut got = vec![0u32; cands.len()];
+    let mut buf: Vec<i32> = Vec::new();
+    for k in 0..cands.len() {
+        items_of(k, &mut buf);
+        for &x in &buf {
+            if item[lx(x)] && cap_of_item[lx(x)] == 0 {
+                cap_of_item[lx(x)] = k as u32 + 1;
+                got[k] += 1;
+            }
+        }
+    }
+    let keep: Vec<bool> = got.iter().map(|&n| n >= 2).collect();
+    for x in cap_of_item.iter_mut() {
+        *x = 0;
+    }
+    for k in 0..cands.len() {
+        if !keep[k] {
+            continue;
+        }
+        items_of(k, &mut buf);
+        for &x in &buf {
+            if item[lx(x)] && cap_of_item[lx(x)] == 0 {
+                cap_of_item[lx(x)] = k as u32 + 1;
+            }
+        }
+    }
+    // rows and caps tied by an item are one network
+    let rows: Vec<u32> = wanting.iter().copied().filter(|&ci| reading.found[ci as usize].lits.iter().any(|&l| cap_of_item[lx(l)] != 0)).collect();
+    if rows.is_empty() {
+        return work;
+    }
+    let nr = rows.len();
+    let mut parent: Vec<u32> = (0..(nr + cands.len()) as u32).collect();
+    fn find(parent: &mut [u32], mut x: u32) -> u32 {
+        while parent[x as usize] != x {
+            parent[x as usize] = parent[parent[x as usize] as usize];
+            x = parent[x as usize];
+        }
+        x
+    }
+    for (r, &ci) in rows.iter().enumerate() {
+        for &l in &reading.found[ci as usize].lits {
+            let k = cap_of_item[lx(l)];
+            if k != 0 {
+                let (a, b) = (find(&mut parent, r as u32), find(&mut parent, nr as u32 + k - 1));
+                if a != b {
+                    parent[b as usize] = a;
+                }
+            }
+        }
+    }
+    // the networks in the order of their first row
+    let mut net_of_root: Vec<u32> = vec![u32::MAX; nr + cands.len()];
+    let mut net_rows: Vec<Vec<u32>> = Vec::new();
+    let mut net_caps: Vec<Vec<u32>> = Vec::new();
+    for r in 0..nr {
+        let root = find(&mut parent, r as u32) as usize;
+        if net_of_root[root] == u32::MAX {
+            net_of_root[root] = net_rows.len() as u32;
+            net_rows.push(Vec::new());
+            net_caps.push(Vec::new());
+        }
+        net_rows[net_of_root[root] as usize].push(rows[r]);
+    }
+    for k in 0..cands.len() {
+        if !keep[k] {
+            continue;
+        }
+        let root = find(&mut parent, (nr + k) as u32) as usize;
+        if net_of_root[root] != u32::MAX {
+            net_caps[net_of_root[root] as usize].push(k as u32);
+        }
+    }
+    work += (nr + cands.len()) as u64;
+    let mut made = false;
+    for (rows, caps) in net_rows.into_iter().zip(net_caps.into_iter()) {
+        if caps.is_empty() {
+            continue;
+        }
+        let size: u64 = rows.iter().map(|&ci| reading.found[ci as usize].lits.len() as u64).sum::<u64>() + caps.iter().map(|&k| cands[k as usize].0 as u64).sum::<u64>();
+        if stopped(work, 2 * size) {
+            break;
+        }
+        work += 2 * size;
+        let mut net = Net { rows: Vec::with_capacity(rows.len()), caps: Vec::with_capacity(caps.len()), dead: false, fails: 0, skip: 0, kind: KIND_DEMAND, cost: 0 };
+        for &ci in &rows {
+            net.rows.push(count_card_of(g, reading, count_card, ci as usize));
+        }
+        for &k in &caps {
+            let (_, kind, a, b) = cands[k as usize];
+            let card = match kind {
+                0 => {
+                    let col = &grids[a as usize].cols[b as usize];
+                    let lits: Vec<i32> = col.lits.iter().map(|&l| -l).collect();
+                    let need = lits.len() as i32 - 1;
+                    let terms = proof_terms(crate::gridread::col_lines(col), 2).saturating_add(clique_terms(lits.len()));
+                    g.cards.push(Card { lits, need, source: Source::Col(a, b), id: 0, terms, charged: false });
+                    g.cards.len() as u32 - 1
+                }
+                1 => {
+                    let (q, ids) = &cliques[a as usize];
+                    g.cards.push(Card { need: q.len() as i32 - 1, lits: q.clone(), source: Source::Clique(ids.clone()), id: 0, terms: clique_terms(q.len()), charged: false });
+                    g.cards.len() as u32 - 1
+                }
+                _ => clause_row(g, f, clause_card, a as usize),
+            };
+            net.caps.push(card);
+        }
+        // a Card too costly to prove never enters a sum, as for the looks' networks
+        if net.rows.iter().chain(net.caps.iter()).any(|&c| g.cards[c as usize].terms > most_terms) {
+            continue;
+        }
+        net.cost = net.rows.iter().chain(net.caps.iter()).map(|&c| g.cards[c as usize].lits.len() as u64).sum();
+        g.s.demand_nets += 1;
+        g.s.demand_rows += net.rows.len() as u64;
+        g.s.demand_caps += net.caps.len() as u64;
+        g.demand.push(net);
+        made = true;
+    }
+    if made && g.coef.len() < nl {
+        g.coef = vec![0; nl];
+        g.cap_of = vec![0; nl];
+        g.owner = vec![0; nl];
+    }
+    work
 }
 
 /// Networks of several counts: a clause with limited literals in two or more
@@ -1033,7 +1460,12 @@ pub fn check(solver: &mut Solver) -> Option<Conflict> {
 #[inline]
 fn publish(solver: &mut Solver, g: &mut State) {
     let fresh = g.work - g.published;
-    solver.statistics.card_ticks += fresh;
+    if g.demand_pass {
+        // not on the looks' share of the search's work
+        g.s.demand_ticks += fresh;
+    } else {
+        solver.statistics.card_ticks += fresh;
+    }
     solver.statistics.ticks += fresh;
     g.published = g.work;
 }
@@ -1042,7 +1474,8 @@ fn publish(solver: &mut Solver, g: &mut State) {
 #[inline]
 fn over(solver: &mut Solver, g: &mut State) -> bool {
     publish(solver, g);
-    let stop = g.work >= g.room || solver.termination.flagged.load(std::sync::atomic::Ordering::Relaxed);
+    // (the read of the networks with counts as rows is a step that memory can end)
+    let stop = g.work >= g.room || solver.termination.flagged.load(std::sync::atomic::Ordering::Relaxed) || (g.demand_pass && crate::room::stopping(solver));
     g.cut |= stop;
     stop
 }
@@ -1165,7 +1598,11 @@ fn lemma_of(solver: &Solver, r: &Reading) -> Vec<i32> {
 }
 
 fn count_lemma(g: &mut State, len: usize) {
-    g.s.by_kind[g.current_kind as usize] += 1;
+    if g.current_kind == KIND_DEMAND {
+        g.s.demand_short += 1;
+    } else {
+        g.s.by_kind[g.current_kind as usize] += 1;
+    }
     let bucket = match len {
         0 | 1 => 0,
         2 => 1,
@@ -1581,6 +2018,11 @@ fn flow_and_read(
             }
         }
     }
+    // the one read of a network with counts as rows takes a contradiction and
+    // nothing else
+    if g.demand_pass {
+        return Out::Nothing;
+    }
     let at_root = solver.level == 0 && solver.options.cardroot != 0;
     let want_forced = solver.options.cardforced != 0;
     if !want_forced && !at_root {
@@ -1856,4 +2298,10 @@ pub fn report(solver: &Solver) {
         g.s.by_len[6],
         solver.statistics.card_ticks
     );
+    if solver.options.carddemand != 0 {
+        println!(
+            "c card demand nets={} rows={} caps={} read={} short={} no_room={} build={} ticks={}",
+            g.s.demand_nets, g.s.demand_rows, g.s.demand_caps, g.s.demand_read, g.s.demand_short, g.s.demand_no_room, g.s.demand_build, g.s.demand_ticks
+        );
+    }
 }

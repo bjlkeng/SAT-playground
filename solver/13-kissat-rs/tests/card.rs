@@ -829,3 +829,224 @@ fn the_file_of_constraints_is_gone() {
     let on = run(&cnf, &["--card=1"], &[("SAT_CARD_FILE", list.to_str().unwrap())]);
     assert_eq!(number(&card_line(&on.stdout), "nets"), 0, "{}", on.stdout);
 }
+
+// ---------------------------------------------------------------------------
+// Counts as rows (option carddemand, off by default; bead SAT-playground-d96.19).
+// A recovered count used to be a network's cap only.  With the option, a network
+// of a fourth kind has the counts that want two or more as its rows and the
+// at-most-one groups over their literals as its caps, and it is read once, at
+// the root, before the first look.
+
+/// Pupils who each need `need` of the `slots` lesson slots, and a slot takes one
+/// pupil. x(p, s) = p * slots + s + 1. "At least `need` of a pupil's slots" is "at
+/// most slots - need of their negations", a Sinz counter; "one pupil a slot" is a
+/// clause for every pair.
+fn lessons(pupils: i64, slots: i64, need: i64) -> Cnf {
+    let mut f = Cnf::new(pupils * slots);
+    for p in 0..pupils {
+        let not_there: Vec<i64> = (0..slots).map(|s| -(p * slots + s + 1)).collect();
+        f.at_most(&not_there, (slots - need) as usize);
+    }
+    for s in 0..slots {
+        let slot: Vec<i64> = (0..pupils).map(|p| p * slots + s + 1).collect();
+        f.pairs(&slot);
+    }
+    f
+}
+
+/// The numbers on the `c card demand` line.
+fn demand_line(stdout: &str) -> std::collections::BTreeMap<String, String> {
+    let line = stdout.lines().find(|l| l.starts_with("c card demand ")).unwrap_or_else(|| panic!("no demand line:\n{}", stdout));
+    line.split_whitespace().filter_map(|t| t.split_once('=')).map(|(k, v)| (k.to_string(), v.to_string())).collect()
+}
+
+#[test]
+fn counts_that_want_two_are_added_up_against_the_slots() {
+    // 12 pupils want 24 lessons and the week has 23 slots. Adding the 12 counts
+    // and the 23 slots up says so at once; clause learning does not get there
+    // (no answer in 120 s with the option off, 2.9 million conflicts)
+    let fx = Fixture::new("card-demand");
+    let cnf = fx.path("lessons-12-23.cnf");
+    lessons(12, 23, 2).write(&cnf);
+    let proof = fx.path("lessons-12-23.drat");
+    let mut cmd = Command::new(common::solver_bin());
+    cmd.arg("-s").args(common::STOCK_PATH).args(["--card=1", "--carddemand=1"]).arg(&cnf).arg(&proof);
+    for key in common::SOLVER_ENV_VARS {
+        cmd.env_remove(key);
+    }
+    let out = cmd.output().unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout).to_string();
+    assert!(stdout.contains("s UNSATISFIABLE"), "{}", stdout);
+    assert_eq!(gate(&cnf, &proof), "ok", "the gate refused the proof\n{}", stdout);
+    let line = demand_line(&stdout);
+    assert!(number(&line, "nets") >= 1, "{}", stdout);
+    assert_eq!(number(&line, "rows"), 12, "{}", stdout);
+    assert_eq!(number(&line, "read"), 1, "{}", stdout);
+    assert_eq!(number(&line, "short"), 1, "{}", stdout);
+    // the read's contradiction is the run's only conflict
+    let conflicts: u64 = stdout.lines().find(|l| l.starts_with("c conflicts:")).and_then(|l| l.split_whitespace().nth(2)).unwrap().parse().unwrap();
+    assert!(conflicts <= 1, "{}", stdout);
+}
+
+#[test]
+fn a_proof_file_does_not_turn_the_root_read_off() {
+    // with the looks' networks switched off (--cardkinds=0) the networks with
+    // counts as rows are the engine's only ones. A run that writes a proof has
+    // the engine only while the proof stream is alive, so the stage has to keep
+    // the stream for these networks too: the read refutes the 12 pupils and 23
+    // slots with a proof file as it does without one
+    let fx = Fixture::new("card-demand-alone");
+    let cnf = fx.path("lessons-12-23.cnf");
+    lessons(12, 23, 2).write(&cnf);
+    let options = ["--card=1", "--carddemand=1", "--cardkinds=0", "--conflicts=2000"];
+    let plain = run(&cnf, &options, &[]);
+    assert_eq!(plain.status, "UNSATISFIABLE", "{}", plain.stdout);
+    let line = demand_line(&plain.stdout);
+    assert_eq!(number(&card_line(&plain.stdout), "nets"), 0, "{}", plain.stdout);
+    assert_eq!((number(&line, "read"), number(&line, "short")), (1, 1), "{}", plain.stdout);
+    let proof = fx.path("lessons-12-23.drat");
+    let mut cmd = Command::new(common::solver_bin());
+    cmd.arg("-s").args(common::STOCK_PATH).args(options).arg(&cnf).arg(&proof);
+    for key in common::SOLVER_ENV_VARS {
+        cmd.env_remove(key);
+    }
+    let stdout = String::from_utf8_lossy(&cmd.output().unwrap().stdout).to_string();
+    assert!(stdout.contains("s UNSATISFIABLE"), "{}", stdout);
+    let line = demand_line(&stdout);
+    assert_eq!((number(&line, "read"), number(&line, "short")), (1, 1), "{}", stdout);
+    assert_eq!(gate(&cnf, &proof), "ok", "the gate refused the proof\n{}", stdout);
+    // where the read finds nothing the stream stays open to the end of the run and
+    // the search does not notice: 12 pupils and 24 slots, with a proof file and
+    // without one, make the same decisions and do the same work
+    let fits = fx.path("lessons-12-24.cnf");
+    lessons(12, 24, 2).write(&fits);
+    let options = ["--card=1", "--carddemand=1", "--cardkinds=0", "--lucky=0"];
+    let plain = run(&fits, &options, &[]);
+    assert_eq!(plain.status, "SATISFIABLE", "{}", plain.stdout);
+    let proof = fx.path("lessons-12-24.drat");
+    let mut cmd = Command::new(common::solver_bin());
+    cmd.arg("-n").arg("-s").args(common::STOCK_PATH).args(options).arg(&fits).arg(&proof);
+    for key in common::SOLVER_ENV_VARS {
+        cmd.env_remove(key);
+    }
+    let stdout = String::from_utf8_lossy(&cmd.output().unwrap().stdout).to_string();
+    assert!(stdout.contains("s SATISFIABLE"), "{}", stdout);
+    let field = |text: &str, start: &str, at: usize| text.lines().find(|l| l.starts_with(start)).map(|l| l.split_whitespace().nth(at).unwrap().to_string());
+    for (start, at) in [("c conflicts:", 2), ("c decisions:", 2), ("c propagations:", 2)] {
+        assert_eq!(field(&plain.stdout, start, at), field(&stdout, start, at), "{} differs\n{}", start, stdout);
+    }
+    let work = |text: &str| text.lines().find(|l| l.starts_with("c workclock ")).map(|l| l.split_whitespace().find(|t| t.starts_with("work=")).unwrap().to_string());
+    assert_eq!(work(&plain.stdout), work(&stdout), "the work clock must not depend on the proof file");
+    assert_eq!(demand_line(&plain.stdout), demand_line(&stdout));
+    assert_eq!(number(&demand_line(&stdout), "read"), 1, "{}", stdout);
+    // and a refutation the search finds by itself behind a read that was not
+    // started (no work allowed) still has a proof the gate takes
+    let small = fx.path("lessons-4-7.cnf");
+    lessons(4, 7, 2).write(&small);
+    let line = refuted_through_the_gate(&fx, &small, &["--card=1", "--carddemand=1", "--cardkinds=0", "--carddemandticks=0"], "unread");
+    assert_eq!(number(&line, "violations"), 0, "{:?}", line);
+}
+
+#[test]
+fn the_smallest_timetable_too_and_with_the_shipped_options() {
+    // 4 pupils, 7 slots: the search refutes it by itself; with the option the
+    // root read does, alone and with every pass and engine on
+    let fx = Fixture::new("card-demand-small");
+    let cnf = fx.path("lessons-4-7.cnf");
+    lessons(4, 7, 2).write(&cnf);
+    let line = refuted_through_the_gate(&fx, &cnf, &["--card=1", "--carddemand=1"], "stock");
+    assert_eq!(number(&line, "violations"), 1, "{:?}", line);
+    let proof = fx.path("shipped.drat");
+    let mut cmd = Command::new(common::solver_bin());
+    cmd.arg("--carddemand=1").arg(&cnf).arg(&proof);
+    for key in common::SOLVER_ENV_VARS {
+        cmd.env_remove(key);
+    }
+    let stdout = String::from_utf8_lossy(&cmd.output().unwrap().stdout).to_string();
+    assert!(stdout.contains("s UNSATISFIABLE"), "{}", stdout);
+    assert_eq!(gate(&cnf, &proof), "ok", "the gate refused the proof\n{}", stdout);
+}
+
+#[test]
+fn a_timetable_that_fits_keeps_its_search() {
+    // 12 pupils and 24 slots: a model exists. The root read finds nothing, and the
+    // search is the one without the option: every counter equal, the work higher
+    // by what the build and the read of the new networks cost, and by nothing else.
+    // (Without --lucky=0 the solver guesses a model before it searches, and then
+    // there is no read at all: the second pair of runs.)
+    let fx = Fixture::new("card-demand-fits");
+    let cnf = fx.path("lessons-12-24.cnf");
+    let f = lessons(12, 24, 2);
+    f.write(&cnf);
+    for (extra, reads) in [(vec!["--lucky=0"], true), (vec![], false)] {
+        let mut base = vec!["--card=1"];
+        base.extend(extra.iter().copied());
+        let mut with = base.clone();
+        with.push("--carddemand=1");
+        let off = run(&cnf, &base, &[]);
+        let on = run(&cnf, &with, &[]);
+        assert_eq!(off.status, "SATISFIABLE", "{}", off.stdout);
+        assert_eq!(on.status, "SATISFIABLE", "{}", on.stdout);
+        for key in ["conflicts", "decisions", "propagations", "restarts", "reductions"] {
+            assert_eq!(off.stats.get(key), on.stats.get(key), "{} differs\n{}", key, on.stdout);
+        }
+        let line = demand_line(&on.stdout);
+        assert!(number(&line, "nets") >= 1, "{}", on.stdout);
+        assert_eq!(number(&line, "read"), if reads { number(&line, "nets") } else { 0 }, "{}", on.stdout);
+        assert_eq!(number(&line, "short"), 0, "{}", on.stdout);
+        assert_eq!(on.work(), off.work() + number(&line, "build") + number(&line, "ticks"), "{}\n{}", off.stdout, on.stdout);
+        // and the looks of the engine are the same looks
+        let (a, b) = (card_line(&off.stdout), card_line(&on.stdout));
+        for key in ["nets", "checks", "nets_read", "violations", "forced", "skipped", "ticks"] {
+            assert_eq!(a[key], b[key], "{} differs\n{}\n{}", key, off.stdout, on.stdout);
+        }
+        // the model is a model of the file
+        satisfied(&cnf, &f, &with);
+    }
+}
+
+#[test]
+fn counts_as_rows_are_off_unless_asked_for() {
+    let fx = Fixture::new("card-demand-off");
+    let cnf = fx.path("lessons-4-7.cnf");
+    lessons(4, 7, 2).write(&cnf);
+    let plain = run(&cnf, &["--card=1"], &[]);
+    assert!(!plain.stdout.contains("c card demand"), "{}", plain.stdout);
+    let off = run(&cnf, &["--card=1", "--carddemand=0"], &[]);
+    assert!(!off.stdout.contains("c card demand"), "{}", off.stdout);
+    assert_eq!(plain.stats, off.stats);
+    assert_eq!(plain.workclock, off.workclock);
+    // without the engine there is nothing to read with
+    let none = run(&cnf, &["--carddemand=1"], &[]);
+    assert!(!none.stdout.contains("c card demand"), "{}", none.stdout);
+}
+
+#[test]
+fn the_root_read_stays_inside_its_limit() {
+    // with no room at all the read of the 12 counts and 23 slots is not started:
+    // nothing is concluded, and the search goes on as it would without the option
+    // (here to its conflict limit)
+    let fx = Fixture::new("card-demand-limit");
+    let cnf = fx.path("lessons-12-23.cnf");
+    lessons(12, 23, 2).write(&cnf);
+    let off = run(&cnf, &["--card=1", "--conflicts=2000"], &[]);
+    let on = run(&cnf, &["--card=1", "--carddemand=1", "--carddemandticks=0", "--conflicts=2000"], &[]);
+    assert_eq!(off.status, "UNKNOWN", "{}", off.stdout);
+    assert_eq!(on.status, "UNKNOWN", "{}", on.stdout);
+    let line = demand_line(&on.stdout);
+    assert_eq!(number(&line, "short"), 0, "{}", on.stdout);
+    assert_eq!(number(&line, "read"), 0, "{}", on.stdout);
+    assert!(number(&line, "no_room") >= 1, "{}", on.stdout);
+    assert_eq!(number(&line, "ticks"), 0, "{}", on.stdout);
+    for key in ["conflicts", "decisions", "propagations"] {
+        assert_eq!(off.stats.get(key), on.stats.get(key), "{} differs\n{}", key, on.stdout);
+    }
+}
+
+// The read is a step that can be dropped (src/room.rs, `Step::Demand`): it asks
+// for the room of its tables before it starts and ends when room runs short.
+// tests/room_steps.rs runs it under real limits a megabyte apart. No limit was
+// found under which the stage builds the networks and the read alone is
+// refused (491 limits 128 KB apart on the 12 pupils and 24 slots, and every
+// value of --memlimit on two toys): the stage needs far more room than the
+// read and steps aside first, so that refusal has no test of its own.

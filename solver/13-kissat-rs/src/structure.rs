@@ -842,7 +842,7 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
     // stream through the search (src/gaussproof.rs): the writer and the
     // derived clauses go to it, and the files are finished at exit
     let mut k = derived.clauses.len();
-    let engine = !derived.refuted && ((solver.options.gauss != 0 && solver.gauss.xors.len() >= 2) || !solver.card.nets.is_empty());
+    let engine = !derived.refuted && ((solver.options.gauss != 0 && solver.gauss.xors.len() >= 2) || solver.card.has_networks());
     if engine && derived.proof.is_some() {
         if let Some((pbp, der)) = &sidecars {
             let w = derived.proof.take().unwrap();

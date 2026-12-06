@@ -17560,6 +17560,183 @@ Names: frozen builds `solver/13-j53-pairdefault-snapshot` (before,
 `d9166f8a`), `solver/13-j55-oneround-snapshot` (new, `585a59aa`);
 `log/oneround-2026-12-06/` (`check.sh`, `check.txt`, `sample/`, `gates.sh`).
 
+## Counts as rows: the count engine adds a recovered count up as a demand (2026-12-06; bead `SAT-playground-d96.19`; `--carddemand`, off by default)
+
+**The question.** A solver that adds counts up refutes one timetable formula
+of 2025 in 10 s from our own reading of it, and we never solved it ("The
+recovered counts, handed to a solver that reasons with sums", above). The
+argument was 30 counts "at least 2 of these 58" against 58 groups "at most one
+of these 34". Our count engine holds those counts. Why does it not see it, and
+can it?
+
+**In everyday terms.** Twelve pupils each need two lessons with the one piano
+teacher, and the week has 23 slots. The engine keeps two kinds of notes: rows,
+"this pupil wants a lesson", and caps, "this slot takes one pupil". It adds a
+set of rows and caps up, and when the rows want more than the caps allow, that
+sum is a contradiction. But it only ever wrote a clause down as a row ("wants
+at least one"). A recovered count ("wants at least two") it used as a cap
+alone. So the twelve notes "wants two" were never added up against the 23
+slots.
+
+**What was built** (`src/card.rs`, option `carddemand`, off by default).
+1. *Rows.* Every recovered count that wants two or more of its literals.
+2. *Caps.* The at-most-one groups over those literals, from two places: the
+   grid reader's columns, and cliques of the file's own pair clauses ("not
+   both"), grown from the literal with the most partners.
+3. *Which cap a literal counts for.* A true literal uses up every group it is
+   in, but the engine's matching lets it count for one. So the caps are tried
+   in the order of how many of the counts' literals they hold, the most
+   first. This decides whether the shortage is seen at all (below).
+4. *Networks.* Rows tied by a cap are one network.
+5. *One read, at the root.* Before the first look of the engine, each such
+   network is read once, with the engine's own arithmetic: a matching picks
+   rows and caps, their sum is formed exactly, and only a sum that is a
+   contradiction is used. Nothing else is taken from the read: no forced
+   literal, no clause. Its work has a limit of its own (`carddemandticks`,
+   20,000K) and is counted on the work clock but not on the engine's share of
+   the search, and it is a step the memory guard can drop (`Step::Demand`).
+6. *The proof* is the engine's: every count and group has its own derivation
+   (the readers', or the pairs added up), and the sum is one line. A run that
+   writes a proof keeps the stage's proof file open for these networks, also
+   when the engine has no other.
+
+**The toy by hand.** Four pupils, seven slots, two lessons each.
+
+| | |
+|---|---|
+| rows | 4 counts, each "at least 2 of this pupil's 7 slot literals": they want 8 |
+| caps | 7 groups, each "at most one of the 4 pupils in this slot": they allow 7 |
+| the sum | every slot literal is in one row and one cap and cancels: 0 is at least 1 |
+
+**The result.**
+
+| formula | the default | with `--carddemand=1` |
+|---|---|---|
+| 4 pupils, 7 slots | refuted, 53 conflicts | refuted by the read, 1 conflict |
+| 8 pupils, 15 slots | 11.6 s, 309,515 conflicts | 2.9 s, the read |
+| 12 pupils, 23 slots | no answer in 120 s | 4.7 s, the read |
+| `SC25_Timetable_C_495_E_43_Cl_35_D_7_T_58` (2025; answer not known before; 0 of 33 of our runs) | no answer in 1,800 s | **refuted in 21 s**, the proof through the gate (VeriPB and drat-trim, 21 s) |
+
+On the timetable formula the stage builds 46 such networks (869 rows, 3,459
+caps) and reads all 46; one is short. Nearly all of the 21 s is the rest of
+the stage before the search; the build of the networks is 5.3M units of work
+and the reads 0.26M.
+
+*Where it forms, on the three tracks* (the census, 1,169 formulas, each run to
+its first conflict with the option on; `log/demand-2026-12-06/census.py`):
+
+| | formulas |
+|---|---|
+| the build does any work (a count that wants two or more exists) | 270 |
+| a network forms and is read | 84 (2023: 36, 2024: 28, 2025: 20) |
+| a read left out for lack of room or work | 0 |
+| refuted by the read | 2 |
+
+The two are that timetable formula and `sgen1-unsat-97-100.cnf.mis-72` of
+2023, which the default refutes in 1.7 s anyway. No formula with a model is
+touched. The networks are on timetable formulas (31), independent sets (13),
+machine scheduling (10), social golfer (7), chessboards (6) and 17 others. All the work of the option on the 1,169 formulas is 0.35G units for the
+builds (0.54M in the middle, 6.5M at most) and 3.8M for the reads.
+
+**Which group a literal counts for decides.** Before any solver code the read
+was tried as a script (`log/demand-2026-12-06/rootcheck.py`), with the groups
+from three places:
+
+| the caps | 12 pupils, 23 slots | the timetable formula |
+|---|---|---|
+| the grid reader's columns | not short (the reader returns no column for two of the slots) | short by 10 |
+| cliques of the file's pairs | short by 1 | not short (the cliques it grows first are not the slots) |
+| both, the group with the most of the counts' literals first | short by 1 | short by 10 |
+
+**The search is the same where the read refutes nothing** (the committed
+build, `04ab083e`; the build before the review's second round gave the same
+counts).
+- *The option off* (the default). The build with it against the build before,
+  under work limits (`tools/as_baseline.py`, every exact field): 100 of the
+  100 medium formulas and 9 of 9 of the stock path identical.
+- *The option on against off*, the same build, each run to 100,000 conflicts
+  (`same2.sh`, `compare.py`): the 81 formulas with a network that the read
+  does not refute, and every fifth other formula of each track, 296 in all.
+  294 have the same search, field for field, with ticks and work higher by
+  the option's own work exactly (243M ticks for all of them; 18,667 s of
+  process time against 18,592 s). The other 2 ran into the wall limit of
+  1,200 s in one run and are not compared. None differs.
+- *The two refutations again, with that build, on a quiet machine*: the
+  timetable formula in 13.0 s and its proof through the gate in 10.8 s; the
+  2023 formula in 1.7 s, its proof through the gate; the 12 pupils and 23
+  slots in 2.6 s. (The times in the table above were taken beside other
+  runs.)
+
+**Found on the way: a list of the grid reader that could cost a run its
+life.** The new test under memory limits a megabyte apart died in the stage
+before the search, with the option off too: the grid reader's list of what a
+literal excludes among the domains grew by plain doubling (`link_lit` in
+`src/gridread.rs`), and under limits of 28, 31, 32, 35 and 36 MB one doubling
+of 4 or 8 MB was more than was left. It asks before it grows now
+(`room::make_room`); from 8 to 72 MB, 128 KB apart, no run dies in a named
+step. The readers are on by default, so this was a hole in "no step may cost
+a run its life" since 2026-11-28; the test that guards the passes of our own
+uses another formula and did not reach it.
+
+**Two things the review found in the first version** (both fixed, each with
+its check).
+- *A proof file switched the read off when the engine had no other network.*
+  The stage kept its proof file open for the networks of the looks only, and
+  without that file the engine is off in a run that writes a proof. On the 12
+  pupils and 23 slots with the looks' networks switched off
+  (`--cardkinds=0`): refuted by the read without a proof file, not read at
+  all with one. Test: `a_proof_file_does_not_turn_the_root_read_off` (red
+  before). No number above changes: every one of the 84 formulas of the three
+  tracks with a network of counts as rows has a network of the looks too.
+- *A kill during the build lost the build's work on the exit line.* The build
+  counted in a variable of its own and wrote the solver's clock when it was
+  done. It writes the clock at every poll now, as the rest of the engine
+  does. Checked with a debugger on 40 pupils and 79 slots, the run stopped
+  after the build's clique step and the kill signal sent there: the old code
+  reports 133,555,940 units of work and the new 137,107,614, which is
+  3,551,674 more; the whole build is 3,599,542, and at that point it still
+  had its last steps to do.
+
+**What it does not do.** It reads once and takes a contradiction only. The
+four timetable formulas of 2025 that have a model, which the outside solver
+finds in 12 of 12 runs and we in 16 of 132, are not helped. Whether demands in
+the looks of the search would help them was not tried.
+
+**Caveats.** One formula gained on three tracks, at the cost of a little work
+on 270. The read comes after kissat's first preprocessing, so a literal the
+preprocessing has removed counts as possibly true for a row and weakens the
+check; on the two formulas it refutes that did not matter. No limit was found
+under which the stage builds the networks and the read alone is refused for
+memory (the stage needs far more and steps aside first), so that refusal has
+no test of its own. The 2026 holdout was not looked at.
+
+**The decision asked.** Whether `carddemand` goes on by default.
+
+**Reproduce.**
+```bash
+cd solver/13-kissat-rs && bash build.sh
+python3 log/sums-2026-12-05/toy/toy.py 12 23 /tmp/toy.cnf
+target/release/sat-solver -n --carddemand=1 /tmp/toy.cnf | grep -E "^s |c card demand"
+cargo test --release --test card            # the six tests of the option among them
+cargo test --release --test room_steps the_grid_readers the_read_of_counts
+python3 log/demand-2026-12-06/census.py target/release/sat-solver census.jsonl      # the three tracks
+bash log/demand-2026-12-06/same2.sh                                                # the same-search checks
+```
+
+Names: `src/card.rs` (`build_demand`, `demand`, `KIND_DEMAND`), `src/room.rs`
+(`Step::Demand`), `src/search.rs` (the call), `src/structure.rs` (the proof
+file kept open), `src/gridread.rs` (the list's fix); tests in `tests/card.rs`
+and `tests/room_steps.rs`;
+`log/demand-2026-12-06/` (`rootcheck.py`, `census.py`, `census.jsonl`,
+`compare.py`, `same.sh`, `same2.sh`, `proof/`, `proof3/`); frozen builds
+`solver/13-j57-demand-snapshot` (the census),
+`solver/13-j58-demand-snapshot` (`b7f3b3ea`, the first checks) and
+`solver/13-j59-demand-snapshot` (`04ab083e`, the committed build and its
+checks). Gates of the committed build: `cargo test` 499 passed, 0 failed, 3
+ignored; smoke test 9 of 9. Review: Codex, three rounds; the first asked for
+the read to be a step of the memory guard, the second found the two things
+above, the third found nothing.
+
 ## Notes from the RL scheduler's first steps (plan §10)
 
 These were written under the top heading before the sections above.

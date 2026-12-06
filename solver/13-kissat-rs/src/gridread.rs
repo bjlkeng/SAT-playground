@@ -1643,6 +1643,11 @@ impl<'a> Reader<'a> {
             return false;
         }
         let start = self.dom_arena.len();
+        // the list grows by what `u` excludes at most: asked for here, so that a
+        // doubling with too little room left takes less (src/room.rs) and does
+        // not cost the run its life (it did, under limits of 28 to 36 MB, on a
+        // formula of 12 counts and 24 at-most-one groups; found 2026-12-06)
+        crate::room::make_room(&mut self.dom_arena, b - a + back);
         for k in a..b {
             let m = self.ex_arena[k] as usize;
             if self.dr_start[m + 1] > self.dr_start[m] {

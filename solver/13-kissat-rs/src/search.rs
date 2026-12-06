@@ -328,6 +328,13 @@ pub fn search(solver: &mut Solver) -> i32 {
                 }
             } else if terminated!(solver, search_terminated_1) {
                 break;
+            } else if crate::card::demand_due(solver) {
+                // Not in kissat: the card engine's one read of its networks
+                // with counts as rows, at the root (option carddemand)
+                if let Some(conflict) = crate::card::demand(solver) {
+                    crate::propsearch::engine_conflict(solver, conflict);
+                    res = crate::analyze::analyze(solver, conflict);
+                }
             } else if crate::card::due(solver) {
                 // Not in kissat: the card engine at a fixpoint; what it
                 // assigns is propagated by the next turn of this loop

@@ -250,6 +250,29 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   propagation does. Root literals mark their networks in `card::flushing`, before they
   leave the trail. A run with a proof file has the engine only while the stream is
   alive. The proof budget is decided the same with a proof file or without one.
+  *Networks with counts as rows* (option `carddemand`, off by default; bead
+  `SAT-playground-d96.19`): a recovered count that wants two or more is a row
+  there, against the at-most-one groups over its literals (the grid reader's
+  columns and cliques of the input's pairs, the group with the most of the
+  counts' literals first). They are no part of the looks: `card::demand` reads
+  each once, at the root, before the first look, takes a contradiction and
+  nothing else, counts its work on the work clock but not on the engine's share
+  (`card_ticks`), and is a step the memory guard can drop (`room::Step::Demand`).
+  They are built last in `card::build`, so that their cost takes nothing from
+  the looks' networks, and they are not in the literal index. Two rules of the
+  engine hold for them as for the looks' networks, and the review of 2026-12-06
+  found both broken in the first version: the stage keeps the proof stream when
+  the engine has networks of either kind (`State::has_networks`; with only
+  these networks a proof file had switched the read off), and their build puts
+  its work on the solver's clock at every poll (a signal in the build had lost
+  all of it). A run the read
+  does not refute has to be the run without the option, field for field, with
+  the work higher by `build + ticks` of its `c card demand` line: after any
+  change here, run `log/demand-2026-12-06/same2.sh`. A list of a reader that
+  grows with what it finds asks first (`room::make_room`): the grid reader's
+  list of what a literal excludes did not until 2026-12-06, and a run could die
+  in the stage under a tight limit (`tests/room_steps.rs`,
+  `the_grid_readers_list_costs_no_run_its_life`).
 - **The number pass (`src/structnum.rs`).** One `Clock` holds all its work. It
   writes the solver's work clock and looks at the limit, the stop flag and the
   running part's allowance every 4,096 units. `pay` comes before the work it

@@ -119,10 +119,14 @@ pub enum Step {
     Defrag,
     Compact,
     Collect,
+    /// The count engine's one read of its networks with counts as rows
+    /// (src/card.rs, option carddemand): skipped when there is no room for
+    /// its tables, ended when room runs short while it reads.
+    Demand,
 }
 
 /// The number of steps, `None` included.
-pub const STEPS: usize = 18;
+pub const STEPS: usize = 19;
 
 const NAMES: [&str; STEPS] = [
     "none",
@@ -143,6 +147,7 @@ const NAMES: [&str; STEPS] = [
     "defrag",
     "compact",
     "collect",
+    "demand",
 ];
 
 /// The stop flag of the pass of our own that runs now (its address; 0 when

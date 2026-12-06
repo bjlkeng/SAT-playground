@@ -945,6 +945,100 @@ fn the_walk_costs_no_run_its_life() {
     assert!(met.contains("walk"), "no limit touched the walk: {:?}", met);
 }
 
+/// Pupils who each need two of the lesson slots, and a slot takes one pupil: the
+/// formula of the count engine's networks with counts as rows (option
+/// carddemand; tests/card.rs has the small ones). "At least two of a pupil's
+/// slots" is "at most slots - 2 of their negations", a Sinz counter.
+fn lessons_formula(pupils: i64, slots: i64) -> Formula {
+    let mut f = Formula::new();
+    f.vars = (pupils * slots) as usize;
+    let k = (slots - 2) as usize;
+    let n = slots as usize;
+    for p in 0..pupils {
+        let lits: Vec<i64> = (0..slots).map(|s| -(p * slots + s + 1)).collect();
+        let mut s = vec![vec![0i64; k]; n];
+        for row in s.iter_mut().take(n - 1) {
+            for r in row.iter_mut() {
+                f.vars += 1;
+                *r = f.vars as i64;
+            }
+        }
+        for i in 0..n - 1 {
+            f.clauses.push(vec![-lits[i], s[i][0]]);
+            if i > 0 {
+                for j in 0..k {
+                    f.clauses.push(vec![-s[i - 1][j], s[i][j]]);
+                }
+                for j in 1..k {
+                    f.clauses.push(vec![-lits[i], -s[i - 1][j - 1], s[i][j]]);
+                }
+                f.clauses.push(vec![-lits[i], -s[i - 1][k - 1]]);
+            }
+        }
+        f.clauses.push(vec![-lits[n - 1], -s[n - 2][k - 1]]);
+    }
+    for s in 0..slots {
+        for p in 0..pupils {
+            for q in p + 1..pupils {
+                f.clauses.push(vec![-(p * slots + s + 1), -(q * slots + s + 1)]);
+            }
+        }
+    }
+    f
+}
+
+#[test]
+fn the_grid_readers_list_costs_no_run_its_life() {
+    if !no_limit_of_our_own() {
+        eprintln!("skipped: this process runs under an address-space limit");
+        return;
+    }
+    // The count engine's readers on the 12 pupils and 24 slots. The grid reader's
+    // list of what a literal excludes among the domains grew by plain doubling
+    // (`link_lit`), and under limits of 28, 31, 32, 35 and 36 MB one doubling of
+    // 4 or 8 MB cost the run its life in the stage before the search (found on
+    // 2026-12-06 by the test below). It asks before it grows now.
+    let fx = Fixture::new("room-steps-grid");
+    let cnf = fx.path("lessons.cnf");
+    let f = lessons_formula(12, 24);
+    f.write(&cnf);
+    let options = ["--card=1", "--lucky=0"];
+    let unlimited = solve(&cnf, &options, None);
+    assert_model(&unlimited, &f, "no limit");
+    assert!(counter(&unlimited.stdout, "conflicts") > 0 || unlimited.code == 10, "an answer without a limit");
+    let floor = least_limit(&cnf, &f, &["--lucky=0"], "the engine off");
+    let start = least_limit_to_start(&fx);
+    let seen = sweep(&cnf, &f, &options, start, floor + floor / 8 + 1, "the count engine's readers");
+    eprintln!("the count engine's readers: {} limits with a line about room; the engine off needs {} MB", seen.len(), floor);
+}
+
+#[test]
+fn the_read_of_counts_as_rows_costs_no_run_its_life() {
+    if !no_limit_of_our_own() {
+        eprintln!("skipped: this process runs under an address-space limit");
+        return;
+    }
+    // 12 pupils and 24 slots: a timetable exists, so every answer's model is
+    // checked. The count engine builds its network with the 12 counts as rows
+    // in the stage before the search and reads it once at the root; under real
+    // limits a megabyte apart the run answers or dies while no step runs, and
+    // it answers at every limit from an eighth above what it needs with the
+    // engine off. (The read's own tables are a few hundred kilobytes; that a
+    // run told it has no room skips the read is in tests/card.rs.)
+    let fx = Fixture::new("room-steps-demand");
+    let cnf = fx.path("lessons.cnf");
+    let f = lessons_formula(12, 24);
+    f.write(&cnf);
+    let options = ["--card=1", "--carddemand=1", "--lucky=0"];
+    let unlimited = solve(&cnf, &options, None);
+    assert_model(&unlimited, &f, "no limit");
+    assert!(unlimited.stdout.contains("c card demand nets=1 rows=12 caps=24 read=1 short=0 "), "the read happens:\n{}", tail(&unlimited.stdout));
+    let floor = least_limit(&cnf, &f, &["--lucky=0"], "the engine off");
+    let start = least_limit_to_start(&fx);
+    let seen = sweep(&cnf, &f, &options, start, floor + floor / 8 + 1, "the read of counts as rows");
+    eprintln!("the read of counts as rows: {} limits with a line about room; the engine off needs {} MB", seen.len(), floor);
+}
+
 #[test]
 fn a_helper_solver_of_the_split_costs_no_run_its_life() {
     if !no_limit_of_our_own() {

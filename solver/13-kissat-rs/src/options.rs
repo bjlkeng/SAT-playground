@@ -109,6 +109,10 @@ kissat_options! {
     // (341/346): neutral in solved count, 0.3% of the work in its read, the
     // same search per conflict; the 2026 holdout not consulted.
     (card, 1, 0, 1, "count and alldifferent lemmas in search"),
+    // Not on by default (bead SAT-playground-d96.19): networks whose rows are
+    // recovered counts that want two or more, read once at the root
+    (carddemand, 0, 0, 1, "card engine: counts as rows against at-most-one groups, read once at the root"),
+    (carddemandticks, 20_000, 0, i32::MAX, "card engine: work limit of that read (K)"),
     (cardeffort, 50, 0, 100_000, "card engine work cap (per mille of search ticks, 0 none)"),
     (cardforced, 1, 0, 1, "card engine: forced literals as well as conflicts"),
     (cardgrow, 8, 0, 30, "card engine: empty looks double the interval up to 2^this"),
@@ -1011,8 +1015,9 @@ mod tests {
         // (2026-11-24), memlimit, memwhole (2026-11-25), structarithunfuse,
         // structkara (2026-12-01, bead skz.28), and structweigh,
         // structweighclauses, structweighticks (2026-12-01, bead d96.7),
-        // and structpair, structpairticks (2026-12-02, bead d96.17)
-        assert_eq!(OPTION_TABLE.len(), 158 + 100);
+        // and structpair, structpairticks (2026-12-02, bead d96.17), and
+        // carddemand, carddemandticks (2026-12-06, bead d96.19)
+        assert_eq!(OPTION_TABLE.len(), 158 + 102);
     }
 
     #[test]
