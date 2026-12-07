@@ -877,7 +877,26 @@ work is **solver 13** and the RL scheduler on top of it.
   pair clause read again, fewer columns than rows), so that a change to the
   heuristics cannot make it wrong; **a test that leaves a cut pass's
   formula to the search needs a formula the search can do** (21 pigeons in
-  20 holes hung the first test run).
+  20 holes hung the first test run). *3, the time before the search, again*
+  (bead `d96.25`; README, "The time before the search, measured again";
+  `benchmarks/rl/passtime_2026-12-06b.tsv`; no solver code): the sweep of
+  bead `594` with the new default and with the matching pass on. The two
+  changes cost almost nothing there (the count engine's build 13.2 to 15.1 s
+  summed over the 1,169 formulas, the matching pass 19.4 s; two sweeps
+  differ by 2% with nothing changed). **None of the three remedies of
+  `d96.23` would gain a formula we know of, and the recommendation put to
+  the owner is to do none now.** The pairing pass's ten finds all come
+  within 2 s on formulas of 106,000 to 648,000 clauses; a limit that shrinks
+  with the formula above a million clauses would save about 860 s of its
+  2,523 s and lose none, 570 s of it on formulas we solve, and no formula of
+  2023 or 2024 solved in the last 100 s spends over 2 s there. The symmetry
+  and point passes find something on 18 of the 72 formulas where their
+  refinement takes 10 s or more. The walk on its 26 formulas (seed 0, 1,800
+  s): 12 solved as shipped, 11 with a third of its budget, 5 without it.
+  Rule: **a step's long runs are worth cutting only where the formulas
+  behind them get solved; look up what became of those formulas before
+  proposing a limit** (here most of the walk's fruitless time is on formulas
+  that stay unsolved whatever is done).
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

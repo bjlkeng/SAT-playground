@@ -17576,6 +17576,159 @@ Names: frozen builds `solver/13-j53-pairdefault-snapshot` (before,
 `d9166f8a`), `solver/13-j55-oneround-snapshot` (new, `585a59aa`);
 `log/oneround-2026-12-06/` (`check.sh`, `check.txt`, `sample/`, `gates.sh`).
 
+## The time before the search, measured again, and what to do about it (2026-12-06; bead `SAT-playground-d96.25`; measured, no solver code)
+
+**The question.** The sweep of this morning ("The time before the first
+conflict, step by step, on three tracks", below) showed that our own steps
+take 48% of the time before the search, and named three things that could be
+done about it. The owner's answer of 2026-12-06: "Measure this after the above
+changes and then recommend." The changes are two: the count engine's counts
+as rows are on by default, and the matching pass exists as an option. So the
+sweep was run again, with the new default and with the pass on, and for each
+of the three things the data was asked what it would save and what it would
+lose.
+
+**In everyday terms.** A garage has a checklist it goes through before the
+real repair starts. Each check has a limit in steps, not in minutes. Three
+ideas for shorter visits: (1) on a truck every step takes longer, so give
+trucks fewer steps on the two slowest checks; (2) the test drive is long and
+mostly finds nothing, so shorten it; (3) tidy the paperwork. The measurement
+asks of each: how many minutes does it save over all the visits, and does any
+car leave unrepaired that would have been repaired?
+
+**A few facts.**
+- *The time before the search* is everything from reading the file to the
+  search's first step: our own steps (passes that read structure, the local
+  search for a model), kissat's own preprocessing, and library work (sorting,
+  memory requests).
+- *The pairing pass* and *the symmetry and point passes* are two of our
+  steps. Each has a limit in units of its own work, and a unit costs 5 to 50
+  times more on a large formula, because the data no longer fits the
+  processor's fast memory.
+- *The free walk* is our local search for a model, run first on the formulas
+  a test admits, with a budget of 7.2G units.
+- A *find* is a step doing what it is for: the pairing pass refuting a
+  formula, a symmetry pass adding its clauses, the walk finding a model.
+
+**What was done.**
+1. Every formula of the three tracks (1,169) was run to the start of the
+   search under a time profiler, 32 at a time, twice: with the defaults of
+   this evening, and with the matching pass on as well (`sweep.py`).
+2. The samples were summed by step and set beside this morning's
+   (`analyse.py --before`).
+3. For the pairing pass and for the symmetry and point passes: on which
+   formulas the step takes long, whether it finds anything there, and what
+   the default made of those formulas in the track runs we have.
+4. For the walk: the same, and a run of the 26 formulas where it works for a
+   second or more, with the walk as shipped, with a third of its budget, and
+   without it (seed 0, 1,800 s; `walkexp.sh`).
+5. For the library's sorting and memory requests: the sums.
+
+**Result 1: the two changes cost almost nothing before the search.**
+
+| seconds summed over the 1,169 formulas | this morning | this evening | with the matching pass on |
+|---|---|---|---|
+| everything before the search | 31,595 | 30,956 | 31,122 |
+| our steps' share | 48% | 48% | 48% |
+| the count engine's build (the counts as rows are in it) | 13.2 | 15.1 | 15.3 |
+| the matching pass | | | 19.4 (1.8 at the most) |
+| the free walk | 7,600 | 7,390 | 7,457 |
+| the symmetry and point passes' refinement | 2,672 | 2,604 | 2,603 |
+| the pairing pass | 2,575 | 2,523 | 2,522 |
+
+The three sweeps are three runs on a loaded machine: the totals differ by up
+to 2% from run to run with nothing changed, which is more than either change
+costs. With every other pass on, the matching pass refutes 26 formulas (the
+20 interval formulas in 0.7 to 1.0 s, the two worker formulas in 0.5 and
+0.8 s, and four round-robin formulas the default refutes later in the run).
+On 117 formulas another pass refutes first and it does not start.
+
+**Result 2: none of the three remedies would gain a formula we know of.**
+
+| remedy | the step's seconds now | what the remedy would save | what it would lose |
+|---|---|---|---|
+| 1a. the pairing pass: a smaller limit on large formulas | 2,523 (5 s or more on 131 formulas) | about 860 s, with the limit unchanged up to a million clauses and shrinking in proportion above; about 1,350 s with half a million | none of its 10 finds (they are on formulas of 106,000 to 648,000 clauses and take 0.2 to 2.0 s) |
+| 1b. the symmetry and point passes: the same | 2,604 (10 s or more on 72) | about 1,090 s if the step stopped after 10 s | finds on 18 of those 72 formulas |
+| 2. the free walk: a third of its budget | 7,390 on 26 formulas; 6,707 of that on the 15 where it finds nothing | about 4,470 s | one of the 11 models at this seed, and it solves nothing more (the run of step 4: 12 formulas solved as shipped, 11 with a third, 5 without the walk) |
+| 3. the readers' sorting and memory requests | 1,324 and 1,199 (library time of all steps) | a part of that | nothing (the same search) |
+
+- *The pairing pass.* All ten of its finds come within 2 s. The long runs
+  are on large formulas where it finds nothing: of the 131 formulas where it
+  takes 5 s or more, the default solves 101 and leaves 30. But the saving is
+  small where it counts: about 570 s in all on 72 formulas the default
+  solves, and no formula of 2023 or 2024 that was solved in the last 100 s of
+  the limit spends more than 2 s in this pass. So a smaller limit on large
+  formulas makes those runs a few seconds shorter and solves nothing more.
+- *The symmetry and point passes.* Their long runs are not waste in the same
+  way: on a quarter of the formulas where the refinement takes 10 s or more
+  it finds a symmetry and the pass adds clauses. A cut would have to tell
+  those apart first.
+- *The free walk.* The run of its 26 formulas (seed 0, 1,800 s, every answer's
+  check passed): 12 solved as shipped, 11 with a third of the budget, 5
+  without the walk. The third loses the one model the walk finds late (at
+  6.9G of its 7.2G) and solves none of the 14 formulas that are unsolved as
+  shipped. On the 11 formulas both solve it saves 187 s, nearly all on one
+  formula, `iso-icl004`, which has no model: 279 s as shipped, 93 s with a
+  third, 0.3 s without the walk. Without the walk one more formula is
+  solved, `lockchart-group1-L190-K276` at 1,559 s (the walk takes about 900
+  of its 1,800 s), and eight models are lost. One formula either way is what
+  one seed gives. So the walk's long runs without a find are almost all on
+  formulas that stay unsolved whatever is done with the budget.
+- *Sorting and memory requests.* Spread over 300 formulas, 10 s or more on
+  19 and on 7. Nothing here costs a formula.
+
+**The recommendation.** Do none of the three now.
+- *The pairing pass's limit on large formulas* is the only one that is all
+  gain and no loss in this data, and the gain is small: about 860 s over
+  1,169 formulas, 570 s of it on formulas we solve, and no formula more. It
+  can be done at any time as housekeeping: a limit that shrinks with the
+  formula's size above a million clauses, checked with the same-search runs
+  and the ten weighing formulas.
+- *The symmetry and point passes*: no. Their long runs include their finds.
+- *The walk's budget*: leave it as the owner chose it on 2026-11-12. A third
+  loses a model and gains none at this seed.
+- *Sorting and memory requests*: no.
+
+What the measurement says in sum: of the 1,169 formulas, 106 spend a minute
+or more before the search and 30 spend three minutes or more. Most of that
+is the walk on formulas that stay unsolved, and kissat's own preprocessing
+(its probing and its congruence step take 1,909 s and 1,693 s, 560 s and
+289 s on one formula each). The time before the search is not where
+formulas are lost. The fifteen formulas of "The matching pass" are a far
+larger gain than anything here.
+
+**The decision asked.** Whether to leave all three, or to have the pairing
+pass's limit follow the formula's size after all.
+
+**Caveats.** One seed, and seconds taken under the load of 32 runs. "What
+the default made of a formula" is read from the track runs of seed 0, which
+were made with the defaults of their days; for 2025 only solved or unsolved
+is known, not the time. A cap in seconds is not something that would be
+built: a limit has to be a count of work, so that a run is the same on a
+busy machine and an idle one; the caps only show what is at stake. The
+saving of a limit that shrinks with the formula is taken in proportion to
+the work not done. The profile was taken with the build that has symbols
+(the source of commit `cd7dec5`). Runs stop at the start of the search, so
+the count engine's one read of the counts as rows is not in these seconds
+(its work was 3.8 million units in all in its census).
+
+**Reproduce** (with `P=log/passtime2-2026-12-06`):
+```bash
+bash $P/sweeps.sh                              # both sweeps; ends with "[passtime2] DONE"
+python3 $P/analyse.py $P/sweep-default.jsonl --before log/passtime-2026-12-06/sweep.jsonl \
+        --match $P/sweep-match.jsonl --table benchmarks/rl/passtime_2026-12-06b.tsv
+bash $P/walkexp.sh                             # the walk on its 26 formulas, three arms
+python3 $P/walkexp.py                          # its table
+```
+
+Names: `log/passtime2-2026-12-06/` (`sweep.py`, `sweeps.sh`, `analyse.py`,
+`analyse.txt`, `sweep-default.jsonl`, `sweep-match.jsonl`, `walkexp.sh`,
+`walkexp.py`, `walk-suite/`); the table a formula is
+`benchmarks/rl/passtime_2026-12-06b.tsv` (this evening's default; this
+morning's is `passtime_2026-12-06.tsv`); the walk's runs are in
+`log/abtest-walkexp-2026-12-06-22-18-02/` (table:
+`walkexp-table.txt`); the symbols build is `log/match-2026-12-06/target-sym`.
+
 ## The matching pass: every row of the formula in one matching, before the search (2026-12-06; bead `SAT-playground-d96.24`; `--structmatch`, off by default)
 
 **The question.** Thirteen formulas of the 2023 track and two of 2024 are a
