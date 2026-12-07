@@ -831,7 +831,9 @@ fn the_file_of_constraints_is_gone() {
 }
 
 // ---------------------------------------------------------------------------
-// Counts as rows (option carddemand, off by default; bead SAT-playground-d96.19).
+// Counts as rows (option carddemand; bead SAT-playground-d96.19; on by default
+// since 2026-12-06, and the stock option list of these tests gives
+// --carddemand=0, so a test here names the 1 when it wants the read).
 // A recovered count used to be a network's cap only.  With the option, a network
 // of a fourth kind has the counts that want two or more as its rows and the
 // at-most-one groups over their literals as its caps, and it is read once, at
@@ -956,15 +958,25 @@ fn the_smallest_timetable_too_and_with_the_shipped_options() {
     lessons(4, 7, 2).write(&cnf);
     let line = refuted_through_the_gate(&fx, &cnf, &["--card=1", "--carddemand=1"], "stock");
     assert_eq!(number(&line, "violations"), 1, "{:?}", line);
-    let proof = fx.path("shipped.drat");
-    let mut cmd = Command::new(common::solver_bin());
-    cmd.arg("--carddemand=1").arg(&cnf).arg(&proof);
-    for key in common::SOLVER_ENV_VARS {
-        cmd.env_remove(key);
+    // the shipped defaults, no option given: the read is on (since 2026-12-06)
+    // and refutes the formula, and the option given by name changes nothing
+    let mut lines = Vec::new();
+    for (name, options) in [("shipped", vec![]), ("named", vec!["--carddemand=1"])] {
+        let proof = fx.path(&format!("{}.drat", name));
+        let mut cmd = Command::new(common::solver_bin());
+        cmd.arg("-s").args(&options).arg(&cnf).arg(&proof);
+        for key in common::SOLVER_ENV_VARS {
+            cmd.env_remove(key);
+        }
+        let stdout = String::from_utf8_lossy(&cmd.output().unwrap().stdout).to_string();
+        assert!(stdout.contains("s UNSATISFIABLE"), "{}: {}", name, stdout);
+        assert_eq!(gate(&cnf, &proof), "ok", "{}: the gate refused the proof\n{}", name, stdout);
+        let line = demand_line(&stdout);
+        assert_eq!(number(&line, "short"), 1, "{}: {}", name, stdout);
+        let work = stdout.lines().find(|l| l.starts_with("c workclock ")).unwrap_or_else(|| panic!("no work line:\n{}", stdout)).to_string();
+        lines.push((format!("{:?}", line), work, std::fs::read(&proof).unwrap()));
     }
-    let stdout = String::from_utf8_lossy(&cmd.output().unwrap().stdout).to_string();
-    assert!(stdout.contains("s UNSATISFIABLE"), "{}", stdout);
-    assert_eq!(gate(&cnf, &proof), "ok", "the gate refused the proof\n{}", stdout);
+    assert!(lines[0] == lines[1], "the default is not the option given");
 }
 
 #[test]
@@ -1006,16 +1018,24 @@ fn a_timetable_that_fits_keeps_its_search() {
 }
 
 #[test]
-fn counts_as_rows_are_off_unless_asked_for() {
+fn counts_as_rows_are_off_on_the_stock_path_and_with_the_option_at_zero() {
     let fx = Fixture::new("card-demand-off");
     let cnf = fx.path("lessons-4-7.cnf");
     lessons(4, 7, 2).write(&cnf);
+    // the stock list of these tests gives --carddemand=0: the engine alone on
+    // top of it is the engine without the read
+    assert!(common::STOCK_PATH.contains(&"--carddemand=0"));
     let plain = run(&cnf, &["--card=1"], &[]);
     assert!(!plain.stdout.contains("c card demand"), "{}", plain.stdout);
-    let off = run(&cnf, &["--card=1", "--carddemand=0"], &[]);
+    // the shipped defaults with the option at zero: no read either, and the
+    // formula is refuted by the search
+    let off = common::run_shipped(&cnf, &["--carddemand=0"], &[]);
+    assert_eq!(off.status, "UNSATISFIABLE", "{}", off.stdout);
     assert!(!off.stdout.contains("c card demand"), "{}", off.stdout);
-    assert_eq!(plain.stats, off.stats);
-    assert_eq!(plain.workclock, off.workclock);
+    // and with no option at all the read is there
+    let on = common::run_shipped(&cnf, &[], &[]);
+    assert_eq!(on.status, "UNSATISFIABLE", "{}", on.stdout);
+    assert_eq!(number(&demand_line(&on.stdout), "short"), 1, "{}", on.stdout);
     // without the engine there is nothing to read with
     let none = run(&cnf, &["--carddemand=1"], &[]);
     assert!(!none.stdout.contains("c card demand"), "{}", none.stdout);

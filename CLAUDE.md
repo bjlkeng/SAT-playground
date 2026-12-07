@@ -73,16 +73,16 @@ work is **solver 13** and the RL scheduler on top of it.
   (`structsym` and `structparity` are on by default since 2026-10-10,
   `structcount` since 2026-10-13, `gauss` since 2026-10-18, `structarith`
   since 2026-10-20, `structsort` since 2026-10-27, `structdiv` since
-  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
+  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
   engine"), as do the test helpers. **One kissat option has a default
   that is not kissat's: since 2026-12-06 `factoreffort` is 0 (kissat: 50),
   so variable addition runs in its first round only, on clauses of kissat's
   size. The stock path therefore adds `--factoreffort=50`** (with
   `--factorsize=5`, which was the option that differed from 2026-12-04 to
   12-06 and stays in the lists for the builds of those days,
-  `--structarithunfuse=0 --structkara=0`, and `--structpair=0` since
-  2026-12-05); a new stock option list has to name all five (search the
-  tools for `--factorsize=5`).
+  `--structarithunfuse=0 --structkara=0`, `--structpair=0` since
+  2026-12-05, and `--carddemand=0` since 2026-12-06); a new stock option
+  list has to name all six (search the tools for `--factorsize=5`).
 - **Netlist recovery (epic `SAT-playground-skz`, 2026-10-19)** — the next
   line after the structure pass and the parity engine: recover gates,
   adder cells, words and arithmetic blocks from the CNF and feed them to
@@ -783,7 +783,8 @@ work is **solver 13** and the RL scheduler on top of it.
   its trail's memory; the same search on 100 of 100 and 9 of 9; the search's
   allocator calls drop by a third to two thirds on the five formulas where
   it asked most. *C1, counts as rows* (bead `d96.19`; README, "Counts as
-  rows"; `--carddemand=1`, **off by default**): in the count engine a
+  rows"; `--carddemand`, built and measured as an option that was off,
+  **on by default since 2026-12-06**, below): in the count engine a
   recovered count was only ever a network's cap. With the option, the counts
   that want two or more are rows against the at-most-one groups over their
   literals (the grid reader's columns and cliques of the file's own pairs;
@@ -803,7 +804,7 @@ work is **solver 13** and the RL scheduler on top of it.
   the engine broken for the new networks (CONVENTIONS, "The card engine"):
   **a new kind of network has to be named where the stage decides to keep
   its proof file open, and its build has to put its work on the clock at
-  every poll**. Not on by default: the owner's call. *A bug found by its test* (bead `ayw`): the grid reader's list of
+  every poll**. *A bug found by its test* (bead `ayw`): the grid reader's list of
   what a literal excludes grew by plain doubling, and under limits of 28 to
   36 MB a run died in the stage before the search, with every option as
   shipped; it asks first now (`room::make_room`). *C2, interval matching*
@@ -828,6 +829,21 @@ work is **solver 13** and the RL scheduler on top of it.
   alone is shared by a formula that is in two suites**; **a new test under
   memory limits can find an old hole: run it with the option off before
   blaming the change**.
+  **The owner's answers of 2026-12-06 to the three decisions that came of
+  C: "1. Yes" (counts as rows on by default), "2. Yes" (build the
+  whole-formula matching check as an option and measure it on the three
+  years), "3. Measure this after the above changes and then recommend" (the
+  time before the search).** *1, the flip* (bead `d96.21`; README, "Counts as
+  rows", "On by default since 2026-12-06"): `carddemand` 1 in
+  `src/options.rs`; `--carddemand=0` in every stock option list (the option
+  acts only with `card` on, but tests and tools turn `card` back on alone on
+  top of the list). Under work limits, every exact field: the build before
+  given `--carddemand=1` against the new build with no option, 100 of the
+  100 medium formulas identical; the new build given `--carddemand=0`
+  against the build before, 100 of 100; the stock path 9 of 9; the two
+  formulas the read refutes are refuted with no option, both proofs through
+  the gate. A check of the wiring, not a new measurement. The 2026 holdout
+  has not been run with it.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

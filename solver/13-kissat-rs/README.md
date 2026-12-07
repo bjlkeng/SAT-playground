@@ -87,6 +87,14 @@ round of variable addition, on by default since 2026-12-06".
 the same run. Details: "The pairing pass", "The run on both tracks" and
 "On by default since 2026-12-05".
 
+**Since 2026-12-06 the count engine also adds recovered counts up against
+slots** (`carddemand`, beads `d96.19` and `d96.21`; the owner's call): once
+before the search, "these pupils need two lessons each" is added up against
+"a slot takes one pupil". On the 1,169 formulas of the 2023, 2024 and 2025
+tracks it refutes one formula whose answer was not known (a 2025 timetable,
+in 13 s, the proof checked) and leaves every other search as it was. Details:
+"Counts as rows".
+
 **Work clock (plan step A′, 2026-09-15).** The binary prints one extra
 line at every exit, after the `[ resources ]` section:
 
@@ -17801,7 +17809,7 @@ Names: everything is in `log/sc2023-2026-12-05/intervals/` (`decode.py`,
 a line a formula). The study was done by a delegated agent; the decode, two
 of the 20 proofs and one of the two `worker` proofs were run again here.
 
-## Counts as rows: the count engine adds a recovered count up as a demand (2026-12-06; bead `SAT-playground-d96.19`; `--carddemand`, off by default)
+## Counts as rows: the count engine adds a recovered count up as a demand (2026-12-06; bead `SAT-playground-d96.19`; `--carddemand`, on by default since 2026-12-06)
 
 **The question.** A solver that adds counts up refutes one timetable formula
 of 2025 in 10 s from our own reading of it, and we never solved it ("The
@@ -17819,7 +17827,9 @@ at least one"). A recovered count ("wants at least two") it used as a cap
 alone. So the twelve notes "wants two" were never added up against the 23
 slots.
 
-**What was built** (`src/card.rs`, option `carddemand`, off by default).
+**What was built** (`src/card.rs`, option `carddemand`; built and measured as
+an option that was off, on by default since 2026-12-06: the last part of this
+section).
 1. *Rows.* Every recovered count that wants two or more of its literals.
 2. *Caps.* The at-most-one groups over those literals, from two places: the
    grid reader's columns, and cliques of the file's own pair clauses ("not
@@ -17951,7 +17961,8 @@ under which the stage builds the networks and the read alone is refused for
 memory (the stage needs far more and steps aside first), so that refusal has
 no test of its own. The 2026 holdout was not looked at.
 
-**The decision asked.** Whether `carddemand` goes on by default.
+**The decision asked.** Whether `carddemand` goes on by default. (The owner's
+answer of 2026-12-06: yes. "On by default since 2026-12-06", below.)
 
 **Reproduce.**
 ```bash
@@ -17977,6 +17988,73 @@ checks). Gates of the committed build: `cargo test` 499 passed, 0 failed, 3
 ignored; smoke test 9 of 9. Review: Codex, three rounds; the first asked for
 the read to be a step of the memory guard, the second found the two things
 above, the third found nothing.
+
+### On by default since 2026-12-06
+
+**The owner's decision** (2026-12-06, on the question above): "1. Yes".
+
+**The question.** The numbers above come from a build that was given the
+option by hand. The new build has it as its default. Is the new build, given
+nothing, that same solver? Does switching the option off give the solver of
+before? And is the stock path, the one compared with the C kissat, what it
+was?
+
+**The example.** As for the pairing pass ("On by default since 2026-12-05"):
+a hallway light that was switched on by hand now comes on by itself. Three
+things to check: the hallway is as bright as before; the switch still turns
+it off; and the list "everything off before we leave" names the hallway too.
+
+**What was done.**
+
+1. `carddemand` is 1 in `src/options.rs`. The work limit of the read stays
+   the one that was measured (`carddemandticks`, 20,000K).
+2. `--carddemand=0` was added to the stock list of `tools/parity.py`, of the
+   test helpers (`STOCK_PATH`) and of fifteen tools. The option acts only
+   with the count engine on, and the stock path has the engine off. But tests
+   and tools turn the engine back on alone on top of that list, and those
+   runs would have changed meaning without the 0. The helper solvers of the
+   passes and of the split run with the engine off, so the option does not
+   reach them.
+3. Tests. Those of the option name the 1 already. The one that said "off
+   unless asked for" now says: off on the stock list, off with the option at
+   zero, on with no option at all. Two new checks: the default is 1
+   (`counts_as_rows_are_on_by_default`); and with no option at all the
+   smallest timetable toy is refuted with the line, the work and the proof
+   file of a run given `--carddemand=1`.
+4. Three comparisons under work limits, old build (`04ab083e`, the build of
+   the measurements above) against new build (`4d30ff77`), every exact field
+   (the answer, the line of work counters, the model, the size and checksum
+   of every proof file):
+
+   | comparison | formulas | identical |
+   |---|---|---|
+   | old given `--carddemand=1` against new with no option | 100 medium formulas of 2025, 2G of work | 100 |
+   | new given `--carddemand=0` against old with no option | the same 100 | 100 |
+   | the stock path, old against new | 9 | 9 |
+
+5. The two formulas the read refutes, on the new build with no option:
+   `SC25_Timetable_C_495_E_43_Cl_35_D_7_T_58` is refuted (46 networks, 869
+   rows, 3,459 caps, one of them short) and `sgen1-unsat-97-100.cnf.mis-72`
+   is too; both proofs pass the gate.
+
+**What this is and what it is not.** It is a check of the wiring: the new
+default is the solver that was measured. It is not a new measurement of the
+option. The comparison on all 400 formulas of 2025 was not run (one option of
+our own; the short form of "On by default since 2026-12-05"). The 2026
+holdout has not been run with the option.
+
+Gates: `cargo test` 500 passed, 0 failed, 3 ignored; smoke test 9 of 9; the
+selftest of `tools/as_baseline.py` (18 stock options). Review: Codex, GPT-6-Astra at maximum effort, one round: "No actionable bugs
+found."
+
+```bash
+bash log/demandon-2026-12-06/check.sh      # the three comparisons and the two formulas; ends with "[demandoncheck] DONE"
+```
+
+Names: frozen builds `solver/13-j59-demand-snapshot` (old) and
+`solver/13-j60-demandon-snapshot` (new); `log/demandon-2026-12-06/`
+(`check.sh`, `check.txt`, `sample/`, `proof/`, `patch_lists.py`, `gates.sh`);
+bead `SAT-playground-d96.21`.
 
 ## Notes from the RL scheduler's first steps (plan §10)
 

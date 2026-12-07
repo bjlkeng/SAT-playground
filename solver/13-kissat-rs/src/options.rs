@@ -109,9 +109,16 @@ kissat_options! {
     // (341/346): neutral in solved count, 0.3% of the work in its read, the
     // same search per conflict; the 2026 holdout not consulted.
     (card, 1, 0, 1, "count and alldifferent lemmas in search"),
-    // Not on by default (bead SAT-playground-d96.19): networks whose rows are
-    // recovered counts that want two or more, read once at the root
-    (carddemand, 0, 0, 1, "card engine: counts as rows against at-most-one groups, read once at the root"),
+    // Networks whose rows are recovered counts that want two or more, read
+    // once at the root (bead SAT-playground-d96.19). On by default since
+    // 2026-12-06, the owner's call (bead SAT-playground-d96.21): on the 1,169
+    // formulas of the 2023, 2024 and 2025 tracks a network forms on 84 and the
+    // read refutes two, one of them a 2025 timetable formula whose answer was
+    // not known; everywhere else the search is the same and the build and the
+    // read cost 0.35G work units over all three tracks. The 2026 holdout not
+    // consulted. Every stock option list gives --carddemand=0 (tests and tools
+    // turn the engine back on alone on top of that list).
+    (carddemand, 1, 0, 1, "card engine: counts as rows against at-most-one groups, read once at the root"),
     (carddemandticks, 20_000, 0, i32::MAX, "card engine: work limit of that read (K)"),
     (cardeffort, 50, 0, 100_000, "card engine work cap (per mille of search ticks, 0 none)"),
     (cardforced, 1, 0, 1, "card engine: forced literals as well as conflicts"),
@@ -1071,6 +1078,16 @@ mod tests {
         // the other passes off the stage would run for this pass alone
         let options = Options::default();
         assert_eq!((options.structpair, options.structpairticks), (1, 100_000));
+    }
+
+    #[test]
+    fn counts_as_rows_are_on_by_default() {
+        // 2026-12-06, the owner's call (bead SAT-playground-d96.21); the work
+        // limit of the read is the one that was measured. The option acts
+        // only with the count engine on, and every stock option list gives
+        // --carddemand=0 beside --card=0
+        let options = Options::default();
+        assert_eq!((options.card, options.carddemand, options.carddemandticks), (1, 1, 20_000));
     }
 
     #[test]

@@ -168,13 +168,17 @@ since 2026-11-02 the count and alldifferent engine `card` (`src/card.rs`),
 since 2026-11-06 the point step `structpoints` (`src/structpoints.rs`),
 since 2026-11-12 the free-choice walk `freewalk`, since 2026-11-18 the
 control split `ctlsplit`, since 2026-12-04 the two steps behind the
-arithmetic pass, `structarithunfuse` and `structkara`, and since
-2026-12-05 the pairing pass `structpair` (`src/structpair.rs`):
+arithmetic pass, `structarithunfuse` and `structkara`, since
+2026-12-05 the pairing pass `structpair` (`src/structpair.rs`), and since
+2026-12-06 the count engine's read of counts as rows, `carddemand`
+(`src/card.rs`; it acts only with `card` on, and the list still names its 0,
+because tests and tools turn `card` back on alone on top of the list):
 the stock kissat path is
 `--structsym=0 --structparity=0 --structcount=0 --structarith=0
 --structsort=0 --structdiv=0 --structdd=0 --gauss=0 --card=0
 --structpoints=0 --freewalk=0 --ctlsplit=0 --structarithunfuse=0
---structkara=0 --factorsize=5 --factoreffort=50 --structpair=0`, which `tools/parity.py`
+--structkara=0 --factorsize=5 --factoreffort=50 --structpair=0
+--carddemand=0`, which `tools/parity.py`
 adds unless told `--structure` and the test helpers' `run`/`run_with_proof`
 add always
 (`tests/common/mod.rs`, `STOCK_PATH`); a test of the shipped defaults
@@ -250,8 +254,9 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   propagation does. Root literals mark their networks in `card::flushing`, before they
   leave the trail. A run with a proof file has the engine only while the stream is
   alive. The proof budget is decided the same with a proof file or without one.
-  *Networks with counts as rows* (option `carddemand`, off by default; bead
-  `SAT-playground-d96.19`): a recovered count that wants two or more is a row
+  *Networks with counts as rows* (option `carddemand`, on by default since
+  2026-12-06, the owner's call; beads `SAT-playground-d96.19` and `d96.21`;
+  the stock option lists give `--carddemand=0`): a recovered count that wants two or more is a row
   there, against the at-most-one groups over its literals (the grid reader's
   columns and cliques of the input's pairs, the group with the most of the
   counts' literals first). They are no part of the looks: `card::demand` reads
