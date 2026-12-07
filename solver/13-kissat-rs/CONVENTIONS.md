@@ -440,6 +440,35 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   (`log/pair-pass-2026-12-02/samesearch.py`). After a change to what is
   charged, the thirty runs' `work` again against the default limit (the
   largest was 66.5 million ticks of 100 million when the pass was built).
+- **The matching pass (`src/structmatch.rs`, `structmatch`, off by default;
+  bead `SAT-playground-d96.24`; README, "The matching pass").** Behind the
+  pairing pass in the stage, and built like it: it derives nothing unless it
+  refutes, every line of its proof is then in the stage's stream before the
+  empty clause is handed over, it has a limit of its own taken when it starts
+  (`structmatchticks`) and a guard of its own. Its work clock and its tables
+  are the pairing pass's (`structpair::Clock`, `Table`, `table`, `grow`): a
+  charge before the work it pays for, a large piece refused whole, every
+  table asked of the memory guard before it is made. Three things are its
+  own. (1) It reads the file as written: nothing is propagated first, and a
+  clause with a literal twice or with x and not x is neither a row nor a
+  pair (its proof constraint is not the clause). (2) What makes "refuted"
+  right is the check in `witness`, which uses the file and the list of rows
+  and not the matching: the rows are clauses that share no literal, every
+  two literals of a column are a pair clause read again, the columns are
+  fewer than the rows. A change to how rows, columns or the matching are
+  chosen cannot make the pass wrong while that check stands: keep it
+  independent of them. (3) A column grows by a literal of a row that has
+  none in it yet before one of a row that has. Without that rule "one chair
+  a guest" pair clauses make columns out of one row's literals; the first
+  version missed 11 formulas the counting pass refutes for it. The counting
+  pass (`structcount`) makes the same kind of argument and stays: it refutes
+  two chessboard formulas this pass does not. After any change: `cargo test
+  --bin sat-solver structmatch`, `cargo test --test structmatch`, and
+  `bash log/match-2026-12-06/check.sh TAG SNAPSHOT` on a frozen build (the
+  option off against the build before, the census of the three tracks, the
+  22 formulas with their proofs through the gate, the same search where it
+  refutes nothing), then `census_report.py --first` against the census
+  before the change.
 - **A guess is allowed only where a verification follows it** (the
   pairing of entries refinement cannot tell apart, the rows a second
   anchor sorts). A guessed matrix that fails is retried once with the

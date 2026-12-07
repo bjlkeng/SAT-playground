@@ -843,7 +843,41 @@ work is **solver 13** and the RL scheduler on top of it.
   against the build before, 100 of 100; the stock path 9 of 9; the two
   formulas the read refutes are refuted with no option, both proofs through
   the gate. A check of the wiring, not a new measurement. The 2026 holdout
-  has not been run with it.
+  has not been run with it. *2, the matching pass* (bead `d96.24`; README,
+  "The matching pass"; `--structmatch=1`, `src/structmatch.rs`, **off by
+  default**): a pass of the stage behind the pairing pass. On the file as
+  written, every clause whose literals all have a "not both" partner is a
+  row (rows share no literal, the shortest first), the rows' literals are
+  covered by groups of literals that all exclude each other, and one largest
+  matching of rows to groups is tested; when a row is left out, the rows an
+  alternating search reaches and their columns are checked from the file
+  alone and written as a VeriPB proof, and the empty clause is handed over.
+  Alone in the stage it refutes 58 of the 1,169 formulas of the three
+  tracks, none of the 454 known to have a model: **15 that the default
+  leaves unsolved, the 13 interval-matching formulas of 2023 and the two
+  `worker` formulas of 2024** (0.5 to 0.9 s a run with the shipped options,
+  22 of 22 proofs through the gate), and 43 the default solves another way.
+  It costs 33.9 s in all on the 1,038 formulas where the stage runs (2.0 s
+  at the most). With the option off the build is the build before (100 of
+  100, 9 of 9); with it on, 362 of 392 formulas have the same search to
+  100,000 conflicts with the work higher by the pass's own exactly, 26 are
+  refuted, 4 were cut by the wall limit. Not on by default: the owner's
+  call. It is a pass of its own and not a network of the count engine, as
+  the proposal had said: the engine's read comes after kissat's first
+  simplification. **The counting pass of October (`structcount`) makes the
+  same kind of argument**; it uses its whole limit on these 22 formulas and
+  refutes none, and it refutes two chessboard formulas this pass does not,
+  so both stay. Rules: **before building a check, look for a pass that
+  already makes the argument, and run both alone on the tracks** (that
+  comparison found a fault of the first version: with "one chair a guest"
+  pair clauses it made columns out of one guest's chairs, and missed 11
+  formulas; a column now grows by another row's literal first); **a
+  refutation should rest on a check that does not use the search that found
+  it** (here: rows that share no literal, every two literals of a column a
+  pair clause read again, fewer columns than rows), so that a change to the
+  heuristics cannot make it wrong; **a test that leaves a cut pass's
+  formula to the search needs a formula the search can do** (21 pigeons in
+  20 holes hung the first test run).
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

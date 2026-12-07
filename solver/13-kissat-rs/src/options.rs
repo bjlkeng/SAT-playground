@@ -473,6 +473,15 @@ kissat_options! {
     // the Karatsuba step behind the arithmetic pass (bead skz.28; see
     // structarithunfuse; on by default since 2026-12-04)
     (structkara, 1, 0, 1, "structure pass: a Karatsuba side for the arithmetic pass"),
+    // the matching pass (bead SAT-playground-d96.24, 2026-12-06,
+    // src/structmatch.rs): every clause whose literals all have a "not both"
+    // partner is a row, the rows' literals are covered by groups that
+    // exclude each other, and one matching of rows to groups is tested; when
+    // it is short the formula is refuted with a VeriPB proof. Off by
+    // default: measured first, the owner's call. structmatchticks is its own
+    // work limit, counted from where the earlier passes stopped
+    (structmatch, 0, 0, 1, "structure pass: one matching of rows to at-most-one groups"),
+    (structmatchticks, 20_000, 0, i32::MAX, "structure pass: matching work limit (K)"),
     (structmore, 2_000_000, 0, i32::MAX, "structure pass work limit (K) after a find"),
     // the number pass (epic SAT-playground-d96.9, bead d96.9.4,
     // src/structnum.rs): numbers stored as sorted bits; a count over them
@@ -1023,8 +1032,9 @@ mod tests {
         // structkara (2026-12-01, bead skz.28), and structweigh,
         // structweighclauses, structweighticks (2026-12-01, bead d96.7),
         // and structpair, structpairticks (2026-12-02, bead d96.17), and
-        // carddemand, carddemandticks (2026-12-06, bead d96.19)
-        assert_eq!(OPTION_TABLE.len(), 158 + 102);
+        // carddemand, carddemandticks (2026-12-06, bead d96.19), and
+        // structmatch, structmatchticks (2026-12-06, bead d96.24)
+        assert_eq!(OPTION_TABLE.len(), 158 + 104);
     }
 
     #[test]

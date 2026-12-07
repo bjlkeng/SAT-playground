@@ -80,7 +80,7 @@ const PASSES: usize = 4;
 /// Rounds of failed-literal probing.
 const ROUNDS: usize = 5;
 /// Work between two looks at the stop flag, in units.
-const STEP: u64 = 4096;
+pub(crate) const STEP: u64 = 4096;
 /// Units of the pass's work to a tick of the solver's work clock.
 ///
 /// The tool counts only the watched clauses it looks at (its `work`). The
@@ -124,7 +124,7 @@ fn dimacs(l: Lit) -> i32 {
 
 /// Why the pass ended before its result.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Why {
+pub(crate) enum Why {
     /// The work limit does not cover the next piece of work.
     Limit,
     /// The stop flag is up: a time limit or a signal.
@@ -142,9 +142,9 @@ enum Why {
 
 /// The pass must end now. Why, and in which step, is in the clock.
 #[derive(Debug)]
-struct End;
+pub(crate) struct End;
 
-struct Clock<'a> {
+pub(crate) struct Clock<'a> {
     /// The solver's work clock.
     ticks: &'a mut u64,
     stop: &'a AtomicBool,
@@ -153,26 +153,26 @@ struct Clock<'a> {
     /// The clock's value when the pass started.
     base: u64,
     /// The most work the pass may do, in units.
-    room: u64,
+    pub(crate) room: u64,
     /// The pass's own work so far, in units. Never more than `room`.
-    work: u64,
+    pub(crate) work: u64,
     /// A charge that brings the work to this value or past it goes the slow
     /// way: the limit, the stop flag, and the solver's clock is written.
-    next: u64,
-    over: Option<Why>,
+    pub(crate) next: u64,
+    pub(crate) over: Option<Why>,
     /// The step that runs now, and the one the pass ended in.
-    step: &'static str,
-    at: &'static str,
+    pub(crate) step: &'static str,
+    pub(crate) at: &'static str,
     /// The steps so far and the work when each began, for the report that
     /// SAT_STRUCT_DEBUG asks for (ten entries at the most: it never grows).
-    began: Vec<(&'static str, u64)>,
+    pub(crate) began: Vec<(&'static str, u64)>,
     /// Of the work: literals looked at inside long clauses.
     looks: u64,
 }
 
 impl<'a> Clock<'a> {
     /// `budget` is the value the solver's clock may reach.
-    fn new(ticks: &'a mut u64, stop: &'a AtomicBool, short: &'a dyn Fn() -> bool, budget: u64) -> Clock<'a> {
+    pub(crate) fn new(ticks: &'a mut u64, stop: &'a AtomicBool, short: &'a dyn Fn() -> bool, budget: u64) -> Clock<'a> {
         let base = *ticks;
         let room = budget.saturating_sub(base).saturating_mul(UNITS_PER_TICK);
         Clock { ticks, stop, short, base, room, work: 0, next: STEP.min(room.saturating_add(1)), over: None, step: "start", at: "", began: Vec::with_capacity(16), looks: 0 }
@@ -182,7 +182,7 @@ impl<'a> Clock<'a> {
     /// cover is refused whole: it is not paid, the work is not done, and the
     /// pass ends.
     #[inline(always)]
-    fn pay(&mut self, n: u64) -> Result<(), End> {
+    pub(crate) fn pay(&mut self, n: u64) -> Result<(), End> {
         let w = self.work.saturating_add(n);
         if w < self.next {
             self.work = w;
@@ -214,7 +214,7 @@ impl<'a> Clock<'a> {
 
     /// End the pass. The first reason given is the one that counts.
     #[cold]
-    fn end(&mut self, why: Why) -> End {
+    pub(crate) fn end(&mut self, why: Why) -> End {
         if self.over.is_none() {
             self.over = Some(why);
             self.at = self.step;
@@ -225,7 +225,7 @@ impl<'a> Clock<'a> {
     }
 
     /// A step of the pass begins.
-    fn step(&mut self, name: &'static str) {
+    pub(crate) fn step(&mut self, name: &'static str) {
         self.step = name;
         if self.began.len() < self.began.capacity() {
             self.began.push((name, self.work));
@@ -233,13 +233,13 @@ impl<'a> Clock<'a> {
     }
 
     /// The solver's clock shows all of the pass's work.
-    fn publish(&mut self) {
+    pub(crate) fn publish(&mut self) {
         *self.ticks = self.base.saturating_add(self.ticks_done());
     }
 
     /// The pass's work in ticks: what it has added to the solver's clock
     /// once that is written.
-    fn ticks_done(&self) -> u64 {
+    pub(crate) fn ticks_done(&self) -> u64 {
         self.work / UNITS_PER_TICK
     }
 }
@@ -256,13 +256,13 @@ impl<'a> Clock<'a> {
 /// heap and cost more address space (src/structweigh.rs has the measurement).
 /// So a table is first cut down to a page, which is done in place, and only
 /// then freed.
-struct Table<T>(Vec<T>);
+pub(crate) struct Table<T>(Vec<T>);
 
 /// What a table is cut down to before it is freed, in bytes.
 const GIVEN_BACK: usize = 4096;
 
 impl<T> Table<T> {
-    fn new() -> Table<T> {
+    pub(crate) fn new() -> Table<T> {
         Table(Vec::new())
     }
 
@@ -363,7 +363,7 @@ fn filled<T: Clone>(n: usize, value: T) -> Option<Table<T>> {
 
 /// A table whose size comes from what the pass found: paid (a unit for 64
 /// bytes), asked of the memory guard, then made.
-fn table<T>(clock: &mut Clock, n: usize) -> Result<Table<T>, End> {
+pub(crate) fn table<T>(clock: &mut Clock, n: usize) -> Result<Table<T>, End> {
     let bytes = (n as u64).saturating_mul(std::mem::size_of::<T>() as u64);
     clock.pay(bytes / 64 + 1)?;
     if crate::room::ask(bytes).is_err() {
@@ -373,7 +373,7 @@ fn table<T>(clock: &mut Clock, n: usize) -> Result<Table<T>, End> {
 }
 
 /// `table`, with `n` entries of `value`.
-fn table_of<T: Clone>(clock: &mut Clock, n: usize, value: T) -> Result<Table<T>, End> {
+pub(crate) fn table_of<T: Clone>(clock: &mut Clock, n: usize, value: T) -> Result<Table<T>, End> {
     let mut t = table(clock, n)?;
     t.0.resize(n, value);
     Ok(t)
@@ -384,7 +384,7 @@ fn table_of<T: Clone>(clock: &mut Clock, n: usize, value: T) -> Result<Table<T>,
 /// less without, and not at all when the memory is not there. Then the pass
 /// ends as `no-room`.
 #[inline]
-fn grow<T>(clock: &mut Clock, list: &mut Vec<T>, more: usize) -> Result<(), End> {
+pub(crate) fn grow<T>(clock: &mut Clock, list: &mut Vec<T>, more: usize) -> Result<(), End> {
     if crate::room::try_make_room(list, more) {
         Ok(())
     } else {

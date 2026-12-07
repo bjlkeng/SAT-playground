@@ -1425,6 +1425,7 @@ fn solver_equivalence(clauses: &[Vec<i32>], a: i32, b: i32, conflicts: u32, tick
             ("structdd", 0),
             ("structnum", 0),
             ("structpair", 0),
+            ("structmatch", 0),
             ("structweigh", 0),
             ("structarith", 0),
             ("structsort", 0),

@@ -696,6 +696,7 @@ fn new_sub(solver: &Solver) -> Box<Solver> {
         ("structdd", 0),
         ("structnum", 0),
         ("structpair", 0),
+        ("structmatch", 0),
         ("structweigh", 0),
         ("structarith", 0),
         ("structsort", 0),

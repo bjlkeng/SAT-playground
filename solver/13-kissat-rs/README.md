@@ -95,6 +95,14 @@ tracks it refutes one formula whose answer was not known (a 2025 timetable,
 in 13 s, the proof checked) and leaves every other search as it was. Details:
 "Counts as rows".
 
+**An option that is off: the matching pass** (`structmatch`, bead `d96.24`,
+2026-12-06). Before the search it takes every clause "one of these" whose
+literals all have a "not both" partner, and tests one matching of those
+clauses to the groups their literals fall into. With it the solver refutes
+13 formulas of the 2023 track and two of 2024 that the default leaves
+unsolved, each in under a second, and changes no other search. Not on by
+default: the owner's call. Details: "The matching pass".
+
 **Work clock (plan step A′, 2026-09-15).** The binary prints one extra
 line at every exit, after the `[ resources ]` section:
 
@@ -17567,6 +17575,195 @@ Names: frozen builds `solver/13-j53-pairdefault-snapshot` (before,
 `c6a7ef01`), `solver/13-j54-kitten-snapshot` (the helper solver's fix alone,
 `d9166f8a`), `solver/13-j55-oneround-snapshot` (new, `585a59aa`);
 `log/oneround-2026-12-06/` (`check.sh`, `check.txt`, `sample/`, `gates.sh`).
+
+## The matching pass: every row of the formula in one matching, before the search (2026-12-06; bead `SAT-playground-d96.24`; `--structmatch`, off by default)
+
+**The question.** Thirteen formulas of the 2023 track and two of 2024 are a
+seating that is short by one chair, and we solve none of them in 1,800 s
+("Interval matching: why 7 fall and 13 do not", below). Our count engine can
+add such a shortage up, but it is handed the guests in partial groups and no
+group holds the whole argument. The owner's answer of 2026-12-06 to "build a
+check that takes all the guests at once, as an option, and measure it on the
+three years?" was yes.
+
+**In everyday terms.** Guests are to be seated, each on a chair from their own
+list, one guest a chair. If some group of guests has lists that together name
+fewer chairs than the group has guests, there is no seating. Nobody has to
+try seatings to see that: count the group and count its chairs.
+
+**A few facts.**
+- A *row* is a clause "this guest takes one of these chairs". A *column* is a
+  set of literals of which at most one is true ("this chair seats one
+  guest"); the file says so with a two-literal clause "not both" for every
+  two of them.
+- A *matching* gives every row a column of its own, of one of its literals.
+  A model does exactly that: it makes one literal of every row true, and no
+  column holds two true literals. So when the largest possible matching
+  leaves a row without a column, the formula has no model.
+- The *witness* is the group that proves it: rows that have fewer columns
+  between them than there are rows.
+
+**The toy by hand.** Four guests, each with the same three chairs on the list
+(12 variables, 4 clauses for the guests, 18 clauses "not both").
+
+| step | what comes out |
+|---|---|
+| rows | the 4 guest clauses (every literal of theirs has a "not both" partner) |
+| columns | 3, one a chair, each of 4 literals |
+| the largest matching | 3 of the 4 rows |
+| the witness | 4 rows on 3 columns |
+| the sum of the 4 rows and the 3 "at most one" | every literal meets its opposite: 0 is at least 1 |
+
+Unit propagation sees nothing here, and a search has to try seatings: 21
+guests on 20 chairs are beyond it.
+
+**What was built** (`src/structmatch.rs`; a pass of the stage before the
+search, right behind the pairing pass). On the formula as the file has it:
+1. *Pairs.* Every clause of two literals says "not both" of the two opposite
+   literals.
+2. *Rows.* Every clause whose literals all have such a partner (a literal
+   that nothing excludes could always be the true one). Rows may not share a
+   literal, so the shortest clause goes first and a clause is taken when none
+   of its literals is in a row taken before.
+3. *Columns.* The rows' literals are split into groups whose members all
+   exclude each other. The literal with the most partners starts a group. It
+   grows by a literal that every member excludes: one of a guest who has no
+   literal in the group yet before one of a guest who has, and among those
+   the one with the most partners. Two literals of one row may still land in
+   one column.
+4. *One matching* of rows to columns, the largest there is.
+5. *The witness*, when a row is left out: the rows an alternating search
+   reaches from it, and their columns. The pass then checks the claim from
+   the file alone, with no use of the matching: the rows are clauses that
+   share no literal, every two literals of a column are a pair clause of the
+   file, and the columns are fewer than the rows.
+6. *The proof*, into the stage's proof file: each column's "at most one" from
+   its pair clauses, then the sum of the rows and the columns, which reads
+   0 >= 1.
+
+When the matching is not short the pass derives nothing. It has a work limit
+of its own (`structmatchticks`, 20,000K) and asks the memory guard before
+every table.
+
+**Not where the proposal put it.** The proposal was one more network for the
+count engine, read once at the root. The pass is a step of its own before the
+search instead. The engine's read comes after kissat's first simplification,
+and a literal that the simplification has removed counts as "possibly true"
+there and weakens the check (a caveat of "Counts as rows"). The pass reads the
+file as written and writes its own proof, so nothing the solver does first
+can cost it a row. Whether the engine's read would in fact have lost any of
+these formulas was not tried.
+
+**The solver already had a pass with this argument.** The counting pass
+(`structcount`, on by default since 2026-10-13) also matches clauses to
+at-most-one groups, for pigeonhole-shaped formulas. Each of the two passes
+alone in the stage, on the 1,169 formulas of the three tracks (`census.py`):
+
+| | formulas refuted |
+|---|---|
+| the counting pass | 30 |
+| the matching pass | 58 |
+| both | 28 |
+| the counting pass only | 2 (two chessboard formulas) |
+| the matching pass only | 30 (the 20 interval formulas, the 2 worker formulas, 4 round-robin formulas with several values, 4 others) |
+
+On the 20 interval formulas and the two worker formulas the counting pass
+uses its whole work limit (20.1 to 20.3 million ticks) and refutes none; the
+matching pass needs 0.09 to 0.39 million. Two things differ in how they read.
+The counting pass grows a group around every literal of every clause on its
+own, which is the work that runs out there; the matching pass covers all the
+literals once. And the counting pass never puts two literals of one clause
+into one group, which the worker formulas need (test
+`with_the_shipped_defaults_the_pass_refutes_what_the_others_leave`).
+
+**What the comparison found in the first version.** The first version of the
+pass refuted 47 formulas and missed 13 that the counting pass refutes. On a
+functional pigeonhole formula (16 pigeons, 15 holes, and "a pigeon sits in
+one hole at most") it had made 22 columns where there are 15 holes: a
+pigeon's own holes exclude each other there, and a column grown from them is
+a column for one pigeon. Hence the rule of step 3, "a guest who has none in
+the group yet first". With it the pass refutes 11 of those 13 (the eight
+round-robin formulas, the pigeonhole one and two chessboards) and loses none
+of its 47. The two it still misses are chessboards with a side of 15 and 17.
+There the pass keeps 105 of 231 and 135 of 295 clauses that could be rows,
+because rows may not share a literal and a domino lies on two squares; the
+counting pass takes the squares of one colour as its rows. Why the boards
+with a side of 16 and 20 come out and these two do not was not looked into.
+The default solves both (the counting pass is on).
+
+**Result.** With the pass on, the solver refutes all 13 interval formulas of
+2023 and both worker formulas of 2024 that the default leaves unsolved, each
+in under a second, and it changes no other search.
+
+| | |
+|---|---|
+| formulas of the three tracks the pass refutes (alone in the stage) | 58 of 1,169 (2023: 40, 2024: 3, 2025: 15) |
+| of them unsolved by the default in 1,800 s | 15: 13 interval formulas of 2023, `worker_30_60_25_0.9` and `worker_40_80_40_0.9` of 2024 |
+| of them already solved by the default | 43 (by the count engine, a symmetry pass or the counting pass) |
+| formulas known to have a model that the pass refutes | 0 of 454 |
+| the 22 formulas it is for, shipped options and the pass, with a proof file | 22 refuted, 0.5 to 0.9 s a run; 22 proofs through the gate (0.2 to 0.8 s each) |
+| the witness on those 22 | 36 to 66 rows on one column fewer (interval), 23 on 22 and 35 on 34 (worker); 384 to 2,074 proof lines |
+| the pass's time on the 1,038 formulas where the stage runs | 33.9 s in all; 3 ms on the middle formula; 0.1 s or more on 91, 1 s or more on 2, at most 2.0 s |
+| the pass's work there | 153,000 ticks on the middle formula, 3.1 million at the 90th percentile; 1.15G in all; a refutation needs 2,000 to 1.9 million |
+| formulas where it reaches its limit of 20 million ticks | 9 (7 different ones); with twenty times the limit all 7 end with nothing found |
+| with the option off | the build is the build before: 100 of the 100 medium formulas identical in every exact field under a work limit, 9 of 9 on the stock path |
+| with the option on, every other pass on, to 100,000 conflicts (392 formulas) | 362 the same search field for field, the work higher by the pass's own exactly; 26 refuted by the pass; 4 cut by the wall limit in one run, not compared; 0 differ |
+
+**What it means.** Fifteen formulas on two of the three years, for a pass that
+costs a typical formula a hundredth of a second. It is narrow: one family of
+2023 and two formulas of 2024, and nothing on 2025, as the study had said.
+
+**Caveats.**
+- The pass sees only "at most one" written as plain two-literal clauses. A
+  group written with helper variables (a counter) is not a column for it.
+- Rows and columns are one greedy choice each, and nothing is propagated
+  first. A shortage can be there and not be seen. Where the pass says
+  "refuted" it is right whatever was chosen: the check of step 5 and the
+  proof do not depend on the choice.
+- 130 of the 1,169 formulas have more clauses than the stage before the
+  search takes (`structclauses`, 10 million), and there no pass runs.
+- The census, the table of the two passes and the rerun of the formulas at
+  the limit were made with the pass alone in the stage. With every other
+  pass on (the 392 formulas of the same-search run) it refutes 26: the 20
+  interval formulas, the 2 worker formulas and 4 round-robin formulas the
+  default refutes later in the run; on 59 another pass refutes first and
+  this one does not start.
+- The gain is read off the track runs we have (seed 0, 1,800 s, the defaults
+  of the day of each run). No new run of a whole track on the clock was made
+  for it: where the pass refutes nothing the search is the same, and where
+  it refutes the answer comes before the search.
+- The 2026 holdout was not looked at.
+
+**The decision asked.** Whether the pass goes on by default. If yes, the flip
+is the one of "On by default since 2026-12-05": the stock option lists get
+`--structmatch=0`, and the new default is compared with this build given the
+option.
+
+**Reproduce** (with `D=log/match-2026-12-06`):
+```bash
+cd solver/13-kissat-rs && bash build.sh
+cargo test --release structmatch                       # 18 tests in the module, 12 through the binary
+bash $D/check.sh b solver/13-j64-match-snapshot        # the five checks of the table; ends with "[matchcheck-b] DONE"
+python3 $D/census.py SOLVER out.jsonl                  # the pass alone on the three tracks
+python3 $D/census.py SOLVER out.jsonl --options=--structcount=1     # the counting pass alone
+python3 $D/census_report.py $D/census-b.jsonl --count $D/census-count.jsonl --first $D/census1.jsonl
+python3 $D/targets.py SOLVER outdir FILE.cnf.xz ...    # shipped options and the pass, every proof through the gate
+python3 $D/limit20.py SOLVER $D/census-b.jsonl         # the formulas at the limit, with twenty times the limit
+```
+
+Names: `src/structmatch.rs` (`read`, `matching`, `witness`, `write_proof`),
+its place in `src/structure.rs` behind the pairing pass, options `structmatch`
+and `structmatchticks`; the work clock and the tables are the pairing pass's
+(`structpair::Clock`, `Table`); tests in the module and in
+`tests/structmatch.rs`; `log/match-2026-12-06/` (`census.py`, `census_report.py`, `targets.py`,
+`compare.py`, `limit20.py`, `check.sh`, `check-b.txt`; `census1.jsonl` is the
+first version's census, `census-b.jsonl` this one's, `census-count.jsonl` the
+counting pass's); frozen builds `solver/13-j62-match-snapshot` (the first
+version) and `solver/13-j64-match-snapshot` (`263b1ed8`, this one, and every
+number above but the first version's). Gates of that build: `cargo test` 530
+passed, 0 failed, 3 ignored; smoke test 9 of 9. Review: Codex, GPT-6-Astra at
+maximum effort, two rounds, one on the code and one on the code with this
+write-up; neither found anything ("No actionable bugs found.").
 
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
