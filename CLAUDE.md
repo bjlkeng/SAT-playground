@@ -73,7 +73,7 @@ work is **solver 13** and the RL scheduler on top of it.
   (`structsym` and `structparity` are on by default since 2026-10-10,
   `structcount` since 2026-10-13, `gauss` since 2026-10-18, `structarith`
   since 2026-10-20, `structsort` since 2026-10-27, `structdiv` since
-  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
+  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
   engine"), as do the test helpers. **One kissat option has a default
   that is not kissat's: since 2026-12-06 `factoreffort` is 0 (kissat: 50),
   so variable addition runs in its first round only, on clauses of kissat's
@@ -81,8 +81,9 @@ work is **solver 13** and the RL scheduler on top of it.
   `--factorsize=5`, which was the option that differed from 2026-12-04 to
   12-06 and stays in the lists for the builds of those days,
   `--structarithunfuse=0 --structkara=0`, `--structpair=0` since
-  2026-12-05, and `--carddemand=0` since 2026-12-06); a new stock option
-  list has to name all six (search the tools for `--factorsize=5`).
+  2026-12-05, `--carddemand=0` since 2026-12-06, and `--structmatch=0`
+  since 2026-12-07); a new stock option list has to name all seven (search
+  the tools for `--factorsize=5`).
 - **Netlist recovery (epic `SAT-playground-skz`, 2026-10-19)** — the next
   line after the structure pass and the parity engine: recover gates,
   adder cells, words and arithmetic blocks from the CNF and feed them to
@@ -844,8 +845,9 @@ work is **solver 13** and the RL scheduler on top of it.
   formulas the read refutes are refuted with no option, both proofs through
   the gate. A check of the wiring, not a new measurement. The 2026 holdout
   has not been run with it. *2, the matching pass* (bead `d96.24`; README,
-  "The matching pass"; `--structmatch=1`, `src/structmatch.rs`, **off by
-  default**): a pass of the stage behind the pairing pass. On the file as
+  "The matching pass"; `--structmatch`, `src/structmatch.rs`, built and
+  measured as an option that was off, **on by default since 2026-12-07**,
+  below): a pass of the stage behind the pairing pass. On the file as
   written, every clause whose literals all have a "not both" partner is a
   row (rows share no literal, the shortest first), the rows' literals are
   covered by groups of literals that all exclude each other, and one largest
@@ -861,8 +863,7 @@ work is **solver 13** and the RL scheduler on top of it.
   at the most). With the option off the build is the build before (100 of
   100, 9 of 9); with it on, 362 of 392 formulas have the same search to
   100,000 conflicts with the work higher by the pass's own exactly, 26 are
-  refuted, 4 were cut by the wall limit. Not on by default: the owner's
-  call. It is a pass of its own and not a network of the count engine, as
+  refuted, 4 were cut by the wall limit. It is a pass of its own and not a network of the count engine, as
   the proposal had said: the engine's read comes after kissat's first
   simplification. **The counting pass of October (`structcount`) makes the
   same kind of argument**; it uses its whole limit on these 22 formulas and
@@ -897,6 +898,24 @@ work is **solver 13** and the RL scheduler on top of it.
   behind them get solved; look up what became of those formulas before
   proposing a limit** (here most of the walk's fruitless time is on formulas
   that stay unsolved whatever is done).
+  **The owner's answers of 2026-12-07: "1. Yes on by default" for the
+  matching pass, and "2. Yes on by default" to "leave all three timing items
+  as they are?"** (read as: the pairing pass, the symmetry and point passes
+  and the walk stay on by default with their limits; no limit is changed).
+  *The flip* (bead `d96.27`; README, "The matching pass", "On by default
+  since 2026-12-07"): `structmatch` 1 in `src/options.rs`;
+  `--structmatch=0` in every stock option list (with every other pass off
+  the stage would run for this pass alone) and in the one test list that
+  means "everything off" without `STOCK_PATH`; the pass's tests give the 0
+  by name in their helper. Under work limits, every exact field: the build
+  before given `--structmatch=1` against the new build with no option, 100
+  of the 100 medium formulas identical; the new build given
+  `--structmatch=0` against the build before, 100 of 100; the stock path 9
+  of 9; the 26 formulas the pass refutes with every other pass on (20
+  interval-matching, 2 worker, 4 round-robin of 2025) are refuted with no
+  option, 26 of 26 proofs through the gate. A check of the wiring, not a new
+  measurement: no track was run on the clock with the new default, and the
+  2026 holdout has not been run with it.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

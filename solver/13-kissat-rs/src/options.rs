@@ -477,10 +477,16 @@ kissat_options! {
     // src/structmatch.rs): every clause whose literals all have a "not both"
     // partner is a row, the rows' literals are covered by groups that
     // exclude each other, and one matching of rows to groups is tested; when
-    // it is short the formula is refuted with a VeriPB proof. Off by
-    // default: measured first, the owner's call. structmatchticks is its own
-    // work limit, counted from where the earlier passes stopped
-    (structmatch, 0, 0, 1, "structure pass: one matching of rows to at-most-one groups"),
+    // it is short the formula is refuted with a VeriPB proof. On by default
+    // since 2026-12-07, the owner's call (bead SAT-playground-d96.27) after
+    // the measurement on the three tracks: it refutes 15 formulas the
+    // default left unsolved (the 13 interval-matching formulas of 2023, two
+    // worker formulas of 2024), every proof through the gate, and where it
+    // refutes nothing the search is the same. Every stock option list gives
+    // --structmatch=0 (with every other pass off the stage would run for
+    // this pass alone). structmatchticks is its own work limit, counted
+    // from where the earlier passes stopped
+    (structmatch, 1, 0, 1, "structure pass: one matching of rows to at-most-one groups"),
     (structmatchticks, 20_000, 0, i32::MAX, "structure pass: matching work limit (K)"),
     (structmore, 2_000_000, 0, i32::MAX, "structure pass work limit (K) after a find"),
     // the number pass (epic SAT-playground-d96.9, bead d96.9.4,
@@ -1088,6 +1094,16 @@ mod tests {
         // the other passes off the stage would run for this pass alone
         let options = Options::default();
         assert_eq!((options.structpair, options.structpairticks), (1, 100_000));
+    }
+
+    #[test]
+    fn the_matching_pass_is_on_by_default() {
+        // 2026-12-07, the owner's call (bead SAT-playground-d96.27); the work
+        // limit is the one that was measured. Every stock option list gives
+        // --structmatch=0: with the other passes off the stage would run for
+        // this pass alone
+        let options = Options::default();
+        assert_eq!((options.structmatch, options.structmatchticks), (1, 20_000));
     }
 
     #[test]

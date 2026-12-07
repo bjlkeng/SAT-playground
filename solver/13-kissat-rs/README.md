@@ -95,13 +95,15 @@ tracks it refutes one formula whose answer was not known (a 2025 timetable,
 in 13 s, the proof checked) and leaves every other search as it was. Details:
 "Counts as rows".
 
-**An option that is off: the matching pass** (`structmatch`, bead `d96.24`,
-2026-12-06). Before the search it takes every clause "one of these" whose
-literals all have a "not both" partner, and tests one matching of those
-clauses to the groups their literals fall into. With it the solver refutes
-13 formulas of the 2023 track and two of 2024 that the default leaves
-unsolved, each in under a second, and changes no other search. Not on by
-default: the owner's call. Details: "The matching pass".
+**Since 2026-12-07 the matching pass is on by default** (`structmatch`,
+beads `d96.24` and `d96.27`; the owner's call). Before the search it takes
+every clause "one of these" whose literals all have a "not both" partner, and
+tests one matching of those clauses to the groups their literals fall into:
+guests and chairs, and a group of guests with fewer chairs than guests means
+no seating. With it the solver refutes 13 formulas of the 2023 track and two
+of 2024 that the default of the day before left unsolved, each in under a
+second with a checked proof, and changes no other search. Details: "The
+matching pass" and, in it, "On by default since 2026-12-07".
 
 **Work clock (plan step A′, 2026-09-15).** The binary prints one extra
 line at every exit, after the `[ resources ]` section:
@@ -285,7 +287,7 @@ formulas of 2023 that the two-literal setting lost ("One round of variable addit
 seconds, one of them a formula the search does not get, and every other formula keeps its search and pays
 the looking; "The pairing pass" below). The stock kissat path is `--structsym=0 --structparity=0
 --structcount=0 --structarith=0 --structsort=0 --structdiv=0
---structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, and since 2026-12-06 `--factoreffort=50`), which `tools/parity.py` passes unless
+--structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, since 2026-12-06 `--factoreffort=50` and `--carddemand=0`, and since 2026-12-07 `--structmatch=0`), which `tools/parity.py` passes unless
 told `--structure`, and the test helpers' `run` too
 (`tests/common/mod.rs`, `STOCK_PATH`). A promoted configuration is
 exactly the measured one:
@@ -17729,7 +17731,7 @@ morning's is `passtime_2026-12-06.tsv`); the walk's runs are in
 `log/abtest-walkexp-2026-12-06-22-18-02/` (table:
 `walkexp-table.txt`); the symbols build is `log/match-2026-12-06/target-sym`.
 
-## The matching pass: every row of the formula in one matching, before the search (2026-12-06; bead `SAT-playground-d96.24`; `--structmatch`, off by default)
+## The matching pass: every row of the formula in one matching, before the search (2026-12-06; bead `SAT-playground-d96.24`; `--structmatch`, on by default since 2026-12-07)
 
 **The question.** Thirteen formulas of the 2023 track and two of 2024 are a
 seating that is short by one chair, and we solve none of them in 1,800 s
@@ -17890,7 +17892,10 @@ costs a typical formula a hundredth of a second. It is narrow: one family of
 **The decision asked.** Whether the pass goes on by default. If yes, the flip
 is the one of "On by default since 2026-12-05": the stock option lists get
 `--structmatch=0`, and the new default is compared with this build given the
-option.
+option. **The owner's answer of 2026-12-07: "1. Yes on by default".** What
+was done is at the end of this section, "On by default since 2026-12-07".
+Everything above this line was written and measured with the pass as an
+option that was off.
 
 **Reproduce** (with `D=log/match-2026-12-06`):
 ```bash
@@ -17917,6 +17922,86 @@ number above but the first version's). Gates of that build: `cargo test` 530
 passed, 0 failed, 3 ignored; smoke test 9 of 9. Review: Codex, GPT-6-Astra at
 maximum effort, two rounds, one on the code and one on the code with this
 write-up; neither found anything ("No actionable bugs found.").
+
+### On by default since 2026-12-07
+
+**The owner's decision** (2026-12-07, on the question above): "1. Yes on by
+default".
+
+**The question.** The numbers above come from a build that was given the
+option by hand. The new build has it as its default. Is the new build, given
+nothing, that same solver? Does switching the option off give the solver of
+before? And is the stock path, the one compared with the C kissat, what it
+was?
+
+**The example.** As for the two flips before it ("On by default since
+2026-12-05" and "since 2026-12-06"): a hallway light that was switched on by
+hand now comes on by itself. Three things to check: the hallway is as bright
+as before; the switch still turns it off; and the list "everything off before
+we leave" names the hallway too.
+
+**What was done.**
+
+1. `structmatch` is 1 in `src/options.rs`. Its work limit stays the one that
+   was measured (`structmatchticks`, 20,000K).
+2. `--structmatch=0` was added to the stock list of `tools/parity.py`, of the
+   test helpers (`STOCK_PATH`) and of fifteen tools, and to the one test list
+   that means "everything off" without using `STOCK_PATH`
+   (`tests/room_steps.rs`). With every other pass off the stage before the
+   search would otherwise run for this pass alone. The helper solvers of the
+   passes and of the split named it 0 already.
+3. Tests. The tests of the pass compare a run with it to the same run
+   without it; with the pass on by default "no option" would have meant "on"
+   and those tests would have compared on with on. Their helper now gives
+   `--structmatch=0` itself unless a test turns the pass on. Two new checks:
+   the default is 1 (`the_matching_pass_is_on_by_default`); and with no
+   option at all a seating with a guest too many is refuted with the line,
+   the work and the proof files of a run given `--structmatch=1`, the proof
+   through the gate, and a seating that fits has the search of a run given
+   `--structmatch=0` with the work higher by the pass's own
+   (`the_pass_is_on_by_default`).
+4. Three comparisons under work limits, old build (`263b1ed8`, the build of
+   the measurements above) against new build (`b3aa5dba`), every exact field
+   (the answer, the line of work counters, the model, the size and checksum
+   of every proof file):
+
+   | comparison | formulas | identical |
+   |---|---|---|
+   | old given `--structmatch=1` against new with no option | 100 medium formulas of 2025, 2G of work | 100 |
+   | new given `--structmatch=0` against old with no option | the same 100 | 100 |
+   | the stock path, old against new | 9 | 9 |
+
+5. The 26 formulas the pass refutes with every other pass on, on the new
+   build with no option: all 26 are refuted by the pass and all 26 proofs
+   pass the gate. The 20 interval-matching formulas take 0.7 to 0.9 s and
+   the two worker formulas 0.5 and 0.8 s. The four round-robin formulas of
+   2025 (`MVRoundRobin_n14_d10_v2`, `n16_d10_v2`, `n16_d10_v3`,
+   `n20_d10_v2`) take 3 to 11 s, nearly all of it the passes that run
+   before this one (the stage's work there is 0.3 to 1.1 billion ticks, this
+   pass's own 0.4 to 1.9 million); the default of the day before refuted
+   those four later in the run. There the pass counts 21 rows on 20
+   columns, or 31 on 30.
+
+**What this is and what it is not.** It is a check of the wiring: the new
+default is the solver that was measured. It is not a new measurement of the
+pass. The comparison on all 400 formulas of 2025 was not run, and no track
+was run on the clock with the new default (one option of our own; the short
+form of "On by default since 2026-12-05"). The fifteen formulas gained are
+read off the track runs of the days before, as said above. The 2026 holdout
+has not been run with the pass.
+
+Gates: `cargo test` 532 passed, 0 failed, 3 ignored; smoke test 9 of 9; the
+selftest of `tools/as_baseline.py` (19 stock options). Review: Codex,
+GPT-6-Astra at maximum effort, one round: "No actionable bugs found."
+
+```bash
+bash log/matchon-2026-12-07/check.sh      # the three comparisons and the 26 formulas; ends with "[matchoncheck] DONE"
+```
+
+Names: frozen builds `solver/13-j64-match-snapshot` (old) and
+`solver/13-j65-matchon-snapshot` (new); `log/matchon-2026-12-07/`
+(`check.sh`, `check.txt`, `sample/`, `targets.txt`, `refuted26.txt`,
+`patch_lists.py`, `gates.sh`); bead `SAT-playground-d96.27`.
 
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 

@@ -605,7 +605,7 @@ fn the_passes_of_our_own_cost_no_run_its_life_either() {
     f.write(&cnf);
     let mut options: Vec<&str> = vec!["--shipped"];
     options.extend_from_slice(EAGER);
-    let mut off: Vec<&str> = vec!["--shipped", "--structsym=0", "--structparity=0", "--structcount=0", "--structarith=0", "--structsort=0", "--structdiv=0", "--structdd=0", "--structpoints=0", "--gauss=0", "--card=0", "--freewalk=0", "--ctlsplit=0", "--structpair=0"];
+    let mut off: Vec<&str> = vec!["--shipped", "--structsym=0", "--structparity=0", "--structcount=0", "--structarith=0", "--structsort=0", "--structdiv=0", "--structdd=0", "--structpoints=0", "--gauss=0", "--card=0", "--freewalk=0", "--ctlsplit=0", "--structpair=0", "--structmatch=0"];
     off.extend_from_slice(STEPS_OFF);
     let floor = least_limit(&cnf, &f, &off, "everything off");
     let start = least_limit_to_start(&fx);

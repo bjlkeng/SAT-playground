@@ -178,7 +178,7 @@ the stock kissat path is
 --structsort=0 --structdiv=0 --structdd=0 --gauss=0 --card=0
 --structpoints=0 --freewalk=0 --ctlsplit=0 --structarithunfuse=0
 --structkara=0 --factorsize=5 --factoreffort=50 --structpair=0
---carddemand=0`, which `tools/parity.py`
+--carddemand=0 --structmatch=0`, which `tools/parity.py`
 adds unless told `--structure` and the test helpers' `run`/`run_with_proof`
 add always
 (`tests/common/mod.rs`, `STOCK_PATH`); a test of the shipped defaults
@@ -440,8 +440,11 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   (`log/pair-pass-2026-12-02/samesearch.py`). After a change to what is
   charged, the thirty runs' `work` again against the default limit (the
   largest was 66.5 million ticks of 100 million when the pass was built).
-- **The matching pass (`src/structmatch.rs`, `structmatch`, off by default;
-  bead `SAT-playground-d96.24`; README, "The matching pass").** Behind the
+- **The matching pass (`src/structmatch.rs`, `structmatch`, on by default
+  since 2026-12-07, and the stock option lists give `--structmatch=0`; beads
+  `SAT-playground-d96.24` and `d96.27`; README, "The matching pass").** A
+  test of it that means "off" has to give the 0 by name (`tests/structmatch.rs`
+  does it in its helper `solve`). Behind the
   pairing pass in the stage, and built like it: it derives nothing unless it
   refutes, every line of its proof is then in the stage's stream before the
   empty clause is handed over, it has a limit of its own taken when it starts

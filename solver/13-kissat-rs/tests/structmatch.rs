@@ -166,11 +166,17 @@ struct Limits<'a> {
 /// Run the solver with a model printed. `stock`: the structure passes and
 /// engines of the shipped defaults off (the pass alone in the stage).
 ///
-/// The pass is off unless `options` turn it on (it is off by default).
+/// The pass is off unless `options` turn it on: the stock list names it, and
+/// a run with the shipped defaults is given `--structmatch=0` here (the pass
+/// is on by default since 2026-12-07, and these tests compare a run with the
+/// pass to the same run without it). The later option wins.
+/// `the_pass_is_on_by_default` runs the binary with no option.
 fn solve(cnf: &Path, options: &[&str], stock: bool, limits: Limits) -> Outcome {
     let mut cmd = Command::new(solver_bin());
     if stock {
         cmd.args(common::STOCK_PATH);
+    } else {
+        cmd.arg("--structmatch=0");
     }
     cmd.args(options).arg(cnf);
     if let Some(proof) = limits.proof {
@@ -352,6 +358,62 @@ fn with_the_shipped_defaults_the_pass_refutes_what_the_others_leave() {
     let o = solve(&cnf, &["--structmatch=1"], false, with_proof(&proof));
     assert_eq!((o.field("status"), o.field("where"), o.answer()), ("skipped".to_string(), "refuted-before".to_string(), "UNSATISFIABLE"), "{:?}", o.line());
     assert_eq!(gate(&cnf, &proof), "ok");
+}
+
+/// Run the binary with nothing but `options`, the formula and a proof file.
+fn shipped(cnf: &Path, proof: &Path, options: &[&str]) -> Outcome {
+    let mut cmd = Command::new(solver_bin());
+    for key in common::SOLVER_ENV_VARS {
+        cmd.env_remove(key);
+    }
+    let out = cmd.args(options).arg(cnf).arg(proof).output().expect("run sat-solver");
+    Outcome { stdout: String::from_utf8_lossy(&out.stdout).into_owned(), stderr: String::from_utf8_lossy(&out.stderr).into_owned(), code: out.status.code().unwrap_or(-1) }
+}
+
+#[test]
+fn the_pass_is_on_by_default() {
+    // (since 2026-12-07, the owner's call after the measurement on the three
+    // tracks; bead SAT-playground-d96.27)  With no option at all the pass
+    // runs: a seating with a guest too many is refuted by it, with the
+    // answer, the pass's line, the work and the proof files of a run that is
+    // given --structmatch=1, and the gate accepts the proof; a seating that
+    // fits gets its line and a model, and the search is the one of a run
+    // with --structmatch=0 with the clock higher by the pass's own work.
+    // With --structmatch=0 there is no line.
+    let fx = Fixture::new("match-default");
+    let told = |o: &Outcome| -> Vec<String> {
+        o.stdout.lines().filter(|l| l.starts_with("s ") || l.starts_with("c structmatch ") || l.starts_with("c workclock ")).map(str::to_string).collect()
+    };
+    // (small enough for the search: the run with the pass off has to refute
+    // the seating by itself)
+    for (guests, chairs) in [(5usize, 4usize), (4, 4), (7, 6), (6, 6)] {
+        let what = format!("{} guests, two variables a chair, {} chairs, no option", guests, chairs);
+        let (vars, clauses) = twice(guests, chairs);
+        let name = format!("twice{}on{}", guests, chairs);
+        let cnf = fx.path(&format!("{}.cnf", name));
+        write_cnf(&cnf, vars, &clauses);
+        let (plain, given, off) = (fx.path(&format!("{}.plain.drat", name)), fx.path(&format!("{}.given.drat", name)), fx.path(&format!("{}.off.drat", name)));
+        let a = shipped(&cnf, &plain, &[]);
+        let b = shipped(&cnf, &given, &["--structmatch=1"]);
+        let c = shipped(&cnf, &off, &["--structmatch=0"]);
+        assert!(a.line().is_some(), "{}: no line of the pass", what);
+        assert!(c.line().is_none(), "{}: a line with --structmatch=0", what);
+        assert_eq!(told(&a), told(&b), "{}", what);
+        for tail in ["", ".pbp", ".derived.cnf"] {
+            let file = |p: &Path| fs::read(format!("{}{}", p.display(), tail)).ok();
+            assert!(!tail.is_empty() || file(&plain).is_some(), "{}: no proof file", what);
+            assert_eq!(file(&plain), file(&given), "{}: proof file {:?}", what, tail);
+        }
+        if guests > chairs {
+            assert_refuted(&a, &cnf, &plain, &what);
+            assert_eq!((a.number("witness_rows"), a.number("witness_columns")), (guests as u64, chairs as u64), "{}", what);
+            assert_eq!(c.answer(), "UNSATISFIABLE", "{}: the run with the pass off", what);
+        } else {
+            assert_eq!(a.field("status"), "none", "{}: {:?}", what, a.line());
+            assert_model(&a, &clauses, &what);
+            assert_same_search(&a, &c, a.number("work"), &what);
+        }
+    }
 }
 
 #[test]
