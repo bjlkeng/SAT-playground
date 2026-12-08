@@ -17918,7 +17918,9 @@ of the 2023 and 2024 proceedings):
 **The decision asked.** What to do with stable mode. Leave it as a finding;
 or measure what it costs, on the 400 formulas of 2025 at two seeds beside the
 default (the form of every such run here, about eight hours). Nothing is
-turned on by this work.
+turned on by this work. **The owner's answer of 2026-12-08: "Stable mode -
+don't change current defaults."** It stays a finding: no default is changed
+and the run of its cost is not made (bead `d96.28`, closed).
 
 **Rules.** *A formula that only the stock path solves at three seeds is not
 yet a cause: look at what the suspected step derives there, and run eight
@@ -18052,6 +18054,21 @@ and one each of colouring, Schur colouring, `TT7F`, `at-least-two-vmpc`,
 `apn-sbox5`, `preimage`, `ex065_25`, `fermat`, and the chessboard formula of
 the screen above (which has no model, and is not refuted either).
 
+**Result 5: two more of the same family, on 2023** (added 2026-12-08, after
+the owner asked whether it solved only those four). Two timetable formulas of
+the 2023 track have a model that today's default missed at seed 0 in the
+totals run (`SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50` and
+`…C_488_E_50_Cl_33_D_6_T_50`). The default of 2026-12-05 found both, 27 and
+24 solvers of the 2023 competition solve them, and at seed 1 ours finds one.
+Exact, handed the recovered counts, finds both at two seeds each, in 25 to
+76 s (`tt23/`). So over the two years there are six timetable formulas with a
+model that the count learner finds in every run and ours finds at some seeds.
+The family is larger than those six: 12 formulas on 2025 and 19 on 2023, of
+which ours solves the other 6 and 15. Three more have an answer nobody
+knows (`SC25_…C_498_E_46…`, `SC23_…C_473_E_45…`, `SC23_…C_473_E_46…`): no
+solver tried here answers them, and no solver of the 2023 competition
+answered the two of 2023.
+
 **What it means.**
 - What finds the four models is learning counts during the search. It is not
   stronger propagation (there is none to gain), not holding the counts
@@ -18059,10 +18076,11 @@ the screen above (which has no model, and is not refuted either).
 - In our solver that would be a second kind of learned constraint in the
   search, with its own propagation, its own way of working back from a dead
   end and its own proof lines: the large build of bead `dqk` (cutting-planes
-  learning on recovered counts). Its gain as measured: these four formulas.
-  It finds nothing on the 22 other formulas with a model, and in the earlier
+  learning on recovered counts). Its gain as measured: these four formulas,
+  and a model at every seed on the two of 2023 that ours finds at some. It
+  finds nothing on the 22 other formulas with a model, and in the earlier
   study it answered none of the 20 other unsolved scheduling formulas.
-- **Not proposed for building.** Four formulas of one generator do not carry
+- **Not proposed for building.** Six formulas of one generator do not carry
   an engine of that size. The facts are noted in bead `dqk`.
 
 **Caveats.**

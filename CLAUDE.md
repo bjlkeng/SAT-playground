@@ -950,8 +950,9 @@ work is **solver 13** and the RL scheduler on top of it.
   133 formulas unsolved today that have a model or an unknown answer, at a
   fresh seed: 26 solved with it against 16 as shipped, 17 only with it and 7
   only without; without `PRP` 12 against 7, inside what one seed gives. What
-  it costs on refutations was not measured: **not proposed as a default, the
-  owner's call**. `--warmup=0` was the screen's seed (3 of 9, all at seed
+  it costs on refutations was not measured: not proposed as a default.
+  **The owner's answer of 2026-12-08: "Stable mode - don't change current
+  defaults."** It stays a finding. `--warmup=0` was the screen's seed (3 of 9, all at seed
   0). The structural variant of variable addition (`--factorstructural=1`)
   and more local search found nothing on the formulas that solvers with
   those methods win. Rules: **a formula that only the stock path solves at
@@ -970,10 +971,15 @@ work is **solver 13** and the RL scheduler on top of it.
   of 32); MiniSat and Glucose with the counts held as counts find none (0 of
   24); Exact with its learning cut down to counts finds 8 of 8, and the
   build of Exact here has no LP solver in it. **What finds them is learning
-  counts during the search.** On 22 other formulas with an unfound model
-  where our reader recovers counts or groups, Exact finds none. So
-  cutting-planes learning (bead `dqk`) would gain these four formulas and
-  nothing else that was tried: **not proposed**. Rule: **to tell what an
+  counts during the search.** It also finds, at every seed tried, the two
+  timetable models of 2023 that today's default missed at seed 0 (4 of 4
+  runs, 25 to 76 s). On 22 other formulas with an unfound model where our
+  reader recovers counts or groups, Exact finds none. So
+  cutting-planes learning (bead `dqk`) would gain these timetable formulas
+  (four of 2025 and reliability on two of 2023) and nothing else that was
+  tried: **not proposed**. Its notes cannot be read out of Exact's Python
+  interface (it prints its input only), so "give our solver those notes" is
+  untested. Rule: **to tell what an
   outside solver's edge is, take its parts away one at a time (native
   constraints with clause learning: MiniCard, GlueCard; its own learning cut
   down), and test the cheapest explanation first: does propagation over the
