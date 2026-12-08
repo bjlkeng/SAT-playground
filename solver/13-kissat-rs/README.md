@@ -105,6 +105,22 @@ of 2024 that the default of the day before left unsolved, each in under a
 second with a checked proof, and changes no other search. Details: "The
 matching pass" and, in it, "On by default since 2026-12-07".
 
+**The three tracks with the defaults of 2026-12-07** (seed 0, 1,800 s, one
+run a formula; bead `mnj`): **343 of 400 on 2025, 321 of 381 on 2024, 305 of
+388 on 2023**, 969 of 1,169 in all, where the last runs with the defaults of
+their days had 950. No formula answered both ways and no answer that failed
+its check; 512 of the 564 refutations have a confirmed proof, 52 the checker
+did not finish. Of the formulas that changed sides, 27 gains and 3 losses
+have a cause we can name, each known when its change went in, and 18 gains
+and 23 losses have none (30 of those 41 are models). Details: "The three
+tracks on the clock with the defaults of 2026-12-07". Two measurements beside
+it, each with no solver code: "The formulas other solvers solve in minutes and
+we do not" (nothing is wrong with our own steps; one of kissat's switches,
+the stable mode all the time, finds a production-planning family we miss),
+and "Timetable models: what the solver that reasons with sums has and we
+lack" (it learns counts as it searches; four formulas, not proposed for
+building).
+
 **Work clock (plan step A′, 2026-09-15).** The binary prints one extra
 line at every exit, after the `[ resources ]` section:
 
@@ -17577,6 +17593,510 @@ Names: frozen builds `solver/13-j53-pairdefault-snapshot` (before,
 `c6a7ef01`), `solver/13-j54-kitten-snapshot` (the helper solver's fix alone,
 `d9166f8a`), `solver/13-j55-oneround-snapshot` (new, `585a59aa`);
 `log/oneround-2026-12-06/` (`check.sh`, `check.txt`, `sample/`, `gates.sh`).
+
+## The three tracks on the clock with the defaults of 2026-12-07 (2026-12-07/08; bead `SAT-playground-mnj`; a run, no solver code)
+
+**The question.** Since the last runs on the clock, the default changed
+seven times: two arithmetic steps, the setting of variable addition (twice),
+the pairing pass, counts as rows, the matching pass. Each change was held to
+the build before it by a same-search check, and its gain was read off older
+runs. What does the default solve today, on the clock, on each of the three
+years? The owner asked for these totals on 2026-12-07 ("Let's do 2-4", item
+4).
+
+**In everyday terms.** A class has changed seven of its study habits since
+it last sat the three old exams. Each change was checked on its own: "does
+everything else still come out the same?". Now the class sits all three
+exams again and the sheets are compared question by question. A question that
+changed sides has either a reason we can name (a habit that was added or
+dropped) or none (the day it was).
+
+**A few facts.**
+- One run a formula: today's default (the frozen build `b3aa5dba`) at seed
+  0, 1,800 s, 32 at a time, 16,000 MiB, and one more try with 30,000 MiB for
+  a run that dies on memory.
+- "The earlier run" is the last run of the default at seed 0 on that year,
+  with the default of its day: 2025 on 2026-11-29, 2024 on 2026-11-30, 2023
+  on 2026-12-05.
+- A model is checked against the formula. A refutation's proof is given to
+  the checker, which confirms it or does not finish in its time; an answer
+  whose check fails does not count (there is none here).
+- The 2026 holdout is not in this: it has not been run since 2026-11-13.
+
+**The result.**
+
+| track | formulas | solved now | the earlier run | models | refutations |
+|---|---|---|---|---|---|
+| 2025 | 400 | **343** | 344 | 146 (145 checked; the check of one did not finish) | 197 (181 proofs confirmed, 16 not finished) |
+| 2024 | 381 | **321** | 313 | 147 (all checked) | 174 (161 confirmed, 13 not finished) |
+| 2023 | 388 | **305** | 293 | 112 (all checked) | 193 (170 confirmed, 23 not finished) |
+| all | 1,169 | **969** | 950 | 405 | 564 (512 confirmed, 52 not finished) |
+
+No formula is answered both ways in any two of these runs, no answer failed
+its check, and no run stopped for another reason than the clock. One run got
+its second try: `17.normalised` (it cannot be read under 16,000 MiB; a model
+in 221 s with 30,000, and the model check does not finish).
+
+**What changed sides, and why.**
+
+| track | gained | lost | of them with a reason we can name | the rest |
+|---|---|---|---|---|
+| 2025 | 11 | 12 | 3 gained, 3 lost | 8 gained, 9 lost |
+| 2024 | 15 | 7 | 7 gained | 8 gained, 7 lost |
+| 2023 | 19 | 7 | 17 gained | 2 gained, 7 lost |
+| all | 45 | 26 | 27 gained, 3 lost | 18 gained, 23 lost |
+
+- *With a reason: 27 gained, 3 lost.* The matching pass: the 13
+  interval-matching formulas of 2023 and the two `worker` formulas of 2024.
+  One round of variable addition: the four `or_randxor` formulas of 2023,
+  `mp1-Nb7T42` of 2024 and `mp1-Nb7T46` of 2025; and it is what loses the
+  three formulas of 2025 known from the confirming run (`gm16spctrc`,
+  `sted2_0x0_n219-342`, `Circuit_multiplier29`). The Karatsuba step: four
+  multiplier checks of 2024. The pairing pass: `oddball_29_4_ttf`. Counts as
+  rows: the timetable formula `SC25_Timetable_C_495_E_43_Cl_35_D_7_T_58`.
+  Every one of these was predicted by the checks made when its change went
+  in; none is missing.
+- *The rest: 18 gained, 23 lost.* 30 of the 41 are models, where another
+  path through the formula decides, and 17 are answers that came in the last
+  fifth of the time limit in one of the two runs.
+  Three of the lost answers are refutations that took 1,155 to 1,482 s in
+  the earlier run (`FmlaImplyChain_3_7_7` and `REGRandom-K4-L2-Seed35` of
+  2024, `REGRandom-K4-L2-Seed20` of 2023). Run again with kissat's own
+  effort of variable addition (`--factoreffort=50`, one seed), the first two
+  are refuted in 1,102 and 1,417 s and the third is not. So the setting of
+  2026-12-06 probably costs those two as well: slow refutations, where a
+  fifth more work is the difference.
+- So the changes of these weeks are worth 24 formulas over the three years
+  (22 if the two refutations above are counted against the addition
+  setting), and what a different day gives and takes is a loss of 5. 2025
+  comes out level because all three formulas the addition setting is known
+  to lose are in it.
+
+**What the steps of December answer before the search starts**: the matching
+pass 26 formulas (20 of 2023, 2 of 2024, 4 of 2025), the pairing pass 10 (of
+2025), counts as rows 2.
+
+**The proofs the checker did not finish** (52): on 2025 16, where the run of
+2026-11-29 had 27; the difference is the `oski` proofs that the checker
+finishes since variable addition runs one round. Among the 52 are the eight
+`oisc` formulas the control split answers (four of 2025, two of 2024, two of
+2023), whose proofs have never been verified, and eleven hash-table formulas
+of 2023.
+
+**What it means.**
+- The numbers to quote for the default of 2026-12-07 at 1,800 s and seed 0:
+  **343 of 400 (2025), 321 of 381 (2024), 305 of 388 (2023)**.
+- The same-search checks and the predictions held: every gain and loss with
+  a cause was known beforehand.
+- One seed moves a year's total by a handful: 41 formulas changed sides with
+  no cause. A difference of a few formulas between two single runs says
+  nothing.
+
+**Caveats.**
+- One seed. The earlier runs were arms of two- and three-arm runs with the
+  builds of their days; the load was 32 runs at a time in all of them.
+- For the first quarter hour of the 2025 run up to four tool processes ran
+  on the four cores the harness leaves free.
+- The unsolved lists of this run (57, 60 and 83 formulas) are in the table;
+  the lists by class in `benchmarks/rl/unsolved_classes_2024_2025.tsv` and
+  `track_2023.tsv`, `track_2024.tsv` are those of the earlier runs.
+
+**Reproduce.**
+```bash
+bash log/totals-2026-12-07/run.sh FILE LINE     # the three runs, about twelve hours; it starts once FILE holds LINE, and ends with "[totals] DONE"
+python3 log/totals-2026-12-07/analyse.py --table benchmarks/rl/totals_2026-12-07.tsv          # the tables above
+python3 tools/as_report.py before=EARLIER/results.tsv now=log/abtest-totals-2025-2026-12-07-22-20-12/default/results.tsv   # one year, formula by formula
+```
+
+Names: `log/totals-2026-12-07/` (`run.sh`, `run.txt`, `analyse.py`,
+`analyse.txt`, `report-2023.txt`, `report-2024.txt`, `report-2025.txt`);
+the run folders `log/abtest-totals-2025-2026-12-07-22-20-12`,
+`log/abtest-totals-2024-2026-12-08-02-14-12`,
+`log/abtest-totals-2023-2026-12-08-05-49-07`; the earlier runs
+`log/abtest-room-400c-2026-11-29-09-13-01` (arm `new`),
+`log/abtest-sc2024-2026-11-30-07-09-29` and
+`log/abtest-sc2023-2026-12-05-19-21-53` (arm `default`); the table, one line
+a formula, is `benchmarks/rl/totals_2026-12-07.tsv`; the build is the frozen
+`solver/13-j65-matchon-snapshot` (`b3aa5dba`).
+
+## The formulas other solvers solve in minutes and we do not: seeds first, then switches (2026-12-07/08; bead `SAT-playground-5xl`; measured, no solver code)
+
+**The question.** On the 2023 and 2024 tracks there are formulas we leave
+unsolved in 30 minutes that several solvers of those competitions solved in
+under ten. Twice before, such a formula led to a setting of our own that hid
+the answer (variable addition, on `mp1-Nb7` and on `or_randxor`). Is there
+more of that? And where it is not our settings: what do those solvers have
+that we lack? The owner chose this on 2026-12-07 ("Let's do 2-4", item 2).
+
+**In everyday terms.** Other teams finish a puzzle in minutes that we do not
+finish in thirty. Before learning a new technique, three dull explanations
+are ruled out, in this order:
+
+1. *We had a bad day.* Try again on three other days.
+2. *One of our own habits gets in the way.* Try with all of them dropped.
+3. *One setting of the tool we share with those teams is wrong for this
+   puzzle.* Flip its switches one at a time.
+
+**A few facts.**
+- A *seed* is the "day": the same solver takes another path through a
+  formula at another seed. For a formula that has a model, which seeds find
+  it is largely luck.
+- The *stock path* is our solver with every step of ours off: kissat as it
+  was ported.
+- A *switch* is one of kissat's own options, turned off or set to its other
+  value.
+- The competition's tables give every solver's time on every formula. Its
+  limit is 5,000 s on its own machines, so its seconds are a guide to who
+  gets there, not a number to hold against our 1,800 s.
+
+**What was done** (everything in `log/others-2026-12-07/`; our build is the
+frozen default of 2026-12-07, `b3aa5dba`):
+
+1. *The pool* (`pool.py`): 26 formulas that our default left unsolved in the
+   track runs (seed 0, 1,800 s). 19 were solved by seven or more of the
+   competition's main-track solvers with the fastest under 600 s; 7 more are
+   the rest of two families (production planning `PRP`, social golfer). 21
+   are from 2023, 5 from 2024; 18 have a model. The 2025 competition
+   publishes no table a formula, so 2025 is not in it.
+2. *Step A, the bad day and our habits* (`a.tsv`): every formula at seeds 0,
+   1 and 2, as shipped and on the stock path, 1,800 s. 156 runs.
+3. *One formula looked like "our habit"*, and was run at eight more seeds
+   with and without the suspected step (`probe6.tsv`).
+4. *Step B, the switches* (`b.tsv`): the nine formulas that neither solved,
+   each with 26 of kissat's switches changed one at a time, one seed, 1,200
+   s. 234 runs.
+5. *Two ideas taken from the winners* (`probe7.tsv`, `probe8.tsv`): the
+   structural variant of variable addition on the one formula a solver with
+   that kind of preprocessing wins, and more local search on four formulas
+   that solvers with more local search win.
+6. *Step D, the leads again* (`d.tsv`): the two switches that stood out in
+   step B, at three seeds and 1,800 s.
+7. *Step E, how far the lead that held reaches* (`e.tsv`): every formula of
+   the three tracks that today's default left unsolved in the totals run
+   (above; seed 0) and that has a model or an answer nobody knows, 133 in
+   all, at a fresh seed, as shipped and with the switch. The shipped runs say
+   how many of these fall to another seed alone.
+8. *Who wins there* (`who.py`, and the competition's proceedings): which
+   kinds of solver solve each formula, and what those solvers add to kissat.
+
+**Result 1: what three seeds say about the 26.**
+
+| what the rerun shows | formulas | which |
+|---|---|---|
+| today's default solves it at two or three of three seeds | 7 | `or_randxor_k3_n520_m520` and `mp1-Nb7T42` (the setting of 2026-12-06, one round of variable addition), `SCPC-900-31`, `spg_200_316`, `ex065_25`, `hcp_CP18_18`, `preimage_80r_495m_160h_seed_379` |
+| solved only at 1,655 to 1,800 s, by either: it sits at the time limit | 3 | three `hash_table_find_safety` formulas (50 to 100 million clauses; the competition's kissat needs 860 to 1,330 s on its machines) |
+| the stock path 3 of 3, the default 0 of 3 | 1 | `ContextModel_output_6_3_8`: luck, see result 2 |
+| neither solves it at more than one seed | 9 | three `PRP`, two social golfer, `rbsat-v1150c84314gyes10`, `Schur_160_5_d34`, `6g_6color_366_050_04`, `mchess20-mixed-35percent-blocked` |
+| neither solves it, and at most one competition solver did within 1,800 s: not screened | 6 | five `PRP`, one hash table |
+
+No model failed its check (21 models in step A, all checked).
+
+**Result 2: "only the stock path solves it" was luck.** On
+`ContextModel_output_6_3_8` the stock path found the model at seeds 0, 1 and
+2 and the default at none. The stage before the search hands 1,024 unit
+clauses over there, under the symmetry step's name. They are no symmetry
+breaking: the step finds no symmetry on this formula, and the units are the
+file's own unit clauses and what they propagate. With the step off the search
+takes another path and no more. Eight more seeds: the default finds the model
+at 7 of 11 seeds in all, the default without the step at 9 of 11. (Step B
+also ran this formula with each of our fourteen steps off, at seeds 0 and 1
+and 1,200 s: one model in 28 runs. Most of those steps find nothing on this
+formula, by the stage's own lines, and then the run is the default's unlucky
+search once more.)
+
+**Result 3: the switches.** On the nine formulas the default solved 1 of 27
+runs in step A and the stock path 1 of 27. With a switch changed, 21 of 234
+runs are solved. By switch:
+
+| switch | formulas of the nine it solves | which |
+|---|---|---|
+| `--stable=2`: the "stable" search mode all the time (the default alternates between two modes) | 4 | `PRP_100_150`, `PRP_100_250`, `PRP_200_100` (709 to 1,030 s), `Schur_160_5_d34` (244 s) |
+| `--warmup=0`: no first setting of the saved values by propagation | 3 | `ContextModel_output_6_4_6`, `TableSymModel_output_6_5_6`, `Schur_160_5_d34` |
+| `--preprocess=0` | 2 | `PRP_100_150`, the chessboard formula |
+| each of the other 23 | 0 or 1 | |
+
+By formula, the count of switches that solve it: `ContextModel_output_6_4_6`
+6 of 26, the chessboard formula 3, `TableSymModel_output_6_5_6` 3, two `PRP`
+and `Schur` 2 each, the rest 1. A formula that six different switches solve
+is a formula that needs another path, not a particular switch.
+
+**Result 4: one lead holds, the other was the seed.** Three seeds, 1,800 s;
+"as shipped" are step A's runs at the same seeds.
+
+| switch | formulas | solved runs with it | as shipped |
+|---|---|---|---|
+| `--stable=2` | the eight `PRP` formulas of the pool | 14 of 24 | 0 of 24 |
+| `--stable=2` | `Schur_160_5_d34` | 2 of 3 | 0 of 3 |
+| `--warmup=0` | `ContextModel_output_6_4_6`, `TableSymModel_output_6_5_6`, `Schur_160_5_d34` | 3 of 9, all three at seed 0 (the seed of step B); 0 of 6 at seeds 1 and 2 | 0 of 9 |
+
+With the stable mode all the time, `PRP_100_150`, `PRP_100_250`,
+`PRP_100_300` and `PRP_100_350` are found at all three seeds (in 144 to
+1,224 s), `PRP_200_100` at two, and `PRP_100_400`, `PRP_100_550` and
+`PRP_100_600` at none. The 2023 track has 20 formulas of this family
+(production planning); the ten small ones everybody solves, and the ten
+large ones are all unsolved by today's default.
+
+**Result 5: how far stable mode reaches.** The 133 formulas, seed 1:
+
+| | formulas solved |
+|---|---|
+| as shipped (another seed alone) | 16 |
+| with `--stable=2` | 26 |
+| by both | 9 |
+| only with the switch | 17 |
+| only as shipped | 7 |
+
+Of the 17, five are `PRP` formulas (as shipped none of the family's ten).
+Four of those five are step D's runs over again, the same seed and switch;
+the fifth, `PRP_100_450`, was not in step D. The other twelve: three `rbsat`, two social golfer, two machine
+scheduling (`pcmax`), two `oddball`, and one each of three more families. The
+seven only the shipped solver finds: two timetable formulas and five others.
+Without the `PRP` family it is 12 against 7, which one seed does not tell
+from luck. All 42 models were checked.
+
+**Result 6: two ideas from the winners, neither helps.**
+- `rbsat-v1150c84314gyes10` is solved in the competition by one solver only,
+  kissat behind a preprocessor that adds variables with a tie-break by the
+  formula's structure (SBVA). kissat has an option of that kind, off by
+  default (`--factorstructural=1`). With it, alone and with more rounds: 0 of
+  4 runs.
+- More local search (`--walkeffort=500`, `--walkshare=250`) on `Schur`,
+  `6g_6color` and the two social-golfer formulas: 0 of 8 runs.
+
+**Who wins on the nine** (the competition's tables; the solver descriptions
+of the 2023 and 2024 proceedings):
+
+| formula | fastest in the competition | what that solver adds to its base |
+|---|---|---|
+| the three `PRP` | CaDiCaL with a stronger vivification (794 s), a kissat with a bandit over two scoring rules (574 s), a kissat variant (383 s); kissat itself solves none of the three | nothing in common |
+| `Schur_160_5_d34` | a kissat with a bandit over two scoring rules, clauses learned before the search and partial symmetry breaking (188 s), and one with five times the local search (195 s) | |
+| `6g_6color_366_050_04` | CaDiCaL with delayed propagation (10 s), three solvers of other lines (95 to 207 s) | |
+| `ContextModel_output_6_4_6` | a MiniSat-line solver with gate detection in elimination (144 s) | |
+| `TableSymModel_output_6_5_6` | a kissat with extra bumps and random decisions (733 s) | |
+| `rbsat-v1150c84314gyes10` | kissat behind SBVA (269 s); nobody else under 2,000 s | variable addition with a structural tie-break |
+| the chessboard formula | a kissat that learns clauses before the search and detects pigeonhole structure (280 s) | |
+
+**What it means.**
+- **Nothing here is wrong with our own steps.** No formula of the pool is
+  lost to a step of ours. The two that were lost to a setting are the two
+  already fixed on 2026-12-06.
+- **A third of the pool was never a method gap**: seven formulas today's
+  default solves, three that sit at the time limit on this machine.
+- **One of kissat's own switches finds a family we miss.** With the stable
+  mode all the time the solver finds a model for six of the ten large
+  production-planning formulas of 2023, at every seed tried for four of
+  them, where the default finds none in 28 runs. Beyond that family the
+  switch is not shown to reach further than another seed does.
+- **It is a switch with a known price, not a method.** The default alternates
+  the two modes because the other mode is the one that finishes refutations,
+  and 564 of the 969 formulas solved today are refutations. What the switch
+  costs there was not measured. Not proposed as a default; what to do with it
+  is the owner's call (below).
+- The winners on what is left have no technique in common: a different
+  score, a different preprocessor, a different solver line, formula by
+  formula. All but one of the nine have a model, where another path is often
+  all it takes. There is no single method to copy.
+
+**Caveats.**
+- Step B is one seed a switch at 1,200 s; its hits are leads, and step D is
+  the test. Step E is one seed, and its formulas were picked by the
+  default's failure at seed 0 for both arms alike.
+- Step E leaves out every formula known to have no model. It measures what
+  stable mode finds, never what it loses.
+- The pool was picked from runs made with the defaults of their days (2023:
+  2026-12-05; 2024: 2026-11-30).
+- All runs shared the machine with 28 to 32 others. The three hash-table
+  formulas at the limit would have to be timed on a quiet machine before
+  anything is said about speed.
+- An UNSATISFIABLE answer in these screens is taken as printed (no proof was
+  written). Every model was checked against its formula.
+- A family check that was queued (all 20 social-golfer formulas with and
+  without the symmetry step) was dropped when its trigger turned out to be
+  luck. Whether symmetry breaking costs models on the 13 social-golfer
+  formulas where the step does find symmetry was not measured.
+
+**The decision asked.** What to do with stable mode. Leave it as a finding;
+or measure what it costs, on the 400 formulas of 2025 at two seeds beside the
+default (the form of every such run here, about eight hours). Nothing is
+turned on by this work.
+
+**Rules.** *A formula that only the stock path solves at three seeds is not
+yet a cause: look at what the suspected step derives there, and run eight
+more seeds, before naming it.* (Here the step derived nothing of its own, and
+three seeds of bad luck have a chance of about one in twenty.) *Switching a
+step of ours off where it finds nothing gives the same search: such runs are
+not fresh samples.*
+
+**Reproduce** (with `D=log/others-2026-12-07`):
+```bash
+python3 $D/pool.py                       # the pool and its plain formulas (19 GB)
+bash $D/step-a.sh                        # step A; ends with "[others-a] DONE"
+python3 $D/make_b.py --timetable         # the groups, and the jobs of step B
+bash $D/step-b.sh                        # step B; ends with "[others-b] DONE"
+bash $D/step-d.sh                        # step D; ends with "[others-d] DONE"
+bash $D/step-e.sh                        # step E (it lists and unpacks its formulas first); ends with "[others-e] DONE"
+python3 $D/who.py                        # who solves each formula in the competition
+```
+
+Names: `log/others-2026-12-07/` (`pool.py`, `pool.tsv`, `screen.py`,
+`step-a.sh`, `a.tsv`, `make_b.py`, `groups.tsv`, `step-b.sh`, `b.tsv`,
+`step-d.sh`, `d.tsv`, `make_e.py`, `e-list.tsv`, `step-e.sh`, `e.tsv`,
+`who.py`, `who.txt`, `probe4.tsv` to `probe8.tsv`); the tables are
+`benchmarks/rl/others_screen_2026-12-07.tsv` (the pool, a line a formula) and
+`benchmarks/rl/stable_reach_2026-12-08.tsv` (step E); the build is the
+frozen `solver/13-j65-matchon-snapshot` (`b3aa5dba`).
+
+## Timetable models: what the solver that reasons with sums has and we lack (2026-12-07; bead `SAT-playground-hz3`; a study with tools, no solver code)
+
+**The question.** Four timetable formulas of 2025 (`SC25_Timetable`) have a
+model. Our solver finds it in about one run in five. Exact, an outside solver
+that reasons with sums, finds it every time when it is handed the counts our
+reader recovers ("The recovered counts, handed to a solver that reasons with
+sums", below). Exact differs from us in several ways at once. Which one finds
+the models, and is it something to build? The owner chose this on 2026-12-07
+("Let's do 2-4", item 3).
+
+**In everyday terms.** A school timetable: every class needs so many lessons
+out of the week's 58 slots, and a teacher is in one room at a time. One
+planner can be better than another at filling it in for three reasons:
+
+1. *It sees consequences sooner.* "This class needs three of these five slots
+   and two are gone, so the other three are fixed."
+2. *It writes down more after a dead end.* One planner notes one forbidden
+   combination: "not these five lessons together". Another notes a count: "at
+   most two of these five". One count stands for many combinations.
+3. *It tries things in another order.*
+
+A dead end written down as a count, by hand: three pupils a, b, c, and the
+rules "a or b", "b or c", "a or c". Add the three up: 2a + 2b + 2c is at
+least 3. Halve and round up: a + b + c is at least 2, "at least two of the
+three". For three pupils that says nothing new. For "at least 3 of these 10"
+one count stands for 45 clauses of eight literals each, and a solver that can
+only write clauses has to meet them one dead end at a time.
+
+**A few facts.**
+- A *count* is "at least k of these literals are true" (or "at most").
+- A *clause-learning* solver (kissat, ours, MiniSat, Glucose, CaDiCaL) writes
+  down one clause after each dead end.
+- A solver that *learns sums* (cutting planes; Exact) can write down a count
+  or a weighted sum.
+- *Native counts*: the solver holds "at least k of these" as one constraint
+  and not as the clauses that encode it. MiniCard and GlueCard are MiniSat
+  and Glucose with that. They still learn only clauses.
+
+**What was done** (everything in `log/timetable-2026-12-07/`; 1,800 s a run
+unless said):
+
+1. *Do the files' own encodings lose consequences?* (`proptest.py`) For every
+   count our reader recovers (1,476 to 1,492 a formula, written as counters
+   in the files) and five random cases each: with all but k of its literals
+   set false, does plain propagation over the file's clauses set the other k?
+   With one more false, does it run into a contradiction? That is all a
+   native count could add.
+2. *Other solvers on the four formulas* (`cdcl_try.py`), each on the file and
+   on two copies with the variables renumbered (these solvers take no seed):
+   four plain clause learners and the C kissat on the file's clauses; MiniCard
+   and GlueCard with every recovered count and group "at most one of these"
+   as a native constraint.
+3. *Ours* at eight fresh seeds as shipped, and at four on the stock path.
+4. *Exact with a part taken away* (`exact_try.py`): whatever it learns is cut
+   down to a count, never a weighted sum (its option `bits-learned=1`), at
+   two seeds.
+5. *Our own switches*: 26 of kissat's, one at a time on the default (one
+   seed, 1,200 s), and "decide false first" at 1,800 s.
+6. *How far would it reach?* (`reach.py`) Exact, handed the recovered counts,
+   on the 22 other formulas with a model we do not find where our reader
+   recovers a count or at least ten groups (one seed).
+
+**Result 1: the files lose nothing.** In every sampled case that the other
+constraints allow, propagation over the file's clauses sets all k literals,
+and one more false is a contradiction.
+
+| formula (`SC25_Timetable_…`) | counts | cases | the other k all set | one more false refuted |
+|---|---|---|---|---|
+| `C_492_E_48_Cl_33_D_7_T_58` | 1,476 | 5,645 | 5,645 | 5,645 |
+| `C_495_E_48_Cl_33_D_7_T_50` | 1,485 | 4,509 | 4,509 | 4,509 |
+| `C_495_E_50_Cl_33_D_7_T_50` | 1,487 | 4,513 | 4,513 | 4,513 |
+| `C_496_E_48_Cl_33_D_7_T_50` | 1,488 | 4,481 | 4,481 | 4,481 |
+| `C_498_E_46_Cl_34_D_7_T_50` (answer not known) | 1,492 | 4,518 | 4,518 | 4,518 |
+| `C_495_E_43_Cl_35_D_7_T_58` (no model) | 1,480 | 5,627 | 5,627 | 5,627 |
+
+**Result 2: only a solver that learns counts finds the models every time.**
+The four formulas with a model:
+
+| solver | it holds a count as | it learns | runs that found the model |
+|---|---|---|---|
+| MiniSat, Glucose, CaDiCaL, MapleSAT (chrono) | the file's clauses | clauses | 0 of 48 |
+| the C kissat 4.0.4 | the file's clauses | clauses | 4 of 12 |
+| ours on the stock path | the file's clauses | clauses | 3 of 16 |
+| ours as shipped | the file's clauses | clauses | 7 of 32 |
+| MiniCard, GlueCard | a count | clauses | 0 of 24 |
+| Exact, learning cut down to counts | a count | counts and clauses | 8 of 8 (70 to 1,252 s) |
+| Exact (the runs of 2026-12-05/06) | a count | weighted sums too | 12 of 12 (41 to 1,014 s) |
+
+With its learning cut down, 15 to 21% of what Exact writes down are counts
+that are no clause, and it needs 150,000 to 4.5 million dead ends a model; our
+solver as shipped goes through 9 to 11 million in a run without one (and 0.2
+to 5.9 million in the seven runs that find one). The build of Exact
+we use has no solver for the linear relaxation in it (it refuses the options
+for one), so that plays no part in any of its runs here.
+
+**Result 3: no switch of ours does it.** With one of the 26 switches changed,
+23 of 104 runs find a model, the rate of the shipped solver (7 of 32), and no
+switch finds more than two of the four. "Decide false first": 0 of 4.
+
+**Result 4: it reaches these four formulas and no other we tried.** Exact
+found no model on any of the 22 other formulas in 1,800 s: Bel's Pyramid (5),
+social golfer (2), Van der Waerden (2), lockchart (2), Hamiltonian cycle (2),
+and one each of colouring, Schur colouring, `TT7F`, `at-least-two-vmpc`,
+`apn-sbox5`, `preimage`, `ex065_25`, `fermat`, and the chessboard formula of
+the screen above (which has no model, and is not refuted either).
+
+**What it means.**
+- What finds the four models is learning counts during the search. It is not
+  stronger propagation (there is none to gain), not holding the counts
+  natively, not weighted sums, and not a linear relaxation.
+- In our solver that would be a second kind of learned constraint in the
+  search, with its own propagation, its own way of working back from a dead
+  end and its own proof lines: the large build of bead `dqk` (cutting-planes
+  learning on recovered counts). Its gain as measured: these four formulas.
+  It finds nothing on the 22 other formulas with a model, and in the earlier
+  study it answered none of the 20 other unsolved scheduling formulas.
+- **Not proposed for building.** Four formulas of one generator do not carry
+  an engine of that size. The facts are noted in bead `dqk`.
+
+**Caveats.**
+- "Learning counts" and "Exact's own way of searching" are not fully apart:
+  Exact has no switch for learning clauses only. What speaks for the
+  learning: three solvers that hold counts natively and learn clauses
+  (MiniCard, GlueCard, and CP-SAT in the earlier study) find nothing in 28
+  runs, and Exact on the clauses alone, where it still learns counts, found
+  two of the four.
+- A renumbered copy stands in for a seed with the outside clause learners.
+  The reach test is one run a formula.
+- The runs shared the machine with 28 to 32 others, so "no model in 1,800 s"
+  is not sharp.
+- A model from an outside solver is checked against every clause of the
+  file. Nothing else of those solvers is used, and none is part of ours.
+
+**Reproduce** (with `T=log/timetable-2026-12-07`, the venvs `E=~/.cache/sat13-enc/venv/bin/python` and `X=~/.cache/sat13-pb/venv/bin/python`):
+```bash
+$E $T/proptest.py FILE.cnf.xz READING.json                      # result 1; READING from tools/sums_try.py read
+bash $T/batch.sh                                                # result 2 without Exact: cdcl.jsonl, ours.tsv; ends with "[ttbatch] DONE"
+$X $T/exact_try.py batch $T/jobs-exact1.tsv $T/exact.jsonl --cores 16,17,34,35     # Exact, learning cut down to counts
+python3 $T/reach.py list && python3 $T/reach.py read && python3 $T/reach.py jobs   # result 4: the candidates and their readings
+$X $T/exact_try.py batch $T/reach/jobs.tsv $T/reach/exact.jsonl --cores 16,17,34,35
+```
+
+Names: `log/timetable-2026-12-07/` (`proptest.py`, `proptest.txt`,
+`cdcl_try.py`, `cdcl.jsonl`, `screen.py`, `ours.tsv`, `exact_try.py`,
+`exact.jsonl`, `probe1.tsv` for "false first", `reach.py`, `reach/`); the
+switch runs are in `log/others-2026-12-07/b.tsv` (the lines of
+`SC25_Timetable`); the readings are those of
+`log/sums-2026-12-05/reading/`; the outside solvers are PySAT's `minisat22`,
+`glucose4`, `cadical195`, `maplechrono`, `kissat404`, `minicard`, `gluecard4`
+and Exact 2.2.1; our build is the frozen `solver/13-j65-matchon-snapshot`
+(`b3aa5dba`).
 
 ## The time before the search, measured again, and what to do about it (2026-12-06; bead `SAT-playground-d96.25`; measured, no solver code)
 

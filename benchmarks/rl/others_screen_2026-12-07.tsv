@@ -1,0 +1,27 @@
+year	name	family	answer	why_in_pool	competition_solvers	competition_best	competition_best_s	group	default_solved_of_3	default_s	stock_solved_of_3	stock_s	switches_that_solved_it	stable2_s_seeds_0_1_2	warmup0_s_seeds_0_1_2
+2023	PRP_100_150	profitable-robust-production	sat	family	12	CaDiCaL_vivinst	794	neither	0		1	171	--preprocess=0 --stable=2	1011 1224 377	
+2023	PRP_100_550	profitable-robust-production	unknown	family	0	NA	NA	left	0		0			- - -	
+2023	hash_table_find_safety_size_29	hashtable-safety	unsat	core	33	Kissat_MAB_prop_pr-no_sym	271	left	0		0				
+2023	PRP_100_600	profitable-robust-production	sat	family	2	Kissat_MAB_Binary	2764	left	0		0			- - -	
+2023	rbsat-v1150c84314gyes10	rbsat	sat	core	7	SBVA-sbva_kissat	269	neither	0		0		--randec=0		
+2023	or_randxor_k3_n520_m520	or_randxor	unsat	core	7	SBVA-sbva_cadical	3	solved	3	2 2 2	3	2 2 2			
+2023	hash_table_find_safety_size_23	hashtable-safety	unsat	core	40	Kissat_MAB_prop	191	limit	2	1790 1669	1	1655			
+2023	PRP_100_250	profitable-robust-production	sat	core	9	Kissat_MAB_prop	574	neither	0		0		--stable=2	1106 499 947	
+2023	TableSymModel_output_6_5_6.bul_.dimacs	social-golfer	sat	family	13	kissat-hywalk-gb	733	neither	0		0		--chrono=0 --congruence=0 --warmup=0		1236 - -
+2023	hash_table_find_safety_size_26	hashtable-safety	unsat	core	39	AMSAT_	293	limit	1	1800	2	1692 1705			
+2023	ContextModel_output_6_3_8.bul_.dimacs	social-golfer	sat	core	37	Cadical_ESA	5	luck	0		3	377 204 1206			
+2023	PRP_100_400	profitable-robust-production	sat	family	6	kissat-hywalk-exp-gb	1731	left	0		0			- - -	
+2023	ContextModel_output_6_4_6.bul_.dimacs	social-golfer	sat	core	14	MergeSat-bve_gates	144	neither	0		0		--phase=0 --reorder=0 --sweep=0 --target=0 --tumble=0 --warmup=0		454 - -
+2023	hash_table_find_safety_size_30	hashtable-safety	unsat	core	37	SeqFROST-NoExtend	422	limit	1	1772	1	1768			
+2023	Schur_160_5_d34	schur-coloring	sat	core	8	Kissat_MAB_prop-no_sym	188	neither	0		0		--stable=2 --warmup=0	262 - 96	766 - -
+2023	6g_6color_366_050_04	coloring	sat	core	20	MapleCaDiCaL_LBD-990_275	10	neither	0		0		--eliminate=0		
+2023	PRP_100_350	profitable-robust-production	sat	family	8	CaDiCaL_vivinst	1935	left	0		0			693 650 739	
+2023	PRP_200_100	profitable-robust-production	sat	core	16	hKissatInc-unsat	383	neither	0		0		--bumpreasons=0 --stable=2	776 - 550	
+2023	SCPC-900-31	set-covering	sat	core	19	tabularasat-1.0.0	45	solved	3	238 488 523	2	161 1104			
+2023	PRP_100_300	profitable-robust-production	sat	family	5	Cadical_rel_1.5.3.Scavel	1766	left	0		0			157 156 144	
+2023	mchess20-mixed-35percent-blocked	mutilated-chessboard	unsat	core	33	Kissat_MAB_prop-no_sym	280	neither	1	1032	0		--preprocess=0 --probe=0 --stable=0		
+2024	hcp_CP18_18	knights-problem	sat	core	7	AMSAT	374	solved	2	1644 1482	0				
+2024	spg_200_316	cellular-automata	unsat	core	12	Kissat_MAB_ESA	26	solved	3	742 489 1137	2	422 1013			
+2024	mp1-Nb7T42	polynomial-multiplication	sat	core	10	Kissat_MAB-DC	6	solved	3	98 55 48	0				
+2024	preimage_80r_495m_160h_seed_379	cryptography	sat	core	14	Kissat_MAB_Binary	167	solved	2	665 1345	2	1422 462			
+2024	ex065_25	tree-decomposition	sat	core	9	AMSAT_RGC	4	solved	2	479 270	1	780			

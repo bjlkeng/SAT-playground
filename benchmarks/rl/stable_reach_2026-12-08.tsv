@@ -1,0 +1,134 @@
+year	name	family	answer	shipped_result	shipped_s	shipped_check	stable2_result	stable2_s	stable2_check
+2023	25_2	cryptography-simon	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	PRP_100_150	profitable-robust-production	sat	TIMEOUT	1800.2		SATISFIABLE	1135.6	ok
+2023	SC23_Timetable_C_473_E_45_Cl_32_D_6_T_50	school-timetabling	unknown	TIMEOUT	1800.1		TIMEOUT	1800.1	
+2023	REGRandom-K4-L3-Seed15	reg-n	unknown	TIMEOUT	1800.3		TIMEOUT	1800.3	
+2023	24_0	cryptography-simon	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	ContextModel_output_6_5_6.bul_.dimacs	social-golfer	sat	TIMEOUT	1800.0		SATISFIABLE	523.3	ok
+2023	PRP_100_550	profitable-robust-production	unknown	TIMEOUT	1800.6		TIMEOUT	1800.6	
+2023	18_1	cryptography-simon	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	PRP_100_600	profitable-robust-production	sat	TIMEOUT	1800.8		TIMEOUT	1800.7	
+2023	REGRandom-K4-L4-Seed10	reg-n	unknown	TIMEOUT	1800.7		TIMEOUT	1800.7	
+2023	20_2	cryptography-simon	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	27_1	cryptography-simon	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	31_1	cryptography-simon	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	WS_500_32_50_10.apx_2_DC-AD	argumentation	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	ER_500_10_5.apx_2_DC-ST	argumentation	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	30_2	cryptography-simon	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	goldcrest-or-16		unknown	TIMEOUT	1800.2		TIMEOUT	1800.2	
+2023	sgen3-n260-s62321009-sat	sgen	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	PRP_100_450	profitable-robust-production	sat	TIMEOUT	1800.5		SATISFIABLE	219.6	ok
+2023	rbsat-v1150c84314gyes10	rbsat	sat	TIMEOUT	1800.0		SATISFIABLE	914.9	ok
+2023	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	school-timetabling	sat	TIMEOUT	1800.1		TIMEOUT	1800.1	
+2023	19_2	cryptography-simon	sat	TIMEOUT	1800.0		SATISFIABLE	272.0	ok
+2023	WS_400_24_90_10.apx_1_DS-ST	argumentation	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	TableSymModel_output_8_4_8.bul_.dimacs	social-golfer	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	32_0	cryptography-simon	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	ContextModel_output_8_4_9.bul.dimacs	social-golfer	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	28_2	cryptography-simon	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	grs-192-256	grs-fp-comm	unknown	TIMEOUT	1800.1		TIMEOUT	1800.1	
+2023	23_2	cryptography-simon	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	29_1	cryptography-simon	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	21_1	cryptography-simon	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	TableSymModel_output_6_3_8.bul_.dimacs	social-golfer	sat	SATISFIABLE	270.2	ok	SATISFIABLE	272.3	ok
+2023	ContextModel_output_8_4_10.bul.dimacs	social-golfer	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	WS_400_32_90_10.apx_1_DC-AD	argumentation	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	22_1	cryptography-simon	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	php18-mixed-15percent-blocked	pigeonhole	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	SC23_Timetable_C_473_E_46_Cl_32_D_6_T_50	school-timetabling	unknown	TIMEOUT	1800.1		TIMEOUT	1800.1	
+2023	PRP_100_250	profitable-robust-production	sat	TIMEOUT	1800.3		SATISFIABLE	435.3	ok
+2023	TableSymModel_output_6_5_6.bul_.dimacs	social-golfer	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	ContextModel_output_6_3_8.bul_.dimacs	social-golfer	sat	TIMEOUT	1800.0		SATISFIABLE	97.9	ok
+2023	PRP_100_400	profitable-robust-production	sat	TIMEOUT	1800.4		TIMEOUT	1800.4	
+2023	TableModel_output_6_3_8.bul_.dimacs	social-golfer	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	TableModel_output_8_4_8.bul_.dimacs	social-golfer	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	ContextModel_output_6_4_6.bul_.dimacs	social-golfer	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	ER_500_10_1.apx_1_DC-AD	argumentation	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	ER_500_10_2.apx_1_DS-ST	argumentation	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	26_1	cryptography-simon	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	school-timetabling	sat	SATISFIABLE	204.5	ok	TIMEOUT	1800.1	
+2023	preimage_80r_490m_160h_seed_150	cryptography	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	Schur_160_5_d34	schur-coloring	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	6g_6color_366_050_04	coloring	sat	TIMEOUT	1800.1		TIMEOUT	1800.1	
+2023	16_2		unknown	SATISFIABLE	935.2	ok	TIMEOUT	1800.0	
+2023	PRP_100_350	profitable-robust-production	sat	TIMEOUT	1800.3		SATISFIABLE	574.8	ok
+2023	PRP_200_100	profitable-robust-production	sat	TIMEOUT	1800.2		TIMEOUT	1800.2	
+2023	ContextModel_output_8_4_8.bul_.dimacs	social-golfer	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	17_0	cryptography-simon	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	PRP_100_500	profitable-robust-production	sat	TIMEOUT	1800.5		TIMEOUT	1800.5	
+2023	TableSymModel_output_6_4_6.bul_.dimacs	social-golfer	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	TableModel_output_6_4_6.bul_.dimacs	social-golfer	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2023	PRP_100_300	profitable-robust-production	sat	TIMEOUT	1800.4		SATISFIABLE	143.1	ok
+2024	Break_triple_20_36.xml	scheduling	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	two-trees-511v.sanitized	binary-tree-parity	sat	TIMEOUT	1800.0		SATISFIABLE	130.2	ok
+2024	apn-sbox5-cut3-symmbreak	cryptography	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	pcmax-scheduling-m37-28831-324346-SAT.sanitized	scheduling	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	002	cryptography	sat	SATISFIABLE	1741.3	ok	SATISFIABLE	431.2	ok
+2024	1-ZC-512-K-63.sanitized	independent-set	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	pcmax-scheduling-m40-26287-324155-SAT.sanitized	scheduling	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	Break_18_32.xml	scheduling	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	case6.normalised		unknown	SATISFIABLE	612.6	ok	SATISFIABLE	73.5	ok
+2024	pcmax-scheduling-m24-24102-255206-SAT.sanitized	scheduling	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	ITC2021_Middle_1.xml	scheduling	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	pcmax-scheduling-m15-2352-13561-SAT.sanitized	scheduling	sat	TIMEOUT	1800.0		SATISFIABLE	837.1	ok
+2024	rbsat-v760c43649gyes3	rbsat	sat	TIMEOUT	1800.0		SATISFIABLE	1608.2	ok
+2024	rbsat-v1150c84314gyes1	rbsat	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	1-ZC-1024-K-116.sanitized	independent-set	unknown	TIMEOUT	1800.1		TIMEOUT	1800.1	
+2024	pcmax-scheduling-m24-17855-226744-SAT.sanitized	scheduling	sat	TIMEOUT	1800.0		SATISFIABLE	1156.0	ok
+2024	pcmax-scheduling-m43-38782-385402-SAT.sanitized	scheduling	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	1-ZC-512-K-65.sanitized	independent-set	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	Nb13T165	polynomial-multiplication	sat	TIMEOUT	1800.2		TIMEOUT	1800.2	
+2024	Break_unsat_18_31.xml	scheduling	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	pcmax-scheduling-m35-32274-371389-SAT.sanitized	scheduling	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	1-ZC-1024-K-117.sanitized	independent-set	unknown	TIMEOUT	1800.1		TIMEOUT	1800.1	
+2024	Break_unsat_14_23.xml	scheduling	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	ITC2021_Early_10.xml	scheduling	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	preimage_80r_495m_160h_seed_379	cryptography	sat	SATISFIABLE	679.9	ok	SATISFIABLE	820.6	ok
+2024	1-ET-512-K-96.sanitized	independent-set	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	MASG0_72_keystream76_0	cryptography	sat	SATISFIABLE	95.1	ok	TIMEOUT	1800.0	
+2024	exam_flat_0.04_2018_3	scheduling	sat	TIMEOUT	1800.1		TIMEOUT	1800.1	
+2024	pcmax-scheduling-m12-8049-55035-SAT.sanitized	scheduling	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	1-ZC-512-K-64.sanitized	independent-set	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	1-ET-512-K-110.sanitized	independent-set	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	circuit_32in64out_with_150gates_6in6out_dist256_seed1.sanitized	random-circuits	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2024	Break_unsat_16_27.xml	scheduling	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2025	st_890_86_9_572.normalised	argumentation	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2025	oddball_53_5_tto_zp.normalised	oddball	sat	SATISFIABLE	529.6	ok	TIMEOUT	1800.1	
+2025	pj2002_k500	pj	unknown	TIMEOUT	1801.0		TIMEOUT	1801.6	
+2025	oddball_54_5_tto_zp.normalised	oddball	sat	TIMEOUT	1800.1		TIMEOUT	1800.1	
+2025	ER_400_20_7.apx_2_DS-ST		sat	TIMEOUT	1800.0		SATISFIABLE	101.6	ok
+2025	oddball_80_5_tto_zp.normalised	oddball	unknown	TIMEOUT	1800.1		TIMEOUT	1800.1	
+2025	oddball_52_5_tto_zp.normalised	oddball	sat	TIMEOUT	1800.1		TIMEOUT	1800.0	
+2025	bp4_BC012_AM_FPBEQ_ZR.normalised	bp	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2025	hhyp_cec_multi_2	singletons	unknown	TIMEOUT	1800.0		TIMEOUT	1800.1	
+2025	ITC2021_Late_10.xml	itc2021	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2025	Kakuro-easy-132-ext.xml.hg_8		sat	SATISFIABLE	1676.4	ok	SATISFIABLE	634.3	ok
+2025	oddball_69_5_tto_zp.normalised		sat	TIMEOUT	1800.1		TIMEOUT	1800.1	
+2025	lockchart-group1-L200-K289-p8d4j1.normalised		sat	SATISFIABLE	638.2	ok	SATISFIABLE	621.1	ok
+2025	bp4_TCO_CSO_ZR.normalised	bp	sat	SATISFIABLE	1795.6	ok	SATISFIABLE	659.9	ok
+2025	connm-ue-csp-sat-n1200-d-0.02-s405595518.shuffled-as.sat05-531	connm-csp	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2025	oddball_51_5_tto_zp.normalised	oddball	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2025	1-ET-512-K-120.sanitized	et-tc	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2025	oddball_67_5_tto_zp.normalised	oddball	sat	TIMEOUT	1800.1		SATISFIABLE	453.4	ok
+2025	ER_400_20_7.apx_1_DS-ST	argumentation	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2025	frb80-14-1.used-as.sat04-879		sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2025	bp4_LPI_FPBEQ_ZR.normalised	bp	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2025	rbsat-v1375c111739gyes10	rbsat	sat	TIMEOUT	1800.0		SATISFIABLE	1755.2	ok
+2025	1-ET-512-K-102.sanitized	et-tc	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2025	lockchart-group1-L210-K303-p8d4j1.normalised	lockchart	unknown	SATISFIABLE	1328.5	ok	TIMEOUT	1800.2	
+2025	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	timetable	sat	TIMEOUT	1800.1		TIMEOUT	1800.1	
+2025	bp4_TCO_CSO_IXA_LP_ZR.normalised	bp	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2025	Circuit_multiplier29		sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2025	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	timetable	sat	SATISFIABLE	172.4	ok	TIMEOUT	1800.1	
+2025	st_815_74_9_2860.normalised	argumentation	unknown	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2025	SC25_Timetable_C_498_E_46_Cl_34_D_7_T_50.normalised	timetable	unknown	TIMEOUT	1800.1		TIMEOUT	1800.1	
+2025	st_659_37_25_686.normalised	argumentation	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2025	bp5_CSO.normalised		sat	SATISFIABLE	1239.0	ok	SATISFIABLE	405.7	ok
+2025	sted2_0x0_n219-342		sat	SATISFIABLE	342.6	ok	SATISFIABLE	1496.4	ok
+2025	lockchart-group1-L190-K276-p8d4j1.normalised	lockchart	sat	TIMEOUT	1800.1		TIMEOUT	1800.1	
+2025	bp4_BC012_CSO_AM_FPBEQ_FPBLE_ZR.normalised		sat	SATISFIABLE	499.0	ok	TIMEOUT	1800.0	
+2025	oddball_57_5_tto_zp.normalised	oddball	sat	TIMEOUT	1800.1		SATISFIABLE	592.7	ok
+2025	fermat-834855329100173267	factoring	sat	TIMEOUT	1800.0		TIMEOUT	1800.0	
+2025	TT7F-33-24B	singletons	sat	TIMEOUT	1800.1		TIMEOUT	1800.0	
+2025	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	timetable	sat	TIMEOUT	1800.1		TIMEOUT	1800.1	
+2025	lockchart-group1-L220-K317-p8d4j1.normalised		sat	TIMEOUT	1800.2		TIMEOUT	1800.2	

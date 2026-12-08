@@ -916,6 +916,68 @@ work is **solver 13** and the RL scheduler on top of it.
   option, 26 of 26 proofs through the gate. A check of the wiring, not a new
   measurement: no track was run on the clock with the new default, and the
   2026 holdout has not been run with it.
+- **Three items with no solver code after the matching pass went on
+  (2026-12-07/08; beads `SAT-playground-mnj`, `5xl`, `hz3`)** — the owner's
+  "Let's do 2-4" of 2026-12-07 (solver README, "The three tracks on the clock
+  with the defaults of 2026-12-07", "The formulas other solvers solve in
+  minutes and we do not", "Timetable models: what the solver that reasons
+  with sums has and we lack"). *Fresh totals.* Today's default (the frozen
+  build `b3aa5dba`), seed 0, 1,800 s: **343 of 400 on 2025, 321 of 381 on
+  2024, 305 of 388 on 2023**, 969 of 1,169 (the last seed-0 runs with the
+  defaults of their days: 344, 313, 293); no contradiction, no failed check;
+  512 of the 564 refutations have a confirmed proof and 52 are not finished
+  by the checker (the eight `oisc` formulas of the split among them). 27
+  gains and 3 losses have a cause, each predicted when its change went in
+  (the matching pass 15, one round of variable addition 6 gained and 3 lost,
+  the Karatsuba step 4, the pairing pass 1, counts as rows 1); 18 gains and
+  23 losses have none (30 of those 41 are models). Two more refutations of
+  2024 (`FmlaImplyChain_3_7_7`, `REGRandom-K4-L2-Seed35`) come back with
+  `--factoreffort=50` at one seed, so the one-round setting probably costs
+  them too. The table is `benchmarks/rl/totals_2026-12-07.tsv`. Rule: **one
+  seed moves a year's total by a handful with no cause (41 formulas changed
+  sides here): read the formulas that have a cause, not the difference of two
+  single runs**. *The screen.* 26 formulas of 2023 and 2024 that we left
+  unsolved and the competition's solvers solve (19 by seven or more of them
+  with the fastest under 600 s). At three seeds, as shipped and on the stock
+  path: 7 are solved by today's default, 3 sit at the time limit (hash
+  tables of 50 to 100 million clauses, solved at 1,655 to 1,800 s), 1 looked
+  like "only the stock path solves it" and was luck, 9 were screened with 26
+  of kissat's switches one at a time, 6 were left. **Nothing is wrong with
+  our own steps.** One switch holds at three seeds: **the stable mode all
+  the time (`--stable=2`) finds a model for six of the ten large
+  production-planning (`PRP`) formulas of 2023** (14 of 24 runs on eight of
+  them where the default has 0 of 24; four of them at every seed). On the
+  133 formulas unsolved today that have a model or an unknown answer, at a
+  fresh seed: 26 solved with it against 16 as shipped, 17 only with it and 7
+  only without; without `PRP` 12 against 7, inside what one seed gives. What
+  it costs on refutations was not measured: **not proposed as a default, the
+  owner's call**. `--warmup=0` was the screen's seed (3 of 9, all at seed
+  0). The structural variant of variable addition (`--factorstructural=1`)
+  and more local search found nothing on the formulas that solvers with
+  those methods win. Rules: **a formula that only the stock path solves at
+  three seeds is not yet a cause: look at what the suspected step derives
+  there, and run eight more seeds** (the 1,024 "derived units" under the
+  symmetry step's name on `ContextModel_output_6_3_8` were the file's own
+  units, and the default finds the model at 7 of 11 seeds); **switching a
+  step of ours off where it finds nothing gives the same search, so such
+  runs are not fresh samples**; **a lead from a one-seed switch screen is
+  run at fresh seeds before it is believed** (one of two was the seed).
+  Tables: `benchmarks/rl/others_screen_2026-12-07.tsv`,
+  `stable_reach_2026-12-08.tsv`. *Timetable models.* Why Exact finds the
+  four `SC25_Timetable` models every time: the files' own encodings lose
+  nothing in propagation (29,293 sampled cases on six formulas); plain
+  clause learners find no model (0 of 48 runs; the C kissat 4 of 12, ours 7
+  of 32); MiniSat and Glucose with the counts held as counts find none (0 of
+  24); Exact with its learning cut down to counts finds 8 of 8, and the
+  build of Exact here has no LP solver in it. **What finds them is learning
+  counts during the search.** On 22 other formulas with an unfound model
+  where our reader recovers counts or groups, Exact finds none. So
+  cutting-planes learning (bead `dqk`) would gain these four formulas and
+  nothing else that was tried: **not proposed**. Rule: **to tell what an
+  outside solver's edge is, take its parts away one at a time (native
+  constraints with clause learning: MiniCard, GlueCard; its own learning cut
+  down), and test the cheapest explanation first: does propagation over the
+  file already give what the native constraint would?**
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode
