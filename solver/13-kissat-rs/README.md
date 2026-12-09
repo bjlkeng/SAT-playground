@@ -119,7 +119,11 @@ we do not" (nothing is wrong with our own steps; one of kissat's switches,
 the stable mode all the time, finds a production-planning family we miss),
 and "Timetable models: what the solver that reasons with sums has and we
 lack" (it learns counts as it searches; four formulas, not proposed for
-building).
+building). And after those, "Count notes: does handing them over help, where
+do they arise, and a start from a rough solution": the count learner's notes
+handed to clause learners help none of them, such notes come up on the
+timetable family and a few formulas we already solve, and starting from a
+solution of the simplified problem is no better than the shipped start.
 
 **Work clock (plan step A′, 2026-09-15).** The binary prints one extra
 line at every exit, after the `[ resources ]` section:
@@ -17593,6 +17597,213 @@ Names: frozen builds `solver/13-j53-pairdefault-snapshot` (before,
 `c6a7ef01`), `solver/13-j54-kitten-snapshot` (the helper solver's fix alone,
 `d9166f8a`), `solver/13-j55-oneround-snapshot` (new, `585a59aa`);
 `log/oneround-2026-12-06/` (`check.sh`, `check.txt`, `sample/`, `gates.sh`).
+
+## Count notes: does handing them over help, where do they arise, and a start from a rough solution (2026-12-08/09; bead `SAT-playground-d96.29`; measured, no solver code)
+
+**The question.** "Timetable models" (below) found that an outside solver
+which writes its notes as counts finds six timetable models in every run,
+where ours finds them at some seeds. The owner's words of 2026-12-08: "This
+one seems reasonable, using higher level info to add a stronger clause. Don't
+want to add something specifically for this family, but could we generalize
+it with this idea?", and then: "Try both measurement. When actually
+implementing, I'd expect that it's a no-op/zero cost on other families where
+this issue isn't detected. I'd also like to make sure it's in the context of a
+more general framework of learning higher level info." So, before anything is
+built: is it the notes themselves that help, and on which formulas would such
+notes come up at all? A third, cheaper idea was measured beside them.
+
+**In everyday terms.** Two students work on the same timetable puzzle. After
+every dead end each writes a remark in a notebook. The first writes remarks
+like "at most two of these five lessons fit"; the second can only write "not
+these three together". The first finishes every time, the second now and
+then.
+1. *Photocopy the notebook.* Hand the first student's finished notebook to
+   the second, who starts over with it. Does the second finish now?
+2. *Count the remarks.* On which puzzles does the first student ever write a
+   remark that is a count, and how often?
+3. *A filled-in draft.* Hand the second student a timetable that obeys only
+   the headline rules (so many lessons a class, one class a slot) and let
+   them start from it.
+
+**A few facts.**
+- A *dead end* is what the solvers call a conflict. A *note* is the
+  constraint a solver writes down after one. A *clause* says "one of these";
+  a *count* says "at least k of these".
+- *Exact* is the outside solver that writes counts. With its option
+  `bits-learned=1` every note it keeps is a count or a clause, never a
+  weighted sum; that is the setting used here, and it finds the model in 30
+  of 30 new runs on the six formulas (25 to 745 s).
+- *MiniCard* and *GlueCard* are MiniSat and Glucose that hold a count as one
+  rule. They still write only clauses.
+- The six formulas are the four `SC25_Timetable` formulas of 2025 with a
+  model and two `SC23_Timetable` formulas of 2023 (`C_490_E_50`,
+  `C_488_E_50`).
+
+**What was done** (everything in `log/notes-2026-12-08/`; 1,800 s a run
+unless said):
+
+1. *Read the notebook back.* Exact writes a proof log: every constraint it
+   derives, as a sum of earlier ones. `pol_replay.py` adds those sums up
+   again and so recovers each note. It was checked on two toys (the final
+   contradiction comes out as "0 is at least 1"; every note holds in the
+   model) and, on the real runs, every note against the model the run
+   found. Of five runs a formula the one with the fewest dead ends was
+   taken: 26,561 to 901,755 dead ends, 30,000 to 237,000 count notes each.
+2. *Measurement 1, hand the notes over* (`feed_try.py`). To MiniCard and
+   GlueCard: the formula with our recovered counts, plus every count note
+   of at most 64 literals as a native count; as the control the same run's
+   clause notes in their place; on the file and on a renumbered copy. To
+   our solver, which takes clauses only: the file plus count notes written
+   as clauses over new variables (29,000 to 59,000 notes, 1.2 to 1.5 million
+   clauses added), and the file plus the clause notes (179,000 to 513,000);
+   seeds 10 to 13.
+3. *Measurement 2, the meter* (`meter.py`). Exact, with its side steps that
+   also make counts switched off, for 300 s on 105 formulas: the six, 26
+   other formulas we do not solve (all but one with a model), and 73 formulas of the mixed
+   2025 sample (the 100 of `sat-comp-2025-medium` up to three million
+   clauses). For each: how many dead ends, and how many of the notes written
+   at them are counts.
+4. *The rough solution* (`warm.py`). Our readers name about 45,000 of a
+   timetable formula's 250,000 to 300,000 variables (the rest is the
+   encoding's bookkeeping). The problem over the named ones alone, counts
+   and groups only, is solved by Exact in seconds. The file was rewritten so
+   that the solver's first value for every named variable is that solution,
+   and run with today's default. Two controls rewrite the file the same way
+   with nothing of the solution in it: as many variables flipped at random,
+   and every named variable starting false. First at seeds 10 to 13, then,
+   because the first try looked good, at eight fresh seeds with the shipped
+   solver beside it.
+
+**Result 1: the notebook does not help the other student.**
+
+| who gets them | with the count notes | with the clause notes (control) | with none |
+|---|---|---|---|
+| MiniCard and GlueCard | 0 of 24 runs | 0 of 24 | 0 of 56 |
+| ours, seeds 10 to 13 | 3 of 24 | 4 of 24 | 11 of 24 |
+
+With the notes our solver does worse: on the two formulas of 2023 it finds
+the model in 7 of 8 runs as shipped, in 1 of 8 with the count notes and in 3
+of 8 with the clause notes (with the count notes the file is two and a half
+times as large). No model failed its check.
+
+**Result 2: where count notes come up.**
+
+| formulas of the 105 | dead ends whose note is a count |
+|---|---|
+| 23 where our readers recover no count and no group | none, on every one |
+| 25 with counts or groups | none |
+| 34 with counts or groups | some, under 1% |
+| 5 with counts or groups | 1% to 10% |
+| 18 with counts or groups | 10% or more |
+
+The 23 formulas at 1% or more: all ten timetable formulas of the sample (13
+to 16%), two round-robin formulas (61 and 86%), `1-TC-256-K-63` (61%),
+`DLTM_twitter845_79_19` (32%), `battleship-16-31-sat` (19%),
+`fixedbandwidth-eq-37` (18%), `ex065_25` and `59-129706` (12%),
+`lockchart-group3-L13-K26` (8.5%), `mchess20-mixed-35percent-blocked` and
+`hcp_CP18_18` (7%), two more at 2 to 3%. Today's default solves all of them
+but the hard timetable formulas and two formulas without a model
+(`lockchart-group3-L13-K26`, the chessboard formula), which the meter does
+not refute either.
+
+**Result 3: the rough solution is no better a start.**
+
+| | the four of 2025 | the two of 2023 | all six |
+|---|---|---|---|
+| first try, seeds 10 to 13: rough solution | 9 of 16 | 3 of 8 | 12 of 24 |
+| first try: as shipped at those seeds | 4 of 16 | 7 of 8 | 11 of 24 |
+| fresh seeds 20 to 27: as shipped | 16 of 32 | 10 of 16 | 26 of 48 |
+| fresh seeds: rough solution | 12 of 32 | 12 of 16 | 24 of 48 |
+| fresh seeds: random flip (control) | 8 of 32 | 7 of 16 | 15 of 48 |
+| fresh seeds: named variables start false (control) | 9 of 32 | 8 of 16 | 17 of 48 |
+| fresh seeds, stock path: as shipped / rough solution | 7 / 3 of 16 | 3 / 2 of 8 | 10 / 5 of 24 |
+
+The first try's 9 of 16 against 4 of 16 did not come back at fresh seeds. The
+rough solution is not close to a model to begin with: it agrees with a real
+model on 72 to 76% of the named variables, where "all false" agrees on 74 to
+77%, and it has a third of the model's true values (it sets as few lessons as the counts
+ask for; the rules it leaves out ask for more).
+
+**What it means.**
+- **Handing the notes over is not the mechanism.** A clause learner that is
+  given every count the count learner wrote on its way to the model, held as
+  counts, finds nothing in 24 runs. So if count notes are what makes the
+  count learner reliable, it is because it keeps adding its notes up into
+  new ones at every dead end. No added clauses, and no list of counts worked
+  out beforehand, stands in for that. This answers the owner's "can you
+  explicitly add more constraint clauses": measured, and it does not help.
+- **The only form left is the large one**: counts kept as counts inside the
+  search, added up at a dead end, the result kept and added up again later.
+  No measurement here shows that this would work inside our solver. What is
+  known is that Exact does it and finds these models, and that its reach as
+  measured is the timetable family: six formulas where ours finds the model
+  at some seeds and not at others (the four of 2025 in 23 of 64 runs as
+  shipped here and two days before, the two of 2023 in 17 of 24).
+- **The owner's first condition can be met.** Where our readers recover no
+  count and no group, a count note never comes up (23 of 23 formulas), and
+  on 59 of the 82 others it comes up at fewer than one dead end in a
+  hundred. A build would be attached only where the readers recover
+  something, and would act only at a dead end that one of its counts took
+  part in.
+- **The second condition has a natural form, sketched here and not built.**
+  The solver already has one engine that keeps constraints in the vocabulary
+  of recovered structure: the parity engine holds odd-and-even rules, gives
+  the clause learner a reason for what they force, and derives new rules
+  from old ones. A count engine would be the second of that kind, with the
+  same three duties: hold its constraints, explain what they force, and at a
+  dead end one of them took part in offer a note in its own vocabulary, with
+  a proof line. One interface for both, so that a third kind could be added
+  the same way. That is a design, not a measurement.
+- **Not proposed for building now.** Two cheap forms are measured out
+  (handing notes over; a rough start), and the large form has one family to
+  gain. Whether to build it anyway, as the first step of the general
+  framework, is the owner's call.
+
+**Caveats.**
+- A third arm of measurement 1 was meant to give the count notes of the
+  first quarter of the run. Its cut was wrong and it carried no notes; its
+  24 runs are counted under "with none".
+- The notes of one run a formula were used, and for our solver only as many
+  as fit 1.5 million added clauses, the smallest first. A longer note was
+  left out above 64 literals.
+- The meter is Exact's search, not ours, for 300 s at one seed; the share
+  of count notes is mostly a property of the formula and its encoding, not
+  wholly. 18 formulas of the three samples were left out for size.
+- The shipped solver's own rate on the four formulas of 2025 was 7 of 32 at
+  seeds 10 to 17 two days before and 16 of 32 at seeds 20 to 27 here: a
+  reminder of how far apart two sets of eight seeds can be on formulas with
+  a model. Every comparison above is at the same seeds.
+- Every model found was checked against its file. Nothing of the outside
+  solvers is part of ours.
+
+**The decision asked.** Whether to leave the idea here, or to build the
+large form after all as the first piece of a general framework for notes in
+the vocabulary of recovered structure. The measurements argue for leaving
+it.
+
+**Rules.** *A lead from four seeds is run at eight fresh seeds with the
+shipped solver beside it before it is told as a result* (9 of 16 against 4
+of 16 became 24 of 48 against 26 of 48). *A control that carries nothing has
+to be looked at before its result is read: print what each arm was given*
+(the arm whose cut left no notes showed "0 of 24" like the others).
+
+**Reproduce** (with `N=log/notes-2026-12-08`, `E=~/.cache/sat13-enc/venv/bin/python`):
+```bash
+python3 $N/logs.py                              # Exact with its proof log, 6 formulas x 5 seeds -> logs.tsv
+python3 $N/pol_replay.py $N/logs/NAME.sK --model $N/logs/NAME.sK.model --out $N/notes/NAME.jsonl   # the notes of a run
+$E $N/feed_try.py selftest                      # a count written as clauses, against the count
+bash $N/m1.sh                                   # measurement 1 and then measurement 2; ends with "[notes] DONE"
+python3 $N/meter.py table                       # measurement 2's table
+bash $N/warm.sh; bash $N/warm2.sh               # the rough solution: first try, then fresh seeds with controls
+```
+
+Names: `log/notes-2026-12-08/` (`exact_log.py`, `logs.py`, `logs.tsv`,
+`pol_replay.py`, `notes/`, `feed_try.py`, `native.jsonl`, `ours.tsv`,
+`meter.py`, `meter.tsv`, `warm.py`, `warm.tsv`, `warm2.tsv`); the tables are
+`benchmarks/rl/count_notes_meter_2026-12-08.tsv` (a line a formula) and
+`benchmarks/rl/count_notes_runs_2026-12-08.tsv` (a line a run); our build is
+the frozen `solver/13-j65-matchon-snapshot` (`b3aa5dba`); the outside solvers
+are Exact 2.2.1 and PySAT's `minicard` and `gluecard4`.
 
 ## The three tracks on the clock with the defaults of 2026-12-07 (2026-12-07/08; bead `SAT-playground-mnj`; a run, no solver code)
 

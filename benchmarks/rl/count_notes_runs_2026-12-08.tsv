@@ -1,0 +1,413 @@
+test	formula	solver	given	seed_or_copy	result	seconds
+notes	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	gluecard4	none	0	TIMEOUT	1800.1
+notes	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	gluecard4	none	0	TIMEOUT	1800.3
+notes	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	gluecard4	count notes	0	TIMEOUT	1800.3
+notes	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	gluecard4	count notes	0	TIMEOUT	1800.4
+notes	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	gluecard4	clause notes	0	TIMEOUT	1800.4
+notes	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	minicard	none	0	TIMEOUT	1800.4
+notes	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	gluecard4	clause notes	0	TIMEOUT	1800.4
+notes	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	gluecard4	count notes	0	TIMEOUT	1800.4
+notes	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	gluecard4	clause notes	0	TIMEOUT	1800.6
+notes	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	minicard	none	0	TIMEOUT	1800.6
+notes	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	gluecard4	clause notes	0	TIMEOUT	1800.6
+notes	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	minicard	clause notes	0	TIMEOUT	1800.7
+notes	SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58.normalised	gluecard4	count notes	0	TIMEOUT	1800.7
+notes	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	minicard	clause notes	0	TIMEOUT	1800.7
+notes	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	gluecard4	clause notes	0	TIMEOUT	1800.8
+notes	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	minicard	clause notes	0	TIMEOUT	1800.8
+notes	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	minicard	clause notes	0	TIMEOUT	1800.8
+notes	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	minicard	clause notes	0	TIMEOUT	1800.9
+notes	SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58.normalised	gluecard4	clause notes	0	TIMEOUT	1801.1
+notes	SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58.normalised	minicard	clause notes	0	TIMEOUT	1801.2
+notes	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	gluecard4	count notes	0	TIMEOUT	1800.2
+notes	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	gluecard4	count notes	0	TIMEOUT	1800.1
+notes	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	minicard	count notes	0	TIMEOUT	1800.3
+notes	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	minicard	count notes	0	TIMEOUT	1800.3
+notes	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	gluecard4	none (the cut of this arm left no notes)	0	TIMEOUT	1800.2
+notes	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	gluecard4	none (the cut of this arm left no notes)	0	TIMEOUT	1800.2
+notes	SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58.normalised	gluecard4	none (the cut of this arm left no notes)	0	TIMEOUT	1800.3
+notes	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	minicard	count notes	0	TIMEOUT	1800.5
+notes	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	gluecard4	none (the cut of this arm left no notes)	0	TIMEOUT	1800.1
+notes	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	gluecard4	none (the cut of this arm left no notes)	0	TIMEOUT	1800.2
+notes	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	minicard	count notes	0	TIMEOUT	1800.4
+notes	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	gluecard4	none (the cut of this arm left no notes)	0	TIMEOUT	1800.2
+notes	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	minicard	count notes	0	TIMEOUT	1800.5
+notes	SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58.normalised	minicard	count notes	0	TIMEOUT	1800.7
+notes	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	minicard	none (the cut of this arm left no notes)	0	TIMEOUT	1800.3
+notes	SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58.normalised	minicard	none (the cut of this arm left no notes)	0	TIMEOUT	1800.4
+notes	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	minicard	none (the cut of this arm left no notes)	0	TIMEOUT	1800.3
+notes	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	minicard	none (the cut of this arm left no notes)	0	TIMEOUT	1800.3
+notes	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	minicard	none (the cut of this arm left no notes)	0	TIMEOUT	1800.3
+notes	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	minicard	none (the cut of this arm left no notes)	0	TIMEOUT	1800.3
+notes	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	gluecard4	none	1	TIMEOUT	1800.2
+notes	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	gluecard4	none	1	TIMEOUT	1800.1
+notes	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	minicard	none	1	TIMEOUT	1800.3
+notes	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	minicard	none	1	TIMEOUT	1800.3
+notes	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	gluecard4	clause notes	1	TIMEOUT	1800.2
+notes	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	gluecard4	clause notes	1	TIMEOUT	1800.3
+notes	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	gluecard4	clause notes	1	TIMEOUT	1800.4
+notes	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	gluecard4	clause notes	1	TIMEOUT	1800.4
+notes	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	minicard	clause notes	1	TIMEOUT	1800.4
+notes	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	gluecard4	clause notes	1	TIMEOUT	1800.5
+notes	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	minicard	clause notes	1	TIMEOUT	1800.4
+notes	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	minicard	clause notes	1	TIMEOUT	1800.5
+notes	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	minicard	clause notes	1	TIMEOUT	1800.4
+notes	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	minicard	clause notes	1	TIMEOUT	1800.7
+notes	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	gluecard4	count notes	1	TIMEOUT	1800.3
+notes	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	gluecard4	count notes	1	TIMEOUT	1800.5
+notes	SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58.normalised	minicard	clause notes	1	TIMEOUT	1800.9
+notes	SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58.normalised	gluecard4	clause notes	1	TIMEOUT	1801.0
+notes	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	gluecard4	count notes	1	TIMEOUT	1800.3
+notes	SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58.normalised	gluecard4	count notes	1	TIMEOUT	1800.8
+notes	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	gluecard4	count notes	1	TIMEOUT	1800.2
+notes	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	gluecard4	count notes	1	TIMEOUT	1800.2
+notes	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	minicard	count notes	1	TIMEOUT	1800.4
+notes	SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58.normalised	gluecard4	none (the cut of this arm left no notes)	1	TIMEOUT	1800.2
+notes	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	minicard	count notes	1	TIMEOUT	1800.5
+notes	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	minicard	count notes	1	TIMEOUT	1800.3
+notes	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	gluecard4	none (the cut of this arm left no notes)	1	TIMEOUT	1800.2
+notes	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	minicard	count notes	1	TIMEOUT	1800.5
+notes	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	minicard	count notes	1	TIMEOUT	1800.4
+notes	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	gluecard4	none (the cut of this arm left no notes)	1	TIMEOUT	1800.1
+notes	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	gluecard4	none (the cut of this arm left no notes)	1	TIMEOUT	1800.2
+notes	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	gluecard4	none (the cut of this arm left no notes)	1	TIMEOUT	1800.2
+notes	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	gluecard4	none (the cut of this arm left no notes)	1	TIMEOUT	1800.2
+notes	SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58.normalised	minicard	count notes	1	TIMEOUT	1800.8
+notes	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	minicard	none (the cut of this arm left no notes)	1	TIMEOUT	1800.3
+notes	SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58.normalised	minicard	none (the cut of this arm left no notes)	1	TIMEOUT	1800.4
+notes	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	minicard	none (the cut of this arm left no notes)	1	TIMEOUT	1800.3
+notes	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	minicard	none (the cut of this arm left no notes)	1	TIMEOUT	1800.3
+notes	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	minicard	none (the cut of this arm left no notes)	1	TIMEOUT	1800.3
+notes	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	minicard	none (the cut of this arm left no notes)	1	TIMEOUT	1800.3
+notes	SC23_C_488_E_50	ours	none	10	SATISFIABLE	57.3
+notes	SC23_C_490_E_50	ours	none	10	SATISFIABLE	339.4
+notes	SC23_C_490_E_50	ours	count notes as clauses	10	SATISFIABLE	316.2
+notes	C_495_E_48_T_50	ours	clause notes	10	SATISFIABLE	1563.8
+notes	C_492_E_48_T_58	ours	clause notes	10	TIMEOUT	1800.1
+notes	C_492_E_48_T_58	ours	count notes as clauses	10	TIMEOUT	1800.1
+notes	C_495_E_50_T_50	ours	clause notes	10	TIMEOUT	1800.1
+notes	C_496_E_48_T_50	ours	clause notes	10	TIMEOUT	1800.1
+notes	SC23_C_488_E_50	ours	count notes as clauses	10	TIMEOUT	1800.1
+notes	SC23_C_488_E_50	ours	clause notes	10	TIMEOUT	1800.1
+notes	C_496_E_48_T_50	ours	count notes as clauses	10	TIMEOUT	1800.1
+notes	C_495_E_48_T_50	ours	count notes as clauses	10	TIMEOUT	1800.2
+notes	C_495_E_50_T_50	ours	count notes as clauses	10	TIMEOUT	1800.2
+notes	SC23_C_490_E_50	ours	clause notes	10	TIMEOUT	1800.1
+notes	SC23_C_488_E_50	ours	none	11	SATISFIABLE	98.5
+notes	SC23_C_488_E_50	ours	clause notes	11	SATISFIABLE	374.2
+notes	C_492_E_48_T_58	ours	clause notes	11	TIMEOUT	1800.1
+notes	SC23_C_490_E_50	ours	none	11	SATISFIABLE	603.3
+notes	SC23_C_490_E_50	ours	clause notes	11	SATISFIABLE	1296.8
+notes	C_492_E_48_T_58	ours	count notes as clauses	11	TIMEOUT	1800.1
+notes	C_495_E_48_T_50	ours	clause notes	11	TIMEOUT	1800.1
+notes	C_495_E_50_T_50	ours	clause notes	11	TIMEOUT	1800.1
+notes	C_496_E_48_T_50	ours	clause notes	11	TIMEOUT	1800.1
+notes	C_495_E_48_T_50	ours	count notes as clauses	11	TIMEOUT	1800.1
+notes	C_495_E_50_T_50	ours	count notes as clauses	11	TIMEOUT	1800.1
+notes	C_496_E_48_T_50	ours	count notes as clauses	11	TIMEOUT	1800.1
+notes	SC23_C_488_E_50	ours	count notes as clauses	11	TIMEOUT	1800.1
+notes	C_492_E_48_T_58	ours	count notes as clauses	12	SATISFIABLE	1156.4
+notes	SC23_C_488_E_50	ours	none	12	SATISFIABLE	209.9
+notes	SC23_C_490_E_50	ours	count notes as clauses	11	TIMEOUT	1800.1
+notes	C_492_E_48_T_58	ours	clause notes	12	TIMEOUT	1800.1
+notes	C_495_E_48_T_50	ours	clause notes	12	TIMEOUT	1800.1
+notes	C_495_E_48_T_50	ours	count notes as clauses	12	TIMEOUT	1800.1
+notes	C_495_E_50_T_50	ours	clause notes	12	TIMEOUT	1800.1
+notes	C_496_E_48_T_50	ours	clause notes	12	TIMEOUT	1800.1
+notes	C_495_E_50_T_50	ours	count notes as clauses	12	TIMEOUT	1800.1
+notes	SC23_C_488_E_50	ours	clause notes	12	TIMEOUT	1800.1
+notes	C_496_E_48_T_50	ours	count notes as clauses	12	TIMEOUT	1800.1
+notes	SC23_C_488_E_50	ours	count notes as clauses	12	TIMEOUT	1800.1
+notes	SC23_C_490_E_50	ours	none	12	TIMEOUT	1800.1
+notes	SC23_C_490_E_50	ours	clause notes	12	TIMEOUT	1800.1
+notes	SC23_C_490_E_50	ours	count notes as clauses	12	TIMEOUT	1800.1
+notes	SC23_C_490_E_50	ours	none	13	SATISFIABLE	71.4
+notes	C_495_E_50_T_50	ours	count notes as clauses	13	SATISFIABLE	599.2
+notes	SC23_C_488_E_50	ours	none	13	SATISFIABLE	614.6
+notes	C_492_E_48_T_58	ours	clause notes	13	TIMEOUT	1800.1
+notes	SC23_C_490_E_50	ours	clause notes	13	SATISFIABLE	297.5
+notes	C_492_E_48_T_58	ours	count notes as clauses	13	TIMEOUT	1800.1
+notes	C_495_E_48_T_50	ours	clause notes	13	TIMEOUT	1800.1
+notes	C_495_E_48_T_50	ours	count notes as clauses	13	TIMEOUT	1800.1
+notes	C_495_E_50_T_50	ours	clause notes	13	TIMEOUT	1800.1
+notes	C_496_E_48_T_50	ours	clause notes	13	TIMEOUT	1800.1
+notes	C_496_E_48_T_50	ours	count notes as clauses	13	TIMEOUT	1800.1
+notes	SC23_C_488_E_50	ours	clause notes	13	TIMEOUT	1800.1
+notes	SC23_C_488_E_50	ours	count notes as clauses	13	TIMEOUT	1800.1
+notes	SC23_C_490_E_50	ours	count notes as clauses	13	TIMEOUT	1800.1
+rough solution, first try	SC23_C_488_E_50	ours	a random flip (control)	10	SATISFIABLE	98.0
+rough solution, first try	SC23_C_490_E_50	ours	a random flip (control)	11	SATISFIABLE	103.9
+rough solution, first try	SC23_C_490_E_50	ours	a random flip (control)	10	SATISFIABLE	124.8
+rough solution, first try	C_496_E_48_T_50	ours	the rough solution as first values	11	SATISFIABLE	187.4
+rough solution, first try	C_495_E_48_T_50	ours	the rough solution as first values	12	SATISFIABLE	316.6
+rough solution, first try	C_495_E_48_T_50	ours	a random flip (control)	10	SATISFIABLE	424.3
+rough solution, first try	C_495_E_48_T_50	ours	the rough solution as first values	10	SATISFIABLE	500.6
+rough solution, first try	C_495_E_50_T_50	ours	the rough solution as first values	11	SATISFIABLE	501.2
+rough solution, first try	C_495_E_48_T_50	ours	a random flip (control)	11	SATISFIABLE	506.2
+rough solution, first try	SC23_C_490_E_50	ours	the rough solution as first values	10	SATISFIABLE	541.0
+rough solution, first try	C_495_E_48_T_50	ours	the rough solution as first values	11	SATISFIABLE	670.4
+rough solution, first try	SC23_C_488_E_50	ours	the rough solution as first values	13	SATISFIABLE	572.1
+rough solution, first try	SC23_C_490_E_50	ours	the rough solution as first values	11	SATISFIABLE	722.9
+rough solution, first try	C_495_E_50_T_50	ours	the rough solution as first values	13	SATISFIABLE	857.5
+rough solution, first try	C_495_E_48_T_50	ours	the rough solution as first values	13	SATISFIABLE	1317.2
+rough solution, first try	C_496_E_48_T_50	ours	the rough solution as first values	12	SATISFIABLE	1348.6
+rough solution, first try	C_496_E_48_T_50	ours	the rough solution as first values	13	SATISFIABLE	1258.7
+rough solution, first try	C_492_E_48_T_58	ours	the rough solution as first values	10	TIMEOUT	1800.1
+rough solution, first try	C_495_E_50_T_50	ours	the rough solution as first values	10	TIMEOUT	1800.1
+rough solution, first try	C_492_E_48_T_58	ours	the rough solution as first values	11	TIMEOUT	1800.1
+rough solution, first try	C_492_E_48_T_58	ours	a random flip (control)	11	TIMEOUT	1800.1
+rough solution, first try	C_492_E_48_T_58	ours	a random flip (control)	10	TIMEOUT	1800.1
+rough solution, first try	C_496_E_48_T_50	ours	the rough solution as first values	10	TIMEOUT	1800.1
+rough solution, first try	C_495_E_50_T_50	ours	a random flip (control)	10	TIMEOUT	1800.1
+rough solution, first try	C_496_E_48_T_50	ours	a random flip (control)	11	TIMEOUT	1800.1
+rough solution, first try	C_495_E_50_T_50	ours	a random flip (control)	11	TIMEOUT	1800.1
+rough solution, first try	C_496_E_48_T_50	ours	a random flip (control)	10	TIMEOUT	1800.1
+rough solution, first try	SC23_C_488_E_50	ours	the rough solution as first values	10	TIMEOUT	1800.1
+rough solution, first try	SC23_C_488_E_50	ours	a random flip (control)	11	TIMEOUT	1800.1
+rough solution, first try	SC23_C_488_E_50	ours	the rough solution as first values	11	TIMEOUT	1800.1
+rough solution, first try	C_495_E_50_T_50	ours	the rough solution as first values	12	TIMEOUT	1800.1
+rough solution, first try	SC23_C_488_E_50	ours	the rough solution as first values	12	TIMEOUT	1800.1
+rough solution, first try	SC23_C_490_E_50	ours	the rough solution as first values	12	TIMEOUT	1800.1
+rough solution, first try	C_492_E_48_T_58	ours	the rough solution as first values	13	TIMEOUT	1800.1
+rough solution, first try	C_492_E_48_T_58	ours	the rough solution as first values	12	TIMEOUT	1800.1
+rough solution, first try	SC23_C_490_E_50	ours	the rough solution as first values	13	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours on the stock path	none	20	SATISFIABLE	58.5
+rough solution, fresh seeds	SC23_C_488_E_50	ours	none	20	SATISFIABLE	108.5
+rough solution, fresh seeds	SC23_C_488_E_50	ours on the stock path	none	20	SATISFIABLE	211.3
+rough solution, fresh seeds	SC23_C_490_E_50	ours	the named variables start false (control)	20	SATISFIABLE	211.3
+rough solution, fresh seeds	SC23_C_488_E_50	ours	the named variables start false (control)	20	SATISFIABLE	334.7
+rough solution, fresh seeds	SC23_C_490_E_50	ours	the rough solution as first values	20	SATISFIABLE	420.0
+rough solution, fresh seeds	SC23_C_490_E_50	ours	none	20	SATISFIABLE	437.8
+rough solution, fresh seeds	C_492_E_48_T_58	ours	a random flip (control)	20	SATISFIABLE	456.6
+rough solution, fresh seeds	C_495_E_48_T_50	ours on the stock path	the rough solution as first values	20	SATISFIABLE	539.0
+rough solution, fresh seeds	C_495_E_48_T_50	ours	none	20	SATISFIABLE	580.2
+rough solution, fresh seeds	C_492_E_48_T_58	ours	none	21	SATISFIABLE	253.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	a random flip (control)	20	SATISFIABLE	598.0
+rough solution, fresh seeds	SC23_C_490_E_50	ours on the stock path	none	20	SATISFIABLE	453.3
+rough solution, fresh seeds	C_495_E_48_T_50	ours on the stock path	none	20	SATISFIABLE	796.6
+rough solution, fresh seeds	C_495_E_48_T_50	ours	the rough solution as first values	20	SATISFIABLE	823.0
+rough solution, fresh seeds	SC23_C_488_E_50	ours	the rough solution as first values	20	SATISFIABLE	898.7
+rough solution, fresh seeds	C_492_E_48_T_58	ours on the stock path	none	20	SATISFIABLE	910.3
+rough solution, fresh seeds	C_495_E_50_T_50	ours	none	20	SATISFIABLE	1076.7
+rough solution, fresh seeds	C_495_E_48_T_50	ours	the named variables start false (control)	20	SATISFIABLE	1302.3
+rough solution, fresh seeds	C_495_E_48_T_50	ours	the named variables start false (control)	21	SATISFIABLE	622.5
+rough solution, fresh seeds	C_492_E_48_T_58	ours on the stock path	the rough solution as first values	20	TIMEOUT	1800.0
+rough solution, fresh seeds	C_492_E_48_T_58	ours	the named variables start false (control)	20	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	none	20	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	the rough solution as first values	20	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	a random flip (control)	20	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_50_T_50	ours on the stock path	none	20	TIMEOUT	1800.0
+rough solution, fresh seeds	C_495_E_50_T_50	ours on the stock path	the rough solution as first values	20	TIMEOUT	1800.0
+rough solution, fresh seeds	C_495_E_50_T_50	ours	the rough solution as first values	20	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_50_T_50	ours	a random flip (control)	20	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours on the stock path	the rough solution as first values	20	TIMEOUT	1800.0
+rough solution, fresh seeds	C_495_E_50_T_50	ours	the named variables start false (control)	20	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	none	20	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	a random flip (control)	20	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	the rough solution as first values	20	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	the named variables start false (control)	20	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours on the stock path	the rough solution as first values	20	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours on the stock path	none	21	SATISFIABLE	1277.8
+rough solution, fresh seeds	SC23_C_488_E_50	ours on the stock path	the rough solution as first values	21	SATISFIABLE	40.6
+rough solution, fresh seeds	SC23_C_490_E_50	ours	a random flip (control)	20	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	a random flip (control)	21	SATISFIABLE	71.2
+rough solution, fresh seeds	SC23_C_490_E_50	ours	the named variables start false (control)	21	SATISFIABLE	58.1
+rough solution, fresh seeds	SC23_C_490_E_50	ours	none	21	SATISFIABLE	110.6
+rough solution, fresh seeds	C_495_E_50_T_50	ours on the stock path	the rough solution as first values	21	SATISFIABLE	133.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	a random flip (control)	21	SATISFIABLE	247.8
+rough solution, fresh seeds	SC23_C_490_E_50	ours	the rough solution as first values	21	SATISFIABLE	248.6
+rough solution, fresh seeds	C_495_E_48_T_50	ours	none	21	SATISFIABLE	1461.3
+rough solution, fresh seeds	SC23_C_488_E_50	ours	the named variables start false (control)	21	SATISFIABLE	262.1
+rough solution, fresh seeds	SC23_C_490_E_50	ours on the stock path	the rough solution as first values	20	TIMEOUT	1800.0
+rough solution, fresh seeds	C_496_E_48_T_50	ours	the rough solution as first values	21	SATISFIABLE	359.0
+rough solution, fresh seeds	C_492_E_48_T_58	ours	the rough solution as first values	21	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	a random flip (control)	21	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	the named variables start false (control)	21	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	the rough solution as first values	22	SATISFIABLE	136.6
+rough solution, fresh seeds	C_495_E_50_T_50	ours	the named variables start false (control)	21	SATISFIABLE	922.0
+rough solution, fresh seeds	C_495_E_48_T_50	ours	none	22	SATISFIABLE	301.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours on the stock path	the rough solution as first values	21	TIMEOUT	1800.0
+rough solution, fresh seeds	C_495_E_48_T_50	ours	the rough solution as first values	21	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	none	21	SATISFIABLE	611.9
+rough solution, fresh seeds	C_495_E_48_T_50	ours	a random flip (control)	21	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours on the stock path	none	21	SATISFIABLE	702.5
+rough solution, fresh seeds	C_495_E_48_T_50	ours on the stock path	none	21	TIMEOUT	1800.0
+rough solution, fresh seeds	C_495_E_50_T_50	ours	the rough solution as first values	21	SATISFIABLE	1549.0
+rough solution, fresh seeds	C_495_E_48_T_50	ours on the stock path	the rough solution as first values	21	TIMEOUT	1800.0
+rough solution, fresh seeds	C_495_E_50_T_50	ours	none	21	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_50_T_50	ours	a random flip (control)	21	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	none	22	SATISFIABLE	209.3
+rough solution, fresh seeds	C_495_E_48_T_50	ours on the stock path	the rough solution as first values	22	SATISFIABLE	1183.7
+rough solution, fresh seeds	C_496_E_48_T_50	ours	none	22	SATISFIABLE	1007.8
+rough solution, fresh seeds	C_495_E_50_T_50	ours on the stock path	none	21	TIMEOUT	1800.0
+rough solution, fresh seeds	C_496_E_48_T_50	ours on the stock path	none	21	TIMEOUT	1800.0
+rough solution, fresh seeds	C_496_E_48_T_50	ours on the stock path	the rough solution as first values	21	TIMEOUT	1800.0
+rough solution, fresh seeds	C_496_E_48_T_50	ours	the named variables start false (control)	21	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	none	21	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	the rough solution as first values	21	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	the rough solution as first values	22	SATISFIABLE	296.2
+rough solution, fresh seeds	SC23_C_490_E_50	ours	a random flip (control)	21	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_490_E_50	ours on the stock path	none	21	TIMEOUT	1800.0
+rough solution, fresh seeds	SC23_C_490_E_50	ours on the stock path	the rough solution as first values	21	TIMEOUT	1800.0
+rough solution, fresh seeds	C_495_E_50_T_50	ours	the named variables start false (control)	22	SATISFIABLE	1298.0
+rough solution, fresh seeds	SC23_C_490_E_50	ours on the stock path	the rough solution as first values	22	SATISFIABLE	60.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	a random flip (control)	22	SATISFIABLE	243.8
+rough solution, fresh seeds	C_492_E_48_T_58	ours	none	22	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	the rough solution as first values	22	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	a random flip (control)	22	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	the named variables start false (control)	22	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours on the stock path	none	22	TIMEOUT	1800.0
+rough solution, fresh seeds	C_492_E_48_T_58	ours on the stock path	the rough solution as first values	22	TIMEOUT	1800.0
+rough solution, fresh seeds	SC23_C_490_E_50	ours	the named variables start false (control)	22	SATISFIABLE	308.6
+rough solution, fresh seeds	C_495_E_48_T_50	ours	a random flip (control)	22	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	the named variables start false (control)	22	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours on the stock path	none	22	SATISFIABLE	1334.0
+rough solution, fresh seeds	C_495_E_48_T_50	ours on the stock path	none	22	TIMEOUT	1800.0
+rough solution, fresh seeds	C_495_E_48_T_50	ours	the named variables start false (control)	23	SATISFIABLE	189.0
+rough solution, fresh seeds	C_495_E_50_T_50	ours	none	22	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_50_T_50	ours	the rough solution as first values	22	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_50_T_50	ours	a random flip (control)	22	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_50_T_50	ours on the stock path	none	22	TIMEOUT	1800.0
+rough solution, fresh seeds	C_495_E_50_T_50	ours on the stock path	the rough solution as first values	22	TIMEOUT	1800.0
+rough solution, fresh seeds	C_496_E_48_T_50	ours	the rough solution as first values	22	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	a random flip (control)	22	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	the named variables start false (control)	22	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_490_E_50	ours	the rough solution as first values	22	SATISFIABLE	845.8
+rough solution, fresh seeds	C_496_E_48_T_50	ours on the stock path	the rough solution as first values	22	TIMEOUT	1800.0
+rough solution, fresh seeds	C_495_E_48_T_50	ours on the stock path	none	23	SATISFIABLE	717.2
+rough solution, fresh seeds	SC23_C_488_E_50	ours	the rough solution as first values	23	SATISFIABLE	177.3
+rough solution, fresh seeds	C_496_E_48_T_50	ours on the stock path	none	23	SATISFIABLE	369.1
+rough solution, fresh seeds	C_495_E_50_T_50	ours	the named variables start false (control)	23	SATISFIABLE	834.6
+rough solution, fresh seeds	C_495_E_50_T_50	ours	a random flip (control)	23	SATISFIABLE	919.3
+rough solution, fresh seeds	SC23_C_490_E_50	ours	the rough solution as first values	23	SATISFIABLE	58.5
+rough solution, fresh seeds	C_495_E_50_T_50	ours	the rough solution as first values	23	SATISFIABLE	1025.8
+rough solution, fresh seeds	SC23_C_490_E_50	ours	none	23	SATISFIABLE	232.8
+rough solution, fresh seeds	C_496_E_48_T_50	ours	none	23	SATISFIABLE	1009.0
+rough solution, fresh seeds	SC23_C_488_E_50	ours	the named variables start false (control)	22	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours on the stock path	none	22	TIMEOUT	1800.0
+rough solution, fresh seeds	SC23_C_488_E_50	ours on the stock path	the rough solution as first values	22	TIMEOUT	1800.0
+rough solution, fresh seeds	SC23_C_490_E_50	ours	none	22	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_490_E_50	ours	a random flip (control)	22	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_490_E_50	ours on the stock path	none	22	TIMEOUT	1800.0
+rough solution, fresh seeds	C_492_E_48_T_58	ours	none	23	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	the rough solution as first values	23	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	a random flip (control)	23	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	the named variables start false (control)	23	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours on the stock path	none	23	TIMEOUT	1800.0
+rough solution, fresh seeds	C_492_E_48_T_58	ours on the stock path	the rough solution as first values	23	TIMEOUT	1800.0
+rough solution, fresh seeds	C_495_E_48_T_50	ours	none	23	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	the rough solution as first values	23	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	a random flip (control)	23	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours on the stock path	the rough solution as first values	23	TIMEOUT	1800.0
+rough solution, fresh seeds	C_495_E_50_T_50	ours	none	23	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_50_T_50	ours on the stock path	none	23	TIMEOUT	1800.0
+rough solution, fresh seeds	C_495_E_50_T_50	ours on the stock path	the rough solution as first values	23	TIMEOUT	1800.0
+rough solution, fresh seeds	SC23_C_488_E_50	ours	none	24	SATISFIABLE	176.9
+rough solution, fresh seeds	C_496_E_48_T_50	ours	the rough solution as first values	23	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	a random flip (control)	23	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	the named variables start false (control)	23	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	the rough solution as first values	24	SATISFIABLE	221.2
+rough solution, fresh seeds	C_495_E_48_T_50	ours	the rough solution as first values	24	SATISFIABLE	688.8
+rough solution, fresh seeds	C_495_E_50_T_50	ours	a random flip (control)	24	SATISFIABLE	647.3
+rough solution, fresh seeds	C_496_E_48_T_50	ours	the rough solution as first values	24	SATISFIABLE	627.0
+rough solution, fresh seeds	SC23_C_490_E_50	ours	the named variables start false (control)	24	SATISFIABLE	110.5
+rough solution, fresh seeds	C_496_E_48_T_50	ours on the stock path	the rough solution as first values	23	TIMEOUT	1800.0
+rough solution, fresh seeds	SC23_C_488_E_50	ours	none	23	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	a random flip (control)	23	TIMEOUT	1800.0
+rough solution, fresh seeds	SC23_C_488_E_50	ours	the named variables start false (control)	23	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours on the stock path	none	23	TIMEOUT	1800.0
+rough solution, fresh seeds	SC23_C_490_E_50	ours	none	24	SATISFIABLE	484.7
+rough solution, fresh seeds	SC23_C_488_E_50	ours on the stock path	the rough solution as first values	23	TIMEOUT	1800.0
+rough solution, fresh seeds	C_495_E_48_T_50	ours	none	25	SATISFIABLE	548.0
+rough solution, fresh seeds	C_495_E_48_T_50	ours	the named variables start false (control)	25	SATISFIABLE	420.9
+rough solution, fresh seeds	SC23_C_490_E_50	ours	a random flip (control)	23	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	the rough solution as first values	25	SATISFIABLE	613.2
+rough solution, fresh seeds	SC23_C_490_E_50	ours	the named variables start false (control)	23	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	a random flip (control)	25	SATISFIABLE	544.2
+rough solution, fresh seeds	SC23_C_490_E_50	ours	a random flip (control)	24	SATISFIABLE	889.6
+rough solution, fresh seeds	SC23_C_490_E_50	ours on the stock path	none	23	TIMEOUT	1800.0
+rough solution, fresh seeds	SC23_C_490_E_50	ours on the stock path	the rough solution as first values	23	TIMEOUT	1800.0
+rough solution, fresh seeds	C_496_E_48_T_50	ours	none	24	SATISFIABLE	1495.3
+rough solution, fresh seeds	C_492_E_48_T_58	ours	none	24	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	a random flip (control)	24	SATISFIABLE	1723.8
+rough solution, fresh seeds	C_492_E_48_T_58	ours	the rough solution as first values	24	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	the named variables start false (control)	24	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	none	24	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	none	25	SATISFIABLE	397.2
+rough solution, fresh seeds	C_495_E_48_T_50	ours	a random flip (control)	24	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	the named variables start false (control)	24	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_50_T_50	ours	none	24	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_50_T_50	ours	the rough solution as first values	24	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	the rough solution as first values	25	SATISFIABLE	1161.6
+rough solution, fresh seeds	C_495_E_50_T_50	ours	the named variables start false (control)	24	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	a random flip (control)	25	SATISFIABLE	1190.3
+rough solution, fresh seeds	C_492_E_48_T_58	ours	none	26	SATISFIABLE	179.6
+rough solution, fresh seeds	C_496_E_48_T_50	ours	a random flip (control)	24	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	the named variables start false (control)	24	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_490_E_50	ours	the rough solution as first values	25	SATISFIABLE	520.8
+rough solution, fresh seeds	SC23_C_488_E_50	ours	a random flip (control)	24	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	none	26	SATISFIABLE	163.7
+rough solution, fresh seeds	SC23_C_488_E_50	ours	the named variables start false (control)	24	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	none	25	SATISFIABLE	987.1
+rough solution, fresh seeds	SC23_C_490_E_50	ours	the rough solution as first values	24	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_490_E_50	ours	a random flip (control)	25	SATISFIABLE	676.5
+rough solution, fresh seeds	SC23_C_488_E_50	ours	none	26	SATISFIABLE	63.7
+rough solution, fresh seeds	C_492_E_48_T_58	ours	none	25	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	the named variables start false (control)	25	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_490_E_50	ours	the named variables start false (control)	25	SATISFIABLE	783.6
+rough solution, fresh seeds	SC23_C_488_E_50	ours	the rough solution as first values	26	SATISFIABLE	308.2
+rough solution, fresh seeds	SC23_C_490_E_50	ours	the named variables start false (control)	26	SATISFIABLE	169.8
+rough solution, fresh seeds	SC23_C_490_E_50	ours	the rough solution as first values	26	SATISFIABLE	273.7
+rough solution, fresh seeds	C_495_E_50_T_50	ours	none	25	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_50_T_50	ours	the rough solution as first values	25	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_50_T_50	ours	a random flip (control)	25	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	the rough solution as first values	26	SATISFIABLE	1092.3
+rough solution, fresh seeds	C_495_E_50_T_50	ours	the named variables start false (control)	26	SATISFIABLE	893.3
+rough solution, fresh seeds	SC23_C_490_E_50	ours	none	26	SATISFIABLE	759.8
+rough solution, fresh seeds	C_495_E_50_T_50	ours	the named variables start false (control)	25	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	the rough solution as first values	25	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	a random flip (control)	25	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	the named variables start false (control)	25	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	the rough solution as first values	25	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	a random flip (control)	25	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	the named variables start false (control)	25	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	a random flip (control)	27	SATISFIABLE	577.4
+rough solution, fresh seeds	C_495_E_50_T_50	ours	none	26	SATISFIABLE	1473.1
+rough solution, fresh seeds	SC23_C_490_E_50	ours	none	25	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	a random flip (control)	26	SATISFIABLE	1008.0
+rough solution, fresh seeds	C_495_E_50_T_50	ours	the rough solution as first values	27	SATISFIABLE	438.0
+rough solution, fresh seeds	C_492_E_48_T_58	ours	a random flip (control)	26	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	the named variables start false (control)	26	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	none	26	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	the rough solution as first values	26	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	a random flip (control)	26	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	the named variables start false (control)	26	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	the rough solution as first values	27	SATISFIABLE	858.9
+rough solution, fresh seeds	C_495_E_50_T_50	ours	the rough solution as first values	26	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_50_T_50	ours	a random flip (control)	26	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	none	27	SATISFIABLE	1096.9
+rough solution, fresh seeds	C_496_E_48_T_50	ours	the rough solution as first values	26	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	a random flip (control)	26	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	the named variables start false (control)	26	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	the named variables start false (control)	26	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_490_E_50	ours	a random flip (control)	26	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	none	27	TIMEOUT	1800.1
+rough solution, fresh seeds	C_492_E_48_T_58	ours	the rough solution as first values	27	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_50_T_50	ours	none	27	SATISFIABLE	1431.9
+rough solution, fresh seeds	C_492_E_48_T_58	ours	the named variables start false (control)	27	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	a random flip (control)	27	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_48_T_50	ours	the named variables start false (control)	27	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	the rough solution as first values	27	SATISFIABLE	1530.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	the named variables start false (control)	27	SATISFIABLE	1604.9
+rough solution, fresh seeds	C_495_E_50_T_50	ours	a random flip (control)	27	TIMEOUT	1800.1
+rough solution, fresh seeds	C_495_E_50_T_50	ours	the named variables start false (control)	27	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	none	27	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	the rough solution as first values	27	TIMEOUT	1800.1
+rough solution, fresh seeds	C_496_E_48_T_50	ours	a random flip (control)	27	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	none	27	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_488_E_50	ours	a random flip (control)	27	SATISFIABLE	1779.7
+rough solution, fresh seeds	SC23_C_488_E_50	ours	the named variables start false (control)	27	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_490_E_50	ours	none	27	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_490_E_50	ours	the rough solution as first values	27	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_490_E_50	ours	a random flip (control)	27	TIMEOUT	1800.1
+rough solution, fresh seeds	SC23_C_490_E_50	ours	the named variables start false (control)	27	TIMEOUT	1800.1

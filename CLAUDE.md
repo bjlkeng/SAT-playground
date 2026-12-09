@@ -984,6 +984,51 @@ work is **solver 13** and the RL scheduler on top of it.
   constraints with clause learning: MiniCard, GlueCard; its own learning cut
   down), and test the cheapest explanation first: does propagation over the
   file already give what the native constraint would?**
+- **Count notes: three measurements, no build (2026-12-08/09; bead
+  `SAT-playground-d96.29`; solver README, "Count notes: does handing them
+  over help, where do they arise, and a start from a rough solution")** —
+  the owner on the timetable finding: "This one seems reasonable, using
+  higher level info to add a stronger clause. Don't want to add something
+  specifically for this family, but could we generalize it with this idea?",
+  then "Try both measurement. When actually implementing, I'd expect that
+  it's a no-op/zero cost on other families where this issue isn't detected.
+  I'd also like to make sure it's in the context of a more general framework
+  of learning higher level info." **Those two conditions stand for any build
+  in this line.** Measured, no solver code (`log/notes-2026-12-08/`): (1)
+  *The notes handed over.* Every constraint Exact derives is read back from
+  its proof log (`pol_replay.py`; with `bits-learned=1` it finds the model
+  in 30 of 30 runs on six timetable formulas) and given to clause learners:
+  MiniCard and GlueCard with all its count notes held as counts, 0 of 24
+  runs (with its clause notes 0 of 24, with none 0 of 56); our solver with
+  the count notes as clauses 3 of 24, with the clause notes 4 of 24, as
+  shipped at the same seeds 11 of 24. **A count learner's notes do not help
+  a clause learner; adding clauses or counts worked out beforehand is
+  measured out.** What is left is the large form, counts added up inside
+  the search at every dead end, and nothing here shows it would work in our
+  solver. (2) *Where count notes come up* (Exact as the meter, 300 s, 105
+  formulas): on none of the 23 formulas where our readers recover no count
+  and no group; on 59 of the other 82 at no dead end or under 1%; at 1% or
+  more on 23: all ten timetable formulas (13 to 16%), round robin, and a
+  handful we already solve. So a build could be a no-op where nothing is
+  recovered, and its reach as measured stays the timetable family. (3) *A
+  start from a solution of the simplified problem* (the file rewritten so
+  that the first values are that solution): 12 of 24 against 11 of 24 at
+  the first four seeds, with 9 of 16 against 4 of 16 on the formulas of
+  2025; at eight fresh seeds 24 of 48 against 26 of 48, with two controls at
+  15 and 17. No gain. **Not proposed for building; the owner's call.** A
+  design note for the general framework is in the README section: engines
+  that hold constraints in the vocabulary of recovered structure, with
+  three duties (hold them, explain what they force, offer a note of their
+  own kind at a dead end they took part in); the parity engine is the first
+  of that kind and a count engine would be the second. Rules: **a lead from
+  four seeds is run at eight fresh seeds with the shipped solver beside it
+  before it is told as a result**; **print what each arm of a test was
+  given before reading its result** (one arm's cut left it with no notes,
+  and its "0 of 24" looked like the others); the shipped solver's own rate
+  on four formulas with a model was 7 of 32 at one set of eight seeds and
+  16 of 32 at another. Tables:
+  `benchmarks/rl/count_notes_meter_2026-12-08.tsv`,
+  `count_notes_runs_2026-12-08.tsv`.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode
