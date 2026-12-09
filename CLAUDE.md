@@ -6,11 +6,13 @@ you cannot work out by reading the code. Everything else is a pointer.
 
 ## How to explain
 
-**Always use simple, plain language.** Short sentences, ordinary words. When
-a term cannot be avoided (PAR-2, tick, inprocessing, epoch), define it once
-in a few words and move on. Say what happened and what it means, not how
-clever the method was. This applies everywhere: replies, commit messages,
-plan documents, READMEs, and code comments.
+**Always use plain, precise language.** Short sentences. Call a thing by the
+field's standard term and by no stand-in for it. When a term goes past an
+introductory course on DPLL solvers, or is this project's own (PAR-2, tick,
+inprocessing, epoch), define it once in a few words and move on. Say what
+happened and what it means, not how clever the method was. This applies
+everywhere: replies, commit messages, plan documents, READMEs, and code
+comments.
 
 **After every change, explain it with a small example, then give the results
 in its terms.** The owner should never have to ask for this. When you report a
@@ -25,26 +27,43 @@ finished change, experiment or bead:
    can change 190 locks, so the walk takes about 100 times longer per step.
 4. Then the caveats, and what it means for the next step.
 
-**Write that report ELI20: as to a bright 20-year-old who has never seen this
-project.** The owner asked for this on 2026-11-23, after a report that was
-correct and still too cryptic to read. Every time you come back with a change,
-an experiment or a result:
+**Write that report for a reader who has taken an introduction to DPLL SAT
+solvers and has not followed this project's work.** The owner set this level
+on 2026-12-09: "Remember to be more precise in your language. Instead of
+'note' just clause. Instead of the previous ELI instruction, now assume ELI
+that I've taken an introduction to DPLL SAT solvers." It replaces the level
+of 2026-11-23 (a bright 20-year-old who has never seen the project), under
+which reports had drifted into everyday stand-ins for standard terms. Every
+time you come back with a change, an experiment or a result:
 - Start from the question: what we wanted to know or fix, and why, in one or
   two sentences.
-- Give the few facts needed to follow it in everyday words. A decision is "a
-  guess". A variable the formula only uses to write its rules down is
-  "bookkeeping".
+- Use the standard term and never an everyday stand-in for it. What a solver
+  derives at a conflict is a "learned clause", not a "note". The list below
+  is my reading of what else that covers; only "note" is the owner's own
+  example: a conflict is not a "dead end", a decision not a "guess", an
+  auxiliary variable not "bookkeeping", a cardinality constraint not a
+  "count", an at-most-one constraint not a "group", a pseudo-Boolean solver
+  not a "sums solver", preprocessing not "the stage before the search".
+- The reader knows CNF, literals, clauses, unit propagation, decisions,
+  backtracking, conflicts and models: do not explain those. Anything past
+  that (conflict analysis, restarts, phases, inprocessing, cardinality and
+  pseudo-Boolean constraints, cutting planes, proof formats) gets its
+  standard name and a definition of a few words the first time it comes up
+  in a report.
 - Say what was done as numbered steps, in the order it was done.
-- Never use a word you coined while working ("role", "held", "stands for",
-  "the control word") without saying what it means, each time. Option names,
-  file names, bead ids, review rounds and build hashes go in a line or two at
-  the end.
-- One everyday scenario carries both the intuition and the worked example
-  (three people and a window seat, not 260 variables).
+- A name of this project's own (a pass, an engine, an option) and any word
+  coined while working is still said in standard terms each time it is
+  used. Option names, file names, bead ids, review rounds and build hashes
+  go in a line or two at the end.
+- The worked example is a toy formula in SAT terms, a few variables and
+  clauses followed by hand, not an everyday scene.
 - Then the result as one sentence and a small table, what it means, the
   caveats, and the decision you need from the owner.
-A report in this form: solver README, "Nudges toward the real unknowns", "In
-plain words".
+
+Sections of the solver README and paragraphs of this file written before
+2026-12-09 use the stand-ins ("note", "dead end", "count", "group", "guess",
+"bookkeeping", "reader", "the stage before the search"). Read them for their
+facts and do not copy their wording.
 
 ## What this repo is
 
