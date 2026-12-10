@@ -494,7 +494,17 @@ fn watch_klause(kitten: &mut Kitten, lit: u32, ref_: u32) {
     let binary = size == 2;
     debug_assert!(size > 1);
     let katch = Katch::new(blit, ref_, binary);
-    kitten.watches[lit as usize].push(katch);
+    // Not in kissat (src/room.rs): a watch list of this small solver can
+    // hold a watch of every clause it was given (one clause 100,000 times:
+    // a megabyte for one list), and it grew by plain doubling, so a run
+    // under a memory limit died in the step that runs the small solver
+    // (2026-12-09: tests/room_steps.rs had passed only because the window
+    // of limits, 96 KB wide, lay between the limits it tries).  The list
+    // asks first: with room it grows as it did, without it takes less, out
+    // of the reserve, which ends the step.
+    let list = &mut kitten.watches[lit as usize];
+    crate::room::make_room(list, 1);
+    list.push(katch);
 }
 
 #[inline(always)]
@@ -536,6 +546,16 @@ fn new_original_klause(kitten: &mut Kitten, solver: &mut Solver, id: u32) {
     // small solver then knows less of the formula, and what it proves from
     // less still holds.
     if !crate::room::try_make_room(&mut kitten.klauses, 3 + size as usize) {
+        return;
+    }
+    // the same for the two lists the clause is watched in, or the list of
+    // units: a clause that cannot be watched is left out as well
+    if size >= 2 {
+        let (lit0, lit1) = (kitten.klause[0] as usize, kitten.klause[1] as usize);
+        if !crate::room::try_make_room(&mut kitten.watches[lit0], 1) || !crate::room::try_make_room(&mut kitten.watches[lit1], 1) {
+            return;
+        }
+    } else if size == 1 && !crate::room::try_make_room(&mut kitten.units, 1) {
         return;
     }
     let res = new_reference(kitten, solver);

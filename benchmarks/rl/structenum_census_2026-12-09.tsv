@@ -1,0 +1,1190 @@
+run	year	formula	status	fields	seconds	answer	check	known_result
+census	2023	10pipe_q0_k	no-circuit	work=3733417	19.8			UNSATISFIABLE
+census	2023	15pipe_q0_k	no-line-before-solving					TIMEOUT
+census	2023	16_2	model	inputs=32 steps=2909 cost_ticks=3676307456 due_at_search_ticks=0 work=3390133 | inputs=32 words=14713992 ops=37443159040 ticks=585049360 ms=17562	17.8	SATISFIABLE	ok	TIMEOUT
+census	2023	17_0	model	inputs=32 steps=3064 cost_ticks=3812622336 due_at_search_ticks=0 work=3650562 | inputs=32 words=63092952 ops=162577478632 ticks=2540273103 ms=79240	79.6	SATISFIABLE	ok	TIMEOUT
+census	2023	18_1	model	inputs=32 steps=3232 cost_ticks=4030726144 due_at_search_ticks=0 work=3910978 | inputs=32 words=63702160 ops=179311996152 ticks=2801749939 ms=86618	87.0	SATISFIABLE	ok	TIMEOUT
+census	2023	19_2	model	inputs=32 steps=3392 cost_ticks=4198498304 due_at_search_ticks=0 work=4181130 | inputs=32 words=14713992 ops=43634497040 ticks=681789016 ms=19506	19.8	SATISFIABLE	ok	TIMEOUT
+census	2023	20_2	model	inputs=32 steps=3549 cost_ticks=4347396096 due_at_search_ticks=0 work=4451285 | inputs=32 words=14713992 ops=46860563808 ticks=732196309 ms=22239	22.4	SATISFIABLE	ok	TIMEOUT
+census	2023	21_1	model	inputs=32 steps=3709 cost_ticks=4515168256 due_at_search_ticks=0 work=4731165 | inputs=32 words=63702160 ops=208842153232 ticks=3263158644 ms=99511	99.7	SATISFIABLE	ok	TIMEOUT
+census	2023	22_1	model	inputs=32 steps=3872 cost_ticks=4701814784 due_at_search_ticks=0 work=5011042 | inputs=32 words=63702160 ops=220081819800 ticks=3438778434 ms=102708	102.9	SATISFIABLE	ok	TIMEOUT
+census	2023	23_2	model	inputs=32 steps=4032 cost_ticks=4869586944 due_at_search_ticks=0 work=5300650 | inputs=32 words=14713992 ops=53050664816 ticks=828916637 ms=24165	24.5	SATISFIABLE	ok	TIMEOUT
+census	2023	24_0	model	inputs=32 steps=4186 cost_ticks=4999610368 due_at_search_ticks=0 work=5590264 | inputs=32 words=63092952 ops=234171078128 ticks=3658923095 ms=103444	103.8	SATISFIABLE	ok	TIMEOUT
+census	2023	25_2	model	inputs=32 steps=4352 cost_ticks=5205131264 due_at_search_ticks=0 work=5889594 | inputs=32 words=14713992 ops=57760140192 ticks=902502190 ms=24786	25.1	SATISFIABLE	ok	TIMEOUT
+census	2023	26_1	model	inputs=32 steps=4512 cost_ticks=5372903424 due_at_search_ticks=0 work=6188930 | inputs=32 words=63702160 ops=260850414600 ticks=4075787728 ms=113262	113.6	SATISFIABLE	ok	TIMEOUT
+census	2023	27_1	model	inputs=32 steps=4669 cost_ticks=5521801216 due_at_search_ticks=0 work=6497997 | inputs=32 words=63702160 ops=269994712624 ticks=4218667384 ms=117494	117.8	SATISFIABLE	ok	TIMEOUT
+census	2023	28_2	model	inputs=32 steps=4829 cost_ticks=5689573376 due_at_search_ticks=0 work=6807061 | inputs=32 words=14713992 ops=65695346616 ticks=1026489790 ms=29934	30.3	SATISFIABLE	ok	TIMEOUT
+census	2023	29_1	model	inputs=32 steps=4989 cost_ticks=5857345536 due_at_search_ticks=0 work=7125853 | inputs=32 words=63702160 ops=290380205784 ticks=4537190715 ms=125307	125.6	SATISFIABLE	ok	TIMEOUT
+census	2023	30_2	model	inputs=32 steps=5149 cost_ticks=6025117696 due_at_search_ticks=0 work=7444645 | inputs=32 words=14713992 ops=70403744320 ticks=1100058505 ms=31803	32.2	SATISFIABLE	ok	TIMEOUT
+census	2023	31_1	model	inputs=32 steps=5309 cost_ticks=6192889856 due_at_search_ticks=0 work=6410925 | inputs=32 words=63702160 ops=310763633688 ticks=4855681776 ms=133071	133.4	SATISFIABLE	ok	TIMEOUT
+census	2023	32_0	model	inputs=32 steps=5466 cost_ticks=6341787648 due_at_search_ticks=0 work=5377208 | inputs=32 words=63092952 ops=314926666464 ticks=4920729163 ms=135066	135.4	SATISFIABLE	ok	TIMEOUT
+census	2023	3col120_5_2.shuffled	no-circuit	work=97779	0.2			SATISFIABLE
+census	2023	46bits_11.dimacs	no-circuit	work=1174401	1.4			SATISFIABLE
+census	2023	5col100_15_6.shuffled	no-gates	work=264779	0.2			UNSATISFIABLE
+census	2023	6g_6color_366_050_04	limit	work=19999999	151.1			TIMEOUT
+census	2023	6s165	no-circuit	work=33415	0.4			UNSATISFIABLE
+census	2023	6s166	no-circuit	work=42980	0.8			UNSATISFIABLE
+census	2023	6s20-sc2013	too-many-inputs	work=8804389	11.8			UNSATISFIABLE
+census	2023	9vliw_bp_mc.shuffled	no-circuit	work=434144	9.6			UNSATISFIABLE
+census	2023	BZ2File_write_11	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	C208_FA_UT_3254	no-circuit	work=234979	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2023	CNFPlus_from_fp_12	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	CNF_to_alien_11	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	CNF_to_alien_12	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	CNP-5-1100	no-circuit	work=370546	2.4			SATISFIABLE
+census	2023	ContextModel_output_6_3_8.bul_.dimacs	no-circuit	work=3236690	1.0			TIMEOUT
+census	2023	ContextModel_output_6_4_6.bul_.dimacs	too-many-inputs	work=7287730	1.6			TIMEOUT
+census	2023	ContextModel_output_6_5_6.bul_.dimacs	too-many-inputs	work=12391536	2.8			TIMEOUT
+census	2023	ContextModel_output_7_3_9.bul_.dimacs	too-many-inputs	work=5531885	1.8			SATISFIABLE
+census	2023	ContextModel_output_8_4_10.bul.dimacs	too-many-inputs	work=16593394	5.0			TIMEOUT
+census	2023	ContextModel_output_8_4_8.bul_.dimacs	too-many-inputs	work=13959793	4.0			TIMEOUT
+census	2023	ContextModel_output_8_4_9.bul.dimacs	too-many-inputs	work=15123002	4.4			TIMEOUT
+census	2023	DLTM_twitter690_74_16	no-circuit	work=1846852	8.2			SATISFIABLE
+census	2023	DecompressReader_read_12	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	DivS_942_11.cnf.sanitized	no-circuit	work=5137650	5.2			SATISFIABLE
+census	2023	DivU_1520_10.cnf.sanitized	no-circuit	work=3828973	4.2			UNSATISFIABLE
+census	2023	DivU_624_11.cnf.sanitized	no-circuit	work=3353289	3.2			UNSATISFIABLE
+census	2023	ER_400_20_4.apx_1_DC-ST	too-many-inputs	work=1145813	0.8			UNSATISFIABLE
+census	2023	ER_400_20_7.apx_1_DC-ST	too-many-inputs	work=1268768	0.8			UNSATISFIABLE
+census	2023	ER_500_10_1.apx_1_DC-AD	no-circuit	work=1026778	0.8			TIMEOUT
+census	2023	ER_500_10_2.apx_1_DS-ST	too-many-inputs	work=13323663	0.8			TIMEOUT
+census	2023	ER_500_10_5.apx_2_DC-ST	too-many-inputs	work=13498669	0.8			TIMEOUT
+census	2023	ER_500_30_3.apx_2_DC-ST	too-many-inputs	work=2026135	1.0			UNSATISFIABLE
+census	2023	FileObject_open_12	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	FileObject_open_13	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	Grain_no_init_ver1_out200_known_last105_0_u	limit	work=19989368	2.0			UNSATISFIABLE
+census	2023	GzipFile_close_11	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	IBM_FV_2004_rule_batch_1_31_1_SAT_dat.k40.debugged	no-circuit	work=1775332	8.0			UNSATISFIABLE
+census	2023	LZMAFile___init___14	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	LZMAFile_write_12	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	PRP_100_150	no-line-before-solving					TIMEOUT
+census	2023	PRP_100_250	no-line-before-solving					TIMEOUT
+census	2023	PRP_100_300	no-line-before-solving					TIMEOUT
+census	2023	PRP_100_350	no-line-before-solving					TIMEOUT
+census	2023	PRP_100_400	no-line-before-solving					TIMEOUT
+census	2023	PRP_100_450	no-line-before-solving					TIMEOUT
+census	2023	PRP_100_500	no-line-before-solving					TIMEOUT
+census	2023	PRP_100_550	no-line-before-solving					TIMEOUT
+census	2023	PRP_100_600	no-line-before-solving					TIMEOUT
+census	2023	PRP_200_100	no-line-before-solving					TIMEOUT
+census	2023	PRP_20_40	no-circuit	work=2498045	9.0			SATISFIABLE
+census	2023	PRP_20_50	no-circuit	work=2944830	11.0			SATISFIABLE
+census	2023	PRP_30_35	no-circuit	work=3042392	13.0			SATISFIABLE
+census	2023	PRP_30_36	no-circuit	work=3092538	13.6			SATISFIABLE
+census	2023	PRP_30_37	no-circuit	work=3236579	13.0			SATISFIABLE
+census	2023	PRP_30_38	no-circuit	work=3247676	13.8			SATISFIABLE
+census	2023	PRP_30_39	no-circuit	work=3317629	13.4			SATISFIABLE
+census	2023	PRP_30_40	no-circuit	work=3420827	14.8			SATISFIABLE
+census	2023	PRP_30_41	no-circuit	work=3480622	14.2			SATISFIABLE
+census	2023	PRP_40_40	no-circuit	work=4340101	20.0			SATISFIABLE
+census	2023	REGRandom-K3-L3-Seed10	no-circuit	work=1329783	5.2			UNSATISFIABLE
+census	2023	REGRandom-K4-L1-Seed5	no-circuit	work=1947388	7.4			UNSATISFIABLE
+census	2023	REGRandom-K4-L2-Seed20	no-circuit	work=6766342	18.0			TIMEOUT
+census	2023	REGRandom-K4-L3-Seed15	no-line-before-solving					TIMEOUT
+census	2023	REGRandom-K4-L4-Seed10	no-line-before-solving					TIMEOUT
+census	2023	SAT_dat.k10	no-circuit	work=631037	8.0			UNSATISFIABLE
+census	2023	SC23_Timetable_C_473_E_45_Cl_32_D_6_T_50	no-circuit	work=1576035	16.0			TIMEOUT
+census	2023	SC23_Timetable_C_473_E_46_Cl_32_D_6_T_50	no-circuit	work=1587465	13.4			TIMEOUT
+census	2023	SC23_Timetable_C_473_E_49_Cl_32_D_6_T_50	no-circuit	work=1610560	13.6			SATISFIABLE
+census	2023	SC23_Timetable_C_473_E_50_Cl_32_D_6_T_50	no-circuit	work=1607414	13.0			SATISFIABLE
+census	2023	SC23_Timetable_C_473_E_52_Cl_32_D_6_T_50	no-circuit	work=1617975	13.0			SATISFIABLE
+census	2023	SC23_Timetable_C_474_E_50_Cl_32_D_6_T_50	no-circuit	work=1605377	13.4			SATISFIABLE
+census	2023	SC23_Timetable_C_476_E_50_Cl_32_D_6_T_50	no-circuit	work=1595915	13.2			SATISFIABLE
+census	2023	SC23_Timetable_C_477_E_50_Cl_32_D_6_T_50	no-circuit	work=1593010	13.4			SATISFIABLE
+census	2023	SC23_Timetable_C_478_E_50_Cl_32_D_6_T_50	no-circuit	work=1618023	13.4			SATISFIABLE
+census	2023	SC23_Timetable_C_480_E_50_Cl_32_D_6_T_50	no-circuit	work=1593110	13.6			SATISFIABLE
+census	2023	SC23_Timetable_C_481_E_49_Cl_32_D_6_T_50	no-circuit	work=1607086	13.0			SATISFIABLE
+census	2023	SC23_Timetable_C_481_E_51_Cl_32_D_6_T_50	no-circuit	work=1596371	13.0			SATISFIABLE
+census	2023	SC23_Timetable_C_482_E_50_Cl_33_D_6_T_50	no-circuit	work=1588991	13.6			SATISFIABLE
+census	2023	SC23_Timetable_C_483_E_50_Cl_33_D_6_T_50	no-circuit	work=1592114	13.0			SATISFIABLE
+census	2023	SC23_Timetable_C_484_E_50_Cl_33_D_6_T_50	no-circuit	work=1595882	12.8			SATISFIABLE
+census	2023	SC23_Timetable_C_486_E_50_Cl_33_D_6_T_50	no-circuit	work=1601169	13.0			SATISFIABLE
+census	2023	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	no-circuit	work=1608570	13.2			TIMEOUT
+census	2023	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	no-circuit	work=1616190	13.4			TIMEOUT
+census	2023	SCPC-1000-18	no-gates	work=878321	1.2			SATISFIABLE
+census	2023	SCPC-1000-20	no-gates	work=881182	1.2			SATISFIABLE
+census	2023	SCPC-700-80	no-circuit	work=1381345	1.0			SATISFIABLE
+census	2023	SCPC-700-81	no-circuit	work=1381948	1.0			SATISFIABLE
+census	2023	SCPC-700-82	no-circuit	work=1381862	1.0			SATISFIABLE
+census	2023	SCPC-700-84	no-circuit	work=1384549	1.0			SATISFIABLE
+census	2023	SCPC-700-86	no-circuit	work=1386473	1.0			SATISFIABLE
+census	2023	SCPC-700-87	no-circuit	work=1386791	1.0			SATISFIABLE
+census	2023	SCPC-700-88	no-circuit	work=1388839	1.0			SATISFIABLE
+census	2023	SCPC-800-40	no-gates	work=1389756	1.2			SATISFIABLE
+census	2023	SCPC-800-41	no-gates	work=1391091	1.2			SATISFIABLE
+census	2023	SCPC-800-42	no-gates	work=1391840	1.2			SATISFIABLE
+census	2023	SCPC-800-43	no-gates	work=1394964	1.2			SATISFIABLE
+census	2023	SCPC-800-44	no-gates	work=1395557	1.2			SATISFIABLE
+census	2023	SCPC-800-46	no-gates	work=1397316	1.2			SATISFIABLE
+census	2023	SCPC-800-49	no-gates	work=1400737	1.2			SATISFIABLE
+census	2023	SCPC-800-50	no-gates	work=1400021	1.2			SATISFIABLE
+census	2023	SCPC-900-27	no-gates	work=722907	1.2			SATISFIABLE
+census	2023	SCPC-900-29	no-gates	work=723551	1.2			SATISFIABLE
+census	2023	SCPC-900-31	no-gates	work=725729	1.2			SATISFIABLE
+census	2023	SGI_30_70_27_50_3-dir.shuffled-as.sat03-169	no-gates	work=1161577	1.2			TIMEOUT
+census	2023	Schur_160_5_d34	too-many-inputs	work=4977725	2.0			TIMEOUT
+census	2023	Schur_161_5_d40	too-many-inputs	work=4534289	2.0			UNSATISFIABLE
+census	2023	StreamReader_readline_13	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	T87.2.0	no-line-before-solving					UNSATISFIABLE
+census	2023	TableModel_output_6_3_8.bul_.dimacs	no-circuit	work=112430	288.2			TIMEOUT
+census	2023	TableModel_output_6_4_6.bul_.dimacs	no-circuit	work=119080	286.7			TIMEOUT
+census	2023	TableModel_output_7_3_9.bul_.dimacs	no-line-before-solving			SATISFIABLE		SATISFIABLE
+census	2023	TableModel_output_8_3_10.bul_.dimacs	no-line-before-solving			SATISFIABLE		SATISFIABLE
+census	2023	TableModel_output_8_4_7.bul_.dimacs	no-line-before-solving			SATISFIABLE		SATISFIABLE
+census	2023	TableModel_output_8_4_8.bul_.dimacs	no-circuit	work=305510	273.3			TIMEOUT
+census	2023	TableSymModel_output_6_3_8.bul_.dimacs	no-circuit	work=112439	297.4			TIMEOUT
+census	2023	TableSymModel_output_6_4_6.bul_.dimacs	no-circuit	work=119092	301.8			TIMEOUT
+census	2023	TableSymModel_output_6_5_6.bul_.dimacs	no-circuit	work=174908	298.5			TIMEOUT
+census	2023	TableSymModel_output_7_3_9.bul_.dimacs	no-line-before-solving			SATISFIABLE		SATISFIABLE
+census	2023	TableSymModel_output_8_3_10.bul_.dimacs	no-line-before-solving			SATISFIABLE		SATISFIABLE
+census	2023	TableSymModel_output_8_4_7.bul_.dimacs	no-line-before-solving			SATISFIABLE		SATISFIABLE
+census	2023	TableSymModel_output_8_4_8.bul_.dimacs	no-circuit	work=305526	284.2			TIMEOUT
+census	2023	TimetableCNFEncoding_20_UNKNOWN	no-circuit	work=4493197	40.3			SATISFIABLE
+census	2023	Urquhart-s3-b3.shuffled-as.sat03-1556.used-as.sat04-805	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	Urquhart-s5-b4.shuffled	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	WCNFPlus_from_fp_13	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	WCNFPlus_to_alien_14	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	WCNF_from_fp_13	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	WCNF_from_fp_14	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	WCNF_to_alien_14	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	WS_400_24_70_10.apx_1_DC-ST	too-many-inputs	work=12918258	0.4			UNSATISFIABLE
+census	2023	WS_400_24_70_10.apx_2_DC-AD	no-circuit	work=883002	0.4			UNSATISFIABLE
+census	2023	WS_400_24_70_10.apx_2_DC-ST	too-many-inputs	work=12918258	0.4			UNSATISFIABLE
+census	2023	WS_400_24_90_10.apx_1_DS-ST	too-many-inputs	work=12973859	0.4			TIMEOUT
+census	2023	WS_400_24_90_10.apx_2_DC-AD	no-circuit	work=854426	0.4			TIMEOUT
+census	2023	WS_400_32_90_10.apx_1_DC-AD	no-circuit	work=1207882	0.6			TIMEOUT
+census	2023	WS_500_16_70_10.apx_2_DC-ST	too-many-inputs	work=8176306	0.4			UNSATISFIABLE
+census	2023	WS_500_16_90_70.apx_2_DC-ST	too-many-inputs	work=8147530	0.4			UNSATISFIABLE
+census	2023	WS_500_32_50_10.apx_2_DC-AD	no-circuit	work=1198690	0.6			TIMEOUT
+census	2023	aes_decry_2_rounds.debugged	no-circuit	work=2283089	33.9			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H10_M2-pH7B6T6Vub_m6_7.c	no-circuit	work=6813436	3.2			SATISFIABLE
+census	2023	asconhashv12_opt64_H12_M2-CxLJidFX21oI_m3_6_U2.c	no-circuit	work=6793717	3.4			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H13_M2-NBRdIKEb8MS2W_m3_5.c	no-circuit	work=6805977	3.4			SATISFIABLE
+census	2023	asconhashv12_opt64_H13_M2-axxJh7DAq767y_m4_5.c	no-circuit	work=6807308	3.2			SATISFIABLE
+census	2023	asconhashv12_opt64_H15_M2-kwhXs2juqFoKAYA_m12_13_U16.c	no-circuit	work=6717900	2.6			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H4_M2-LOD9_m0_2_U19.c	no-circuit	work=6709059	2.8			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H4_M2-ldRf_m1_2_U21.c	no-circuit	work=6701702	2.8			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H5_M2-A8qZX_m0_3_U23.c	no-circuit	work=6704487	2.8			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H6_M2-4XKSMr_m1_3_U25.c	no-circuit	work=6701401	2.8			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H7_M2-OrF8zEw_m2_4.c	no-circuit	work=6710854	2.6			SATISFIABLE
+census	2023	asconhashv12_opt64_H7_M2-gHvzZOd_m3_4_U11.c	no-circuit	work=6716053	2.6			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H8_M2-1yQCyA0j_m2_6.c	no-circuit	work=6808694	3.4			SATISFIABLE
+census	2023	asconhashv12_opt64_H8_M2-I61h2mH5_m2_6.c	no-circuit	work=6809673	3.4			SATISFIABLE
+census	2023	asconhashv12_opt64_H8_M2-bL4cM6NJ_m4_5_U14.c	no-circuit	work=6803128	3.2			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H8_M2-nm2vUdkK_m3_5_U3.c	no-circuit	work=6794707	3.2			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H9_M2-Jdds95CIv_m1_5.c	no-circuit	work=6810893	3.4			SATISFIABLE
+census	2023	asconhashv12_opt64_H9_M2-LSGb5PgEM_m2_7.c	no-circuit	work=6799649	3.4			SATISFIABLE
+census	2023	asconhashv12_opt64_H9_M2-wNfQskE8G_m1_6_U0.c	no-circuit	work=6828823	3.2			UNSATISFIABLE
+census	2023	baseballcover13with25_and3positions	no-circuit	work=9835562	87.6			UNSATISFIABLE
+census	2023	brent_13_0.1	no-circuit	work=10653238	1.0			UNSATISFIABLE
+census	2023	brent_15_0.25	too-many-inputs	work=13210550	1.0			TIMEOUT
+census	2023	brent_51_0.07	no-circuit	work=9797265	3.4			SATISFIABLE
+census	2023	brent_51_0.17	no-circuit	work=10651681	2.8			SATISFIABLE
+census	2023	brent_51_0.28	no-circuit	work=9958200	2.4			SATISFIABLE
+census	2023	brent_51_0.29	no-circuit	work=10458805	2.4			SATISFIABLE
+census	2023	brent_63_0	no-circuit	work=9460979	12.2			SATISFIABLE
+census	2023	brent_63_0.1	no-circuit	work=10313880	3.8			SATISFIABLE
+census	2023	brent_63_0.15	no-circuit	work=9985954	3.6			SATISFIABLE
+census	2023	brent_63_0.2	no-circuit	work=10790606	3.2			SATISFIABLE
+census	2023	brent_63_0.22	no-circuit	work=10189058	3.4			SATISFIABLE
+census	2023	brent_63_0.26	no-circuit	work=10238573	3.6			SATISFIABLE
+census	2023	brent_65_0.1	no-circuit	work=10501041	4.2			SATISFIABLE
+census	2023	brent_67_0.05	no-circuit	work=10490645	4.2			SATISFIABLE
+census	2023	brent_69_0	no-circuit	work=10737253	11.2			SATISFIABLE
+census	2023	brent_69_0.05	no-circuit	work=10547473	4.4			SATISFIABLE
+census	2023	brent_69_0.3	no-circuit	work=10276373	3.4			SATISFIABLE
+census	2023	brent_71_0.25	no-circuit	work=9831240	3.2			SATISFIABLE
+census	2023	brent_9_0	no-circuit	work=11100106	1.2			UNSATISFIABLE
+census	2023	c499_gr_2pin_w6.shuffled	no-circuit	work=6677846	3.8			SATISFIABLE
+census	2023	c880_gr_rcs_w7.shuffled	no-circuit	work=328234	2.8	SATISFIABLE		SATISFIABLE
+census	2023	cliquecoloring_n12_k9_c8	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	cliquecoloring_n14_k9_c8	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	cliquecoloring_n16_k7_c6	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	cliquecoloring_n18_k7_c6	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	clqcolor-08-06-07.shuffled-as.sat05-1257	no-circuit	work=491745	0.8	UNSATISFIABLE		UNSATISFIABLE
+census	2023	collections_namedtuple_15	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	combined-crypto1-wff-seed-101-wffvars-500-cryptocplx-31-overlap-2	no-circuit	work=4473515	4.0			SATISFIABLE
+census	2023	connm-ue-csp-sat-n600-d-0.02-s1022905465.used-as.sat04-951	no-circuit	work=383873	0.4			SATISFIABLE
+census	2023	crafted_n12_d6_c4_num4	no-line-before-solving					UNSATISFIABLE
+census	2023	em_11_3_4_cmp	no-circuit	work=177878	3.8			SATISFIABLE
+census	2023	eqspctbk14spwtcl14	too-many-inputs	work=4451843	0.6			TIMEOUT
+census	2023	ferry8_ks99i.renamed-as.sat05-4005	no-circuit	work=69478	2.4			SATISFIABLE
+census	2023	g2-T49.2.0	no-line-before-solving					UNSATISFIABLE
+census	2023	g2-T99.2.0	no-line-before-solving					UNSATISFIABLE
+census	2023	g2-ak128astepbg2asisc	limit	work=19999998	40.7			SATISFIABLE
+census	2023	gensys-icl002.shuffled-as.sat05-2714	no-circuit	work=118092	0.4			UNSATISFIABLE
+census	2023	goldcrest-or-16	limit	work=19999995	66.5			TIMEOUT
+census	2023	grid-pbl-0150.shuffled-as.sat05-1347.shuffled-as.sat05-1347	no-circuit	work=121545	2.0			UNSATISFIABLE
+census	2023	grid_10_20.shuffled	no-circuit	work=23612	0.2	UNSATISFIABLE		UNSATISFIABLE
+census	2023	grs-128-32	too-many-inputs	work=13108109	12.4			UNSATISFIABLE
+census	2023	grs-128-64	limit	work=19999992	19.8			UNSATISFIABLE
+census	2023	grs-160-64	limit	work=19999990	26.6			UNSATISFIABLE
+census	2023	grs-192-160	limit	work=20000000	34.3			TIMEOUT
+census	2023	grs-192-256	limit	work=19999996	75.2			TIMEOUT
+census	2023	grs-192-32	too-many-inputs	work=16982992	17.6			UNSATISFIABLE
+census	2023	grs-192-48	limit	work=19999997	20.4			UNSATISFIABLE
+census	2023	grs-32-160	limit	work=14704168	30.7			UNSATISFIABLE
+census	2023	grs-32-256	limit	work=20000000	39.5			TIMEOUT
+census	2023	grs-48-128	limit	work=19999995	35.7			UNSATISFIABLE
+census	2023	grs-48-160	limit	work=15916776	34.1			UNSATISFIABLE
+census	2023	grs-48-256	limit	work=19999998	40.9			TIMEOUT
+census	2023	grs-64-160	limit	work=17123698	39.1			TIMEOUT
+census	2023	grs-64-32	too-many-inputs	work=9433568	9.0			UNSATISFIABLE
+census	2023	grs-96-32	too-many-inputs	work=11259871	10.6			UNSATISFIABLE
+census	2023	grs-96-96	limit	work=19999993	36.4			UNSATISFIABLE
+census	2023	hash_table_find_safety_size_10	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_11	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_12	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_13	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_14	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_15	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_16	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_17	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_18	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_19	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_20	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_21	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_22	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_23	no-line-before-solving					TIMEOUT
+census	2023	hash_table_find_safety_size_24	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_25	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_26	no-line-before-solving					TIMEOUT
+census	2023	hash_table_find_safety_size_27	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_29	no-line-before-solving					TIMEOUT
+census	2023	hash_table_find_safety_size_30	no-line-before-solving					TIMEOUT
+census	2023	hwmcc10-timeframe-expansion-k45-nusmvguidancep9-tseitin	too-many-inputs	work=9857963	7.8			UNSATISFIABLE
+census	2023	i10mul.miter.used-as.sat04-333	no-circuit	work=491427	3.0			UNSATISFIABLE
+census	2023	ibm-2004-03-k70	no-circuit	work=1865519	8.6			SATISFIABLE
+census	2023	instance_n6_i6_pp_ci_ce	no-circuit	work=1107230	3.8			SATISFIABLE
+census	2023	intervals122	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals222	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals244	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals313	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals327	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals467	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals477	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals553	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals607	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals633	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals7	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals718	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals727	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals753	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals788	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals80	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals802	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals803	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals855	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals961	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	iso-brn100.shuffled-as.sat05-3025	no-circuit	work=783145	0.6	SATISFIABLE		SATISFIABLE
+census	2023	iso-icl004.shuffled-as.sat05-3238	no-circuit	work=1196555	303.6	UNSATISFIABLE		UNSATISFIABLE
+census	2023	iso-ukn004.shuffled-as.sat05-3385	no-circuit	work=463033	0.6	SATISFIABLE		SATISFIABLE
+census	2023	jkkk-one-one-11-32-unsat	no-circuit	work=1548413	3.8			UNSATISFIABLE
+census	2023	lisa19_99_a.shuffled	no-circuit	work=3446621	0.2			SATISFIABLE
+census	2023	mchess16-mixed-25percent-blocked	no-circuit	work=10326	0.2			UNSATISFIABLE
+census	2023	mchess16-mixed-35percent-blocked	no-circuit	work=10683	0.2			UNSATISFIABLE
+census	2023	mchess16-mixed-45percent-blocked	no-circuit	work=10885	0.2			UNSATISFIABLE
+census	2023	mchess18-mixed-25percent-blocked	no-circuit	work=12882	0.2			UNSATISFIABLE
+census	2023	mchess18-mixed-35percent-blocked	no-circuit	work=13263	0.2			UNSATISFIABLE
+census	2023	mchess18-mixed-45percent-blocked	no-circuit	work=13492	0.2			UNSATISFIABLE
+census	2023	mchess20-mixed-25percent-blocked	no-circuit	work=16226	0.2			UNSATISFIABLE
+census	2023	mchess20-mixed-35percent-blocked	no-circuit	work=16452	0.2			TIMEOUT
+census	2023	mchess20-mixed-45percent-blocked	no-circuit	work=16774	0.2			UNSATISFIABLE
+census	2023	mchess22-mixed-25percent-blocked	no-circuit	work=21258	0.2			TIMEOUT
+census	2023	mchess22-mixed-35percent-blocked	no-circuit	work=21672	0.2			TIMEOUT
+census	2023	mchess22-mixed-45percent-blocked	no-circuit	work=21860	0.2			TIMEOUT
+census	2023	minxor128	too-many-inputs	work=7088327	7.6			UNSATISFIABLE
+census	2023	mm-1x10-10-10-sb.1.shuffled-as.sat03-1489	no-circuit	work=972952	1.8			SATISFIABLE
+census	2023	mod2c-rand3bip-sat-250-2.shuffled-as.sat05-2534	no-circuit	work=640253	0.2			SATISFIABLE
+census	2023	mod4block_2vars_10gates_u2_autoenc-sc2009	too-many-inputs	work=13652470	2.6			SATISFIABLE
+census	2023	mp1-klieber2017s-1600-022-eq	exhausted	inputs=22 steps=9386 cost_ticks=9618432 due_at_search_ticks=0 work=3818611 | inputs=22 words=65536 ops=615654720 ticks=9619605 ms=528	4.0			UNSATISFIABLE
+census	2023	mrpp_4x4#12_12	no-circuit	work=318459	0.4			UNSATISFIABLE
+census	2023	mrpp_6x6#18_20	no-circuit	work=641831	1.2			SATISFIABLE
+census	2023	mrpp_8x8#22_10	no-circuit	work=2275030	1.2			UNSATISFIABLE
+census	2023	multiplier_13bits__miter_15	planned	inputs=26 steps=3734 cost_ticks=61407232 due_at_search_ticks=0 work=3229631	0.2	UNSATISFIABLE		UNSATISFIABLE
+census	2023	multiplier_14bits__miter_14	planned	inputs=28 steps=4382 cost_ticks=288096256 due_at_search_ticks=0 work=3821461	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2023	multiplier_15bits__miter_23	planned	inputs=30 steps=5058 cost_ticks=1329594368 due_at_search_ticks=0 work=4447186	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2023	multiplier_16bits__miter_22	planned	inputs=32 steps=5782 cost_ticks=6077546496 due_at_search_ticks=0 work=5124427	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2023	ncc_none_7047_6_3_3_0_0_420	no-circuit	work=8519685	70.3			UNSATISFIABLE
+census	2023	new-difficult-26-243-24-70	no-gates	work=662758	0.8	SATISFIABLE		SATISFIABLE
+census	2023	oisc-subrv-and-nested-14	no-line-before-solving					UNSATISFIABLE
+census	2023	oisc-subrv-sll-nested-15	no-line-before-solving					UNSATISFIABLE
+census	2023	or_randxor_k3_n520_m520	no-circuit	work=327002	0.6			UNSATISFIABLE
+census	2023	or_randxor_k3_n540_m540	no-circuit	work=265478	0.6			UNSATISFIABLE
+census	2023	or_randxor_k3_n560_m560	no-circuit	work=275348	0.6			UNSATISFIABLE
+census	2023	or_randxor_k3_n640_m640	no-circuit	work=459466	0.6			UNSATISFIABLE
+census	2023	patat-08-comp-3	no-circuit	work=2383296	8.2			SATISFIABLE
+census	2023	pbl-00070.shuffled-as.sat05-1324.shuffled-as.sat05-1324	no-circuit	work=161827	0.4			UNSATISFIABLE
+census	2023	php-010-009.shuffled-as.sat05-1185	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	php15-mixed-15percent-blocked	no-circuit	work=203198	0.2	UNSATISFIABLE		UNSATISFIABLE
+census	2023	php16-mixed-15percent-blocked	no-circuit	work=230780	0.2	UNSATISFIABLE		UNSATISFIABLE
+census	2023	php17-mixed-15percent-blocked	no-circuit	work=315954	0.2	UNSATISFIABLE		UNSATISFIABLE
+census	2023	php17-mixed-35percent-blocked	no-circuit	work=592475	0.2			UNSATISFIABLE
+census	2023	php18-mixed-15percent-blocked	no-circuit	work=339616	0.2			TIMEOUT
+census	2023	php18-mixed-35percent-blocked	no-circuit	work=624756	0.2			UNSATISFIABLE
+census	2023	pmg-12-UNSAT.sat05-3940.reshuffled-07	too-many-inputs	work=231122	0.2	UNSATISFIABLE		UNSATISFIABLE
+census	2023	posixpath__joinrealpath_13	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	posixpath_expanduser_14	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	preimage_80r_490m_160h_seed_150	model	inputs=22 steps=56819 cost_ticks=176109568 due_at_search_ticks=0 work=16515215 | inputs=22 words=7584 ops=1163237802 ticks=18175590 ms=428	5.0	SATISFIABLE	ok	TIMEOUT
+census	2023	pyhala-braun-sat-35-4-04.shuffled	too-many-inputs	work=6685077	2.8			SATISFIABLE
+census	2023	qwh.40.560.shuffled-as.sat03-1654	no-circuit	work=869527	0.8			SATISFIABLE
+census	2023	rand_net50-60-10.shuffled	no-circuit	work=3039894	5.4	UNSATISFIABLE		UNSATISFIABLE
+census	2023	rand_net70-40-10.shuffled	no-circuit	work=2034346	5.2	UNSATISFIABLE		UNSATISFIABLE
+census	2023	rbsat-v1150c84314gyes10	no-gates	work=1486311	1.0			TIMEOUT
+census	2023	rbsat-v760c43649gyes10	no-gates	work=855613	0.8			SATISFIABLE
+census	2023	rbsat-v760c43649gyes5	no-gates	work=819245	0.8			SATISFIABLE
+census	2023	rook-47-0-1	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	rovers1_ks99i.renamed-as.sat05-3971	no-circuit	work=48489	0.2	SATISFIABLE		SATISFIABLE
+census	2023	rphp_p20_r20	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	rphp_p30_r30	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	rphp_p60_r60	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	rphp_p8_r250	no-circuit	work=474386	36.3	UNSATISFIABLE		UNSATISFIABLE
+census	2023	sat-bench-trig-taylor2	no-circuit	work=4698943	29.9			UNSATISFIABLE
+census	2023	sat-bench-trig-taylor4	no-circuit	work=7528934	47.5			TIMEOUT
+census	2023	sat-bench-trig-taylor6	no-circuit	work=10939566	52.7			TIMEOUT
+census	2023	satch2ways15u	too-many-inputs	work=2212301	5.2			UNSATISFIABLE
+census	2023	satch2ways16w	no-circuit	work=651807	4.6			TIMEOUT
+census	2023	satcoin-genesis-UNSAT-10600	no-circuit	work=2011994	5.0			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-11400	no-circuit	work=2011994	4.8			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-11900	no-circuit	work=2011994	5.0			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-12300	no-circuit	work=2011994	5.0			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-17400	no-circuit	work=2011994	5.0			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-17800	no-circuit	work=2011994	5.0			TIMEOUT
+census	2023	satcoin-genesis-UNSAT-18400	no-circuit	work=2011994	4.8			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-18600	no-circuit	work=2011994	4.6			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-18800	no-circuit	work=2011994	4.8			TIMEOUT
+census	2023	satcoin-genesis-UNSAT-19500	no-circuit	work=2011994	4.8			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-19800	no-circuit	work=2011994	4.8			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-5920	no-circuit	work=2079641	4.8			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-9080	no-circuit	work=2079641	4.8			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-9880	no-circuit	work=2079641	4.6			UNSATISFIABLE
+census	2023	satsgi-n23himBHm26-p0-q248	no-circuit	work=780267	0.6	SATISFIABLE		SATISFIABLE
+census	2023	sgen1-unsat-97-100.cnf.mis-72.debugged	no-circuit	work=34335	1.8	UNSATISFIABLE		UNSATISFIABLE
+census	2023	sgen3-n260-s62321009-sat	no-circuit	work=16841	0.2			TIMEOUT
+census	2023	shift1add.28943	no-circuit	work=1711088	30.5			UNSATISFIABLE
+census	2023	shuffling-1-s1870372346-of-bench-sat04-423.used-as.sat04-562	no-circuit	work=722872	2.8			SATISFIABLE
+census	2023	shuffling-2-s1480152728-of-bench-sat04-434.used-as.sat04-711	limit	work=19999997	150.9			UNSATISFIABLE
+census	2023	slp-synthesis-aes-top29	no-circuit	work=2284133	14.6			SATISFIABLE
+census	2023	spg_200_307	no-circuit	work=2947468	48.9			UNSATISFIABLE
+census	2023	spg_420_280	no-circuit	work=6374882	61.7			UNSATISFIABLE
+census	2023	square.2.0.i.smt2-cvc4	no-circuit	work=4075561	6.0			UNSATISFIABLE
+census	2023	srhd-sgi-m37-q446.25-n35-p30-s33692332	no-gates	work=2835981	1.6	SATISFIABLE		SATISFIABLE
+census	2023	stb_418_125.apx_2_DC-ST	too-many-inputs	work=14249319	0.4			UNSATISFIABLE
+census	2023	stb_531_83.apx_2_DC-AD	no-circuit	work=889755	0.4			UNSATISFIABLE
+census	2023	stb_588_138.apx_2_DC-ST	too-many-inputs	work=7414392	0.4			UNSATISFIABLE
+census	2023	stb_588_138.apx_2_DS-ST	too-many-inputs	work=7414392	0.4			SATISFIABLE
+census	2023	stb_792_333.apx_1_DS-ST	too-many-inputs	work=8954850	0.4			SATISFIABLE
+census	2023	tph8	no-gates	work=1304673	0.4			UNSATISFIABLE
+census	2023	tseitin_d3_n10000	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	tseitin_d3_n110000	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	tseitin_d3_n160	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	tseitin_d3_n180000	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	tseitin_d3_n200	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	tseitin_grid_n100_m100	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	tseitin_grid_n260_m260	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	tseitingrid7x160_shuffled-sc2016	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	unsat-set-b-fclqcolor-10-07-09.sat05-1282.reshuffled-07	no-circuit	work=97764	1.0			UNSATISFIABLE
+census	2023	velev-pipe-o-uns-1.0-7	no-circuit	work=1287399	15.0			UNSATISFIABLE
+census	2023	vmpc_24.renamed-as.sat05-1912	too-many-inputs	work=2260507	3.0			SATISFIABLE
+census	2023	vmpc_28.shuffled-as.sat05-1957	no-gates	work=3404472	4.0			SATISFIABLE
+census	2024	002	no-circuit	work=10815266	2.2			TIMEOUT
+census	2024	004	no-circuit	work=12051743	2.2			SATISFIABLE
+census	2024	1-ET-256-K-55.sanitized	limit	work=19982818	6.6			TIMEOUT
+census	2024	1-ET-256-K-70.sanitized	limit	work=19996084	7.6			UNSATISFIABLE
+census	2024	1-ET-512-K-110.sanitized	limit	work=19999996	23.9			TIMEOUT
+census	2024	1-ET-512-K-96.sanitized	limit	work=19999994	20.4			TIMEOUT
+census	2024	1-TC-256-K-64.sanitized	limit	work=19981021	7.4			UNSATISFIABLE
+census	2024	1-TC-256-K-68.sanitized	limit	work=19990875	7.6			UNSATISFIABLE
+census	2024	1-TC-256-K-71.sanitized	limit	work=19996160	7.8			UNSATISFIABLE
+census	2024	1-ZC-1024-K-116.sanitized	limit	work=19999993	36.3			TIMEOUT
+census	2024	1-ZC-1024-K-117.sanitized	limit	work=19999997	36.1			TIMEOUT
+census	2024	1-ZC-512-K-60.sanitized	limit	work=19999996	11.2			SATISFIABLE
+census	2024	1-ZC-512-K-61.sanitized	limit	work=19999993	11.4			SATISFIABLE
+census	2024	1-ZC-512-K-63.sanitized	limit	work=19999997	11.8			TIMEOUT
+census	2024	1-ZC-512-K-64.sanitized	limit	work=19999998	12.4			TIMEOUT
+census	2024	1-ZC-512-K-65.sanitized	limit	work=19999992	12.8			TIMEOUT
+census	2024	1-ZC-512-K-67.sanitized	limit	work=19999998	12.6			TIMEOUT
+census	2024	128_100.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	128_125.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	128_75.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	170058440	no-circuit	work=45898	0.2			SATISFIABLE
+census	2024	2dlx_ca_bp_f_liveness	no-circuit	work=6521625	35.1			TIMEOUT
+census	2024	32_100.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	32_200.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	32_325.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	32_350.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	64_150.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	64_200.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	64_25.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	6g_6color_366_050_04	limit	work=19999999	166.8			TIMEOUT
+census	2024	6s130-opt	no-circuit	work=469233	6.8			UNSATISFIABLE
+census	2024	6s167-opt	no-circuit	work=147698	0.4			UNSATISFIABLE
+census	2024	Break_08_24.xml	no-circuit	work=99797	0.6	SATISFIABLE		SATISFIABLE
+census	2024	Break_18_32.xml	no-circuit	work=281439	5.4			TIMEOUT
+census	2024	Break_20_72.xml	no-circuit	work=380166	7.2			SATISFIABLE
+census	2024	Break_triple_20_36.xml	no-circuit	work=373107	7.0			TIMEOUT
+census	2024	Break_unsat_04_03.xml	no-circuit	work=176908	0.2	UNSATISFIABLE		UNSATISFIABLE
+census	2024	Break_unsat_06_07.xml	no-circuit	work=113538	0.2			UNSATISFIABLE
+census	2024	Break_unsat_14_23.xml	no-circuit	work=174566	4.4			TIMEOUT
+census	2024	Break_unsat_16_27.xml	no-circuit	work=238794	5.4			TIMEOUT
+census	2024	Break_unsat_18_31.xml	no-circuit	work=281376	5.6			TIMEOUT
+census	2024	Circuit_multiplier22	no-circuit	work=2482108	1.6			SATISFIABLE
+census	2024	DLTM_twitter774_83_17	no-circuit	work=2112329	5.6			SATISFIABLE
+census	2024	Dodecahedron-k7	no-circuit	work=1501405	4.2			TIMEOUT
+census	2024	EDP3-11000	no-circuit	work=1495530	7.4			SATISFIABLE
+census	2024	ER_400_20_4.apx_1_DC-AD	no-gates	work=1213689	0.8			UNSATISFIABLE
+census	2024	ER_400_20_4.apx_2_DC-AD	no-gates	work=1213707	0.8			UNSATISFIABLE
+census	2024	ER_400_20_4.apx_2_DC-ST	too-many-inputs	work=1145831	0.8			UNSATISFIABLE
+census	2024	ER_400_20_7.apx_1_DC-AD	no-gates	work=1332679	0.8			UNSATISFIABLE
+census	2024	ER_400_20_7.apx_2_DC-AD	no-gates	work=1332717	0.8			TIMEOUT
+census	2024	ER_400_20_7.apx_2_DC-ST	too-many-inputs	work=1268806	0.8			UNSATISFIABLE
+census	2024	ER_500_30_3.apx_1_DC-ST	too-many-inputs	work=2026073	1.0			UNSATISFIABLE
+census	2024	ER_500_30_3.apx_2_DC-AD	no-gates	work=1940800	1.0			UNSATISFIABLE
+census	2024	FmlaEquivChain_4_6_6.sanitized	no-circuit	work=828834	13.0			UNSATISFIABLE
+census	2024	FmlaEquivChain_4_8_8.sanitized	no-circuit	work=4233275	20.4			TIMEOUT
+census	2024	FmlaImplyChain_3_7_7.sanitized	no-circuit	work=148497	5.8			TIMEOUT
+census	2024	Folkman-175-1251868.sanitized	no-circuit	work=111535	0.2			SATISFIABLE
+census	2024	Folkman-175-7416734.sanitized	no-circuit	work=133865	0.2			SATISFIABLE
+census	2024	Folkman-175-9054056.sanitized	no-circuit	work=117777	0.2			SATISFIABLE
+census	2024	Folkman-180-11710376.sanitized	no-circuit	work=113044	0.2			SATISFIABLE
+census	2024	Folkman-180-5383714.sanitized	no-circuit	work=113373	0.2			SATISFIABLE
+census	2024	Folkman-185-152478531.sanitized	no-circuit	work=120252	0.2			SATISFIABLE
+census	2024	Folkman-185-19924337.sanitized	no-circuit	work=129329	0.2			SATISFIABLE
+census	2024	Folkman-185-75415683.sanitized	no-circuit	work=103281	0.2			SATISFIABLE
+census	2024	Folkman-190-104806020.sanitized	no-circuit	work=119127	0.4			SATISFIABLE
+census	2024	Folkman-190-358004741.sanitized	no-circuit	work=120637	0.2			SATISFIABLE
+census	2024	Folkman-190-66337703.sanitized	no-circuit	work=127214	0.2			SATISFIABLE
+census	2024	GracefulGraph-K05-P02_c18	limit	work=19984997	1.0			SATISFIABLE
+census	2024	HCP-446-105	no-circuit	work=6530112	3.4			SATISFIABLE
+census	2024	IBM_FV_2004_rule_batch_1_31_1_SAT_dat.k40.debugged	no-circuit	work=1775332	8.2			UNSATISFIABLE
+census	2024	ITC2021_Early_10.xml	no-circuit	work=1531876	11.4			TIMEOUT
+census	2024	ITC2021_Early_3.xml	no-circuit	work=240339	5.6			SATISFIABLE
+census	2024	ITC2021_Middle_1.xml	no-circuit	work=375447	6.6			TIMEOUT
+census	2024	Kakuro-easy-097-ext.xml.hg_4	no-line-before-solving					TIMEOUT
+census	2024	MASG0_72_keystream76_0	too-many-inputs	work=6786462	0.8			TIMEOUT
+census	2024	Nb13T165	limit	work=19999998	45.1			TIMEOUT
+census	2024	Nb44T6	limit	work=19999996	84.2			TIMEOUT
+census	2024	Ptn-7824-b18	no-circuit	work=113313	0.2			SATISFIABLE
+census	2024	REGRandom-K3-L3-Seed30.sanitized	no-circuit	work=1288474	5.4			UNSATISFIABLE
+census	2024	REGRandom-K4-L1-Seed40.sanitized	no-circuit	work=2061013	7.0			UNSATISFIABLE
+census	2024	REGRandom-K4-L2-Seed35.sanitized	no-circuit	work=6869248	17.2			TIMEOUT
+census	2024	REGRandom-K4-L3-Seed40.sanitized	no-line-before-solving					TIMEOUT
+census	2024	SGI_30_60_19_60_6-dir.shuffled-as.sat03-112	no-gates	work=777391	1.0			UNSATISFIABLE
+census	2024	SGI_30_80_26_70_4-log.shuffled-as.sat03-208	no-circuit	work=269888	0.2			TIMEOUT
+census	2024	Schur_161_5_d38	too-many-inputs	work=4684747	2.0			TIMEOUT
+census	2024	StConn_8_32.sanitized	too-many-inputs	work=3875110	0.4			UNSATISFIABLE
+census	2024	T105.2.0	no-line-before-solving					UNSATISFIABLE
+census	2024	Timetable_C_392_E_62_Cl_26_S_28	no-circuit	work=2550577	31.1			SATISFIABLE
+census	2024	VanDerWaerden_2-3-14_186	no-gates	work=1347730	0.6			TIMEOUT
+census	2024	WS_500_16_70_10.apx_1_DC-ST	too-many-inputs	work=8181931	0.4			UNSATISFIABLE
+census	2024	WS_500_16_70_10.apx_2_DC-AD	no-circuit	work=446724	0.4			UNSATISFIABLE
+census	2024	WS_500_16_90_70.apx_2_DC-AD	no-circuit	work=435002	0.4			UNSATISFIABLE
+census	2024	af-synthesis_stb_50_100_4_sat	no-circuit	work=633264	3.6			SATISFIABLE
+census	2024	af-synthesis_stb_50_100_9_sat	no-circuit	work=628271	3.4			SATISFIABLE
+census	2024	af-synthesis_stb_50_100_9_unsat	no-circuit	work=628272	3.6			UNSATISFIABLE
+census	2024	af-synthesis_stb_50_120_4_sat	no-circuit	work=802583	4.0			SATISFIABLE
+census	2024	af-synthesis_stb_50_140_0_unsat	no-circuit	work=822190	4.2			UNSATISFIABLE
+census	2024	af-synthesis_stb_50_140_1_unsat	no-circuit	work=791287	4.0			UNSATISFIABLE
+census	2024	af-synthesis_stb_50_140_3_unsat	no-circuit	work=928225	4.0			UNSATISFIABLE
+census	2024	af-synthesis_stb_50_200_0_sat	no-circuit	work=1277403	5.2			SATISFIABLE
+census	2024	af-synthesis_stb_50_200_0_unsat	no-circuit	work=1277404	5.0			UNSATISFIABLE
+census	2024	af-synthesis_stb_50_200_4_unsat	no-circuit	work=1518513	4.8			UNSATISFIABLE
+census	2024	af-synthesis_stb_50_40_2_unsat	no-circuit	work=258057	2.8			UNSATISFIABLE
+census	2024	af-synthesis_stb_50_40_9_sat	no-circuit	work=276794	2.8			SATISFIABLE
+census	2024	af-synthesis_stb_50_40_9_unsat	no-circuit	work=276687	2.8			UNSATISFIABLE
+census	2024	apn-sbox5-cut3-symmbreak	too-many-inputs	work=6549805	1.2			TIMEOUT
+census	2024	asconhashv12_opt64_H11_M2-MxJOnbQIXNd_m5_6.c	no-circuit	work=6808337	3.4			SATISFIABLE
+census	2024	asconhashv12_opt64_H11_M2-fCHjS2L0du5_m2_4.c	no-circuit	work=6816672	3.4			SATISFIABLE
+census	2024	asconhashv12_opt64_H11_M2-tBi5i1RIgRz_m0_1_U23.c	no-circuit	work=6807926	3.2			UNSATISFIABLE
+census	2024	asconhashv12_opt64_H5_M2-xEJ8F_m0_3_U5.c	no-circuit	work=6701602	2.8			UNSATISFIABLE
+census	2024	asconhashv12_opt64_H6_M2-PgbpwX_m0_4_U1.c	no-circuit	work=6700839	2.6			UNSATISFIABLE
+census	2024	asconhashv12_opt64_H9_M2-MIC4kfhiA_m0_6_U2.c	no-circuit	work=6793910	3.2			UNSATISFIABLE
+census	2024	atco_enc1_opt1_10_15	no-circuit	work=1605759	8.0			SATISFIABLE
+census	2024	barman-pfile06-022.sas.ex.7	no-circuit	work=6143270	11.2			UNSATISFIABLE
+census	2024	battleship-14-26-sat	no-circuit	work=69861	0.2			SATISFIABLE
+census	2024	bmc_QICE_snp_vld_30	no-line-before-solving					UNSATISFIABLE
+census	2024	bphp_p23_h22.sanitized	no-circuit	work=68369	1.2			TIMEOUT
+census	2024	bvsub_19952.smt2	limit	work=19046421	29.6			TIMEOUT
+census	2024	case6.normalised	too-many-inputs	work=2817615	0.2			TIMEOUT
+census	2024	circuit_32in32out_with_100gates_7in7out_dist64_seed2.sanitized	no-circuit	work=11379435	7.0			SATISFIABLE
+census	2024	circuit_32in32out_with_350gates_6in6out_dist64_seed1.sanitized	no-circuit	work=8467785	6.0			SATISFIABLE
+census	2024	circuit_32in32out_with_400gates_6in6out_dist64_seed1.sanitized	no-circuit	work=9677460	7.2			SATISFIABLE
+census	2024	circuit_32in32out_with_500gates_6in6out_dist64_seed1.sanitized	no-circuit	work=12096810	8.6			SATISFIABLE
+census	2024	circuit_32in32out_with_64gates_8in6out_dist128_seed2.sanitized	no-circuit	work=7225500	4.4			SATISFIABLE
+census	2024	circuit_32in32out_with_70gates_7in7out_dist128_seed1.sanitized	no-circuit	work=7965622	5.0			SATISFIABLE
+census	2024	circuit_32in32out_with_80gates_7in7out_dist128_seed1.sanitized	no-circuit	work=9103560	5.6			SATISFIABLE
+census	2024	circuit_32in32out_with_96gates_7in7out_dist128_seed1.sanitized	no-circuit	work=10924260	7.0			SATISFIABLE
+census	2024	circuit_32in64out_with_150gates_6in6out_dist256_seed1.sanitized	no-circuit	work=3629101	2.4			TIMEOUT
+census	2024	circuit_48in24out_with_100gates_7in7out_dist128_seed1.sanitized	no-circuit	work=11379435	7.0			SATISFIABLE
+census	2024	circuit_48in64out_with_1000gates_4in4out_dist128_seed4.sanitized	no-circuit	work=961080	1.0			SATISFIABLE
+census	2024	circuit_48in64out_with_700gates_4in4out_dist128_seed1.sanitized	no-circuit	work=672780	0.6			SATISFIABLE
+census	2024	circuit_48in64out_with_800gates_4in4out_dist128_seed1.sanitized	no-circuit	work=768880	0.8			SATISFIABLE
+census	2024	circuit_48in64out_with_800gates_4in4out_dist128_seed4.sanitized	no-circuit	work=768880	0.8			SATISFIABLE
+census	2024	circuit_64in64out_with_64gates_8in5out_dist256_seed1.sanitized	no-circuit	work=3301540	2.0			SATISFIABLE
+census	2024	cliquecolouring_n13_k8_c7.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	cliquecolouring_n13_k9_c8.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	cliquecolouring_n15_k9_c8.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	cliquecolouring_n21_k6_c5.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	cliquecolouring_n31_k5_c4.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	cliquecolouring_n41_k5_c4.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	combined-crypto1-wff-seed-1-wffvars-450-cryptocplx-40-overlap-2	no-circuit	work=5586795	4.0			SATISFIABLE
+census	2024	combined-crypto1-wff-seed-102-wffvars-500-cryptocplx-31-overlap-2	no-circuit	work=4474797	4.0			SATISFIABLE
+census	2024	constraints_16_0.3_1.sanitized	no-circuit	work=898696	2.0			UNSATISFIABLE
+census	2024	constraints_16_0.4_1.sanitized	no-circuit	work=2039836	1.8			UNSATISFIABLE
+census	2024	constraints_17_0.3_2.sanitized	no-circuit	work=2569300	2.0			UNSATISFIABLE
+census	2024	constraints_17_0.4_1.sanitized	no-circuit	work=3954460	2.6			SATISFIABLE
+census	2024	constraints_17_0.4_2.sanitized	no-circuit	work=3940384	2.6			UNSATISFIABLE
+census	2024	constraints_18_0.3_2.sanitized	no-circuit	work=4535766	2.8			UNSATISFIABLE
+census	2024	constraints_18_0.4_2.sanitized	no-circuit	work=10733490	5.0			UNSATISFIABLE
+census	2024	constraints_18_0.5_2.sanitized	no-circuit	work=13650690	6.0			UNSATISFIABLE
+census	2024	crafted_n12_d6_c4_num23	no-line-before-solving					UNSATISFIABLE
+census	2024	crn_11_99_u	no-circuit	work=11819	0.2			UNSATISFIABLE
+census	2024	ctl_4201_555_unsat_pre	no-circuit	work=1338899	5.6			UNSATISFIABLE
+census	2024	ctl_4291_567_2_unsat-sc2013	no-circuit	work=1359192	6.8			UNSATISFIABLE
+census	2024	ctl_4291_567_9_unsat	no-circuit	work=1365342	6.0			UNSATISFIABLE
+census	2024	ecarev-110-4099-22-30-7	no-circuit	work=1266887	5.0			SATISFIABLE
+census	2024	ex065_25	no-circuit	work=682261	6.8			SATISFIABLE
+census	2024	exam_flat_0.04_2018_3	no-circuit	work=2851279	39.1			TIMEOUT
+census	2024	f9idw	limit	work=18065790	34.5			UNSATISFIABLE
+census	2024	fixedbandwidth-eq-31_shuffled	too-many-inputs	work=239658	0.2			UNSATISFIABLE
+census	2024	frb45-21-2.used-as.sat04-884	no-gates	work=1094833	1.0			SATISFIABLE
+census	2024	frb65-12-2.used-as.sat04-874	no-circuit	work=922985	0.6			SATISFIABLE
+census	2024	g2-T93.2.1	no-line-before-solving					UNSATISFIABLE
+census	2024	g2-ak128boothbg2msaig	limit	work=19794031	75.5			SATISFIABLE
+census	2024	g2-ak128boothbg2msisc	limit	work=15581890	55.9			SATISFIABLE
+census	2024	g2-hwmcc15deep-6s161-k17	no-circuit	work=181926	6.2			UNSATISFIABLE
+census	2024	g2-hwmcc15deep-bob12s02-k16	no-circuit	work=758788	16.0			TIMEOUT
+census	2024	g2-slp-synthesis-aes-top30	too-many-inputs	work=13015899	19.2			SATISFIABLE
+census	2024	g2-test_v5_r10_vr10_c1_s21502.smt2-cvc4	no-circuit	work=5725373	16.2			UNSATISFIABLE
+census	2024	goldcrest-and-9	limit	work=15182014	36.3			UNSATISFIABLE
+census	2024	grs-64-128	limit	work=13301894	32.2			UNSATISFIABLE
+census	2024	grs-64-64	too-many-inputs	work=15691327	19.2			UNSATISFIABLE
+census	2024	hcp_CP18_18	no-circuit	work=675633	51.5			SATISFIABLE
+census	2024	hwb-n24-02-S786928571.shuffled-as.sat03-1618	too-many-inputs	work=593598	0.2			UNSATISFIABLE
+census	2024	hwmcc12miters-xits-iso-6s111.sanitized	limit	work=19999996	64.5			UNSATISFIABLE
+census	2024	hwmcc17miters-xits-iso-6s281b35.sanitized	no-circuit	work=11112555	74.7			UNSATISFIABLE
+census	2024	hwmcc17miters-xits-iso-bobsmfpu.sanitized	too-many-inputs	work=12720394	8.0			UNSATISFIABLE
+census	2024	hwmcc17miters-xits-iso-oski15a08b00s.sanitized	no-circuit	work=6777435	76.1			UNSATISFIABLE
+census	2024	hwmcc17miters-xits-iso-oski15a08b08s.sanitized	no-circuit	work=6713599	71.1			UNSATISFIABLE
+census	2024	hwmcc20miters-iso-mul2.sanitized	too-many-inputs	work=16956958	14.6			UNSATISFIABLE
+census	2024	hwmcc20miters-iso-mul3.sanitized	limit	work=17006039	42.3			UNSATISFIABLE
+census	2024	hwmcc20miters-iso-mul7.sanitized	limit	work=17035525	46.5			UNSATISFIABLE
+census	2024	hwmcc20miters-iso-rast-p06.sanitized	no-circuit	work=478895	27.7			UNSATISFIABLE
+census	2024	hwmcc20miters-iso-rast-p11.sanitized	no-circuit	work=480466	27.9			UNSATISFIABLE
+census	2024	j3037_10_mdd_b	no-circuit	work=272160	4.8			SATISFIABLE
+census	2024	j3037_10_mdd_bm1	no-circuit	work=264799	4.8			UNSATISFIABLE
+census	2024	j3037_10_rggt_b	no-circuit	work=275880	4.8			SATISFIABLE
+census	2024	j3037_1_gmto_b	no-circuit	work=256004	3.2			SATISFIABLE
+census	2024	j3037_1_mdd_b	no-circuit	work=267991	5.0			SATISFIABLE
+census	2024	j3037_9_mdd_bm1	no-circuit	work=295459	4.6			TIMEOUT
+census	2024	j3037_9_rggt_b	no-circuit	work=303981	4.8			SATISFIABLE
+census	2024	j3045_10_gmto_b	no-circuit	work=263975	2.8			SATISFIABLE
+census	2024	j3045_10_rggt_b	no-circuit	work=281451	4.6			SATISFIABLE
+census	2024	j3045_4_gmto_b	no-circuit	work=194713	2.8			SATISFIABLE
+census	2024	j3045_4_mdd_bm1	no-circuit	work=199104	4.6			UNSATISFIABLE
+census	2024	jgiraldezlevy.2200.9086.08.40.41	no-circuit	work=76431	0.2			SATISFIABLE
+census	2024	lec_mult_CvD_11x11.sanitized	planned	inputs=22 steps=2781 cost_ticks=2870272 due_at_search_ticks=0 work=2040465	0.2	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_CvK_11x10.sanitized	planned	inputs=21 steps=4746 cost_ticks=2440704 due_at_search_ticks=0 work=3897637	0.6	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_CvK_11x11.sanitized	planned	inputs=22 steps=5062 cost_ticks=5206016 due_at_search_ticks=0 work=4094986	0.6	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_CvK_12x11.sanitized	planned	inputs=23 steps=5254 cost_ticks=10807296 due_at_search_ticks=0 work=4220795	0.6	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_CvK_12x12.sanitized	planned	inputs=24 steps=5463 cost_ticks=22474752 due_at_search_ticks=0 work=4363133	0.6	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_CvW_12x11.sanitized	exhausted	inputs=23 steps=3112 cost_ticks=6420480 due_at_search_ticks=0 work=2286722 | inputs=23 words=131072 ops=410935616 ticks=6420869 ms=159	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_CvW_12x12.sanitized	exhausted	inputs=24 steps=3427 cost_ticks=14135296 due_at_search_ticks=0 work=2477292 | inputs=24 words=262144 ops=904686360 ticks=14135724 ms=352	0.8	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_DvK_11x10.sanitized	planned	inputs=21 steps=4539 cost_ticks=2334720 due_at_search_ticks=0 work=4215638	0.6	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_DvK_12x12.sanitized	planned	inputs=24 steps=5190 cost_ticks=21356544 due_at_search_ticks=0 work=4846415	0.6	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_DvW_11x10.sanitized	exhausted	inputs=21 steps=2358 cost_ticks=1218048 due_at_search_ticks=0 work=2172130 | inputs=21 words=32768 ops=77973936 ticks=1218342 ms=31	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_DvW_12x11.sanitized	exhausted	inputs=23 steps=2862 cost_ticks=5908480 due_at_search_ticks=0 work=2673793 | inputs=23 words=131072 ops=378165616 ticks=5908837 ms=150	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_DvW_12x12.sanitized	exhausted	inputs=24 steps=3154 cost_ticks=13017088 due_at_search_ticks=0 work=2965242 | inputs=24 words=262144 ops=833118864 ticks=13017482 ms=333	0.6	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_KvW_10x10.sanitized	planned	inputs=20 steps=3791 cost_ticks=975616 due_at_search_ticks=0 work=3499619	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_KvW_11x10.sanitized	planned	inputs=21 steps=4596 cost_ticks=2363904 due_at_search_ticks=0 work=4263036	0.6	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_KvW_12x11.sanitized	planned	inputs=23 steps=5069 cost_ticks=10428416 due_at_search_ticks=0 work=4710545	0.6	UNSATISFIABLE		UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind54	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind57	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind62	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind63	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind65	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind68	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind69	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind70	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind73	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind76	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind78	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind80	no-line-before-solving					UNSATISFIABLE
+census	2024	lru_10.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	lru_6.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	lru_8.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	lru_9.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	manol-pipe-g10bid_i	limit	work=19999966	21.2			UNSATISFIABLE
+census	2024	marg5x5.shuffled-as.sat03-1455	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	mchess_15	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	mchess_16	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	mchess_17	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	md5_48_1	too-many-inputs	work=18031604	4.4			SATISFIABLE
+census	2024	mdp-28-10-unsat	exhausted	inputs=28 steps=765 cost_ticks=358088704 due_at_search_ticks=0 work=1584992 | inputs=28 words=4194304 ops=22582138832 ticks=352845919 ms=5098	5.2			UNSATISFIABLE
+census	2024	mdp-28-11-sat	model	inputs=28 steps=803 cost_ticks=404619264 due_at_search_ticks=0 work=1649984 | inputs=28 words=917904 ops=5578130703 ticks=87158292 ms=1251	1.4	SATISFIABLE	ok	SATISFIABLE
+census	2024	mdp-28-14-sat	model	inputs=28 steps=796 cost_ticks=404160512 due_at_search_ticks=0 work=1633660 | inputs=28 words=267968 ops=1626593536 ticks=25415524 ms=366	0.6	SATISFIABLE	ok	SATISFIABLE
+census	2024	mdp-28-14-unsat	exhausted	inputs=28 steps=754 cost_ticks=357367808 due_at_search_ticks=0 work=1539000 | inputs=28 words=4194304 ops=22536001400 ticks=352125021 ms=5074	5.2			UNSATISFIABLE
+census	2024	mdp-28-16-unsat	exhausted	inputs=28 steps=754 cost_ticks=357367808 due_at_search_ticks=0 work=1537864 | inputs=28 words=4194304 ops=22678608072 ticks=354353251 ms=5156	5.4			UNSATISFIABLE
+census	2024	mdp-32-10-sat	model	inputs=32 steps=1046 cost_ticks=8473542656 due_at_search_ticks=0 work=2228960 | inputs=32 words=54532096 ops=434457246730 ticks=6788394480 ms=96230	96.4	SATISFIABLE	ok	SATISFIABLE
+census	2024	mdp-32-10-unsat	exhausted	inputs=32 steps=998 cost_ticks=7617904640 due_at_search_ticks=0 work=2117132 | inputs=32 words=67108864 ops=481036345856 ticks=7516192904 ms=108882	109.2			UNSATISFIABLE
+census	2024	mdp-32-11-unsat	exhausted	inputs=32 steps=994 cost_ticks=7613710336 due_at_search_ticks=0 work=2105135 | inputs=32 words=67108864 ops=480767909624 ticks=7511998587 ms=108480	108.8			UNSATISFIABLE
+census	2024	mdp-32-14-sat	model	inputs=32 steps=1031 cost_ticks=8457814016 due_at_search_ticks=0 work=2181573 | inputs=32 words=55070560 ops=437921129379 ticks=6842517646 ms=97140	97.4	SATISFIABLE	ok	SATISFIABLE
+census	2024	mdp-32-16-sat	model	inputs=32 steps=1025 cost_ticks=8451522560 due_at_search_ticks=0 work=2183646 | inputs=32 words=16604000 ops=131935420109 ticks=2061490939 ms=29076	29.3	SATISFIABLE	ok	SATISFIABLE
+census	2024	mdp-36-10-sat	too-many-inputs	work=2789208	0.2			SATISFIABLE
+census	2024	mdp-36-12-unsat	too-many-inputs	work=2664286	0.2			UNSATISFIABLE
+census	2024	mdp-36-14-sat	too-many-inputs	work=2777304	0.2			SATISFIABLE
+census	2024	mp1-Nb5T15	no-circuit	work=3482576	0.8			SATISFIABLE
+census	2024	mp1-Nb7T42	too-many-inputs	work=9332051	5.8			SATISFIABLE
+census	2024	mp1-blockpuzzle_5x10_s7_free4	too-many-inputs	work=6876353	4.6			UNSATISFIABLE
+census	2024	mp1-klieber2017s-0500-023-t12	model	inputs=23 steps=30600 cost_ticks=62744576 due_at_search_ticks=0 work=7452210 | inputs=23 words=53776 ops=1541471613 ticks=24085493 ms=1606	10.2	SATISFIABLE	ok	SATISFIABLE
+census	2024	mp1-ps_5000_21250_3_0_0.8_0_1.50_6	no-circuit	work=1071190	0.4			UNSATISFIABLE
+census	2024	mrpp_4x4#12_12	no-circuit	work=318459	0.4			UNSATISFIABLE
+census	2024	mulhs016-sc2009	exhausted	inputs=33 steps=4662 cost_ticks=9806282752 due_at_search_ticks=0 work=3872964 | inputs=33 words=134217728 ops=320293867912 ticks=5004591686 ms=148841	149.5			TIMEOUT
+census	2024	noL-11-0.sanitized	no-circuit	work=187681	0.4			SATISFIABLE
+census	2024	noL-11-10.sanitized	no-circuit	work=187686	0.2			SATISFIABLE
+census	2024	noL-11-12.sanitized	no-circuit	work=187687	0.2			SATISFIABLE
+census	2024	noL-11-14.sanitized	no-circuit	work=187688	0.2			SATISFIABLE
+census	2024	noL-11-16.sanitized	no-circuit	work=187689	0.2			SATISFIABLE
+census	2024	noL-11-18.sanitized	no-circuit	work=187690	0.2			SATISFIABLE
+census	2024	noL-11-2.sanitized	no-circuit	work=187682	0.2			SATISFIABLE
+census	2024	noL-11-20.sanitized	no-circuit	work=187691	0.4			SATISFIABLE
+census	2024	noL-11-4.sanitized	no-circuit	work=187683	0.2			SATISFIABLE
+census	2024	noL-11-6.sanitized	no-circuit	work=187684	0.2			SATISFIABLE
+census	2024	noL-11-8.sanitized	no-circuit	work=187685	0.2			SATISFIABLE
+census	2024	oisc-subrv-sll-nested-11	no-line-before-solving					UNSATISFIABLE
+census	2024	oisc-subrv-sll-nested-13	no-line-before-solving					UNSATISFIABLE
+census	2024	openstacks-sequencedstrips-nonadl-nonnegated-os-sequencedstrips-p30_3.025-NOTKNOWN	no-circuit	work=638821	8.6			TIMEOUT
+census	2024	or_randxor_k3_n510_m510.sanitized	no-circuit	work=441549	0.6			UNSATISFIABLE
+census	2024	pb_300_05_lb_17	no-circuit	work=2071354	13.0			SATISFIABLE
+census	2024	pb_300_09_lb_07	no-circuit	work=1270178	14.0			SATISFIABLE
+census	2024	pcmax-scheduling-m11-1517-6802-UNSAT.sanitized	no-circuit	work=136424	0.8			UNSATISFIABLE
+census	2024	pcmax-scheduling-m12-8049-55035-SAT.sanitized	no-circuit	work=606387	2.0			TIMEOUT
+census	2024	pcmax-scheduling-m13-1655-9604-UNSAT.sanitized	no-circuit	work=187525	1.0			UNSATISFIABLE
+census	2024	pcmax-scheduling-m13-2011-12813-UNSAT.sanitized	no-circuit	work=233647	1.8			UNSATISFIABLE
+census	2024	pcmax-scheduling-m15-2352-13561-SAT.sanitized	no-circuit	work=145149	1.4			TIMEOUT
+census	2024	pcmax-scheduling-m19-10199-62102-UNSAT.sanitized	no-circuit	work=558109	2.6			TIMEOUT
+census	2024	pcmax-scheduling-m19-2974-16501-UNSAT.sanitized	no-circuit	work=206890	1.6			UNSATISFIABLE
+census	2024	pcmax-scheduling-m24-17855-226744-SAT.sanitized	no-circuit	work=1008286	2.8			TIMEOUT
+census	2024	pcmax-scheduling-m24-24102-255206-SAT.sanitized	no-circuit	work=1058650	3.2			TIMEOUT
+census	2024	pcmax-scheduling-m26-6398-62377-UNSAT.sanitized	no-circuit	work=204517	2.4			UNSATISFIABLE
+census	2024	pcmax-scheduling-m30-14113-167638-UNSAT.sanitized	no-circuit	work=597922	3.0			UNSATISFIABLE
+census	2024	pcmax-scheduling-m35-32274-371389-SAT.sanitized	no-circuit	work=1078470	3.8			TIMEOUT
+census	2024	pcmax-scheduling-m37-28831-324346-SAT.sanitized	no-circuit	work=1237773	3.8			TIMEOUT
+census	2024	pcmax-scheduling-m40-26287-324155-SAT.sanitized	no-circuit	work=1333816	3.6			TIMEOUT
+census	2024	pcmax-scheduling-m43-38782-385402-SAT.sanitized	no-circuit	work=1200994	4.2			TIMEOUT
+census	2024	post-cbmc-aes-ee-r3-noholes	no-circuit	work=4118890	24.7			UNSATISFIABLE
+census	2024	preimage_80r_495m_160h_seed_379	model	inputs=17 steps=56607 cost_ticks=5318592 due_at_search_ticks=0 work=16565883 | inputs=17 words=464 ops=71346708 ticks=1114792 ms=26	5.0	SATISFIABLE	ok	TIMEOUT
+census	2024	qwh.50.1250.shuffled-as.sat03-1655	no-circuit	work=889661	2.8			SATISFIABLE
+census	2024	rbsat-v1150c84314gyes1	no-gates	work=1434552	1.0			TIMEOUT
+census	2024	rbsat-v760c43649gyes3	no-gates	work=778005	0.8			TIMEOUT
+census	2024	rbsat-v760c43649gyes7	no-gates	work=861692	0.8			SATISFIABLE
+census	2024	rbsat-v760c43649gyes9	no-gates	work=846082	0.8			SATISFIABLE
+census	2024	rook-42-0-1	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	rook-56-0-0	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	rook-56-1-1	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	rphp_p8_r160.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	rphp_p8_r170.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	sgen1-sat-180-100	no-circuit	work=16581	0.2			SATISFIABLE
+census	2024	sgen1-unsat-121-100	no-circuit	work=17372	0.2			TIMEOUT
+census	2024	shuffling-2-s25242449-of-bench-sat04-727.used-as.sat04-753	no-circuit	work=7728821	81.8			SATISFIABLE
+census	2024	si2-b03m-m800-03	no-circuit	work=3239257	7.0			SATISFIABLE
+census	2024	simon-r16-1.sanitized	planned	inputs=32 steps=2897 cost_ticks=3600809984 due_at_search_ticks=0 work=3390145	0.2	SATISFIABLE		SATISFIABLE
+census	2024	simon-r17-1.sanitized	planned	inputs=32 steps=3062 cost_ticks=3800039424 due_at_search_ticks=0 work=3650564	0.2	SATISFIABLE		SATISFIABLE
+census	2024	simon-r18-0.sanitized	planned	inputs=32 steps=3217 cost_ticks=3936354304 due_at_search_ticks=0 work=3910993	0.2	SATISFIABLE		SATISFIABLE
+census	2024	simon-r19-1.sanitized	planned	inputs=32 steps=3382 cost_ticks=4135583744 due_at_search_ticks=0 work=4181140	0.2	SATISFIABLE		SATISFIABLE
+census	2024	simon-r21-1.sanitized	planned	inputs=32 steps=3702 cost_ticks=4471128064 due_at_search_ticks=0 work=4731172	0.2	SATISFIABLE		SATISFIABLE
+census	2024	simon-r23-0.sanitized	planned	inputs=32 steps=4022 cost_ticks=4806672384 due_at_search_ticks=0 work=5300660	0.2	SATISFIABLE		SATISFIABLE
+census	2024	simon-r24-1.sanitized	planned	inputs=32 steps=4177 cost_ticks=4942987264 due_at_search_ticks=0 work=5590273	0.2	SATISFIABLE		SATISFIABLE
+census	2024	simon-r25-0.sanitized	planned	inputs=32 steps=4342 cost_ticks=5142216704 due_at_search_ticks=0 work=5889604	0.2	SATISFIABLE		SATISFIABLE
+census	2024	sokoban-p16.sas.ex.15-sc2016	no-circuit	work=16897241	118.8			UNSATISFIABLE
+census	2024	sokoban-p20.sas.cr.25	no-circuit	work=1308280	38.7			TIMEOUT
+census	2024	sokoban-p20.sas.cr.33	no-circuit	work=1684259	40.7			TIMEOUT
+census	2024	spg_200_316	no-circuit	work=3696966	42.9			UNSATISFIABLE
+census	2024	srhd-sgi-m37-q446.25-n35-p30-s33692332	no-gates	work=2835981	1.6	SATISFIABLE		SATISFIABLE
+census	2024	stable-300-0.1-20-98765432130020	no-circuit	work=1272276	0.8			SATISFIABLE
+census	2024	stb_418_125.apx_1_DC-AD	no-circuit	work=947155	0.4			UNSATISFIABLE
+census	2024	stb_418_125.apx_1_DC-ST	too-many-inputs	work=14248245	0.4			UNSATISFIABLE
+census	2024	stb_418_125.apx_2_DC-AD	no-circuit	work=947155	0.4			UNSATISFIABLE
+census	2024	stb_495_168.apx_1_DC-AD	no-circuit	work=1062157	0.6			UNSATISFIABLE
+census	2024	stb_495_168.apx_2_DC-AD	no-circuit	work=1062157	0.6			UNSATISFIABLE
+census	2024	stb_531_83.apx_1_DC-ST	too-many-inputs	work=16530785	0.6			UNSATISFIABLE
+census	2024	stb_531_83.apx_2_DC-ST	too-many-inputs	work=16526757	0.6			UNSATISFIABLE
+census	2024	stb_588_138.apx_1_DC-AD	no-circuit	work=324951	0.4			UNSATISFIABLE
+census	2024	stb_588_138.apx_1_DC-ST	too-many-inputs	work=7410592	0.4			UNSATISFIABLE
+census	2024	sted5_0x24204-50	no-circuit	work=1743921	1.4			SATISFIABLE
+census	2024	string_compare_safety_cbmc_unwinding_900	no-line-before-solving					UNSATISFIABLE
+census	2024	summle_X11112_steps6_I1-2-2-4-4-8-25-100	no-circuit	work=791770	6.2			SATISFIABLE
+census	2024	summle_X4053_steps8_I1-2-2-4-4-8-25-100	no-circuit	work=1638734	7.0			SATISFIABLE
+census	2024	summle_X8638_steps7_I1-2-2-4-4-8-25-100	no-circuit	work=811775	7.0			SATISFIABLE
+census	2024	test_v7_r17_vr5_c1_s25451.smt2-cvc4	no-circuit	work=7101677	31.5			TIMEOUT
+census	2024	tseitin_d3_n158.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	tseitin_d3_n162.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	tseitin_d3_n174.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	tseitin_grid_n11_m20.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	tseitingrid6x200_shuffled	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	two-trees-511v.sanitized	too-many-inputs	work=885963	0.2			TIMEOUT
+census	2024	urq45	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	urqh1c5x5.shuffled-as.sat03-1468.cnf.mis-103.debugged	no-circuit	work=50340	2.4			TIMEOUT
+census	2024	worker_20_40_20_0.95	no-circuit	work=517793	0.4	SATISFIABLE		SATISFIABLE
+census	2024	worker_30_60_25_0.9	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	worker_40_80_40_0.9	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	worker_550_550_550_0.3	no-line-before-solving					SATISFIABLE
+census	2024	x9-08014.sat.sanitized	too-many-inputs	work=1873733	0.2			UNSATISFIABLE
+census	2024	x9-08075.sat.sanitized	too-many-inputs	work=1881432	0.2			UNSATISFIABLE
+census	2024	x9-09004.sat.sanitized	too-many-inputs	work=2110456	0.2			UNSATISFIABLE
+census	2024	x9-09007.sat.sanitized	too-many-inputs	work=2124637	0.2			UNSATISFIABLE
+census	2024	x9-09014.sat.sanitized	too-many-inputs	work=2111954	0.2			UNSATISFIABLE
+census	2024	x9-09024.sat.sanitized	too-many-inputs	work=2107739	0.2			UNSATISFIABLE
+census	2024	x9-09047.sat.sanitized	too-many-inputs	work=2121817	0.2			UNSATISFIABLE
+census	2024	x9-09051.sat.sanitized	too-many-inputs	work=2107709	0.2			UNSATISFIABLE
+census	2024	x9-09054.sat.sanitized	too-many-inputs	work=2113680	0.2			SATISFIABLE
+census	2024	x9-09057.sat.sanitized	too-many-inputs	work=2113734	0.2			UNSATISFIABLE
+census	2024	x9-09076.sat.sanitized	too-many-inputs	work=2117978	0.2			UNSATISFIABLE
+census	2024	x9-09098.sat.sanitized	too-many-inputs	work=2108440	0.2			UNSATISFIABLE
+census	2024	x9-10002.sat.sanitized	too-many-inputs	work=2352384	0.2			UNSATISFIABLE
+census	2024	x9-10007.sat.sanitized	too-many-inputs	work=2353761	0.2			UNSATISFIABLE
+census	2024	x9-10014.sat.sanitized	too-many-inputs	work=2354008	0.2			SATISFIABLE
+census	2024	x9-10027.sat.sanitized	too-many-inputs	work=2349705	0.2			SATISFIABLE
+census	2024	x9-10031.sat.sanitized	too-many-inputs	work=2337565	0.2			UNSATISFIABLE
+census	2024	x9-10038.sat.sanitized	too-many-inputs	work=2345699	0.2			SATISFIABLE
+census	2024	x9-10051.sat.sanitized	too-many-inputs	work=2344430	0.2			UNSATISFIABLE
+census	2024	x9-10076.sat.sanitized	too-many-inputs	work=2342271	0.2			UNSATISFIABLE
+census	2024	x9-10083.sat.sanitized	too-many-inputs	work=2360321	0.2			UNSATISFIABLE
+census	2024	x9-10084.sat.sanitized	too-many-inputs	work=2360437	0.2			UNSATISFIABLE
+census	2024	x9-10093.sat.sanitized	too-many-inputs	work=2342531	0.2			UNSATISFIABLE
+census	2024	x9-10096.sat.sanitized	too-many-inputs	work=2348740	0.2			UNSATISFIABLE
+census	2024	x9-10098.sat.sanitized	too-many-inputs	work=2343433	0.2			SATISFIABLE
+census	2024	x9-11034.sat.sanitized	too-many-inputs	work=2588745	0.2			SATISFIABLE
+census	2024	x9-11053.sat.sanitized	too-many-inputs	work=2582431	0.2			SATISFIABLE
+census	2024	x9-11062.sat.sanitized	too-many-inputs	work=2575006	0.2			SATISFIABLE
+census	2024	x9-11077.sat.sanitized	too-many-inputs	work=2581906	0.2			SATISFIABLE
+census	2024	x9-11088.sat.sanitized	too-many-inputs	work=2588521	0.2			SATISFIABLE
+census	2024	x9-11093.sat.sanitized	too-many-inputs	work=2581832	0.2			SATISFIABLE
+census	2024	x9-11094.sat.sanitized	too-many-inputs	work=2584701	0.2			SATISFIABLE
+census	2024	x9-12001.sat.sanitized	too-many-inputs	work=2806368	0.2			SATISFIABLE
+census	2024	x9-12014.sat.sanitized	too-many-inputs	work=2822303	0.2			SATISFIABLE
+census	2024	x9-12021.sat.sanitized	too-many-inputs	work=2807310	0.2			SATISFIABLE
+census	2024	x9-12035.sat.sanitized	too-many-inputs	work=2822161	0.2			SATISFIABLE
+census	2024	x9-12087.sat.sanitized	too-many-inputs	work=2807610	0.2			SATISFIABLE
+census	2024	x9-12092.sat.sanitized	too-many-inputs	work=2815132	0.2			SATISFIABLE
+census	2024	x9-12098.sat.sanitized	too-many-inputs	work=2811332	0.2			SATISFIABLE
+census	2025	1-ET-256-K-65.sanitized	limit	work=19988958	7.4			UNSATISFIABLE
+census	2025	1-ET-512-K-102.sanitized	limit	work=20000000	21.8			TIMEOUT
+census	2025	1-ET-512-K-120.sanitized	limit	work=19999992	22.5			TIMEOUT
+census	2025	1-TC-256-K-63.sanitized	limit	work=19986319	7.2			SATISFIABLE
+census	2025	1.normalised	no-line-before-solving					SATISFIABLE
+census	2025	11.normalised	no-line-before-solving					SATISFIABLE
+census	2025	14.normalised	no-line-before-solving					SATISFIABLE
+census	2025	16.normalised	no-line-before-solving					SATISFIABLE
+census	2025	16_16_and_wallace_origin_and_default_mapped_ultra_bit27	planned	inputs=32 steps=2985 cost_ticks=3136290816 due_at_search_ticks=0 work=4023703	0.2	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_dadda_mapped_and_and_wallace_mapped_bit28	planned	inputs=32 steps=3126 cost_ticks=3418357760 due_at_search_ticks=0 work=3240915	13.6	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_dadda_mapped_and_and_wallace_origin_bit28	planned	inputs=32 steps=2950 cost_ticks=3233808384 due_at_search_ticks=0 work=3039447	14.0	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_dadda_mapped_and_booth_wallace_mapped	no-circuit	work=1774308	8.2			UNSATISFIABLE
+census	2025	16_16_booth_dadda_origin_and_and_dadda_mapped_bit28	planned	inputs=32 steps=2731 cost_ticks=5453643776 due_at_search_ticks=0 work=2840860	4.0	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_dadda_origin_and_and_dadda_origin_bit28	planned	inputs=32 steps=2542 cost_ticks=5255462912 due_at_search_ticks=0 work=2674465	0.6	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_dadda_origin_and_and_dadda_origin_bit29	planned	inputs=32 steps=2577 cost_ticks=5342494720 due_at_search_ticks=0 work=2641264	10.0	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_wallace_mapped_and_and_wallace_origin_bit28	planned	inputs=32 steps=2966 cost_ticks=3535798272 due_at_search_ticks=0 work=2993123	1.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_wallace_mapped_and_default_origin_bit28	planned	inputs=32 steps=2969 cost_ticks=3538944000 due_at_search_ticks=0 work=2995348	1.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_wallace_origin_and_and_dadda_mapped_bit28	planned	inputs=32 steps=2756 cost_ticks=5513412608 due_at_search_ticks=0 work=2873704	1.0	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_wallace_origin_and_default_mapped_bit29	planned	inputs=32 steps=2805 cost_ticks=5615124480 due_at_search_ticks=0 work=2802167	0.8	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_default_mapped_ultra_and_and_dadda_mapped_bit28	planned	inputs=32 steps=3168 cost_ticks=3328180224 due_at_search_ticks=0 work=4192543	0.2	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_2	model	inputs=32 steps=2909 cost_ticks=3676307456 due_at_search_ticks=0 work=3390133 | inputs=32 words=14713992 ops=37443159040 ticks=585049360 ms=17463	17.6	SATISFIABLE	ok	TIMEOUT
+census	2025	17.normalised	no-line					SATISFIABLE
+census	2025	170223547	no-circuit	work=44342	0.2			SATISFIABLE
+census	2025	18.normalised	no-line-before-solving					SATISFIABLE
+census	2025	2.normalised	no-line-before-solving					SATISFIABLE
+census	2025	20.normalised	no-line-before-solving					SATISFIABLE
+census	2025	2013113162201nw.shuffled-as.sat03-1668	too-many-inputs	work=7213199	0.6			SATISFIABLE
+census	2025	2018D_VexRiscv-regch0-20-p1_step	no-circuit	work=2600514	24.6			UNSATISFIABLE
+census	2025	4.normalised	no-line-before-solving					SATISFIABLE
+census	2025	5.normalised	no-line-before-solving					SATISFIABLE
+census	2025	544707209399nc.shuffled-as.sat03-1670	too-many-inputs	work=6266557	0.4			SATISFIABLE
+census	2025	544707209399nw.shuffled-as.sat03-1671	too-many-inputs	work=6523356	0.4			SATISFIABLE
+census	2025	58-134003	no-circuit	work=1584842	59.9			SATISFIABLE
+census	2025	59-129706	no-circuit	work=1725070	60.9			SATISFIABLE
+census	2025	6g_6color_366_050_04	limit	work=19999999	169.7			TIMEOUT
+census	2025	6s268r_Iter94	no-circuit	work=2778288	25.7			UNSATISFIABLE
+census	2025	6s299b685_Iter22	no-circuit	work=1351579	17.2			SATISFIABLE
+census	2025	6s299b685_Iter30	no-circuit	work=8704135	88.0			SATISFIABLE
+census	2025	7.normalised	no-line-before-solving					SATISFIABLE
+census	2025	9.normalised	no-line-before-solving					SATISFIABLE
+census	2025	AProVE07-21	too-many-inputs	work=3865224	0.4			UNSATISFIABLE
+census	2025	Break_04_04.xml	no-circuit	work=176938	0.2	SATISFIABLE		SATISFIABLE
+census	2025	Break_12_30.xml	no-circuit	work=154459	3.4			SATISFIABLE
+census	2025	Break_12_50.xml	no-circuit	work=156297	3.2			SATISFIABLE
+census	2025	Break_triple_04_06.xml	no-circuit	work=177017	0.2	SATISFIABLE		SATISFIABLE
+census	2025	Break_triple_12_20.xml	no-circuit	work=153564	3.2			SATISFIABLE
+census	2025	Break_triple_14_48.xml	no-circuit	work=178622	4.4			SATISFIABLE
+census	2025	Break_triple_16_70.xml	no-circuit	work=246662	5.4			SATISFIABLE
+census	2025	BubbleVsPancakeSort_7_6	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	BubbleVsPancakeSort_8_4	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	BubbleVsPancakeSort_8_6	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	BubbleVsPancakeSort_9_4	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	Carry_Bits_Fast_19.cnf	too-many-inputs	work=8409995	0.4			SATISFIABLE
+census	2025	Circuit_multiplier24	no-circuit	work=2039400	2.2			SATISFIABLE
+census	2025	Circuit_multiplier29	no-circuit	work=2348039	2.0			TIMEOUT
+census	2025	DLTM_twitter774_83_17	no-circuit	work=2112329	5.6			SATISFIABLE
+census	2025	DLTM_twitter845_79_19	no-circuit	work=1855294	7.0			SATISFIABLE
+census	2025	EDP3-11000	no-circuit	work=1495530	7.8			SATISFIABLE
+census	2025	ER_400_20_7.apx_1_DS-ST	too-many-inputs	work=1268768	0.8			TIMEOUT
+census	2025	ER_400_20_7.apx_2_DS-ST	too-many-inputs	work=1268806	0.8			TIMEOUT
+census	2025	ER_500_20_4.apx_1_DC-AD	no-gates	work=1298162	0.8			TIMEOUT
+census	2025	GP_100_1000_10	no-line-before-solving					SATISFIABLE
+census	2025	GP_100_951_33	no-line-before-solving					SATISFIABLE
+census	2025	GP_105_308_40	no-line-before-solving					SATISFIABLE
+census	2025	GP_190_225_30	no-line-before-solving					SATISFIABLE
+census	2025	GP_216_290_40	no-line-before-solving					SATISFIABLE
+census	2025	GP_300_140_20	no-line-before-solving					SATISFIABLE
+census	2025	GP_300_180_30	no-line-before-solving					SATISFIABLE
+census	2025	HCP-446-105	no-circuit	work=6530112	3.6			SATISFIABLE
+census	2025	HCP-529-420	no-circuit	work=14370539	15.4			SATISFIABLE
+census	2025	ITC2021_Early_12.xml	no-circuit	work=1340083	11.0			SATISFIABLE
+census	2025	ITC2021_Early_9.xml	no-circuit	work=167582	4.6			SATISFIABLE
+census	2025	ITC2021_Late_10.xml	no-circuit	work=1482973	12.2			TIMEOUT
+census	2025	ITC2021_Middle_9.xml	no-circuit	work=491271	7.0			SATISFIABLE
+census	2025	Kakuro-easy-112-ext.xml.hg_7	no-line-before-solving					SATISFIABLE
+census	2025	Kakuro-easy-115-ext.xml.hg_5	no-line-before-solving					SATISFIABLE
+census	2025	Kakuro-easy-126-ext.xml.hg_7	no-line-before-solving					SATISFIABLE
+census	2025	Kakuro-easy-132-ext.xml.hg_8	no-line-before-solving					TIMEOUT
+census	2025	MVRoundRobin_n14_d10_v2	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	MVRoundRobin_n16_d10_v2	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	MVRoundRobin_n16_d10_v3	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	MVRoundRobin_n20_d10_v2	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	Nb54T6	no-line-before-solving					TIMEOUT
+census	2025	PancakeVsSelectionSort_6_6	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	PancakeVsSelectionSort_6_7	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	PancakeVsSelectionSort_6_8	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	Ptn-7824-b19	no-circuit	work=112527	0.2			SATISFIABLE
+census	2025	QG7-gensys-icl006.sat05-3132.reshuffled-07	no-circuit	work=183521	1.2			UNSATISFIABLE
+census	2025	REGRandom-K3-L3-Seed30.sanitized	no-circuit	work=1288474	5.2			UNSATISFIABLE
+census	2025	REGRandom-K4-L1-Seed40.sanitized	no-circuit	work=2061013	7.2			UNSATISFIABLE
+census	2025	RoundRobin_n15_d13	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	RoundRobin_n16_d13	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	RoundRobin_n16_d14	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	RoundRobin_n17_d13	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	RoundRobin_n17_d14	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	RoundRobin_n17_d15	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	RoundRobin_n18_d15	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	RoundRobin_n18_d16	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	SAT_dat.k100-24_1_rule_2	no-circuit	work=8889634	82.9			UNSATISFIABLE
+census	2025	SC25_Timetable_C_392_E_45_Cl_25_D_7_T_50.normalised	no-circuit	work=1436722	13.0			SATISFIABLE
+census	2025	SC25_Timetable_C_393_E_45_Cl_26_D_7_T_50.normalised	no-circuit	work=1438152	11.8			SATISFIABLE
+census	2025	SC25_Timetable_C_395_E_47_Cl_27_D_7_T_50.normalised	no-circuit	work=1405290	12.0			SATISFIABLE
+census	2025	SC25_Timetable_C_406_E_45_Cl_26_D_7_T_50.normalised	no-circuit	work=1398821	12.0			SATISFIABLE
+census	2025	SC25_Timetable_C_481_E_48_Cl_32_D_7_T_58.normalised	no-circuit	work=1751253	14.8			SATISFIABLE
+census	2025	SC25_Timetable_C_481_E_49_Cl_32_D_7_T_58.normalised	no-circuit	work=1761837	17.4			SATISFIABLE
+census	2025	SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58.normalised	no-circuit	work=1783553	15.0			SATISFIABLE
+census	2025	SC25_Timetable_C_495_E_43_Cl_35_D_7_T_58.normalised	no-circuit	work=1747990	14.4			UNSATISFIABLE
+census	2025	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	no-circuit	work=1615017	16.0			TIMEOUT
+census	2025	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	no-circuit	work=1633572	14.0			TIMEOUT
+census	2025	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	no-circuit	work=1624767	14.0			TIMEOUT
+census	2025	SC25_Timetable_C_498_E_46_Cl_34_D_7_T_50.normalised	no-circuit	work=1612023	13.8			TIMEOUT
+census	2025	SCPC-500-1	no-circuit	work=876370	1.8			UNSATISFIABLE
+census	2025	SCPC-500-12	no-circuit	work=894583	1.8			UNSATISFIABLE
+census	2025	SCPC-500-13	no-circuit	work=943996	1.8			UNSATISFIABLE
+census	2025	SCPC-500-14	no-circuit	work=894688	1.8			UNSATISFIABLE
+census	2025	SCPC-500-5	no-circuit	work=910632	1.8			UNSATISFIABLE
+census	2025	SGI_30_60_20_50_3-dir.shuffled-as.sat03-114	no-gates	work=834922	1.0			UNSATISFIABLE
+census	2025	TT7F-33-24B	no-circuit	work=9450070	9.8			TIMEOUT
+census	2025	UR-15-10p0	no-circuit	work=1366928	32.3			UNSATISFIABLE
+census	2025	VanDerWaerden_pd_2-3-22_462	no-gates	work=5837606	1.4			SATISFIABLE
+census	2025	VanDerWaerden_pd_2-3-23_505	no-gates	work=7773243	1.4			SATISFIABLE
+census	2025	VanDerWaerden_pd_2-3-27_663	no-gates	work=13496366	2.2			SATISFIABLE
+census	2025	WS_500_16_90_70.apx_1_DC-ST	too-many-inputs	work=8145451	0.4			SATISFIABLE
+census	2025	WS_500_16_90_70.apx_1_DS-ST	too-many-inputs	work=8145451	0.4			SATISFIABLE
+census	2025	Wallace_Bits_Fast_8.cnf	too-many-inputs	work=8848109	1.0			SATISFIABLE
+census	2025	aaai10-planning-ipc5-pathways-17-step20	no-circuit	work=502014	11.0			UNSATISFIABLE
+census	2025	anbul-dated-5-15-u	no-circuit	work=4335458	15.4			UNSATISFIABLE
+census	2025	arles_thres10_p10_r7466	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres10_p10_r8142	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres10_p10_r8175	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres10_p10_r8180	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres10_p10_r8185	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres10_p10_r8186	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres10_p10_r8188	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres10_p20_r4305	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres10_p20_r4514	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres20_p10_r7340	no-circuit	work=152972	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres20_p10_r7475	no-circuit	work=153846	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres20_p10_r7532	no-circuit	work=153862	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	at-least-two-ibm-2004-23-k100	limit	work=20000000	23.4			SATISFIABLE
+census	2025	at-least-two-traffic_kkb_unknown	limit	work=19999999	17.0			UNSATISFIABLE
+census	2025	at-least-two-vmpc_28	too-many-inputs	work=7221851	6.2			SATISFIABLE
+census	2025	b14	no-circuit	work=137456	5.8			UNSATISFIABLE
+census	2025	b15	no-circuit	work=145352	7.4			UNSATISFIABLE
+census	2025	b17	no-circuit	work=466178	12.6			UNSATISFIABLE
+census	2025	b18	no-circuit	work=896495	17.6			UNSATISFIABLE
+census	2025	b19_1	no-circuit	work=1434611	22.0			UNSATISFIABLE
+census	2025	b20_1	no-circuit	work=311014	6.0			UNSATISFIABLE
+census	2025	b21	no-circuit	work=3228239	6.6			UNSATISFIABLE
+census	2025	b22	no-circuit	work=3379589	6.8			UNSATISFIABLE
+census	2025	b22_1	no-circuit	work=425690	6.6			UNSATISFIABLE
+census	2025	baseballcover12with25_and5positions	no-circuit	work=9809617	97.4			TIMEOUT
+census	2025	battleship-13-13-unsat	no-circuit	work=58050	0.2			UNSATISFIABLE
+census	2025	battleship-16-31-sat	no-circuit	work=92618	0.6			SATISFIABLE
+census	2025	bivium-39-200-0s0-0xdcfb6ab71951500b8e460045bd45afee15c87e08b0072eb174-43	too-many-inputs	work=6156304	0.2			UNSATISFIABLE
+census	2025	blocks-blocks-36-0.150-NOTKNOWN	no-line-before-solving					SATISFIABLE
+census	2025	bob12s09-opt	too-many-inputs	work=8295787	10.0			UNSATISFIABLE
+census	2025	bp4_AM_IXA_FPBLE.normalised	no-circuit	work=15806558	29.4			UNSATISFIABLE
+census	2025	bp4_BC012_AM_FPBEQ_ZR.normalised	no-circuit	work=15559995	25.2			TIMEOUT
+census	2025	bp4_BC012_AM_IXA_LPI.normalised	no-circuit	work=15396445	24.6			UNSATISFIABLE
+census	2025	bp4_BC012_CSO_AM_FPBEQ_FPBLE_ZR.normalised	no-circuit	work=15271572	24.7			TIMEOUT
+census	2025	bp4_BC012_CSO_AM_IXA.normalised	no-circuit	work=16010980	28.4			UNSATISFIABLE
+census	2025	bp4_BC012_CSO_FPBEQ_FPBLE_ZR.normalised	no-circuit	work=15184620	24.5			SATISFIABLE
+census	2025	bp4_BC012_CSO_IXA_LP.normalised	no-circuit	work=14329394	27.8			UNSATISFIABLE
+census	2025	bp4_BC012_CSO_IXA_LP_FPBLE.normalised	no-circuit	work=13382049	27.6			UNSATISFIABLE
+census	2025	bp4_BC012_IXA_LPI_FPBLE.normalised	no-circuit	work=15493865	24.0			UNSATISFIABLE
+census	2025	bp4_CB_CSO_LP_FPBEQ_FPBLE.normalised	no-circuit	work=11939923	20.6			UNSATISFIABLE
+census	2025	bp4_CB_LP_FPBLE.normalised	no-circuit	work=11835839	21.1			UNSATISFIABLE
+census	2025	bp4_CSO_AM_IXA_LP.normalised	no-circuit	work=13555625	28.5			UNSATISFIABLE
+census	2025	bp4_CSO_IXA_ZR.normalised	no-circuit	work=15947056	25.7			SATISFIABLE
+census	2025	bp4_CSO_LP_FPBLE_ZR_YS.normalised	no-circuit	work=5792291	8.0			UNSATISFIABLE
+census	2025	bp4_IXA_FPBEQ_ZR.normalised	no-circuit	work=15636914	26.1			SATISFIABLE
+census	2025	bp4_LPI_FPBEQ_ZR.normalised	no-circuit	work=15009052	23.7			TIMEOUT
+census	2025	bp4_TCO_CSO_IXA_LP_ZR.normalised	no-circuit	work=13780930	26.6			TIMEOUT
+census	2025	bp4_TCO_CSO_ZR.normalised	no-circuit	work=15945382	25.7			TIMEOUT
+census	2025	bp4_TCO_IXA_FPBLE_ZR.normalised	no-circuit	work=15596928	24.9			SATISFIABLE
+census	2025	bp5_CSO.normalised	limit	work=19997703	49.5			TIMEOUT
+census	2025	brocard_problem_large	limit	work=19995307	65.5			UNSATISFIABLE
+census	2025	bv_ILA_Piccolo_BEQ_sanity_transition	no-circuit	work=599784	7.8			UNSATISFIABLE
+census	2025	bv_ILA_Piccolo_JALR_sanity_transition	no-circuit	work=600542	7.8			UNSATISFIABLE
+census	2025	c7552	no-circuit	work=34623	0.8			UNSATISFIABLE
+census	2025	case1.normalised	no-circuit	work=633264	3.6			SATISFIABLE
+census	2025	case10	too-many-inputs	work=2821836	0.2			SATISFIABLE
+census	2025	case11.normalised	no-gates	work=861734	0.8			SATISFIABLE
+census	2025	case13.normalised	no-circuit	work=275880	4.8			SATISFIABLE
+census	2025	case16.normalised	too-many-inputs	work=2821941	0.2			SATISFIABLE
+census	2025	case17.normalised	too-many-inputs	work=2581479	0.2			SATISFIABLE
+census	2025	case19.normalised	no-circuit	work=7728821	78.3			SATISFIABLE
+census	2025	case20.normalised	no-gates	work=1091269	1.0			SATISFIABLE
+census	2025	case6.normalised	too-many-inputs	work=2817615	0.2			TIMEOUT
+census	2025	case7.normalised	too-many-inputs	work=2814684	0.2			SATISFIABLE
+census	2025	case8.normalised	no-circuit	work=133864	0.2			SATISFIABLE
+census	2025	case9	too-many-inputs	work=2349343	0.2			SATISFIABLE
+census	2025	cfi-rigid-s2-0064-04-or_2_shuffle_all	no-line-before-solving					UNSATISFIABLE
+census	2025	cfi-rigid-t2-0048-04-or_3_shuffle_all	no-line-before-solving					SATISFIABLE
+census	2025	circuit_32in32out_with_64gates_7in7out_dist128_seed2.sanitized	no-circuit	work=7282860	4.8			SATISFIABLE
+census	2025	circuit_48in64out_with_800gates_4in4out_dist128_seed3.sanitized	no-circuit	work=768880	0.8			SATISFIABLE
+census	2025	cliquecoloring_n14_k7_c6	no-circuit	work=805887	0.8	UNSATISFIABLE		UNSATISFIABLE
+census	2025	cliquecoloring_n26_k7_c6	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	cliquecoloring_n32_k5_c4	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	cliquecolouring_n15_k7_c6.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	clqcl_100_6_5.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	clqcl_30_11_10.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	clqcl_30_7_6.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	clqcl_30_9_8.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	clqcl_40_6_5.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	clqcl_50_6_5.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	connm-ue-csp-sat-n1200-d-0.02-s405595518.shuffled-as.sat05-531	no-circuit	work=452747	0.8			TIMEOUT
+census	2025	contest04-lksat-n1100-m7545-k4-l4-s310659001.sat05-524.reshuffled-07	no-circuit	work=328297	0.2			UNSATISFIABLE
+census	2025	crafted_n10_d6_c4_num8	no-line-before-solving					UNSATISFIABLE
+census	2025	crafted_n10_d6_c4_num9	no-line-before-solving					UNSATISFIABLE
+census	2025	crusti_g2io_175_0.2_511_10.normalised	no-line-before-solving					SATISFIABLE
+census	2025	crusti_g2io_175_0.2_511_32.normalised	no-line-before-solving					SATISFIABLE
+census	2025	crusti_g2io_175_0.2_511_48.normalised	no-line-before-solving					SATISFIABLE
+census	2025	crusti_g2io_200_0.1_127_19.normalised	limit	work=19972470	21.4			SATISFIABLE
+census	2025	crusti_g2io_225_0.1_31_25.normalised	limit	work=19999998	8.6			SATISFIABLE
+census	2025	crusti_g2io_250_0.2_255_12.normalised	no-line-before-solving					SATISFIABLE
+census	2025	crusti_g2io_250_0.2_255_18.normalised	no-line-before-solving					SATISFIABLE
+census	2025	crusti_g2io_250_0.2_255_31.normalised	no-line-before-solving					SATISFIABLE
+census	2025	crusti_g2io_250_0.2_255_43.normalised	no-line-before-solving					SATISFIABLE
+census	2025	dislog_a14_x14_n24	no-circuit	work=4170667	1.4			SATISFIABLE
+census	2025	div-mitern172	no-circuit	work=1207642	2.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	div_miter_lec__2	no-circuit	work=1772616	119.4			UNSATISFIABLE
+census	2025	dubois50.cnf.mis-99.debugged	no-circuit	work=53955	2.4			TIMEOUT
+census	2025	em_11_3_4_cmp	no-circuit	work=177878	3.8			SATISFIABLE
+census	2025	em_8_4_5_cmp	no-circuit	work=43349	2.8			SATISFIABLE
+census	2025	fermat-834855329100173267	limit	work=19999998	2.2			TIMEOUT
+census	2025	fixedbandwidth-eq-37_shuffled	too-many-inputs	work=283121	0.2			UNSATISFIABLE
+census	2025	frb35-17-5_ext	no-circuit	work=68112	1.2			SATISFIABLE
+census	2025	frb80-14-1.used-as.sat04-879	no-circuit	work=1166874	0.8			TIMEOUT
+census	2025	fsf-300-354-2-2-3-2.35.opt	no-circuit	work=319419	0.4			SATISFIABLE
+census	2025	fsf-300-354-2-2-3-2.9.opt	no-circuit	work=303269	0.4			SATISFIABLE
+census	2025	g2-T49.2.0	no-line-before-solving					UNSATISFIABLE
+census	2025	g2-hwmcc15deep-oski15a10b10s-k20	no-circuit	work=1701658	22.0			TIMEOUT
+census	2025	gm16sparrc	limit	inputs=32 steps=14442 cost_ticks=256818282496 due_at_search_ticks=0 work=17802150 | inputs=32 words=2090464 ops=511998648880 ticks=7999978888 ms=120200	122.0	UNSATISFIABLE		UNSATISFIABLE
+census	2025	gm16spctrc	limit	work=19999967	16.8			TIMEOUT
+census	2025	gm24sparrc	limit	work=19999976	5.6			UNSATISFIABLE
+census	2025	gm28sparrc	limit	work=14926486	7.4			UNSATISFIABLE
+census	2025	goldcrest-and-11	limit	work=18244160	58.0			UNSATISFIABLE
+census	2025	goldcrest-and-14	limit	work=20000000	64.9			UNSATISFIABLE
+census	2025	grs-160-48	limit	work=19018841	20.8			UNSATISFIABLE
+census	2025	grs-256-64	limit	work=13836445	25.1			UNSATISFIABLE
+census	2025	grs-32-128	limit	work=19999995	36.1			UNSATISFIABLE
+census	2025	grs-32-64	too-many-inputs	work=12250809	12.0			UNSATISFIABLE
+census	2025	grs-64-48	too-many-inputs	work=12166938	12.6			UNSATISFIABLE
+census	2025	gto_p60c238-sc2018	too-many-inputs	work=760521	0.2			UNSATISFIABLE
+census	2025	harder-fphp-016-015.sat05-1230.reshuffled-07	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	hcp_CP18_18	no-circuit	work=675633	54.9			SATISFIABLE
+census	2025	hhyp_cec_multi_2	no-circuit	work=4330684	18.0			TIMEOUT
+census	2025	hid-uns-enc-6-1-0-0-0-0-14492	no-circuit	work=46031	3.0			UNSATISFIABLE
+census	2025	homer11.shuffled	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	hwmcc17miters-xits-iso-6s163.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	hwmcc17miters-xits-iso-6s299b685.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	intel047_Iter78	no-circuit	work=863979	9.0			SATISFIABLE
+census	2025	jgiraldezlevy.2200.9086.08.40.149-sr2015	no-circuit	work=87435	0.2			SATISFIABLE
+census	2025	jkkk-one-one-10-34-sat	no-circuit	work=2261603	4.0			SATISFIABLE
+census	2025	ktf_TF-7.tf_3_0.06_113	no-circuit	work=702148	5.2			SATISFIABLE
+census	2025	lec_mult_CvW_11x10.sanitized	exhausted	inputs=21 steps=2565 cost_ticks=1324032 due_at_search_ticks=0 work=1882398 | inputs=21 words=32768 ops=84758568 ticks=1324352 ms=34	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	linked_list_swap_contents_safety_unwind50	no-line-before-solving					UNSATISFIABLE
+census	2025	lockchart-group1-L190-K276-p8d4j1.normalised	no-line-in-time					TIMEOUT
+census	2025	lockchart-group1-L200-K289-p8d4j1.normalised	no-line-in-time					TIMEOUT
+census	2025	lockchart-group1-L210-K303-p8d4j1.normalised	no-line-in-time					TIMEOUT
+census	2025	lockchart-group1-L220-K317-p8d4j1.normalised	no-line-in-time					TIMEOUT
+census	2025	lockchart-group2-rnd0.3-L18-K36-P8D4J1	no-line-before-solving			SATISFIABLE		SATISFIABLE
+census	2025	lockchart-group2-rnd0.3-L19-K38-P8D4J1_1.normalised	no-line-before-solving			SATISFIABLE		SATISFIABLE
+census	2025	lockchart-group2-rnd0.3-L19-K38-P8D4J1_2	no-line-before-solving			SATISFIABLE		SATISFIABLE
+census	2025	lockchart-group2-rnd0.3-L19-K38-P8D4J1_3	no-line-before-solving			SATISFIABLE		SATISFIABLE
+census	2025	lockchart-group2-rnd0.3-L19-K38-P8D4J1_4	no-line-before-solving			SATISFIABLE		SATISFIABLE
+census	2025	lockchart-group3-L11-K23-p4d3j1.normalised	no-circuit	work=1691942	371.5			TIMEOUT
+census	2025	lockchart-group3-L13-K26-p4d3j1.normalised	no-circuit	work=2437514	367.0			TIMEOUT
+census	2025	lockchart-group3-L15-K29-p4d3j1.normalised	no-circuit	work=3370378	363.8			TIMEOUT
+census	2025	manthey_single-ordered-initialized-w42-b8	too-many-inputs	work=3289303	2.8			UNSATISFIABLE
+census	2025	maximum_constrained_partition_14_bits_n200	too-many-inputs	work=12193361	4.4			SATISFIABLE
+census	2025	mchess_20	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	mod2c-rand3bip-sat-250-3.shuffled-as.sat05-2535	no-circuit	work=650142	0.2			SATISFIABLE
+census	2025	mod4block_3vars_7gates	no-circuit	work=1285653	3.4			UNSATISFIABLE
+census	2025	mp1-Nb7T45	too-many-inputs	work=9744675	4.8			SATISFIABLE
+census	2025	mp1-Nb7T46	too-many-inputs	work=9729016	5.8			SATISFIABLE
+census	2025	mp1-blockpuzzle_9x9_s1_free9	limit	work=19999988	26.9			SATISFIABLE
+census	2025	mp1-klieber2017s-0300-032-t12	limit	inputs=32 steps=19504 cost_ticks=20490223616 due_at_search_ticks=0 work=5405238 | inputs=32 words=28766840 ops=511999948744 ticks=7999999199 ms=503061	510.0			SATISFIABLE
+census	2025	mp1-klieber2017s-0500-023-t12	model	inputs=23 steps=30600 cost_ticks=62744576 due_at_search_ticks=0 work=7452210 | inputs=23 words=53776 ops=1541471613 ticks=24085493 ms=1599	10.0	SATISFIABLE	ok	SATISFIABLE
+census	2025	multiplier_15bits__miter_23	planned	inputs=30 steps=5058 cost_ticks=1329594368 due_at_search_ticks=0 work=4447186	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	multiplier_16bits__miter_22	planned	inputs=32 steps=5782 cost_ticks=6077546496 due_at_search_ticks=0 work=5124427	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	myciel6-cn.used-as.sat04-319	too-many-inputs	work=4224151	0.2			UNSATISFIABLE
+census	2025	n320p5q2_n.apx_16	too-many-inputs	work=1353649	2.0			SATISFIABLE
+census	2025	ncc_none_21015_5_3_3_0_0_11	no-circuit	work=9566161	67.5			UNSATISFIABLE
+census	2025	ncc_none_2_17_4_3_0_0_435991723	no-circuit	work=12664430	62.3			TIMEOUT
+census	2025	ncc_none_2_18_8_3_1_0_435991723	no-circuit	work=17566688	39.7			SATISFIABLE
+census	2025	nla-digbench-scaling_dijkstra-u_valuebound1_step	no-line-before-solving					UNSATISFIABLE
+census	2025	nla-digbench-scaling_dijkstra-u_valuebound1_transition	limit	work=19999998	19.8			UNSATISFIABLE
+census	2025	oddball_112_5_ttf.normalised	no-circuit	work=11970246	14.6			SATISFIABLE
+census	2025	oddball_13_5_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_17_5_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_19_4_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_20_5_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_22_5_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_24_4_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_24_5_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_26_4_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_26_5_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_29_4_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_51_5_tto_zp.normalised	no-line-before-solving					TIMEOUT
+census	2025	oddball_52_5_tto_zp.normalised	no-line-before-solving					TIMEOUT
+census	2025	oddball_53_5_tto_zp.normalised	no-line-before-solving					TIMEOUT
+census	2025	oddball_54_5_tto_zp.normalised	no-line-before-solving					TIMEOUT
+census	2025	oddball_56_5_tto_zp.normalised	no-line-before-solving					SATISFIABLE
+census	2025	oddball_57_5_tto_zp.normalised	no-line-before-solving					TIMEOUT
+census	2025	oddball_67_5_tto_zp.normalised	no-line-before-solving					TIMEOUT
+census	2025	oddball_69_5_tto_zp.normalised	no-line-before-solving					TIMEOUT
+census	2025	oddball_80_5_tto_zp.normalised	no-line-before-solving					TIMEOUT
+census	2025	oisc-subrv-and-nested-11	no-line-before-solving					UNSATISFIABLE
+census	2025	oisc-subrv-and-nested-12	no-line-before-solving					UNSATISFIABLE
+census	2025	oisc-subrv-and-nested-15	no-line-before-solving					UNSATISFIABLE
+census	2025	oisc-subrv-sll-nested-8	no-line-before-solving					UNSATISFIABLE
+census	2025	oski15a01b01s_opt	no-circuit	work=2643241	27.9			UNSATISFIABLE
+census	2025	oski15a01b02s_opt	no-circuit	work=2738532	22.0			UNSATISFIABLE
+census	2025	oski15a01b06s_opt	no-circuit	work=2573336	22.0			UNSATISFIABLE
+census	2025	oski15a01b09s_opt	no-circuit	work=2587664	28.9			UNSATISFIABLE
+census	2025	oski15a01b15s_opt	no-circuit	work=2501124	27.5			UNSATISFIABLE
+census	2025	oski15a01b19s_opt	no-circuit	work=2488430	28.7			UNSATISFIABLE
+census	2025	oski15a01b20s_opt	no-circuit	work=2642748	21.2			UNSATISFIABLE
+census	2025	oski15a01b39s_opt	no-circuit	work=2703101	22.2			UNSATISFIABLE
+census	2025	oski15a01b40s_opt	no-circuit	work=2658742	29.5			UNSATISFIABLE
+census	2025	oski15a01b41s_opt	no-circuit	work=2456999	28.9			UNSATISFIABLE
+census	2025	oski15a01b42s_opt	no-circuit	work=2718059	28.5			UNSATISFIABLE
+census	2025	oski15a01b45s_opt	no-circuit	work=2675953	29.0			UNSATISFIABLE
+census	2025	par32-2.shuffled-as.sat03-1534	too-many-inputs	work=2551647	0.8			SATISFIABLE
+census	2025	pj2002_k500	no-line-before-solving					TIMEOUT
+census	2025	pj2008_k200	no-line-before-solving					SATISFIABLE
+census	2025	pj2008_k80	no-circuit	work=11747279	89.3			SATISFIABLE
+census	2025	pj2009_k80	no-circuit	work=10848264	90.7			SATISFIABLE
+census	2025	pj2013_k9	no-circuit	work=2654943	37.1			UNSATISFIABLE
+census	2025	pj2016_k100	no-line-before-solving					SATISFIABLE
+census	2025	ramsey_3_6_18.normalised	no-circuit	work=236288	0.2			UNSATISFIABLE
+census	2025	ramsey_3_6_19.normalised	no-circuit	work=312401	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	ramsey_3_7_23.normalised	no-circuit	work=2737484	3.6			UNSATISFIABLE
+census	2025	ramsey_3_7_24.normalised	no-circuit	work=3812793	5.0			UNSATISFIABLE
+census	2025	ramsey_4_4_18.normalised	no-gates	work=603013	0.6			UNSATISFIABLE
+census	2025	ramsey_4_4_19.normalised	no-gates	work=763787	0.6			UNSATISFIABLE
+census	2025	rbsat-v1375c111739gyes10	no-gates	work=1971854	1.0			TIMEOUT
+census	2025	rbsat-v945c61409g3	no-gates	work=1086417	1.0			SATISFIABLE
+census	2025	reconf10_22_queen20_3_8667	no-circuit	work=1294922	9.2			SATISFIABLE
+census	2025	reconf10_68_queen14_1	no-circuit	work=3951577	39.3			SATISFIABLE
+census	2025	reconf10_70_queen14_2	no-circuit	work=4103800	41.7			SATISFIABLE
+census	2025	reconf10_73_queen13_2	no-circuit	work=3700551	39.9			SATISFIABLE
+census	2025	rook-51-0-0	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	rook-52-0-1	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	rook-56-0-0	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	rphp5_050_shuffled	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	rphp5_085_shuffled	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	rphp_p25_r25	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	s38417	no-circuit	work=209032	2.6			UNSATISFIABLE
+census	2025	s38584	no-circuit	work=294689	6.4			UNSATISFIABLE
+census	2025	shuffling-1-s1769330284-of-bench-sat04-422.used-as.sat04-561	no-circuit	work=414736	2.0			UNSATISFIABLE
+census	2025	simon-r17-1.sanitized	planned	inputs=32 steps=3062 cost_ticks=3800039424 due_at_search_ticks=0 work=3650564	0.2	SATISFIABLE		SATISFIABLE
+census	2025	simon-r20-1.sanitized	planned	inputs=32 steps=3537 cost_ticks=4271898624 due_at_search_ticks=0 work=4451297	0.2	SATISFIABLE		SATISFIABLE
+census	2025	simon-r21-1.sanitized	planned	inputs=32 steps=3702 cost_ticks=4471128064 due_at_search_ticks=0 work=4731172	0.2	SATISFIABLE		SATISFIABLE
+census	2025	simon-r23-0.sanitized	planned	inputs=32 steps=4022 cost_ticks=4806672384 due_at_search_ticks=0 work=5300660	0.2	SATISFIABLE		SATISFIABLE
+census	2025	snw_16_8_preOpt_pre	no-circuit	work=4861096	18.2			UNSATISFIABLE
+census	2025	spg_300_300	no-circuit	work=4926497	53.9			UNSATISFIABLE
+census	2025	sqrt-mitern169	no-circuit	work=928465	5.2			UNSATISFIABLE
+census	2025	sqrt-mitern170	no-circuit	work=912579	5.2	UNSATISFIABLE		UNSATISFIABLE
+census	2025	sqrt-mitern171	no-circuit	work=912399	5.2	UNSATISFIABLE		UNSATISFIABLE
+census	2025	st_659_37_25_686.normalised	too-many-inputs	work=16400789	1.2			TIMEOUT
+census	2025	st_815_74_9_2860.normalised	limit	work=19991673	1.2			TIMEOUT
+census	2025	st_890_86_9_572.normalised	limit	work=19993287	1.6			TIMEOUT
+census	2025	stb_664_50.apx_2_DC-ST	too-many-inputs	work=16743841	0.6			TIMEOUT
+census	2025	stb_792_333.apx_0	too-many-inputs	work=5442199	0.4			SATISFIABLE
+census	2025	sted1_0x24204-330	no-circuit	work=1875886	5.0			SATISFIABLE
+census	2025	sted2_0x0_n219-342	no-circuit	work=1278022	7.0			TIMEOUT
+census	2025	sted2_0x1e3-216	no-circuit	work=1184038	1.4			SATISFIABLE
+census	2025	sudoku-N30-12	no-circuit	work=3638930	71.6			UNSATISFIABLE
+census	2025	sudoku-N30-15	no-circuit	work=3623311	56.9			UNSATISFIABLE
+census	2025	sudoku-N30-16	no-circuit	work=3557043	75.8			TIMEOUT
+census	2025	sudoku-N30-23	no-circuit	work=3586880	76.9			TIMEOUT
+census	2025	sudoku-N30-28	no-circuit	work=3608723	56.9			UNSATISFIABLE
+census	2025	sum_of_3_cubes_37_bits_87	no-circuit	work=463176	3.2			SATISFIABLE
+census	2025	sum_of_three_cubes_42_known_representation	limit	work=19998610	52.9			SATISFIABLE
+census	2025	sum_of_three_cubes_906_known_representation	limit	work=19998950	53.9			SATISFIABLE
+census	2025	summle_X8638_steps7_I1-2-2-4-4-8-25-100	no-circuit	work=811775	6.8			SATISFIABLE
+census	2025	test_v7_r12_vr10_c1_s18160.smt2-stp212	no-circuit	work=3583410	20.8			TIMEOUT
+census	2025	tseitin_d3_n100000	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	tseitin_grid_n12_m12	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	tseitin_grid_n250_m250	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	tseitin_grid_n400_m400	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	tseitin_n188_d3	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	uniqinv40prop	no-circuit	work=405350	1.6			UNSATISFIABLE
+census	2025	valves-gates-1-k617-unsat.shuffled-as.sat03-412	limit	work=19999999	171.9			UNSATISFIABLE
+census	2025	veer_axi_yosyshq_appnote_123_veer_axi-p06_transition	no-circuit	work=1866630	22.8			UNSATISFIABLE
+census	2025	velev-pipe-o-uns-1.1-6	no-circuit	work=760417	5.2			UNSATISFIABLE
+census	2025	velev-pipe-sat-1.0-b7	no-circuit	work=14005392	58.7			SATISFIABLE
+census	2025	x-epic_a19-p15_transition	no-circuit	work=287549	5.8			UNSATISFIABLE
+census	2025	x-epic_a19-p16_step	no-circuit	work=6290605	57.1			UNSATISFIABLE
+census	2025	x9-06068.sat.sanitized	too-many-inputs	work=1402365	0.2			SATISFIABLE
+census	2025	x9-06099.sat.sanitized	too-many-inputs	work=1405134	0.2	SATISFIABLE		SATISFIABLE
+census	2025	x9-07092.sat.sanitized	too-many-inputs	work=1639455	0.2	SATISFIABLE		SATISFIABLE
+census	2025	x9-10070.sat.sanitized	too-many-inputs	work=2342409	0.2			SATISFIABLE
+census	2025	xor_op_n36_d3	no-gates	work=15729122	2.0			UNSATISFIABLE
+census	2025	xor_op_n38_d3	no-gates	work=18577290	2.4			UNSATISFIABLE
+census	2025	xor_op_n40_d3	limit	work=19999922	2.4			UNSATISFIABLE
+default-delay	2023	16_2		conflicts=788691	155.6	SATISFIABLE	ok	
+default-delay	2023	17_0		conflicts=635121	230.5	SATISFIABLE	ok	
+default-delay	2023	18_1		conflicts=583295	230.4	SATISFIABLE	ok	
+default-delay	2023	19_2		conflicts=916885	141.8	SATISFIABLE	ok	
+default-delay	2023	20_2		conflicts=890763	141.0	SATISFIABLE	ok	
+default-delay	2023	21_1		conflicts=817419	221.7	SATISFIABLE	ok	
+default-delay	2023	22_1		conflicts=739461	225.2	SATISFIABLE	ok	
+default-delay	2023	23_2		conflicts=687916	149.3	SATISFIABLE	ok	
+default-delay	2023	24_0		conflicts=683437	233.4	SATISFIABLE	ok	
+default-delay	2023	25_2		conflicts=630339	155.3	SATISFIABLE	ok	
+default-delay	2023	26_1		conflicts=665198	232.7	SATISFIABLE	ok	
+default-delay	2023	27_1		conflicts=650723	244.6	SATISFIABLE	ok	
+default-delay	2023	28_2		conflicts=626235	158.2	SATISFIABLE	ok	
+default-delay	2023	29_1		conflicts=607721	261.8	SATISFIABLE	ok	
+default-delay	2023	30_2		conflicts=634288	162.9	SATISFIABLE	ok	
+default-delay	2023	31_1		conflicts=631152	256.8	SATISFIABLE	ok	
+default-delay	2023	32_0		conflicts=581440	262.9	SATISFIABLE	ok	
+default-delay	2023	preimage_80r_490m_160h_seed_150		conflicts=6671	9.3	SATISFIABLE	ok	
+default-delay	2024	preimage_80r_495m_160h_seed_379		conflicts=901	5.1	SATISFIABLE	ok	
+default-delay	2025	16_2		conflicts=788691	164.0	SATISFIABLE	ok	

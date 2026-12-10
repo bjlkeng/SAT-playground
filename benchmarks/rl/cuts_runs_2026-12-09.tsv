@@ -1,0 +1,280 @@
+run	formula	arm	options	seed	result	seconds	conflicts	model_check	build
+reach	1-ET-256-K-55.sanitized	base	--cuts=0	0	TIMEOUT	1800.0	16846997		13-j67-cuts2
+reach	1-ET-256-K-55.sanitized	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.1	2678985		13-j67-cuts2
+reach	1-ET-256-K-55.sanitized	cuts100	--cuts=1	0	TIMEOUT	1800.1	373183		13-j67-cuts2
+reach	1-ET-512-K-102.sanitized	base	--cuts=0	0	TIMEOUT	1800.1	9010085		13-j67-cuts2
+reach	1-ET-512-K-102.sanitized	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.1	1979045		13-j67-cuts2
+reach	1-ET-512-K-102.sanitized	cuts100	--cuts=1	0	TIMEOUT	1800.1	392344		13-j67-cuts2
+reach	1-ET-512-K-96.sanitized	base	--cuts=0	0	TIMEOUT	1800.1	6149466		13-j67-cuts2
+reach	1-ET-512-K-96.sanitized	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.1	1968207		13-j67-cuts2
+reach	1-ET-512-K-96.sanitized	cuts100	--cuts=1	0	TIMEOUT	1800.2	455521		13-j67-cuts2
+reach	1-ZC-512-K-63.sanitized	base	--cuts=0	0	TIMEOUT	1800.1	12074574		13-j67-cuts2
+reach	1-ZC-512-K-63.sanitized	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.1	1134016		13-j67-cuts2
+reach	1-ZC-512-K-63.sanitized	cuts100	--cuts=1	0	TIMEOUT	1800.1	309066		13-j67-cuts2
+reach	1-ZC-512-K-64.sanitized	base	--cuts=0	0	TIMEOUT	1800.1	12748944		13-j67-cuts2
+reach	1-ZC-512-K-64.sanitized	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.1	1064855		13-j67-cuts2
+reach	1-ZC-512-K-64.sanitized	cuts100	--cuts=1	0	TIMEOUT	1800.1	206457		13-j67-cuts2
+reach	1-ZC-512-K-65.sanitized	base	--cuts=0	0	TIMEOUT	1800.0	14980777		13-j67-cuts2
+reach	1-ZC-512-K-65.sanitized	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.1	1413355		13-j67-cuts2
+reach	1-ZC-512-K-65.sanitized	cuts100	--cuts=1	0	TIMEOUT	1800.1	246842		13-j67-cuts2
+reach	1-ZC-512-K-67.sanitized	base	--cuts=0	0	TIMEOUT	1800.1	14704387		13-j67-cuts2
+reach	1-ZC-512-K-67.sanitized	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.1	1243542		13-j67-cuts2
+reach	1-ZC-512-K-67.sanitized	cuts100	--cuts=1	0	TIMEOUT	1800.1	292107		13-j67-cuts2
+reach	Break_18_32.xml	base	--cuts=0	0	TIMEOUT	1800.0	15210046		13-j67-cuts2
+reach	Break_18_32.xml	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	10371622		13-j67-cuts2
+reach	Break_18_32.xml	cuts100	--cuts=1	0	SATISFIABLE	1135.3	4947740	ok	13-j67-cuts2
+reach	Break_triple_20_36.xml	base	--cuts=0	0	TIMEOUT	1800.0	14299309		13-j67-cuts2
+reach	Break_triple_20_36.xml	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.1	9498730		13-j67-cuts2
+reach	Break_triple_20_36.xml	cuts100	--cuts=1	0	TIMEOUT	1800.1	5918339		13-j67-cuts2
+reach	Break_unsat_14_23.xml	base	--cuts=0	0	TIMEOUT	1800.0	25607524		13-j67-cuts2
+reach	Break_unsat_14_23.xml	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	13014600		13-j67-cuts2
+reach	Break_unsat_14_23.xml	cuts100	--cuts=1	0	TIMEOUT	1800.1	4980855		13-j67-cuts2
+reach	Break_unsat_16_27.xml	base	--cuts=0	0	TIMEOUT	1800.0	14760517		13-j67-cuts2
+reach	Break_unsat_16_27.xml	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	9503831		13-j67-cuts2
+reach	Break_unsat_16_27.xml	cuts100	--cuts=1	0	TIMEOUT	1800.1	5165434		13-j67-cuts2
+reach	Break_unsat_18_31.xml	base	--cuts=0	0	TIMEOUT	1800.0	15307354		13-j67-cuts2
+reach	Break_unsat_18_31.xml	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	10956970		13-j67-cuts2
+reach	Break_unsat_18_31.xml	cuts100	--cuts=1	0	TIMEOUT	1800.1	7559277		13-j67-cuts2
+reach	ContextModel_output_6_3_8.bul_.dimacs	base	--cuts=0	0	TIMEOUT	1800.0	8995882		13-j67-cuts2
+reach	ContextModel_output_6_3_8.bul_.dimacs	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	5062779		13-j67-cuts2
+reach	ContextModel_output_6_3_8.bul_.dimacs	cuts100	--cuts=1	0	TIMEOUT	1800.1	1708910		13-j67-cuts2
+reach	ContextModel_output_8_4_10.bul.dimacs	base	--cuts=0	0	TIMEOUT	1800.0	9342175		13-j67-cuts2
+reach	ContextModel_output_8_4_10.bul.dimacs	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	5524819		13-j67-cuts2
+reach	ContextModel_output_8_4_10.bul.dimacs	cuts100	--cuts=1	0	TIMEOUT	1800.1	3184483		13-j67-cuts2
+reach	ITC2021_Early_10.xml	base	--cuts=0	0	TIMEOUT	1800.0	6830429		13-j67-cuts2
+reach	ITC2021_Early_10.xml	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	1653294		13-j67-cuts2
+reach	ITC2021_Early_10.xml	cuts100	--cuts=1	0	TIMEOUT	1800.2	320727		13-j67-cuts2
+reach	ITC2021_Late_10.xml	base	--cuts=0	0	TIMEOUT	1800.0	8466715		13-j67-cuts2
+reach	ITC2021_Late_10.xml	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.1	1751746		13-j67-cuts2
+reach	ITC2021_Late_10.xml	cuts100	--cuts=1	0	TIMEOUT	1800.2	412157		13-j67-cuts2
+reach	ITC2021_Middle_1.xml	base	--cuts=0	0	TIMEOUT	1800.0	16783064		13-j67-cuts2
+reach	ITC2021_Middle_1.xml	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.1	2928268		13-j67-cuts2
+reach	ITC2021_Middle_1.xml	cuts100	--cuts=1	0	TIMEOUT	1800.2	409859		13-j67-cuts2
+reach	SC23_Timetable_C_473_E_45_Cl_32_D_6_T_50	base	--cuts=0	0	TIMEOUT	1800.1	11225331		13-j67-cuts2
+reach	SC23_Timetable_C_473_E_45_Cl_32_D_6_T_50	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.1	6563025		13-j67-cuts2
+reach	SC23_Timetable_C_473_E_45_Cl_32_D_6_T_50	cuts100	--cuts=1	0	TIMEOUT	1800.1	3367319		13-j67-cuts2
+reach	SC23_Timetable_C_473_E_46_Cl_32_D_6_T_50	base	--cuts=0	0	TIMEOUT	1800.1	11593276		13-j67-cuts2
+reach	SC23_Timetable_C_473_E_46_Cl_32_D_6_T_50	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.1	6856034		13-j67-cuts2
+reach	SC23_Timetable_C_473_E_46_Cl_32_D_6_T_50	cuts100	--cuts=1	0	TIMEOUT	1800.1	2865194		13-j67-cuts2
+reach	SC25_Timetable_C_498_E_46_Cl_34_D_7_T_50.normalised	base	--cuts=0	0	TIMEOUT	1800.1	10503052		13-j67-cuts2
+reach	SC25_Timetable_C_498_E_46_Cl_34_D_7_T_50.normalised	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.1	5733407		13-j67-cuts2
+reach	SC25_Timetable_C_498_E_46_Cl_34_D_7_T_50.normalised	cuts100	--cuts=1	0	TIMEOUT	1800.1	2854876		13-j67-cuts2
+reach	SGI_30_70_27_50_3-dir.shuffled-as.sat03-169	base	--cuts=0	0	TIMEOUT	1800.0	42160809		13-j67-cuts2
+reach	SGI_30_70_27_50_3-dir.shuffled-as.sat03-169	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	24420892		13-j67-cuts2
+reach	SGI_30_70_27_50_3-dir.shuffled-as.sat03-169	cuts100	--cuts=1	0	TIMEOUT	1800.0	8656135		13-j67-cuts2
+reach	TableModel_output_6_3_8.bul_.dimacs	base	--cuts=0	0	TIMEOUT	1800.0	18370097		13-j67-cuts2
+reach	TableModel_output_6_3_8.bul_.dimacs	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	12307087		13-j67-cuts2
+reach	TableModel_output_6_3_8.bul_.dimacs	cuts100	--cuts=1	0	TIMEOUT	1800.1	1950877		13-j67-cuts2
+reach	TableModel_output_6_4_6.bul_.dimacs	base	--cuts=0	0	TIMEOUT	1800.0	20577054		13-j67-cuts2
+reach	TableModel_output_6_4_6.bul_.dimacs	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	11552794		13-j67-cuts2
+reach	TableModel_output_6_4_6.bul_.dimacs	cuts100	--cuts=1	0	TIMEOUT	1800.1	1370320		13-j67-cuts2
+reach	TableSymModel_output_6_3_8.bul_.dimacs	base	--cuts=0	0	TIMEOUT	1800.0	17435004		13-j67-cuts2
+reach	TableSymModel_output_6_3_8.bul_.dimacs	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	14329959		13-j67-cuts2
+reach	TableSymModel_output_6_3_8.bul_.dimacs	cuts100	--cuts=1	0	TIMEOUT	1800.1	4533200		13-j67-cuts2
+reach	TableSymModel_output_6_4_6.bul_.dimacs	base	--cuts=0	0	TIMEOUT	1800.0	19101256		13-j67-cuts2
+reach	TableSymModel_output_6_4_6.bul_.dimacs	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	17283620		13-j67-cuts2
+reach	TableSymModel_output_6_4_6.bul_.dimacs	cuts100	--cuts=1	0	TIMEOUT	1800.1	12549139		13-j67-cuts2
+reach	TableSymModel_output_6_5_6.bul_.dimacs	base	--cuts=0	0	TIMEOUT	1800.0	21017045		13-j67-cuts2
+reach	TableSymModel_output_6_5_6.bul_.dimacs	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	20240698		13-j67-cuts2
+reach	TableSymModel_output_6_5_6.bul_.dimacs	cuts100	--cuts=1	0	TIMEOUT	1800.0	21651381		13-j67-cuts2
+reach	dubois50.cnf.mis-99.debugged	base	--cuts=0	0	TIMEOUT	1800.0	29192811		13-j67-cuts2
+reach	dubois50.cnf.mis-99.debugged	cuts	--cuts=1 --cutskeep=5	0	UNSATISFIABLE	5.4	12022		13-j67-cuts2
+reach	dubois50.cnf.mis-99.debugged	cuts100	--cuts=1	0	UNSATISFIABLE	5.4	12022		13-j67-cuts2
+reach	lockchart-group3-L11-K23-p4d3j1.normalised	base	--cuts=0	0	TIMEOUT	1800.0	11203153		13-j67-cuts2
+reach	lockchart-group3-L11-K23-p4d3j1.normalised	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	8331226		13-j67-cuts2
+reach	lockchart-group3-L11-K23-p4d3j1.normalised	cuts100	--cuts=1	0	TIMEOUT	1800.0	3964362		13-j67-cuts2
+reach	lockchart-group3-L13-K26-p4d3j1.normalised	base	--cuts=0	0	TIMEOUT	1800.0	10850321		13-j67-cuts2
+reach	lockchart-group3-L13-K26-p4d3j1.normalised	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	7316376		13-j67-cuts2
+reach	lockchart-group3-L13-K26-p4d3j1.normalised	cuts100	--cuts=1	0	TIMEOUT	1800.0	3709464		13-j67-cuts2
+reach	lockchart-group3-L15-K29-p4d3j1.normalised	base	--cuts=0	0	TIMEOUT	1800.0	10870298		13-j67-cuts2
+reach	lockchart-group3-L15-K29-p4d3j1.normalised	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	7420095		13-j67-cuts2
+reach	lockchart-group3-L15-K29-p4d3j1.normalised	cuts100	--cuts=1	0	TIMEOUT	1800.0	3272372		13-j67-cuts2
+reach	mchess20-mixed-35percent-blocked	base	--cuts=0	0	TIMEOUT	1800.0	37175163		13-j67-cuts2
+reach	mchess20-mixed-35percent-blocked	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	31110023		13-j67-cuts2
+reach	mchess20-mixed-35percent-blocked	cuts100	--cuts=1	0	TIMEOUT	1800.0	22439458		13-j67-cuts2
+reach	mchess22-mixed-25percent-blocked	base	--cuts=0	0	TIMEOUT	1800.0	41538394		13-j67-cuts2
+reach	mchess22-mixed-25percent-blocked	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	35458824		13-j67-cuts2
+reach	mchess22-mixed-25percent-blocked	cuts100	--cuts=1	0	TIMEOUT	1800.0	20125910		13-j67-cuts2
+reach	mchess22-mixed-35percent-blocked	base	--cuts=0	0	TIMEOUT	1800.0	40280704		13-j67-cuts2
+reach	mchess22-mixed-35percent-blocked	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	34745525		13-j67-cuts2
+reach	mchess22-mixed-35percent-blocked	cuts100	--cuts=1	0	TIMEOUT	1800.0	30192228		13-j67-cuts2
+reach	mchess22-mixed-45percent-blocked	base	--cuts=0	0	TIMEOUT	1800.0	39793475		13-j67-cuts2
+reach	mchess22-mixed-45percent-blocked	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	31748021		13-j67-cuts2
+reach	mchess22-mixed-45percent-blocked	cuts100	--cuts=1	0	TIMEOUT	1800.1	15028264		13-j67-cuts2
+reach	openstacks-sequencedstrips-nonadl-nonnegated-os-sequencedstrips-p30_3.025-NOTKNOWN	base	--cuts=0	0	TIMEOUT	1800.0	17687725		13-j67-cuts2
+reach	openstacks-sequencedstrips-nonadl-nonnegated-os-sequencedstrips-p30_3.025-NOTKNOWN	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.1	7649981		13-j67-cuts2
+reach	openstacks-sequencedstrips-nonadl-nonnegated-os-sequencedstrips-p30_3.025-NOTKNOWN	cuts100	--cuts=1	0	TIMEOUT	1800.2	2015967		13-j67-cuts2
+reach	pcmax-scheduling-m24-17855-226744-SAT.sanitized	base	--cuts=0	0	TIMEOUT	1800.0	12113150		13-j67-cuts2
+reach	pcmax-scheduling-m24-17855-226744-SAT.sanitized	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	7942072		13-j67-cuts2
+reach	pcmax-scheduling-m24-17855-226744-SAT.sanitized	cuts100	--cuts=1	0	TIMEOUT	1800.0	2591222		13-j67-cuts2
+reach	pcmax-scheduling-m24-24102-255206-SAT.sanitized	base	--cuts=0	0	TIMEOUT	1800.0	17583125		13-j67-cuts2
+reach	pcmax-scheduling-m24-24102-255206-SAT.sanitized	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	8926410		13-j67-cuts2
+reach	pcmax-scheduling-m24-24102-255206-SAT.sanitized	cuts100	--cuts=1	0	TIMEOUT	1800.1	1787631		13-j67-cuts2
+reach	pcmax-scheduling-m35-32274-371389-SAT.sanitized	base	--cuts=0	0	TIMEOUT	1800.0	14724499		13-j67-cuts2
+reach	pcmax-scheduling-m35-32274-371389-SAT.sanitized	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	11210322		13-j67-cuts2
+reach	pcmax-scheduling-m35-32274-371389-SAT.sanitized	cuts100	--cuts=1	0	TIMEOUT	1800.1	2845190		13-j67-cuts2
+reach	pcmax-scheduling-m37-28831-324346-SAT.sanitized	base	--cuts=0	0	TIMEOUT	1800.0	20469962		13-j67-cuts2
+reach	pcmax-scheduling-m37-28831-324346-SAT.sanitized	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	8130869		13-j67-cuts2
+reach	pcmax-scheduling-m37-28831-324346-SAT.sanitized	cuts100	--cuts=1	0	TIMEOUT	1800.1	2842167		13-j67-cuts2
+reach	pcmax-scheduling-m40-26287-324155-SAT.sanitized	base	--cuts=0	0	TIMEOUT	1800.0	16696136		13-j67-cuts2
+reach	pcmax-scheduling-m40-26287-324155-SAT.sanitized	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	10581734		13-j67-cuts2
+reach	pcmax-scheduling-m40-26287-324155-SAT.sanitized	cuts100	--cuts=1	0	TIMEOUT	1800.1	3023906		13-j67-cuts2
+reach	pcmax-scheduling-m43-38782-385402-SAT.sanitized	base	--cuts=0	0	TIMEOUT	1800.0	19442679		13-j67-cuts2
+reach	pcmax-scheduling-m43-38782-385402-SAT.sanitized	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	12509379		13-j67-cuts2
+reach	pcmax-scheduling-m43-38782-385402-SAT.sanitized	cuts100	--cuts=1	0	TIMEOUT	1800.1	3459946		13-j67-cuts2
+reach	php18-mixed-15percent-blocked	base	--cuts=0	0	TIMEOUT	1800.0	46137626		13-j67-cuts2
+reach	php18-mixed-15percent-blocked	cuts	--cuts=1 --cutskeep=5	0	UNSATISFIABLE	0.3	1667		13-j67-cuts2
+reach	php18-mixed-15percent-blocked	cuts100	--cuts=1	0	UNSATISFIABLE	0.3	1667		13-j67-cuts2
+reach	sgen1-unsat-121-100	base	--cuts=0	0	TIMEOUT	1800.0	33862399		13-j67-cuts2
+reach	sgen1-unsat-121-100	cuts	--cuts=1 --cutskeep=5	0	UNSATISFIABLE	0.0	49		13-j67-cuts2
+reach	sgen1-unsat-121-100	cuts100	--cuts=1	0	UNSATISFIABLE	0.0	49		13-j67-cuts2
+reach	sgen3-n260-s62321009-sat	base	--cuts=0	0	TIMEOUT	1800.0	22294275		13-j67-cuts2
+reach	sgen3-n260-s62321009-sat	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	14469372		13-j67-cuts2
+reach	sgen3-n260-s62321009-sat	cuts100	--cuts=1	0	TIMEOUT	1800.0	4126871		13-j67-cuts2
+reach	urqh1c5x5.shuffled-as.sat03-1468.cnf.mis-103.debugged	base	--cuts=0	0	TIMEOUT	1800.0	36907481		13-j67-cuts2
+reach	urqh1c5x5.shuffled-as.sat03-1468.cnf.mis-103.debugged	cuts	--cuts=1 --cutskeep=5	0	TIMEOUT	1800.0	3349220		13-j67-cuts2
+reach	urqh1c5x5.shuffled-as.sat03-1468.cnf.mis-103.debugged	cuts100	--cuts=1	0	TIMEOUT	1800.0	265687		13-j67-cuts2
+timetable	C_492_E_48_T_58	base	--cuts=0	20	TIMEOUT	1800.2	8894777		13-j67-cuts2
+timetable	C_492_E_48_T_58	base	--cuts=0	21	SATISFIABLE	250.1	1176469	ok	13-j67-cuts2
+timetable	C_492_E_48_T_58	base	--cuts=0	22	TIMEOUT	1800.1	9102848		13-j67-cuts2
+timetable	C_492_E_48_T_58	base	--cuts=0	23	TIMEOUT	1800.1	8993923		13-j67-cuts2
+timetable	C_492_E_48_T_58	base	--cuts=0	24	TIMEOUT	1800.1	10781823		13-j67-cuts2
+timetable	C_492_E_48_T_58	base	--cuts=0	25	TIMEOUT	1800.1	10026943		13-j67-cuts2
+timetable	C_492_E_48_T_58	base	--cuts=0	26	SATISFIABLE	182.1	723150	ok	13-j67-cuts2
+timetable	C_492_E_48_T_58	base	--cuts=0	27	TIMEOUT	1800.1	9797942		13-j67-cuts2
+timetable	C_492_E_48_T_58	cuts	--cuts=1	20	TIMEOUT	1800.1	2445702		13-j67-cuts2
+timetable	C_492_E_48_T_58	cuts	--cuts=1	21	TIMEOUT	1800.1	2146827		13-j67-cuts2
+timetable	C_492_E_48_T_58	cuts	--cuts=1	22	TIMEOUT	1800.1	2120858		13-j67-cuts2
+timetable	C_492_E_48_T_58	cuts	--cuts=1	23	TIMEOUT	1800.1	2739693		13-j67-cuts2
+timetable	C_492_E_48_T_58	cuts	--cuts=1	24	TIMEOUT	1800.1	2552951		13-j67-cuts2
+timetable	C_492_E_48_T_58	cuts	--cuts=1	25	TIMEOUT	1800.1	2753238		13-j67-cuts2
+timetable	C_492_E_48_T_58	cuts	--cuts=1	26	TIMEOUT	1800.1	2277637		13-j67-cuts2
+timetable	C_492_E_48_T_58	cuts	--cuts=1	27	TIMEOUT	1800.1	2213484		13-j67-cuts2
+timetable	C_492_E_48_T_58	cuts5	--cuts=1 --cutskeep=5	20	SATISFIABLE	1138.4	3953148	ok	13-j67-cuts2
+timetable	C_492_E_48_T_58	cuts5	--cuts=1 --cutskeep=5	21	TIMEOUT	1800.1	5691799		13-j67-cuts2
+timetable	C_492_E_48_T_58	cuts5	--cuts=1 --cutskeep=5	22	TIMEOUT	1800.1	6388143		13-j67-cuts2
+timetable	C_492_E_48_T_58	cuts5	--cuts=1 --cutskeep=5	23	TIMEOUT	1800.1	6482897		13-j67-cuts2
+timetable	C_492_E_48_T_58	cuts5	--cuts=1 --cutskeep=5	24	TIMEOUT	1800.1	6207286		13-j67-cuts2
+timetable	C_492_E_48_T_58	cuts5	--cuts=1 --cutskeep=5	25	TIMEOUT	1800.1	6196010		13-j67-cuts2
+timetable	C_492_E_48_T_58	cuts5	--cuts=1 --cutskeep=5	26	TIMEOUT	1800.1	5854903		13-j67-cuts2
+timetable	C_492_E_48_T_58	cuts5	--cuts=1 --cutskeep=5	27	SATISFIABLE	1140.7	3837313	ok	13-j67-cuts2
+timetable	C_495_E_48_T_50	base	--cuts=0	20	SATISFIABLE	587.5	3082586	ok	13-j67-cuts2
+timetable	C_495_E_48_T_50	base	--cuts=0	21	SATISFIABLE	1466.0	8290803	ok	13-j67-cuts2
+timetable	C_495_E_48_T_50	base	--cuts=0	22	SATISFIABLE	306.5	1605843	ok	13-j67-cuts2
+timetable	C_495_E_48_T_50	base	--cuts=0	23	TIMEOUT	1800.1	9545058		13-j67-cuts2
+timetable	C_495_E_48_T_50	base	--cuts=0	24	TIMEOUT	1800.1	10156766		13-j67-cuts2
+timetable	C_495_E_48_T_50	base	--cuts=0	25	SATISFIABLE	552.4	3095559	ok	13-j67-cuts2
+timetable	C_495_E_48_T_50	base	--cuts=0	26	TIMEOUT	1800.1	9706422		13-j67-cuts2
+timetable	C_495_E_48_T_50	base	--cuts=0	27	SATISFIABLE	1107.7	6290770	ok	13-j67-cuts2
+timetable	C_495_E_48_T_50	cuts	--cuts=1	20	TIMEOUT	1800.1	2694293		13-j67-cuts2
+timetable	C_495_E_48_T_50	cuts	--cuts=1	21	TIMEOUT	1800.1	2270137		13-j67-cuts2
+timetable	C_495_E_48_T_50	cuts	--cuts=1	22	TIMEOUT	1800.1	2638261		13-j67-cuts2
+timetable	C_495_E_48_T_50	cuts	--cuts=1	23	TIMEOUT	1800.1	2355937		13-j67-cuts2
+timetable	C_495_E_48_T_50	cuts	--cuts=1	24	TIMEOUT	1800.1	2385292		13-j67-cuts2
+timetable	C_495_E_48_T_50	cuts	--cuts=1	25	SATISFIABLE	164.1	340854	ok	13-j67-cuts2
+timetable	C_495_E_48_T_50	cuts	--cuts=1	26	TIMEOUT	1800.1	2266527		13-j67-cuts2
+timetable	C_495_E_48_T_50	cuts	--cuts=1	27	TIMEOUT	1800.1	2508401		13-j67-cuts2
+timetable	C_495_E_48_T_50	cuts5	--cuts=1 --cutskeep=5	20	SATISFIABLE	263.2	872010	ok	13-j67-cuts2
+timetable	C_495_E_48_T_50	cuts5	--cuts=1 --cutskeep=5	21	TIMEOUT	1800.1	6352624		13-j67-cuts2
+timetable	C_495_E_48_T_50	cuts5	--cuts=1 --cutskeep=5	22	TIMEOUT	1800.1	6913361		13-j67-cuts2
+timetable	C_495_E_48_T_50	cuts5	--cuts=1 --cutskeep=5	23	TIMEOUT	1800.1	6130778		13-j67-cuts2
+timetable	C_495_E_48_T_50	cuts5	--cuts=1 --cutskeep=5	24	TIMEOUT	1800.1	6165935		13-j67-cuts2
+timetable	C_495_E_48_T_50	cuts5	--cuts=1 --cutskeep=5	25	TIMEOUT	1800.1	6088173		13-j67-cuts2
+timetable	C_495_E_48_T_50	cuts5	--cuts=1 --cutskeep=5	26	TIMEOUT	1800.1	6364781		13-j67-cuts2
+timetable	C_495_E_48_T_50	cuts5	--cuts=1 --cutskeep=5	27	TIMEOUT	1800.1	6493432		13-j67-cuts2
+timetable	C_495_E_50_T_50	base	--cuts=0	20	SATISFIABLE	1082.5	6284170	ok	13-j67-cuts2
+timetable	C_495_E_50_T_50	base	--cuts=0	21	TIMEOUT	1800.1	9960746		13-j67-cuts2
+timetable	C_495_E_50_T_50	base	--cuts=0	22	TIMEOUT	1800.1	9933244		13-j67-cuts2
+timetable	C_495_E_50_T_50	base	--cuts=0	23	TIMEOUT	1800.1	10328268		13-j67-cuts2
+timetable	C_495_E_50_T_50	base	--cuts=0	24	TIMEOUT	1800.1	9616868		13-j67-cuts2
+timetable	C_495_E_50_T_50	base	--cuts=0	25	TIMEOUT	1800.1	9855148		13-j67-cuts2
+timetable	C_495_E_50_T_50	base	--cuts=0	26	SATISFIABLE	1476.0	7925574	ok	13-j67-cuts2
+timetable	C_495_E_50_T_50	base	--cuts=0	27	SATISFIABLE	1475.4	8252955	ok	13-j67-cuts2
+timetable	C_495_E_50_T_50	cuts	--cuts=1	20	TIMEOUT	1800.1	2448842		13-j67-cuts2
+timetable	C_495_E_50_T_50	cuts	--cuts=1	21	TIMEOUT	1800.1	2179301		13-j67-cuts2
+timetable	C_495_E_50_T_50	cuts	--cuts=1	22	TIMEOUT	1800.1	2395507		13-j67-cuts2
+timetable	C_495_E_50_T_50	cuts	--cuts=1	23	TIMEOUT	1800.1	2300945		13-j67-cuts2
+timetable	C_495_E_50_T_50	cuts	--cuts=1	24	TIMEOUT	1800.1	2620452		13-j67-cuts2
+timetable	C_495_E_50_T_50	cuts	--cuts=1	25	TIMEOUT	1800.1	2428586		13-j67-cuts2
+timetable	C_495_E_50_T_50	cuts	--cuts=1	26	TIMEOUT	1800.1	2634233		13-j67-cuts2
+timetable	C_495_E_50_T_50	cuts	--cuts=1	27	TIMEOUT	1800.1	2511832		13-j67-cuts2
+timetable	C_495_E_50_T_50	cuts5	--cuts=1 --cutskeep=5	20	TIMEOUT	1800.1	6874539		13-j67-cuts2
+timetable	C_495_E_50_T_50	cuts5	--cuts=1 --cutskeep=5	21	SATISFIABLE	837.3	2721217	ok	13-j67-cuts2
+timetable	C_495_E_50_T_50	cuts5	--cuts=1 --cutskeep=5	22	TIMEOUT	1800.1	6090952		13-j67-cuts2
+timetable	C_495_E_50_T_50	cuts5	--cuts=1 --cutskeep=5	23	TIMEOUT	1800.1	5851825		13-j67-cuts2
+timetable	C_495_E_50_T_50	cuts5	--cuts=1 --cutskeep=5	24	TIMEOUT	1800.1	6850743		13-j67-cuts2
+timetable	C_495_E_50_T_50	cuts5	--cuts=1 --cutskeep=5	25	TIMEOUT	1800.1	6426059		13-j67-cuts2
+timetable	C_495_E_50_T_50	cuts5	--cuts=1 --cutskeep=5	26	SATISFIABLE	803.0	3383103	ok	13-j67-cuts2
+timetable	C_495_E_50_T_50	cuts5	--cuts=1 --cutskeep=5	27	TIMEOUT	1800.1	6410725		13-j67-cuts2
+timetable	C_496_E_48_T_50	base	--cuts=0	20	TIMEOUT	1800.1	9948336		13-j67-cuts2
+timetable	C_496_E_48_T_50	base	--cuts=0	21	SATISFIABLE	607.7	3452318	ok	13-j67-cuts2
+timetable	C_496_E_48_T_50	base	--cuts=0	22	SATISFIABLE	1023.9	5749592	ok	13-j67-cuts2
+timetable	C_496_E_48_T_50	base	--cuts=0	23	SATISFIABLE	1015.2	5747870	ok	13-j67-cuts2
+timetable	C_496_E_48_T_50	base	--cuts=0	24	SATISFIABLE	1496.4	7690849	ok	13-j67-cuts2
+timetable	C_496_E_48_T_50	base	--cuts=0	25	SATISFIABLE	997.8	5973635	ok	13-j67-cuts2
+timetable	C_496_E_48_T_50	base	--cuts=0	26	SATISFIABLE	152.1	798113	ok	13-j67-cuts2
+timetable	C_496_E_48_T_50	base	--cuts=0	27	TIMEOUT	1800.1	10369282		13-j67-cuts2
+timetable	C_496_E_48_T_50	cuts	--cuts=1	20	TIMEOUT	1800.1	2833724		13-j67-cuts2
+timetable	C_496_E_48_T_50	cuts	--cuts=1	21	SATISFIABLE	387.1	713331	ok	13-j67-cuts2
+timetable	C_496_E_48_T_50	cuts	--cuts=1	22	TIMEOUT	1800.1	2340474		13-j67-cuts2
+timetable	C_496_E_48_T_50	cuts	--cuts=1	23	TIMEOUT	1800.1	2450365		13-j67-cuts2
+timetable	C_496_E_48_T_50	cuts	--cuts=1	24	SATISFIABLE	1268.7	1907876	ok	13-j67-cuts2
+timetable	C_496_E_48_T_50	cuts	--cuts=1	25	TIMEOUT	1800.1	2872750		13-j67-cuts2
+timetable	C_496_E_48_T_50	cuts	--cuts=1	26	TIMEOUT	1800.1	2917661		13-j67-cuts2
+timetable	C_496_E_48_T_50	cuts	--cuts=1	27	TIMEOUT	1800.1	2445509		13-j67-cuts2
+timetable	C_496_E_48_T_50	cuts5	--cuts=1 --cutskeep=5	20	SATISFIABLE	458.4	1549878	ok	13-j67-cuts2
+timetable	C_496_E_48_T_50	cuts5	--cuts=1 --cutskeep=5	21	TIMEOUT	1800.1	6375541		13-j67-cuts2
+timetable	C_496_E_48_T_50	cuts5	--cuts=1 --cutskeep=5	22	SATISFIABLE	216.1	618049	ok	13-j67-cuts2
+timetable	C_496_E_48_T_50	cuts5	--cuts=1 --cutskeep=5	23	TIMEOUT	1800.1	6483468		13-j67-cuts2
+timetable	C_496_E_48_T_50	cuts5	--cuts=1 --cutskeep=5	24	SATISFIABLE	1599.3	5756603	ok	13-j67-cuts2
+timetable	C_496_E_48_T_50	cuts5	--cuts=1 --cutskeep=5	25	TIMEOUT	1800.1	6073372		13-j67-cuts2
+timetable	C_496_E_48_T_50	cuts5	--cuts=1 --cutskeep=5	26	TIMEOUT	1800.1	6722519		13-j67-cuts2
+timetable	C_496_E_48_T_50	cuts5	--cuts=1 --cutskeep=5	27	TIMEOUT	1800.1	7488977		13-j67-cuts2
+timetable	SC23_C_488_E_50	base	--cuts=0	20	SATISFIABLE	109.1	428955	ok	13-j67-cuts2
+timetable	SC23_C_488_E_50	base	--cuts=0	21	TIMEOUT	1800.1	9518349		13-j67-cuts2
+timetable	SC23_C_488_E_50	base	--cuts=0	22	SATISFIABLE	210.6	943615	ok	13-j67-cuts2
+timetable	SC23_C_488_E_50	base	--cuts=0	23	TIMEOUT	1800.1	10317840		13-j67-cuts2
+timetable	SC23_C_488_E_50	base	--cuts=0	24	SATISFIABLE	177.3	788537	ok	13-j67-cuts2
+timetable	SC23_C_488_E_50	base	--cuts=0	25	SATISFIABLE	402.6	2093503	ok	13-j67-cuts2
+timetable	SC23_C_488_E_50	base	--cuts=0	26	SATISFIABLE	63.7	179615	ok	13-j67-cuts2
+timetable	SC23_C_488_E_50	base	--cuts=0	27	TIMEOUT	1800.1	10128806		13-j67-cuts2
+timetable	SC23_C_488_E_50	cuts	--cuts=1	20	TIMEOUT	1800.1	2158598		13-j67-cuts2
+timetable	SC23_C_488_E_50	cuts	--cuts=1	21	TIMEOUT	1800.1	2190175		13-j67-cuts2
+timetable	SC23_C_488_E_50	cuts	--cuts=1	22	TIMEOUT	1800.1	2443153		13-j67-cuts2
+timetable	SC23_C_488_E_50	cuts	--cuts=1	23	TIMEOUT	1800.1	2533094		13-j67-cuts2
+timetable	SC23_C_488_E_50	cuts	--cuts=1	24	SATISFIABLE	436.2	679717	ok	13-j67-cuts2
+timetable	SC23_C_488_E_50	cuts	--cuts=1	25	SATISFIABLE	256.7	522489	ok	13-j67-cuts2
+timetable	SC23_C_488_E_50	cuts	--cuts=1	26	TIMEOUT	1800.1	2312822		13-j67-cuts2
+timetable	SC23_C_488_E_50	cuts	--cuts=1	27	TIMEOUT	1800.1	2360060		13-j67-cuts2
+timetable	SC23_C_488_E_50	cuts5	--cuts=1 --cutskeep=5	20	SATISFIABLE	561.8	1778737	ok	13-j67-cuts2
+timetable	SC23_C_488_E_50	cuts5	--cuts=1 --cutskeep=5	21	TIMEOUT	1800.1	6302425		13-j67-cuts2
+timetable	SC23_C_488_E_50	cuts5	--cuts=1 --cutskeep=5	22	TIMEOUT	1800.1	6441837		13-j67-cuts2
+timetable	SC23_C_488_E_50	cuts5	--cuts=1 --cutskeep=5	23	SATISFIABLE	430.1	1399821	ok	13-j67-cuts2
+timetable	SC23_C_488_E_50	cuts5	--cuts=1 --cutskeep=5	24	SATISFIABLE	236.1	667481	ok	13-j67-cuts2
+timetable	SC23_C_488_E_50	cuts5	--cuts=1 --cutskeep=5	25	TIMEOUT	1800.1	6674642		13-j67-cuts2
+timetable	SC23_C_488_E_50	cuts5	--cuts=1 --cutskeep=5	26	TIMEOUT	1800.1	6068078		13-j67-cuts2
+timetable	SC23_C_488_E_50	cuts5	--cuts=1 --cutskeep=5	27	TIMEOUT	1800.1	6466362		13-j67-cuts2
+timetable	SC23_C_490_E_50	base	--cuts=0	20	SATISFIABLE	439.5	2328998	ok	13-j67-cuts2
+timetable	SC23_C_490_E_50	base	--cuts=0	21	SATISFIABLE	109.0	394453	ok	13-j67-cuts2
+timetable	SC23_C_490_E_50	base	--cuts=0	22	TIMEOUT	1800.1	10023772		13-j67-cuts2
+timetable	SC23_C_490_E_50	base	--cuts=0	23	SATISFIABLE	235.4	1082239	ok	13-j67-cuts2
+timetable	SC23_C_490_E_50	base	--cuts=0	24	SATISFIABLE	487.1	2566109	ok	13-j67-cuts2
+timetable	SC23_C_490_E_50	base	--cuts=0	25	TIMEOUT	1800.1	10262131		13-j67-cuts2
+timetable	SC23_C_490_E_50	base	--cuts=0	26	SATISFIABLE	701.2	4258535	ok	13-j67-cuts2
+timetable	SC23_C_490_E_50	base	--cuts=0	27	TIMEOUT	1800.1	10161722		13-j67-cuts2
+timetable	SC23_C_490_E_50	cuts	--cuts=1	20	SATISFIABLE	901.3	1208685	ok	13-j67-cuts2
+timetable	SC23_C_490_E_50	cuts	--cuts=1	21	TIMEOUT	1800.1	2132309		13-j67-cuts2
+timetable	SC23_C_490_E_50	cuts	--cuts=1	22	TIMEOUT	1800.1	2167354		13-j67-cuts2
+timetable	SC23_C_490_E_50	cuts	--cuts=1	23	SATISFIABLE	892.7	1218268	ok	13-j67-cuts2
+timetable	SC23_C_490_E_50	cuts	--cuts=1	24	TIMEOUT	1800.1	2309193		13-j67-cuts2
+timetable	SC23_C_490_E_50	cuts	--cuts=1	25	SATISFIABLE	260.1	467593	ok	13-j67-cuts2
+timetable	SC23_C_490_E_50	cuts	--cuts=1	26	TIMEOUT	1800.1	2088471		13-j67-cuts2
+timetable	SC23_C_490_E_50	cuts	--cuts=1	27	TIMEOUT	1800.1	2463108		13-j67-cuts2
+timetable	SC23_C_490_E_50	cuts5	--cuts=1 --cutskeep=5	20	TIMEOUT	1800.1	6126768		13-j67-cuts2
+timetable	SC23_C_490_E_50	cuts5	--cuts=1 --cutskeep=5	21	TIMEOUT	1800.1	6010578		13-j67-cuts2
+timetable	SC23_C_490_E_50	cuts5	--cuts=1 --cutskeep=5	22	TIMEOUT	1800.1	5861756		13-j67-cuts2
+timetable	SC23_C_490_E_50	cuts5	--cuts=1 --cutskeep=5	23	SATISFIABLE	740.3	2375158	ok	13-j67-cuts2
+timetable	SC23_C_490_E_50	cuts5	--cuts=1 --cutskeep=5	24	SATISFIABLE	92.1	219880	ok	13-j67-cuts2
+timetable	SC23_C_490_E_50	cuts5	--cuts=1 --cutskeep=5	25	TIMEOUT	1800.1	6779531		13-j67-cuts2
+timetable	SC23_C_490_E_50	cuts5	--cuts=1 --cutskeep=5	26	TIMEOUT	1800.1	6224532		13-j67-cuts2
+timetable	SC23_C_490_E_50	cuts5	--cuts=1 --cutskeep=5	27	TIMEOUT	1800.1	6623833		13-j67-cuts2

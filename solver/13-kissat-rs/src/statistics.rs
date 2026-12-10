@@ -202,6 +202,7 @@ statistics_fields! {
     forward_strengthened, // STATISTIC
     gauss_ticks, // not in kissat: the parity engine's work (src/gauss.rs)
     card_ticks, // not in kissat: the card engine's work (src/card.rs)
+    cuts_ticks, // not in kissat: the cutting-planes engine's work (src/cuts.rs)
     forward_subsumed, // STATISTIC
     forward_subsumptions, // METRIC (re-enabled)
     garbage_collections, // METRIC (re-enabled)

@@ -819,6 +819,11 @@ pub fn sparse_collect(solver: &mut Solver, compact: bool, start: Reference) {
     let move_ = sparse_sweep_garbage_clauses(solver, compact, start);
     if compact {
         crate::compact::finalize_compacting(solver, vars, mfixed);
+        // Not in kissat: the cutting-planes engine follows the renumbering
+        // (src/cuts.rs)
+        if solver.cuts.on {
+            crate::cuts::compacted(solver);
+        }
     }
     if move_ != INVALID_REF {
         move_redundant_clauses_to_the_end(solver, move_);

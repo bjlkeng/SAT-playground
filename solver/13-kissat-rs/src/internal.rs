@@ -91,6 +91,10 @@ impl Assigned {
     /// (`reason` holds the row index), to be made into a clause when
     /// conflict analysis asks (src/gauss.rs, `materialize`).
     pub const GAUSS: u32 = 1 << 5;
+    /// Not in kissat: set together with GAUSS when the reason is a
+    /// constraint of the cutting-planes engine (`reason` holds its index;
+    /// src/cuts.rs). Every reader that skips a GAUSS reason skips it too.
+    pub const CUTS: u32 = 1 << 6;
 
     /// `struct assigned b = {level, trail, analyzed=false, binary, ...}`:
     /// the fresh record kissat_assign stores.
@@ -129,6 +133,10 @@ impl Assigned {
         self.flags & Self::GAUSS != 0
     }
     #[inline(always)]
+    pub fn cuts(&self) -> bool {
+        self.flags & Self::CUTS != 0
+    }
+    #[inline(always)]
     fn set_flag(&mut self, bit: u32, v: bool) {
         self.flags = (self.flags & !bit) | if v { bit } else { 0 };
     }
@@ -151,6 +159,10 @@ impl Assigned {
     #[inline(always)]
     pub fn set_gauss(&mut self, v: bool) {
         self.set_flag(Self::GAUSS, v)
+    }
+    #[inline(always)]
+    pub fn set_cuts(&mut self, v: bool) {
+        self.set_flag(Self::CUTS, v)
     }
     #[inline(always)]
     pub fn set_shrinkable(&mut self, v: bool) {
@@ -352,6 +364,8 @@ pub struct Solver {
     pub gauss: crate::gauss::State, // not in kissat: the parity engine (src/gauss.rs)
     pub gaussproof: crate::gaussproof::State, // not in kissat: its proof (src/gaussproof.rs)
     pub card: crate::card::State, // not in kissat: the card engine (src/card.rs)
+    pub cuts: crate::cuts::State, // not in kissat: the cutting-planes engine (src/cuts.rs)
+    pub enumer: crate::structenum::State, // not in kissat: the input enumeration (src/structenum.rs)
     pub freewalk: crate::freewalk::FreeWalk, // not in kissat: the free-choice walk (src/freewalk.rs)
     pub weigh: crate::structweigh::Weigh, // not in kissat: the weighing-puzzle pass (src/structweigh.rs)
     pub control: crate::control::Control, // not in kissat: control words (src/control.rs)
@@ -588,6 +602,7 @@ pub fn print_statistics(solver: &mut Solver) {
     // when it did not run
     crate::gauss::report(solver);
     crate::card::report(solver);
+    crate::cuts::report(solver);
     // Not in kissat: the free-choice walk's exit line; nothing when it is off
     crate::freewalk::report(solver);
     // Not in kissat: the control decisions' exit line; nothing when off

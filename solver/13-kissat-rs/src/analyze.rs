@@ -575,6 +575,11 @@ pub fn analyze(solver: &mut Solver, conflict: Conflict) -> i32 {
         let stable = solver.stable as usize;
         crate::smooth::update_smooth(&mut solver.averages[stable].level, level as f64);
     }
+    // Not in kissat: the cutting-planes engine analyses the conflict first,
+    // while the trail still stands (src/cuts.rs)
+    if solver.cuts.on && !solver.probing {
+        crate::cuts::conflict(solver, conflict);
+    }
     let mut conflict = conflict;
     let mut res: i32;
     loop {
@@ -625,6 +630,11 @@ pub fn analyze(solver: &mut Solver, conflict: Conflict) -> i32 {
         }
     }
     profile::stop_checked(solver, Prof::analyze); // STOP (analyze)
+    // Not in kissat: what the cutting-planes engine's analysis ended with
+    // joins its store after the backjump; it may have refuted the formula
+    if res > 0 && solver.cuts.on && !solver.probing && crate::cuts::learned(solver) {
+        return 20;
+    }
     if res > 0 {
         0
     } else {

@@ -99,7 +99,7 @@ impl Derived {
 
 pub fn enabled(solver: &Solver) -> bool {
     let o = &solver.options;
-    o.card != 0 || o.structsym != 0 || o.structpoints != 0 || o.structsymext != 0 || o.structparity != 0 || o.structcount != 0 || o.structcsp != 0 || o.gauss != 0 || o.structarith != 0 || o.structsort != 0 || o.structdiv != 0 || o.structdd != 0 || o.structnum != 0 || o.structpair != 0 || o.structmatch != 0 || o.structweigh != 0 || o.freeread != 0 || o.freewalk != 0 || crate::roles::wants_reading(solver)
+    o.card != 0 || o.cuts != 0 || o.structplanes != 0 || o.structenum != 0 || o.structsym != 0 || o.structpoints != 0 || o.structsymext != 0 || o.structparity != 0 || o.structcount != 0 || o.structcsp != 0 || o.gauss != 0 || o.structarith != 0 || o.structsort != 0 || o.structdiv != 0 || o.structdd != 0 || o.structnum != 0 || o.structpair != 0 || o.structmatch != 0 || o.structweigh != 0 || o.freeread != 0 || o.freewalk != 0 || crate::roles::wants_reading(solver)
 }
 
 /// The free-choice reading runs (for its report, for the walk, or for the
@@ -837,13 +837,14 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             let own = cap((solver.options.structnumticks as u64).saturating_mul(1000), solver);
             crate::structnum::run(&formula, &mut derived, own, &mut solver.statistics.ticks, stop_ref);
         }
-        if solver.options.card != 0 && !derived.refuted {
+        let mut planes_model = false;
+        if (solver.options.card != 0 || solver.options.cuts != 0 || solver.options.structplanes != 0) && !derived.refuted {
             // the count and alldifferent engine's constraints (src/card.rs), last,
             // within a limit of their own from where the passes stopped: the limits
             // above are tick counts to stop at, so reading first would use them up
             let t0 = solver.statistics.ticks;
             let own = cap((solver.options.cardreadticks as u64).saturating_mul(1000), solver);
-            let reading = crate::cardread::read(&formula, own, &mut solver.statistics.ticks, stop_ref);
+            let mut reading = crate::cardread::read(&formula, own, &mut solver.statistics.ticks, stop_ref);
             let t1 = solver.statistics.ticks;
             let own = cap((solver.options.cardreadticks as u64).saturating_mul(1000), solver);
             let grids = crate::gridread::read(&formula, own, &mut solver.statistics.ticks, stop_ref);
@@ -854,16 +855,62 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
                 solver.card.s.forms_found[c.form as usize] += 1;
             }
             solver.card.s.grids_found = grids.len() as u64;
+            // the cutting-planes pass (src/structplanes.rs): a short search
+            // of a helper solver over the same constraints, with a limit of
+            // its own taken here; it derives nothing unless it refutes
+            if solver.options.structplanes != 0 {
+                if stop_ref.load(std::sync::atomic::Ordering::Relaxed) {
+                    println!("c structplanes status={} where=start", if pass.short() { "no-room" } else { "stopped" });
+                } else {
+                    let own = cap((solver.options.structplanesticks as u64).saturating_mul(1000), solver);
+                    let conflicts = solver.options.structplanesconflicts as u64;
+                    let guard = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
+                    let model = crate::structplanes::run(&formula, &mut reading, &grids, &mut derived, conflicts, own, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
+                    drop(guard);
+                    if let Some(model) = model {
+                        // the helper found a model, checked against every
+                        // clause of the input: it is answered the way the
+                        // free-choice walk's model is (src/freewalk.rs)
+                        solver.freewalk.model = Some(model);
+                        planes_model = true;
+                    }
+                }
+            }
+            // the cutting-planes engine holds the same constraints (src/cuts.rs)
+            if solver.options.cuts != 0 && !derived.refuted && !planes_model {
+                crate::cuts::take(solver, &reading, &grids);
+            }
             solver.card.reading = reading;
             solver.card.grids = grids;
             let own = cap((solver.options.cardreadticks as u64).saturating_mul(1000), solver);
-            crate::card::build(solver, &formula, own, stop_ref);
+            if solver.options.card != 0 && !derived.refuted && !planes_model {
+                crate::card::build(solver, &formula, own, stop_ref);
+            } else {
+                solver.card.reading = Default::default();
+                solver.card.grids = Vec::new();
+            }
             solver.card.s.count_read_ticks = t1 - t0;
             solver.card.s.grid_read_ticks = t2 - t1;
             solver.card.s.build_ticks = solver.statistics.ticks - t2;
         }
         if reading_on(solver) {
-            free_choices(solver, &formula, &lits, derived.refuted, stop_ref);
+            if planes_model {
+                // (as after the weighing-puzzle pass: a model is there)
+                if solver.options.freeread != 0 {
+                    println!("c freeread status=skipped (the cutting-planes pass found a model)");
+                }
+                if solver.options.freewalk != 0 {
+                    crate::freewalk::unread(solver, "skipped");
+                }
+            } else {
+                free_choices(solver, &formula, &lits, derived.refuted, stop_ref);
+            }
+        }
+        if solver.options.structenum != 0 && !derived.refuted && !planes_model && solver.freewalk.model.is_none() && !stop_ref.load(std::sync::atomic::Ordering::Relaxed) {
+            // the input enumeration (src/structenum.rs): only the reading
+            // here, last; the enumeration itself takes its turn in the search
+            let own = cap((solver.options.structenumreadticks as u64).saturating_mul(1000), solver);
+            crate::structenum::prepare(solver, &formula, &lits, own);
         }
         if pass.short() {
             // not in kissat (src/room.rs)

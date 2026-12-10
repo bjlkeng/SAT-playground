@@ -310,6 +310,10 @@ pub fn search(solver: &mut Solver) -> i32 {
     if res == 0 {
         crate::card::start(solver);
     }
+    // Not in kissat: the cutting-planes engine's constraints, after preprocessing
+    if res == 0 && !crate::cuts::build(solver) {
+        res = 20;
+    }
     if res == 0 && searching(solver) {
         start_search(solver);
         while res == 0 {
@@ -374,20 +378,26 @@ pub fn search(solver: &mut Solver) -> i32 {
                 // Not in kissat: the parity engine stands aside during
                 // inprocessing and re-reads the assignment after it
                 solver.gauss.suspended = true;
+                solver.cuts.suspended = true;
                 res = crate::probe::probe(solver);
                 solver.gauss.suspended = false;
+                solver.cuts.suspended = false;
                 if res == 0 {
                     crate::gauss::resync(solver);
+                    crate::cuts::resync(solver);
                     if solver.inconsistent {
                         res = 20;
                     }
                 }
             } else if crate::eliminate::eliminating(solver) {
                 solver.gauss.suspended = true;
+                solver.cuts.suspended = true;
                 res = crate::eliminate::eliminate(solver);
                 solver.gauss.suspended = false;
+                solver.cuts.suspended = false;
                 if res == 0 {
                     crate::gauss::resync(solver);
+                    crate::cuts::resync(solver);
                     if solver.inconsistent {
                         res = 20;
                     }
@@ -396,6 +406,14 @@ pub fn search(solver: &mut Solver) -> i32 {
                 break;
             } else if decision_limit_hit(solver) {
                 break;
+            } else if crate::structenum::due(solver) {
+                // Not in kissat: the input enumeration of a circuit with few
+                // inputs, once, when the search has done as much work as it
+                // costs (src/structenum.rs); it changes nothing the search
+                // reads
+                if crate::structenum::turn(solver) {
+                    res = 10;
+                }
             } else if crate::freewalk::turn_due(solver) {
                 // Not in kissat: the free-choice walk's turn (freewalk=2); it
                 // changes nothing the search reads, so the search goes on as

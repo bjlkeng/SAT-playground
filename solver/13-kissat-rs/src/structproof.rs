@@ -173,6 +173,23 @@ impl Writer {
         Ok(self.constraints)
     }
 
+    /// A check, no derivation: constraint `id` is exactly "at least `need`
+    /// of `lits`" (the rule `e`). It makes no constraint and takes no id.
+    pub fn equals_card(&mut self, lits: &[i32], need: i64, id: u64) -> std::io::Result<()> {
+        let mut line = String::from("e");
+        for &l in lits {
+            line.push_str(&format!(" 1 {}", lit_str(l)));
+        }
+        line.push_str(&format!(" >= {} : {} ;", need, id));
+        if let Err(e) = writeln!(self.out, "{}", line) {
+            self.failed = true;
+            return Err(e);
+        }
+        self.steps += 1;
+        self.written += lits.len() as u64 + 1;
+        Ok(())
+    }
+
     /// A linear constraint proven by contradiction (`pbc`): VeriPB adds the
     /// negation and the subproof's `rup` clauses must reach the empty
     /// clause. `terms` are (coefficient, literal) pairs, the constraint

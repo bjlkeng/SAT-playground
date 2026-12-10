@@ -894,6 +894,11 @@ fn assign_lazy(solver: &mut Solver, r: usize, col: u32, value: bool, level: u32)
 pub fn materialize_reason(solver: &mut Solver, lit: u32) {
     let v = idx(lit) as usize;
     let a = solver.assigned[v];
+    if a.cuts() {
+        // a constraint of the cutting-planes engine, tagged the same way
+        crate::cuts::materialize_reason(solver, lit);
+        return;
+    }
     debug_assert!(a.gauss() && !a.binary());
     debug_assert!(solver.values[lit as usize] > 0);
     let r = a.reason as usize;
@@ -914,6 +919,22 @@ pub fn materialize_reason(solver: &mut Solver, lit: u32) {
     } else {
         a.reason = reference;
     }
+}
+
+/// The literals of the clause a row stands for as the reason of `lit` (the
+/// literal first, then the row's other variables as false literals, those
+/// fixed at the root left out), without making the clause: for the
+/// cutting-planes engine's own analysis (src/cuts.rs), which must not add
+/// to the clause arena.
+pub fn reason_literals(solver: &mut Solver, lit: u32) -> Vec<u32> {
+    let v = idx(lit) as usize;
+    let a = solver.assigned[v];
+    debug_assert!(a.gauss() && !a.cuts() && !a.binary());
+    let r = a.reason as usize;
+    let col = solver.gauss.col_of[v];
+    let value = crate::literal::negated(lit) == 0;
+    clause_of(solver, r, col, value);
+    solver.gauss.clause_buf.clone()
 }
 
 /// The record of the assignment of `lit`'s variable, with its reason made

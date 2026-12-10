@@ -329,8 +329,12 @@ fn search_propagate_literal(solver: &mut Solver, lit: u32) -> Option<Conflict> {
 }
 
 fn update_search_propagation_statistics(solver: &mut Solver, saved_propagate: usize) {
-    debug_assert!(saved_propagate <= solver.propagate);
-    let propagated = (solver.propagate - saved_propagate) as u64;
+    // Not in kissat: an engine that learns a unit the assignment
+    // contradicts backtracks to the root inside this propagation
+    // (src/gauss.rs, src/cuts.rs), and the trail is then shorter than at
+    // the start: nothing is counted for that call
+    debug_assert!(saved_propagate <= solver.propagate || solver.gauss.on || solver.cuts.on);
+    let propagated = solver.propagate.saturating_sub(saved_propagate) as u64;
 
     solver.statistics.propagations += propagated; // ADD (propagations, ...)
     solver.statistics.ticks += solver.ticks; // ADD (ticks, ...)
@@ -401,16 +405,37 @@ pub fn search_propagate(solver: &mut Solver) -> Option<Conflict> {
     let mut conflict = search_propagate_all(solver);
     // Not in kissat: the parity engine (src/gauss.rs) reads the trail once
     // the clauses are at a fixpoint; what it assigns is propagated in turn
-    if solver.gauss.on && conflict.is_none() {
+    // (and the cutting-planes engine, src/cuts.rs, once the clauses and the
+    // parity engine are both at a fixpoint)
+    if (solver.gauss.on || solver.cuts.on) && conflict.is_none() {
         loop {
-            conflict = crate::gauss::propagate(solver);
-            if conflict.is_some() || solver.propagate == solver.trail.len() {
-                break;
+            if solver.gauss.on {
+                conflict = crate::gauss::propagate(solver);
+                if conflict.is_some() {
+                    break;
+                }
+                if solver.propagate != solver.trail.len() {
+                    conflict = search_propagate_all(solver);
+                    if conflict.is_some() {
+                        break;
+                    }
+                    continue;
+                }
             }
-            conflict = search_propagate_all(solver);
-            if conflict.is_some() {
-                break;
+            if solver.cuts.on {
+                conflict = crate::cuts::propagate(solver);
+                if conflict.is_some() {
+                    break;
+                }
+                if solver.propagate != solver.trail.len() {
+                    conflict = search_propagate_all(solver);
+                    if conflict.is_some() {
+                        break;
+                    }
+                    continue;
+                }
             }
+            break;
         }
     }
     update_search_propagation_statistics(solver, saved_propagate);

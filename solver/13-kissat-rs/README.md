@@ -125,6 +125,23 @@ handed to clause learners help none of them, such notes come up on the
 timetable family and a few formulas we already solve, and starting from a
 solution of the simplified problem is no better than the shipped start.
 
+**Three options built on 2026-12-09, all off by default** (epic `d96.31`;
+the owner asked for cutting-planes conflict analysis and for a look at
+which other theories the unsolved families call for). `cuts`: cardinality
+constraints ("at least k of these n literals") held and learned in the
+search by cutting planes; it refutes two formulas the default lacks and
+loses the timetable models, so it is an experiment. `structplanes`: the
+same engine in a helper solver before the search, its run written into the
+proof: 37 answers on the 1,169 formulas of the three tracks, two of them
+on formulas no competition solver solved and three on formulas the default
+needs 5 to 20 minutes for. `structenum`: a formula that is a circuit with
+at most 34 free inputs is answered by trying every input value: 27 models,
+20 of them on lines the default leaves unsolved. The survey found no
+second theory with a measurement behind an engine. Whether the last two go
+on by default is the owner's call. Details: "Theory engines: cutting planes
+over recovered cardinality constraints, a survey of the unsolved families,
+and input enumeration".
+
 **Work clock (plan step A′, 2026-09-15).** The binary prints one extra
 line at every exit, after the `[ resources ]` section:
 
@@ -17597,6 +17614,589 @@ Names: frozen builds `solver/13-j53-pairdefault-snapshot` (before,
 `c6a7ef01`), `solver/13-j54-kitten-snapshot` (the helper solver's fix alone,
 `d9166f8a`), `solver/13-j55-oneround-snapshot` (new, `585a59aa`);
 `log/oneround-2026-12-06/` (`check.sh`, `check.txt`, `sample/`, `gates.sh`).
+
+## Theory engines: cutting planes over recovered cardinality constraints, a survey of the unsolved families, and input enumeration (2026-12-09; epic `SAT-playground-d96.31`)
+
+**The question.** The owner, on 2026-12-09, after the measurements of "Count
+notes" (next section): "Build the cutting plane conflict analysis and test it
+out. Also look over all other instance family we've seen and see if there are
+other theories we can build a similar engine for like the parity one. Build
+those out and test on those instances." The two conditions of 2026-12-08
+stand: no cost on formulas where the structure is not detected, and one
+general framework, nothing specific to one family.
+
+**The result.** Three options, all off by default. No second theory with
+an engine of the XOR engine's kind has a measurement behind it; the largest
+gain found is a preprocessing step that is not a theory engine.
+
+| what | option | on the 1,169 formulas of the three tracks | cost |
+|---|---|---|---|
+| cardinality constraints held, explained and learned in the search | `cuts` | 2 refutations the default lacks; it loses the timetable models (13 and 8 of 48 runs against 26) | no proof; a quarter of the conflicts in a long run |
+| the same engine in a helper solver before the search, with a proof | `structplanes` | 37 answers: 2 on formulas no competition solver solved, 3 on formulas the default needs 5 to 20 minutes for, 32 the default has in under 90 s | 23M ticks (about a second) on 583 formulas; none on 247 |
+| the survey of the 200 unsolved lines | | no second theory supported | |
+| every input value of a circuit with at most 34 inputs | `structenum` | 27 models, 20 on lines the default leaves unsolved | a reading of 2.3M ticks in the middle, 20M at the most; the enumeration only after the search has done as much |
+
+**Terms used below, each once.**
+- A *cardinality constraint* says "at least k of these n literals are true".
+  A clause is k = 1. "At most one of x1..xn" is "at least n - 1 of their
+  negations".
+- *Slack* of a constraint under a partial assignment: the number of its
+  literals that are not false, minus k. Negative slack is a conflict; slack
+  zero forces every literal that is not false.
+- *Cutting planes* is the proof system that adds linear inequalities over
+  0/1 variables, multiplies them, and divides with rounding. *Generalized
+  resolution* is conflict analysis in it: the conflict constraint and the
+  reason of a literal are added so that the literal cancels. A solver that
+  learns this way is a *pseudo-Boolean solver* (Exact is the one used here
+  as a yardstick).
+- A *reason* of a propagated literal is the constraint that forced it;
+  CDCL's conflict analysis resolves the conflict clause with reasons.
+- *VeriPB* is the proof checker for cutting-planes proofs; `rup` is its line
+  for a constraint that unit propagation gives, `pol` its line for an
+  explicit sum. *DRAT* is the clause-only proof format of the search.
+- A *helper solver* is a second instance of the solver that a preprocessing
+  pass loads and runs under a limit (the divider and sorter passes have
+  them).
+
+**A toy.** Three pigeons, two holes; `p_ij` says pigeon i sits in hole j.
+Three clauses `(p_i1 v p_i2)`, and for each hole three clauses
+`(-p_1j v -p_2j)`, `(-p_1j v -p_3j)`, `(-p_2j v -p_3j)`.
+
+| step | what | constraint |
+|---|---|---|
+| 1 | hole 1's three clauses added up: `2 (-p_11 + -p_21 + -p_31) >= 3` | |
+| 2 | divided by 2, rounded up | at least 2 of `-p_11, -p_21, -p_31` |
+| 3 | the same for hole 2 | at least 2 of `-p_12, -p_22, -p_32` |
+| 4 | the three pigeon clauses added up | `p_11 + p_12 + ... + p_32 >= 3` |
+| 5 | 2 + 3 + 4: every `p` meets its negation and the pair is the constant 1 | `6 >= 7` |
+
+Resolution, which is what CDCL's learned clauses are made by, needs a number
+of clauses that grows exponentially with the pigeons for this.
+
+### 1. The engine (`src/cuts.rs`, option `cuts`, off by default)
+
+What it does, in the toy's terms:
+
+1. **Holds** the cardinality constraints the structure pass's readers
+   recover (the two "at least 2 of" constraints of steps 2 and 3; the pair
+   clauses stay in the formula) and the ones it learns. A constraint
+   "at least k of n" watches k + 1 of its literals, the way a clause watches
+   two.
+2. **Explains.** Clause propagation comes first and the CNF still holds each
+   constraint's encoding, so nearly every literal a constraint forces has
+   been assigned by a clause already. The engine records the constraint as
+   that literal's *alternative reason* when the constraint's false literals
+   all stand before the literal on the trail. A literal the engine itself
+   assigns gets the constraint as its reason; kissat's analysis is handed a
+   clause for it on demand (the literal and the constraint's false
+   literals), as the XOR engine does.
+3. **Learns.** At a conflict in which a constraint took part (as the
+   conflict, or as a reason or alternative reason on the conflict level),
+   a second analysis runs beside kissat's: generalized resolution along the
+   conflict level, with alternative reasons before clause reasons, until one
+   false literal of that level is left. The sum is reduced to the strongest
+   cardinality constraint it implies. With k >= 2 it is kept, watched and
+   propagated; a clause is dropped (kissat learns its own clause from the
+   same conflict).
+
+kissat's analysis, learned clause and backjump are untouched. No variable is
+frozen: after inprocessing the engine rebuilds its constraints, and a literal
+of an eliminated variable is weakened away.
+
+**Why the alternative reasons.** Without them the engine sees only clause
+reasons and its analysis is resolution: Exact itself, given the recovered
+constraints *beside* the pair clauses, does not refute 11 pigeons in 10
+holes in 60 s (1.5 million conflicts); with the constraints *in place of*
+the pair clauses it needs 6 conflicts. The engine, with the pair clauses
+left in the formula, needs 10.
+
+**Checks.**
+
+| check | result |
+|---|---|
+| 11 pigeons in 10 holes, stock path | 10 conflicts with the engine, 147,461 without |
+| random formulas (items that need 1 or 2 of some slots, slots that hold at most 1 or 2, random short clauses): answer with the engine against answer without, the committed build | 600 of 600 equal; 201 have a model (3,100 more with earlier builds, after two crashes of the first one were fixed) |
+| every learned constraint against a model of the formula (test hook `SAT_CUTS_MODEL`) | none broken on those 201, and none of 58,186 on the timetable formula `C_492_E_48_T_58` |
+| work the engine counted and did not put on the clock at the exit (`pending` in its report line) | 0 in every run of the fuzzer and of the tests |
+| the option off against the build before (`tools/as_baseline.py`, every exact field, 2G of work) | 100 of 100 medium formulas, 9 of 9 on the stock path |
+| conflicts a second on `C_492_E_48_T_58` | 2,463 with the engine, 3,807 without (a first version with a counter per constraint: 1,655) |
+
+**It does not find the timetable models; it loses them.** The six timetable
+formulas with a model, seeds 20 to 27, 1,800 s, no proof file, every model
+checked (`log/cuts-2026-12-09/tt1.tsv`):
+
+| arm | models found, of 48 runs |
+|---|---|
+| the default | 26 |
+| the engine, 5,000 learned constraints kept | 13 |
+| the engine, 100,000 kept | 8 |
+
+By formula the engine with 5,000 kept is better on none and worse on four.
+In the 100,000 arm the run makes a quarter of the conflicts (2.4 million
+against 9 million in 1,800 s). So Exact's 30 models in 30 runs do not come
+from having learned cardinality constraints beside a clause-learning search.
+This agrees with the measurement of 2026-12-08 (Exact's learned constraints
+handed to our solver: 3 of 24 against 11 of 24).
+
+**It refutes two formulas nobody refutes.** `php18-mixed-15percent-blocked`
+(2023; pigeons with several at-most-one encodings mixed and symmetry-breaking
+clauses; answer not known to the benchmark database) in 1,667 to 3,483
+conflicts at four seeds, under a second; `sgen1-unsat-121-100` (2024) in 49
+conflicts. The default solves neither in 1,800 s, and no solver of the 2023
+and 2024 competitions, main or parallel track, solved either. Exact refutes
+both as well.
+
+**No proof in this form.** A learned cardinality constraint is derived from
+learned clauses. The proof of a run is two files: VeriPB for what the
+structure pass derives from the input, DRAT for the search. The VeriPB file
+does not hold the learned clauses and DRAT has no cutting planes. So with a
+proof file the engine does not attach (the run says so), and the
+competition interface always writes one.
+
+### 2. The pass (`src/structplanes.rs`, option `structplanes`, off by default)
+
+The engine's wins are refutations that take a few thousand conflicts, and
+its long runs lose. So: the engine runs **for a short while in a helper
+solver before the search**, and its whole run goes into the structure pass's
+VeriPB proof.
+
+1. The recovered constraints with k >= 2 and the at-most-one constraints
+   over three or more literals are taken (nothing recovered: the pass does
+   no work).
+2. The formula is loaded into a helper solver with no inprocessing and no
+   other pass or engine, with the engine on, under a conflict limit (20,000)
+   and a work limit (30M ticks for the whole pass; loading counts, the
+   helper's search gets three quarters of what is left, and a proof is
+   written only when the rest covers it).
+3. No answer within the limits: nothing is derived. The main search is the
+   one without the pass, with the work clock higher by the pass's own work.
+4. A model: it is checked against every clause of the input and answered.
+5. A refutation: the recovered constraints are proved from the input (the
+   readers' own proofs), then every clause the helper learned is a `rup`
+   line, in order, and every cardinality constraint it learned is a `pol`
+   line at its place: the clauses its analysis used are restated by `rup`
+   (so no clause numbering of the helper is needed), the sum is rebuilt
+   with a saturation after each step, the dropped terms are weakened away,
+   the k - 1 largest coefficients are lowered to the k-th, a, and a division
+   by a gives "at least k of these". An `e` line then requires the checker's
+   constraint to be the engine's, term for term. `rup` in VeriPB propagates
+   over clauses and cardinality constraints alike, so a clause the helper
+   learned with the engine's help needs nothing more.
+
+**Checks.** 300 random formulas of the kind above through
+`tools/proof_gate.py`, the committed build: 189 without a model, 189 proofs
+accepted (166 of them refuted by the pass itself), 111 models checked, no
+disagreement with the solver without the pass
+(`tools/cuts_fuzz_gate.py`; 2,000 more with earlier builds). The two formulas: the gate accepts `sgen1-unsat-121-100`
+in 0.07 s and `php18-mixed-15percent-blocked` in 0.79 s (the pass spends
+about 20,000 ticks on the first and 12.4M on the second: 11.5M of search,
+0.8M of proof). The proof is work of the pass: the replayed lines, the
+restated clauses and the recovered constraints' own proofs are counted
+before a line is written, and a refutation whose proof does not fit the
+limit is left to the search.
+
+**On the 1,169 formulas of the three tracks** (`census.py`, the default with
+`--structplanes=1`, a proof file; the run is ended once the pass has spoken,
+unless it answered):
+
+| what the pass did | formulas |
+|---|---|
+| nothing recovered: no work | 247 |
+| not reached: another pass refuted the formula first, or the structure pass did not run | 274 |
+| the formula is too large for the work limit: the helper is not loaded | 28 |
+| no answer within its limits | 583 |
+| refuted, the proof accepted by the gate | 11 |
+| a model, checked | 26 |
+
+No answer contradicts a known one. Two of the 37 answers are on formulas
+the default leaves unsolved (`php18-mixed-15percent-blocked`,
+`sgen1-unsat-121-100`). Three are on formulas it takes minutes for:
+`fixedbandwidth-eq-31` (1,198 s) and `fixedbandwidth-eq-37` (506 s) are
+refuted in 0.2 s, `iso-icl004` (279 s) in 0.4 s. The others are formulas
+the default answers in under 90 s. **Cost where it finds nothing**: 22.8M
+ticks in the middle of the 583 formulas (the helper's share of the limit;
+about a second), 28.5M at the most, 13.4G in all, which is 11.5M a formula
+of the three tracks; a run of 1,800 s that stays unsolved does about 70G.
+A first census with a limit of 100M found eight more answers, all on
+formulas the default answers in under 20 s.
+
+**A fault the census found.** The structure pass keeps a tautological input
+clause as an empty slot. The pass loaded those slots into the helper as
+empty clauses, and the helper "refuted" `gm24sparrc` without a conflict.
+VeriPB rejected the proof; without a proof file the answer would have stood,
+and on a formula with a model it would have been wrong. Fixed (a slot is
+skipped), with a test (`a_tautology_in_the_input_is_no_empty_clause`).
+
+**A fault the review found (round 6): a proof VeriPB rejects.** kissat
+renumbers its variables when enough of them are fixed or eliminated
+(compaction, at a clause-database reduction), and every variable fixed at
+the root then becomes one internal variable. The helper named a
+constraint's literal through the solver's table from internal to external
+numbers, so after a renumbering a root-fixed literal of a constraint got the
+name of the first fixed variable, and the `pol` line weakened the wrong
+variable. On `php18-mixed-15percent-blocked` with 263 unit clauses on fresh
+variables in front the solver said UNSATISFIABLE and VeriPB rejected the
+proof. Fixed: a constraint's literal is named by the constraint's own stored
+external literal. **Both fuzzers were clean on the faulty build**, because
+their formulas are refuted in a few conflicts and never reach a reduction.
+A third tool is: `tools/cuts_variants.py` renames and shuffles the two real formulas
+and puts unit clauses on fresh variables in. On the faulty build 4 of 11
+refuted copies of `php18-mixed` had a rejected proof. On the fixed code, 80 copies of each formula:
+`sgen1-unsat` is refuted in 80 of 80 and `php18-mixed` in 61 of 80, and all
+141 proofs are accepted. In the other 19 copies of `php18-mixed` the helper
+does not finish within its limits: **the gain on that formula depends on
+the order of its clauses and the names of its variables.**
+**A limit overrun the census showed.** Read for the pass's own work and not
+only for its answers, the census had 40 formulas where the pass did more
+than a tenth over its 30M ticks, up to 125M (`satcoin-genesis-UNSAT-17400`).
+The helper's search looks at its work limit between conflicts. One analysis
+of the engine sums a reason and saturates the whole sum at every step, which
+on a large formula costs up to millions of units, and after eleven conflicts
+in a row the helper was at 110M under a limit of 22M. An analysis now has
+what is left of the run's limit and no more. A test holds it
+(`rphp_p8_r250` of 2023, which a short generator gives clause for clause:
+92.8M before, 28.8M after); in the census of the committed build no
+formula is over 28.5M. The same reading showed the pass paying for
+every copy of a constraint the readers list (a formula of 480 variables:
+200,000 entries, 80 constraints); the entries are now told apart by a
+fingerprint before anything is copied.
+
+### 3. The survey (bead `d96.31.4`; `log/theories-2026-12-09/report.md`)
+
+A delegated agent looked at the 200 lines the default leaves unsolved
+(`benchmarks/rl/totals_2026-12-07.tsv`; 196 files): what each family is,
+what the preprocessing recovers, Exact as the meter for cutting planes on
+128 of them, the competitions' own results, and for every other candidate
+theory the cheapest meter it could find. Its ranking, by measured evidence:
+
+| candidate | what it is | lines its meter answered |
+|---|---|---|
+| try every input value of a circuit with few inputs | a preprocessing step, no engine | 21: Simon cipher 18, SHA-1 preimage 2, a random-gate circuit 1; all models, all checked |
+| cutting planes over recovered cardinality constraints | the engine above | 6: four timetable models (Exact), `php18-mixed`, `sgen1-unsat`; three more with Exact's own preprocessing |
+| an XOR reader that accepts a clause subsumed by a shorter one | a change to the XOR reader | 1 (`two-trees-511v`) |
+| lex-leader symmetry breaking | a second mode of the symmetry pass | 1 (`bphp_p23_h22`) |
+| weighted sums | an engine | 2 of 9 `pcmax` (measured on 2026-12-05) |
+| polynomial equations over GF(2) beyond the XOR engine; integer order and difference constraints; graph constraints; all-different beyond cutting planes; word-level arithmetic | | none: no meter fired |
+
+**No second engine of the XOR engine's kind is supported by a measurement.**
+What the survey found instead is the first line: a block of formulas that
+are circuits with 17 to 32 free inputs. Not measured at all: linearization
+(ElimLin, XL) and symmetry used during the search. The agent was cut off by
+an API rate limit after writing its report; the numbers of its report that
+matter here were run again (below).
+
+### 4. Input enumeration (`src/structenum.rs`, option `structenum`, off by default)
+
+**A toy.** `g = x1 AND x2` (three clauses), `h = g XOR x3` (four),
+`x3 = x4` (two), and the unit clauses `-x4` and `h`. Unit propagation gives
+x4 = x3 = false. No gate computes x1 and x2: they are the *inputs*. One
+machine word holds the four input values side by side:
+
+| lane | x1 | x2 | g | h | unit clause `h` |
+|---|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 | fails |
+| 1 | 1 | 0 | 0 | 0 | fails |
+| 2 | 0 | 1 | 0 | 0 | fails |
+| 3 | 1 | 1 | 1 | 1 | holds: a model |
+
+What the step does:
+
+1. **Reads gates by meaning.** The clauses over a set T of at most six
+   variables allow some of the 2^|T| value combinations. A variable of T is
+   *determined* when no combination of the others allows both of its
+   values. AND, XOR, equality, majority and multiplexer are all read this
+   way, in every direction that is a function (an XOR in all). For gates
+   whose clauses each leave a variable out (majority: clauses of three
+   literals over four variables) the union of two three-variable clauses
+   that share two variables is looked at too.
+2. **Finds a cut.** Unit clauses are constants; a variable follows when a
+   group determines it and the group's other variables are known; when
+   nothing follows, the unknown variable with the lowest number becomes an
+   input. More than 34 inputs: the step declines.
+3. **Enumerates**, 512 input values a step (eight words; AVX2 where the
+   processor has it): the definitions in order, every clause that is in no
+   defining group as a check as soon as its variables are computed, and the
+   batch is dropped when no value survives. A surviving value is expanded
+   and **checked against every clause of the input** before it is a model.
+4. **Waits its turn.** The reading is in the structure pass. The
+   enumeration can take minutes, and on a formula without a model that is
+   lost, so it runs in the search loop once the search has done as much
+   work as the enumeration is estimated to cost. A formula the search
+   answers sooner never pays.
+
+The step only reports models, each checked, so a gate read wrongly costs
+time and nothing else. When no input value survives it says nothing.
+
+**On the 1,169 formulas** (`census.py --tag structenum`, the default with
+`--structenum=1 --structenumdelay=0`, so that the enumeration runs at the
+search loop's first turn):
+
+| what the step did | formulas |
+|---|---|
+| not a circuit, by a sample of its variables (the look before the reading) | 539 |
+| read, and more than 34 inputs | 138 |
+| read, and no group of clauses determines a variable | 48 |
+| the reading at its work limit (20M ticks) | 74 |
+| not reached: another step answered first, the structure pass did not run, or (four lockchart formulas) the default's local search, which runs before the reading, was still running at 900 s | 289 |
+| a cut of at most 34 inputs, and the search answered before the first turn | 39 |
+| every input value tried, none survives (the step says nothing) | 13 |
+| the enumeration at its work limit (8G ticks) | 2 |
+| **a model, checked** | **27** |
+
+**Twenty of the 27 models are on lines the default leaves unsolved**: the 17
+Simon cipher files of the 2023 track (`16_2` to `32_0`, 32 inputs each, 17
+to 135 s of enumeration; `16_2` is a line of the 2025 track too) and the
+two SHA-1 preimage formulas (`preimage_80r_495m`, 17 inputs, 0.03 s;
+`preimage_80r_490m`, 22 inputs, 0.4 s). By the survey's lookup, no
+main-track solver of 2023 solved 15 of the 17 Simon files. The other seven
+models are formulas the default solves. No model failed its check, and no
+answer contradicts a known one. Of the 13 formulas where no input value
+survives, 12 are known to have no model; the thirteenth is `mulhs016`
+(33 inputs, 144 s), which the default does not solve: the step's 2^33
+failed evaluations say it has no model, and that is not an answer.
+**Cost**: the reading took 4.3G ticks over the 880 formulas where it ran
+(2.3M in the middle, 1.4M where the look before it turns the formula down,
+20M on the 74 at the limit).
+
+**With the default delay** (the enumeration's turn comes once the search
+has done as much work as the enumeration is estimated to cost; the 20 lines
+with `--structenum=1`, seed 0, 1,800 s, no proof file): 20 of 20 solved, in
+5 to 266 s (183 s in the middle; with the enumeration at once 5 to 136 s),
+every model checked.
+
+**Not read yet:** gates over more than six variables. The random-gate
+circuits of 2024 write a 6-input, 6-output gate as 4,032 clauses of 12
+literals; the step answers "no gates" there (one unsolved line, and sixteen
+solved formulas it could answer faster).
+
+### 5. The search where the steps find nothing
+
+**With the three options off the build is the build before.** Under work
+limits (`tools/as_baseline.py`, every exact field: answer, work clock,
+counters, model, proof files), the committed build with no option against
+the build of 2026-12-07: 100 of the 100 medium formulas identical, and 9 of
+9 on the stock path.
+
+**With the pass and the enumeration on, where neither answers, the search is
+the search without them.** The 400 formulas of 2025 to 100,000 conflicts,
+seed 0, without and with `--structplanes=1 --structenum=1`
+(`samecheck.py`: every field of the work-clock line equal but `ticks` and
+`work`, which must be higher by the two steps' own work exactly):
+
+| | formulas of 400 |
+|---|---|
+| the same search, the work higher by the steps' own work exactly | 386 |
+| answered by a step (six models and one refutation by the pass, one model by the enumeration) | 8 |
+| one of the two runs cut by the wall limit of 1,200 s (not compared) | 6 |
+| different | 0 |
+
+On the 386 the pass did 4,603M ticks (12M a formula) and the reading for the
+enumeration 1,542M (4M a formula). No enumeration came to its turn within
+100,000 conflicts on a formula it did not answer.
+
+### 6. An old memory hole that the larger binary uncovered (bead `SAT-playground-inx`)
+
+Not part of the three options, and in the default path. The test suite's
+memory tests run the solver under real address-space limits a megabyte
+apart ("Memory: no step may cost a run its life"). With this work's build
+one of them failed: one clause written 100,000 times, the stock path with
+kissat's inprocessing on, a limit of 18,432 KB: an allocation of exactly one
+megabyte failed inside the sweeping step.
+
+1. The same formula on the build before this work, limits 16 KB apart: it
+   dies the same way from 18,192 to 18,272 KB. That window is 96 KB wide and
+   lay between the limits the test tries (17,408 and 18,432 KB).
+2. The new binary is 155 KB larger. The window moved to 18,368 to 18,432 KB,
+   onto a tested limit.
+3. The cause: kitten, the small solver that sweeping loads a part of the
+   formula into, appended to a watch list with no question about memory.
+   A list holds a watch for every clause it is given; 131,072 entries of 8
+   bytes are the megabyte.
+4. The fix: a clause of the formula is given to the small solver only when
+   its two watch lists (or the list of units) can take it, as was already
+   done for the clause store; the small solver then knows less of the
+   formula, and what it proves from less still holds. A watch that moves
+   during propagation asks before the list grows.
+
+| check | result |
+|---|---|
+| the formula under limits 16 KB apart, 17,664 to 20,480 KB, fixed build | an answer at every limit from 18,016 KB; no death inside a step |
+| the test suite (`cargo test --release`, 32 test files, the memory tests among them), the committed build | 567 passed, 0 failed, 3 ignored |
+| the same search as the build before, under work limits (section 5) | 100 of 100, and 9 of 9 on the stock path |
+
+**A sweep a megabyte apart can miss a window of 96 KB, and the window moves
+with the size of the binary.** So a memory test can start to fail after any
+change that makes the binary larger. Before reading such a failure into the
+change, run the failing formula 16 KB apart on the build before
+(`prlimit --as`, the test's own options).
+
+### What it means
+
+- **Cutting planes inside our search does not find the timetable models.**
+  Both measurements (constraints handed over; constraints learned in
+  place) say that a clause-learning search with cardinality constraints
+  beside it is not what Exact is. What Exact has that makes its search find
+  them is not identified.
+- **Cutting planes as a short pass with a proof gains refutations**: two
+  formulas no competition solver has, and one of 2025 that takes the
+  default 506 s (`fixedbandwidth-eq-37`, 0.2 s).
+- **The largest gain found today is not a theory engine.** Twenty lines of
+  the 200 are circuits with at most 32 free inputs, and trying every input
+  value answers them.
+- **The framework, as built.** Three duties (hold, explain, learn) and one
+  place for each in the search: after clause propagation (`propsearch.rs`),
+  a reason made into a clause on demand (one flag on the assignment record
+  beside the XOR engine's), and a second analysis at the top of
+  `analyze.rs` whose result joins the engine's store after the backjump.
+  The XOR engine has the first two; the cardinality engine all three. A
+  pass can run any such engine in a helper solver and write its run into
+  the VeriPB proof (`structplanes.rs`).
+
+### Caveats
+
+- The engine in the main search (`cuts`) is an experiment: it writes no
+  proof, and it loses models. It stays off.
+- The reach run: the engine in the main search for 1,800 s, seed 0, no
+  proof file, on the 45 unsolved formulas where Exact learns cardinality
+  constraints at 0.5% of its conflicts or more (`reach.tsv`). The default:
+  0 of 45. With the engine: 3 refuted, `php18-mixed` (0.3 s), `sgen1-unsat`
+  (0.0 s) and `dubois50.cnf.mis-99.debugged` (5.4 s; not in 300 s at three
+  other seeds, and not by the pass). One arm found one model
+  (`Break_18_32`, at 1,135 s; the other arm did not): one seed, no result.
+  So a long run of the engine adds nothing to what its first seconds give.
+- An unsatisfiable answer of the engine in the main search is the solver's
+  word. The pass's answers have proofs.
+- The pass's gain on `php18-mixed` depends on the order of the clauses: it
+  refutes 61 of 80 renamed and shuffled copies.
+- One analysis of the engine can cost millions of ticks on a large formula
+  (it saturates the whole sum at every step). In a helper the pass's limit
+  bounds it; in the main search only `cutssteps` does.
+- **No track was run on the clock with either new step on.** The censuses
+  end a run once the step has spoken, so they give answers and work, and no
+  solved count. What stands in for a clock run is the same-search check of
+  section 5.
+- The enumeration's cost estimate is an upper bound without the early exit,
+  so its turn comes later than it could.
+- The 2026 holdout was not looked at.
+
+### Decisions asked
+
+1. **The cutting-planes pass (`structplanes`) on by default?** Before the
+   search, on a formula where the readers recover a cardinality constraint
+   with k >= 2 or an at-most-one constraint over three or more literals, a
+   helper solver with the cardinality engine runs for at most 20,000
+   conflicts and 30M ticks; a refutation goes into the VeriPB proof. In the
+   toy: the two "at least 2 of" constraints are recovered and the helper
+   refutes the pigeons at its first conflicts. *For*: two formulas no
+   competition solver solved, three more from 5 to 20 minutes down to under
+   half a second, every refutation with a proof the gate accepts.
+   *Against*: where a constraint is recovered and the helper finds nothing
+   (583 of the 1,169 formulas) the pass spends its helper's share, 23M
+   ticks, about a second. That is not "no cost where the issue is not
+   detected": what is detected is "a cardinality constraint was recovered",
+   and that holds for half the formulas. Two faults were found in this pass
+   on the way (the tautology slots, by the census; the renumbering, by the
+   review); both showed as a proof VeriPB rejects, so a run of the three
+   tracks with every proof through the gate is the least to ask before it
+   goes on. No track was run on the clock with it; the same-search check
+   above is what stands in for that.
+2. **Input enumeration (`structenum`) on by default?** In the toy: x1 and
+   x2 are the inputs, four values are tried, one survives. *For*: 20 lines
+   of the three tracks (18 Simon cipher, 2 SHA-1 preimage), each solved in 5
+   to 266 s, every model checked; it can only add models. *Against*: it is
+   not a theory engine and learns nothing, so it stands outside the
+   framework asked for; its gains are two families; the reading costs 1.4M
+   ticks in the middle and its whole 20M (about a second) on 76 large
+   formulas; where a cut is found and no model exists the enumeration costs
+   at most once more what the search had done by then.
+3. **The engine in the main search (`cuts`)**: nothing asked. It loses
+   models and writes no proof; it stays an option, and the pass is its
+   user.
+4. **What to build next from the survey**, if anything: gates over more than
+   six variables for the enumeration (one unsolved line, sixteen solved
+   ones); an XOR reader that accepts a clause subsumed by a shorter one (one
+   line); lex-leader symmetry breaking (one line). Each is one formula.
+   A proof for "no input value survives" is not practical: 2^33 cases have
+   no short refutation in either proof format.
+
+### Rules
+
+- **Read a unit's log, and count its processes, seconds after starting
+  it.** The first start of the timetable run died on a Python error in a
+  patched tool and wrote its "DONE" line; two hours went by.
+- **A helper solver that is loaded from the structure pass's formula has to
+  skip the tautology slots**, and any new consumer of that formula has to be
+  run through the proof gate on real formulas before its answers are
+  believed: the fuzzed formulas had no tautology.
+- **Count the processes against the cap of 32 before starting a second
+  run** (a census of twelve was started beside a screen of twenty-four).
+- **A lookup of a formula by `year/instance` misses 50 of the 1,169**: a
+  formula of several tracks is stored once, under the first year.
+- A learned constraint's proof is easiest when it names its clauses by
+  content (`rup` restatements) and its own result by an `e` line.
+- **A pass's proof is work of the pass, in the limit's own unit.** Count
+  every piece before a line is written: the replayed lines, the restated
+  clauses, and the proofs of what the readers recovered (review rounds 1
+  and 5: first the replay was outside the limit, then the readers' proofs
+  were measured in lines against a limit in ticks).
+- **A set of "seen" items grows only with the kept ones**, and every table
+  that grows with what a step finds asks for memory first (rounds 1 to 3).
+- **A test that counts "the run did not die" has to check that the run it
+  compares with answered** (round 2: a run that could not start was counted
+  as a survival).
+- A reading that pays before it does reads the termination flag in the
+  same call (round 4).
+
+- **A fuzzer of small random formulas cannot see a fault that needs a long
+  run** (a clause-database reduction, a renumbering, a rebuild). Keep a
+  tool that perturbs the real target formulas, and run every proof of it
+  through the gate.
+- **Every hook of an engine puts its work on the clock on every exit**; a
+  field in its report line says what is still pending, and the tests fail
+  on anything but 0 (round 7).
+
+**The review.** Codex, ten rounds. Rounds 1 to 7 found 6, 4, 3, 1, 1, 2
+and 2 things. One was a proof VeriPB rejects (round 6, above). One was a
+gate read wrongly (a one-input table that is a constant was read as a
+negation; the model check stands behind it). The others were limits: memory
+asked too late, work done before it was paid or not put on the clock, the
+termination flag not read. Round 8: "No actionable regressions found."
+After it came the memory fix of section 6, and round 9 found one more thing
+(a constraint contradicted at the root was reported without a backtrack to
+the root: an assertion of a debug build; the release build answered, with a
+proof the gate accepts). After the fixes for that, for the limit overrun
+and for the copies of a constraint, round 10: "I found no actionable
+regressions. The 26 focused integration tests, both memory-limit sweeps,
+and 600 additional randomized cases passed." The reviewer service stopped
+twice with "This content was flagged for possible cybersecurity risk"
+(rounds 5 and 8); each time one unchanged re-run went through.
+
+**Reproduce** (`N=log/cuts-2026-12-09`):
+```bash
+python3 tools/cuts_fuzz.py 600 --seed 1                # the engine against the solver without it
+python3 tools/cuts_fuzz_gate.py 250 --seed 21          # the pass through the proof gate
+bash $N/tt1.sh                                  # the timetable run; ends with "[tt1] DONE"
+bash $N/reach.sh                                # the reach run
+bash $N/final3.sh 13-j78-final6-snapshot j78    # every check of the committed build, in one chain
+python3 tools/cuts_variants.py 12 --solver PATH       # copies of the two gained formulas through the gate
+python3 $N/tables.py                            # the committed tables
+cargo test --release --test cuts --test structplanes --test structenum
+```
+
+Names: `src/cuts.rs`, `src/structplanes.rs`, `src/structenum.rs`,
+`tests/cuts.rs`, `tests/structplanes.rs`, `tests/structenum.rs`; options
+`cuts` (`cutskeep`, `cutssize`, `cutssteps`, `cutseffort`), `structplanes`
+(`structplanesconflicts`, `structplanesticks`), `structenum`
+(`structenumbits`, `structenumdelay`, `structenumreadticks`,
+`structenumticks`); frozen builds `solver/13-j67-cuts2-snapshot` (the
+timetable and reach runs), `13-j76-final4-snapshot` (the code of review
+round 8: the enumeration's census and its 20 lines with the default delay)
+and `13-j78-final6-snapshot` (the committed code: every other number of
+sections 1, 2, 5 and 6); tables
+`benchmarks/rl/cuts_runs_2026-12-09.tsv` (the timetable and reach runs),
+`structplanes_census_2026-12-09.tsv`, `structenum_census_2026-12-09.tsv`
+(with the 20 lines at the default delay); the survey in
+`log/theories-2026-12-09/`.
 
 ## Count notes: does handing them over help, where do they arise, and a start from a rough solution (2026-12-08/09; bead `SAT-playground-d96.29`; measured, no solver code)
 

@@ -1,0 +1,1170 @@
+run	year	formula	status	fields	seconds	answer	check	known_result
+census	2023	10pipe_q0_k	none		20.0			UNSATISFIABLE
+census	2023	15pipe_q0_k	no-line-before-solving					TIMEOUT
+census	2023	16_2	open	constraints=2 conflicts=7805 analyses=0 learned=0 lines=9166 ticks=22514707	0.8			TIMEOUT
+census	2023	17_0	open	constraints=2 conflicts=6364 analyses=0 learned=0 lines=7509 ticks=22516717	0.6			TIMEOUT
+census	2023	18_1	none		0.2			TIMEOUT
+census	2023	19_2	open	constraints=2 conflicts=4818 analyses=0 learned=0 lines=5770 ticks=22538359	0.6			TIMEOUT
+census	2023	20_2	open	constraints=2 conflicts=3917 analyses=0 learned=0 lines=4780 ticks=22517818	0.6			TIMEOUT
+census	2023	21_1	none		0.2			TIMEOUT
+census	2023	22_1	none		0.2			TIMEOUT
+census	2023	23_2	open	constraints=2 conflicts=2589 analyses=0 learned=0 lines=2980 ticks=22530912	0.8			TIMEOUT
+census	2023	24_0	open	constraints=2 conflicts=2357 analyses=0 learned=0 lines=2782 ticks=22519426	0.8			TIMEOUT
+census	2023	25_2	open	constraints=2 conflicts=2738 analyses=0 learned=0 lines=3014 ticks=22520217	0.8			TIMEOUT
+census	2023	26_1	none		0.2			TIMEOUT
+census	2023	27_1	none		0.2			TIMEOUT
+census	2023	28_2	open	constraints=2 conflicts=1923 analyses=0 learned=0 lines=2254 ticks=22538475	0.8			TIMEOUT
+census	2023	29_1	none		0.2			TIMEOUT
+census	2023	30_2	open	constraints=2 conflicts=1889 analyses=0 learned=0 lines=2226 ticks=22547063	0.8			TIMEOUT
+census	2023	31_1	none		0.2			TIMEOUT
+census	2023	32_0	open	constraints=2 conflicts=1740 analyses=0 learned=0 lines=1954 ticks=22544014	0.8			TIMEOUT
+census	2023	3col120_5_2.shuffled	none		0.2			SATISFIABLE
+census	2023	46bits_11.dimacs	open	constraints=1 conflicts=12378 analyses=4315 learned=0 lines=12715 ticks=22559459	1.8			SATISFIABLE
+census	2023	5col100_15_6.shuffled	none		0.2			UNSATISFIABLE
+census	2023	6g_6color_366_050_04	stopped	where=start constraints=15834 ticks=63336	133.7			TIMEOUT
+census	2023	6s165	open	constraints=782 conflicts=4042 analyses=3999 learned=84 lines=4315 ticks=22526417	0.6			UNSATISFIABLE
+census	2023	6s166	open	constraints=1309 conflicts=2012 analyses=1998 learned=41 lines=2263 ticks=22553859	1.0			UNSATISFIABLE
+census	2023	6s20-sc2013	open	constraints=3256 conflicts=886 analyses=818 learned=6 lines=883 ticks=22742364	11.8			UNSATISFIABLE
+census	2023	9vliw_bp_mc.shuffled	open	constraints=850 conflicts=10077 analyses=9883 learned=0 lines=9960 ticks=22764662	10.2			UNSATISFIABLE
+census	2023	BZ2File_write_11	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	C208_FA_UT_3254	refuted	replayed=110 constraints=63 conflicts=0 analyses=0 learned=0 lines=111 ticks=68298	0.4	UNSATISFIABLE	ok	UNSATISFIABLE
+census	2023	CNFPlus_from_fp_12	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	CNF_to_alien_11	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	CNF_to_alien_12	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	CNP-5-1100	open	constraints=23932 conflicts=4283 analyses=4282 learned=2943 lines=4468 ticks=22758931	2.8			SATISFIABLE
+census	2023	ContextModel_output_6_3_8.bul_.dimacs	open	constraints=8080 conflicts=2908 analyses=2886 learned=1351 lines=6450 ticks=22650098	1.4			TIMEOUT
+census	2023	ContextModel_output_6_4_6.bul_.dimacs	open	constraints=9015 conflicts=3249 analyses=3208 learned=659 lines=4972 ticks=22703300	2.0			TIMEOUT
+census	2023	ContextModel_output_6_5_6.bul_.dimacs	open	constraints=13670 conflicts=2666 analyses=2546 learned=192 lines=4945 ticks=22893275	3.0			TIMEOUT
+census	2023	ContextModel_output_7_3_9.bul_.dimacs	open	constraints=13579 conflicts=1762 analyses=1754 learned=584 lines=6427 ticks=22734180	2.0			SATISFIABLE
+census	2023	ContextModel_output_8_4_10.bul.dimacs	open	constraints=35571 conflicts=907 analyses=885 learned=9 lines=5217 ticks=23321831	4.8			TIMEOUT
+census	2023	ContextModel_output_8_4_8.bul_.dimacs	open	constraints=32113 conflicts=1866 analyses=1841 learned=13 lines=4869 ticks=23184340	3.8			TIMEOUT
+census	2023	ContextModel_output_8_4_9.bul.dimacs	open	constraints=29826 conflicts=1629 analyses=1602 learned=32 lines=5250 ticks=23195276	4.2			TIMEOUT
+census	2023	DLTM_twitter690_74_16	open	constraints=7 conflicts=836 analyses=240 learned=128 lines=874 ticks=22820273	8.2			SATISFIABLE
+census	2023	DecompressReader_read_12	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	DivS_942_11.cnf.sanitized	none		5.2			SATISFIABLE
+census	2023	DivU_1520_10.cnf.sanitized	none		4.2			UNSATISFIABLE
+census	2023	DivU_624_11.cnf.sanitized	none		3.2			UNSATISFIABLE
+census	2023	ER_400_20_4.apx_1_DC-ST	none		0.8			UNSATISFIABLE
+census	2023	ER_400_20_7.apx_1_DC-ST	none		0.8			UNSATISFIABLE
+census	2023	ER_500_10_1.apx_1_DC-AD	open	constraints=155 conflicts=12115 analyses=11906 learned=13 lines=12667 ticks=22549262	1.2			TIMEOUT
+census	2023	ER_500_10_2.apx_1_DS-ST	none		0.8			TIMEOUT
+census	2023	ER_500_10_5.apx_2_DC-ST	open	constraints=55 conflicts=12840 analyses=12104 learned=2 lines=12918 ticks=22545665	1.2			TIMEOUT
+census	2023	ER_500_30_3.apx_2_DC-ST	none		1.0			UNSATISFIABLE
+census	2023	FileObject_open_12	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	FileObject_open_13	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	Grain_no_init_ver1_out200_known_last105_0_u	none		2.0			UNSATISFIABLE
+census	2023	GzipFile_close_11	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	IBM_FV_2004_rule_batch_1_31_1_SAT_dat.k40.debugged	open	constraints=916 conflicts=5903 analyses=5658 learned=55 lines=24859 ticks=22802043	8.8			UNSATISFIABLE
+census	2023	LZMAFile___init___14	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	LZMAFile_write_12	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	PRP_100_150	no-line-before-solving					TIMEOUT
+census	2023	PRP_100_250	no-line-before-solving					TIMEOUT
+census	2023	PRP_100_300	no-line-before-solving					TIMEOUT
+census	2023	PRP_100_350	no-line-before-solving					TIMEOUT
+census	2023	PRP_100_400	no-line-before-solving					TIMEOUT
+census	2023	PRP_100_450	no-line-before-solving					TIMEOUT
+census	2023	PRP_100_500	no-line-before-solving					TIMEOUT
+census	2023	PRP_100_550	no-line-before-solving					TIMEOUT
+census	2023	PRP_100_600	no-line-before-solving					TIMEOUT
+census	2023	PRP_200_100	no-line-before-solving					TIMEOUT
+census	2023	PRP_20_40	open	constraints=146 conflicts=5625 analyses=1563 learned=0 lines=7184 ticks=24396007	9.0			SATISFIABLE
+census	2023	PRP_20_50	open	constraints=100 conflicts=10066 analyses=2711 learned=0 lines=12054 ticks=24876102	11.0			SATISFIABLE
+census	2023	PRP_30_35	open	constraints=150 conflicts=7173 analyses=1500 learned=0 lines=9451 ticks=24944577	12.6			SATISFIABLE
+census	2023	PRP_30_36	open	constraints=119 conflicts=6644 analyses=1571 learned=0 lines=8829 ticks=24795541	13.0			SATISFIABLE
+census	2023	PRP_30_37	open	constraints=129 conflicts=8296 analyses=1779 learned=0 lines=10483 ticks=24650831	13.4			SATISFIABLE
+census	2023	PRP_30_38	open	constraints=122 conflicts=5209 analyses=841 learned=0 lines=7514 ticks=24503429	13.6			SATISFIABLE
+census	2023	PRP_30_39	open	constraints=167 conflicts=6060 analyses=1384 learned=0 lines=8474 ticks=24359924	13.8			SATISFIABLE
+census	2023	PRP_30_40	open	constraints=116 conflicts=5333 analyses=1096 learned=0 lines=7850 ticks=24208742	14.1			SATISFIABLE
+census	2023	PRP_30_41	open	constraints=131 conflicts=4515 analyses=678 learned=0 lines=7037 ticks=24064856	14.2			SATISFIABLE
+census	2023	PRP_40_40	open	constraints=131 conflicts=854 analyses=109 learned=0 lines=4198 ticks=22272783	19.0			SATISFIABLE
+census	2023	REGRandom-K3-L3-Seed10	none		5.6			UNSATISFIABLE
+census	2023	REGRandom-K4-L1-Seed5	none		7.2			UNSATISFIABLE
+census	2023	REGRandom-K4-L2-Seed20	none		18.0			TIMEOUT
+census	2023	REGRandom-K4-L3-Seed15	no-line-before-solving					TIMEOUT
+census	2023	REGRandom-K4-L4-Seed10	no-line-before-solving					TIMEOUT
+census	2023	SAT_dat.k10	open	constraints=400 conflicts=1270 analyses=1008 learned=7 lines=1434 ticks=22825947	8.6			UNSATISFIABLE
+census	2023	SC23_Timetable_C_473_E_45_Cl_32_D_6_T_50	open	constraints=5852 conflicts=866 analyses=835 learned=177 lines=2832 ticks=23831236	16.2			TIMEOUT
+census	2023	SC23_Timetable_C_473_E_46_Cl_32_D_6_T_50	open	constraints=5793 conflicts=1641 analyses=1403 learned=433 lines=4044 ticks=23851956	13.0			TIMEOUT
+census	2023	SC23_Timetable_C_473_E_49_Cl_32_D_6_T_50	open	constraints=5777 conflicts=895 analyses=845 learned=205 lines=2683 ticks=23851413	13.8			SATISFIABLE
+census	2023	SC23_Timetable_C_473_E_50_Cl_32_D_6_T_50	open	constraints=5716 conflicts=620 analyses=583 learned=119 lines=2424 ticks=23842006	12.8			SATISFIABLE
+census	2023	SC23_Timetable_C_473_E_52_Cl_32_D_6_T_50	open	constraints=5852 conflicts=2252 analyses=2031 learned=755 lines=5263 ticks=23821330	13.8			SATISFIABLE
+census	2023	SC23_Timetable_C_474_E_50_Cl_32_D_6_T_50	open	constraints=5769 conflicts=1810 analyses=1725 learned=456 lines=3961 ticks=23845379	13.4			SATISFIABLE
+census	2023	SC23_Timetable_C_476_E_50_Cl_32_D_6_T_50	open	constraints=5726 conflicts=778 analyses=768 learned=141 lines=2517 ticks=23832669	13.2			SATISFIABLE
+census	2023	SC23_Timetable_C_477_E_50_Cl_32_D_6_T_50	open	constraints=5776 conflicts=1461 analyses=1383 learned=488 lines=3698 ticks=23832572	13.4			SATISFIABLE
+census	2023	SC23_Timetable_C_478_E_50_Cl_32_D_6_T_50	open	constraints=5776 conflicts=922 analyses=899 learned=205 lines=2790 ticks=23827037	13.2			SATISFIABLE
+census	2023	SC23_Timetable_C_480_E_50_Cl_32_D_6_T_50	open	constraints=5799 conflicts=680 analyses=667 learned=153 lines=2482 ticks=23834373	13.4			SATISFIABLE
+census	2023	SC23_Timetable_C_481_E_49_Cl_32_D_6_T_50	open	constraints=5730 conflicts=2526 analyses=1778 learned=942 lines=6552 ticks=23816780	13.6			SATISFIABLE
+census	2023	SC23_Timetable_C_481_E_51_Cl_32_D_6_T_50	open	constraints=5762 conflicts=429 analyses=420 learned=97 lines=2258 ticks=23833264	13.2			SATISFIABLE
+census	2023	SC23_Timetable_C_482_E_50_Cl_33_D_6_T_50	open	constraints=5781 conflicts=609 analyses=597 learned=79 lines=2390 ticks=23833301	13.2			SATISFIABLE
+census	2023	SC23_Timetable_C_483_E_50_Cl_33_D_6_T_50	open	constraints=5740 conflicts=402 analyses=395 learned=44 lines=2180 ticks=23832896	13.2			SATISFIABLE
+census	2023	SC23_Timetable_C_484_E_50_Cl_33_D_6_T_50	open	constraints=5833 conflicts=435 analyses=428 learned=65 lines=2230 ticks=23835643	13.2			SATISFIABLE
+census	2023	SC23_Timetable_C_486_E_50_Cl_33_D_6_T_50	open	constraints=5762 conflicts=843 analyses=795 learned=152 lines=2688 ticks=23840680	13.4			SATISFIABLE
+census	2023	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	open	constraints=5831 conflicts=655 analyses=609 learned=127 lines=2488 ticks=23847747	13.4			TIMEOUT
+census	2023	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	open	constraints=5857 conflicts=1412 analyses=1289 learned=415 lines=3739 ticks=23880656	13.6			TIMEOUT
+census	2023	SCPC-1000-18	none		1.2			SATISFIABLE
+census	2023	SCPC-1000-20	none		1.2			SATISFIABLE
+census	2023	SCPC-700-80	none		1.0			SATISFIABLE
+census	2023	SCPC-700-81	none		1.0			SATISFIABLE
+census	2023	SCPC-700-82	none		1.0			SATISFIABLE
+census	2023	SCPC-700-84	none		1.0			SATISFIABLE
+census	2023	SCPC-700-86	none		1.0			SATISFIABLE
+census	2023	SCPC-700-87	none		1.0			SATISFIABLE
+census	2023	SCPC-700-88	none		1.0			SATISFIABLE
+census	2023	SCPC-800-40	none		1.2			SATISFIABLE
+census	2023	SCPC-800-41	none		1.0			SATISFIABLE
+census	2023	SCPC-800-42	none		1.2			SATISFIABLE
+census	2023	SCPC-800-43	none		1.2			SATISFIABLE
+census	2023	SCPC-800-44	none		1.2			SATISFIABLE
+census	2023	SCPC-800-46	none		1.2			SATISFIABLE
+census	2023	SCPC-800-49	none		1.0			SATISFIABLE
+census	2023	SCPC-800-50	none		1.2			SATISFIABLE
+census	2023	SCPC-900-27	none		1.2			SATISFIABLE
+census	2023	SCPC-900-29	none		1.2			SATISFIABLE
+census	2023	SCPC-900-31	none		1.2			SATISFIABLE
+census	2023	SGI_30_70_27_50_3-dir.shuffled-as.sat03-169	open	constraints=1860 conflicts=12878 analyses=12839 learned=2896 lines=12912 ticks=22578508	1.4			TIMEOUT
+census	2023	Schur_160_5_d34	none		2.0			TIMEOUT
+census	2023	Schur_161_5_d40	none		2.0			UNSATISFIABLE
+census	2023	StreamReader_readline_13	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	T87.2.0	no-line-before-solving					UNSATISFIABLE
+census	2023	TableModel_output_6_3_8.bul_.dimacs	open	constraints=6606 conflicts=10229 analyses=8865 learned=1059 lines=11563 ticks=22590141	8.4			TIMEOUT
+census	2023	TableModel_output_6_4_6.bul_.dimacs	open	constraints=13968 conflicts=4698 analyses=3443 learned=1273 lines=18964 ticks=22660909	9.6			TIMEOUT
+census	2023	TableModel_output_7_3_9.bul_.dimacs	open	constraints=9282 conflicts=4924 analyses=4420 learned=1406 lines=9560 ticks=22755747	10.0			SATISFIABLE
+census	2023	TableModel_output_8_3_10.bul_.dimacs	open	constraints=11208 conflicts=5192 analyses=4202 learned=1559 lines=10031 ticks=22742738	10.6			SATISFIABLE
+census	2023	TableModel_output_8_4_7.bul_.dimacs	open	constraints=25056 conflicts=7605 analyses=6321 learned=50 lines=7523 ticks=22911580	11.6			SATISFIABLE
+census	2023	TableModel_output_8_4_8.bul_.dimacs	open	constraints=30208 conflicts=7161 analyses=5880 learned=59 lines=7112 ticks=22987743	11.6			TIMEOUT
+census	2023	TableSymModel_output_6_3_8.bul_.dimacs	open	constraints=1983 conflicts=8821 analyses=7384 learned=1349 lines=13180 ticks=22635551	7.0			TIMEOUT
+census	2023	TableSymModel_output_6_4_6.bul_.dimacs	open	constraints=20931 conflicts=7396 analyses=6796 learned=2732 lines=9420 ticks=22926875	10.6			TIMEOUT
+census	2023	TableSymModel_output_6_5_6.bul_.dimacs	open	constraints=23340 conflicts=11754 analyses=3511 learned=5 lines=14850 ticks=22773217	14.4			TIMEOUT
+census	2023	TableSymModel_output_7_3_9.bul_.dimacs	open	constraints=2969 conflicts=5784 analyses=4599 learned=2039 lines=14063 ticks=22693306	10.2			SATISFIABLE
+census	2023	TableSymModel_output_8_3_10.bul_.dimacs	open	constraints=4248 conflicts=6422 analyses=5235 learned=1668 lines=11263 ticks=22764968	19.5			SATISFIABLE
+census	2023	TableSymModel_output_8_4_7.bul_.dimacs	open	constraints=16377 conflicts=7413 analyses=6762 learned=135 lines=11258 ticks=23170562	12.2			SATISFIABLE
+census	2023	TableSymModel_output_8_4_8.bul_.dimacs	open	constraints=18131 conflicts=8079 analyses=7939 learned=87 lines=12346 ticks=23231085	12.6			TIMEOUT
+census	2023	TimetableCNFEncoding_20_UNKNOWN	open	constraints=1179 conflicts=435 analyses=383 learned=61 lines=2472 ticks=22150997	39.1			SATISFIABLE
+census	2023	Urquhart-s3-b3.shuffled-as.sat03-1556.used-as.sat04-805	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	Urquhart-s5-b4.shuffled	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	WCNFPlus_from_fp_13	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	WCNFPlus_to_alien_14	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	WCNF_from_fp_13	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	WCNF_from_fp_14	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	WCNF_to_alien_14	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	WS_400_24_70_10.apx_1_DC-ST	open	constraints=5 conflicts=20000 analyses=7012 learned=1 lines=20045 ticks=22115199	0.8			UNSATISFIABLE
+census	2023	WS_400_24_70_10.apx_2_DC-AD	open	constraints=6 conflicts=15967 analyses=8846 learned=0 lines=16010 ticks=22518246	0.8			UNSATISFIABLE
+census	2023	WS_400_24_70_10.apx_2_DC-ST	open	constraints=6 conflicts=18778 analyses=9440 learned=1 lines=18818 ticks=22518325	0.8			UNSATISFIABLE
+census	2023	WS_400_24_90_10.apx_1_DS-ST	none		0.4			TIMEOUT
+census	2023	WS_400_24_90_10.apx_2_DC-AD	open	constraints=29 conflicts=14685 analyses=12931 learned=7 lines=14739 ticks=22521995	0.8			TIMEOUT
+census	2023	WS_400_32_90_10.apx_1_DC-AD	open	constraints=6 conflicts=19259 analyses=6515 learned=0 lines=19304 ticks=22524940	1.0			TIMEOUT
+census	2023	WS_500_16_70_10.apx_2_DC-ST	none		0.4			UNSATISFIABLE
+census	2023	WS_500_16_90_70.apx_2_DC-ST	none		0.4			UNSATISFIABLE
+census	2023	WS_500_32_50_10.apx_2_DC-AD	open	constraints=2 conflicts=20001 analyses=978 learned=0 lines=20053 ticks=19296870	1.0			TIMEOUT
+census	2023	aes_decry_2_rounds.debugged	open	constraints=1480 conflicts=1753 analyses=1088 learned=0 lines=186747 ticks=24739924	34.9			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H10_M2-pH7B6T6Vub_m6_7.c	open	constraints=9 conflicts=9986 analyses=1464 learned=0 lines=12284 ticks=23144391	3.8			SATISFIABLE
+census	2023	asconhashv12_opt64_H12_M2-CxLJidFX21oI_m3_6_U2.c	open	constraints=3 conflicts=3280 analyses=251 learned=0 lines=5853 ticks=23095841	3.2			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H13_M2-NBRdIKEb8MS2W_m3_5.c	open	constraints=4 conflicts=5149 analyses=505 learned=0 lines=7942 ticks=23304251	3.4			SATISFIABLE
+census	2023	asconhashv12_opt64_H13_M2-axxJh7DAq767y_m4_5.c	open	constraints=2 conflicts=6422 analyses=1653 learned=0 lines=9037 ticks=23089164	3.4			SATISFIABLE
+census	2023	asconhashv12_opt64_H15_M2-kwhXs2juqFoKAYA_m12_13_U16.c	open	constraints=11 conflicts=3800 analyses=480 learned=0 lines=6225 ticks=22972590	2.8			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H4_M2-LOD9_m0_2_U19.c	open	constraints=2 conflicts=5157 analyses=285 learned=0 lines=7605 ticks=22970749	2.8			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H4_M2-ldRf_m1_2_U21.c	open	constraints=8 conflicts=9242 analyses=1982 learned=0 lines=11768 ticks=22965353	3.0			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H5_M2-A8qZX_m0_3_U23.c	open	constraints=6 conflicts=6629 analyses=2032 learned=0 lines=9177 ticks=22962511	3.0			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H6_M2-4XKSMr_m1_3_U25.c	open	constraints=5 conflicts=5165 analyses=664 learned=0 lines=7525 ticks=23156607	2.8			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H7_M2-OrF8zEw_m2_4.c	open	constraints=8 conflicts=2455 analyses=229 learned=0 lines=4934 ticks=22969620	2.6			SATISFIABLE
+census	2023	asconhashv12_opt64_H7_M2-gHvzZOd_m3_4_U11.c	open	constraints=10 conflicts=10461 analyses=1880 learned=0 lines=13033 ticks=22964621	3.0			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H8_M2-1yQCyA0j_m2_6.c	open	constraints=7 conflicts=2719 analyses=198 learned=0 lines=5294 ticks=23083605	3.4			SATISFIABLE
+census	2023	asconhashv12_opt64_H8_M2-I61h2mH5_m2_6.c	open	constraints=5 conflicts=7817 analyses=892 learned=2 lines=10374 ticks=23302168	3.6			SATISFIABLE
+census	2023	asconhashv12_opt64_H8_M2-bL4cM6NJ_m4_5_U14.c	open	constraints=3 conflicts=5160 analyses=436 learned=0 lines=7597 ticks=23303299	3.4			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H8_M2-nm2vUdkK_m3_5_U3.c	open	constraints=6 conflicts=5859 analyses=1824 learned=0 lines=8330 ticks=23090348	3.6			UNSATISFIABLE
+census	2023	asconhashv12_opt64_H9_M2-Jdds95CIv_m1_5.c	open	constraints=3 conflicts=7823 analyses=1823 learned=0 lines=10118 ticks=23080976	3.6			SATISFIABLE
+census	2023	asconhashv12_opt64_H9_M2-LSGb5PgEM_m2_7.c	open	constraints=4 conflicts=5155 analyses=807 learned=0 lines=7544 ticks=23086396	3.6			SATISFIABLE
+census	2023	asconhashv12_opt64_H9_M2-wNfQskE8G_m1_6_U0.c	open	constraints=4 conflicts=2842 analyses=670 learned=0 lines=5436 ticks=23081974	3.4			UNSATISFIABLE
+census	2023	baseballcover13with25_and3positions	none		75.2			UNSATISFIABLE
+census	2023	brent_13_0.1	none		1.0			UNSATISFIABLE
+census	2023	brent_15_0.25	none		0.8			TIMEOUT
+census	2023	brent_51_0.07	none		3.2			SATISFIABLE
+census	2023	brent_51_0.17	none		2.6			SATISFIABLE
+census	2023	brent_51_0.28	none		2.4			SATISFIABLE
+census	2023	brent_51_0.29	none		2.4			SATISFIABLE
+census	2023	brent_63_0	none		11.6			SATISFIABLE
+census	2023	brent_63_0.1	none		3.6			SATISFIABLE
+census	2023	brent_63_0.15	none		3.2			SATISFIABLE
+census	2023	brent_63_0.2	none		3.4			SATISFIABLE
+census	2023	brent_63_0.22	none		3.2			SATISFIABLE
+census	2023	brent_63_0.26	none		3.4			SATISFIABLE
+census	2023	brent_65_0.1	none		3.8			SATISFIABLE
+census	2023	brent_67_0.05	none		4.4			SATISFIABLE
+census	2023	brent_69_0	none		12.0			SATISFIABLE
+census	2023	brent_69_0.05	none		4.6			SATISFIABLE
+census	2023	brent_69_0.3	none		3.2			SATISFIABLE
+census	2023	brent_71_0.25	none		3.2			SATISFIABLE
+census	2023	brent_9_0	none		1.4			UNSATISFIABLE
+census	2023	c499_gr_2pin_w6.shuffled	none		3.8			SATISFIABLE
+census	2023	c880_gr_rcs_w7.shuffled	model	constraints=20328 conflicts=159 analyses=159 learned=155 lines=162 ticks=2385544	2.6	SATISFIABLE	ok	SATISFIABLE
+census	2023	cliquecoloring_n12_k9_c8	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	cliquecoloring_n14_k9_c8	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	cliquecoloring_n16_k7_c6	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	cliquecoloring_n18_k7_c6	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	clqcolor-08-06-07.shuffled-as.sat05-1257	open	constraints=383 conflicts=10399 analyses=9976 learned=4374 lines=10675 ticks=22566841	1.2	UNSATISFIABLE		UNSATISFIABLE
+census	2023	collections_namedtuple_15	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	combined-crypto1-wff-seed-101-wffvars-500-cryptocplx-31-overlap-2	open	constraints=1719 conflicts=20001 analyses=2291 learned=193 lines=20015 ticks=22235692	4.6			SATISFIABLE
+census	2023	connm-ue-csp-sat-n600-d-0.02-s1022905465.used-as.sat04-951	none		0.4			SATISFIABLE
+census	2023	crafted_n12_d6_c4_num4	no-line-before-solving					UNSATISFIABLE
+census	2023	em_11_3_4_cmp	open	constraints=7435 conflicts=2950 analyses=2857 learned=1729 lines=4714 ticks=22950022	4.0			SATISFIABLE
+census	2023	eqspctbk14spwtcl14	open	constraints=821 conflicts=1794 analyses=1782 learned=132 lines=1845 ticks=22525685	0.8			TIMEOUT
+census	2023	ferry8_ks99i.renamed-as.sat05-4005	model	constraints=481 conflicts=2989 analyses=2831 learned=296 lines=2996 ticks=5238096	2.4	SATISFIABLE	ok	SATISFIABLE
+census	2023	g2-T49.2.0	no-line-before-solving					UNSATISFIABLE
+census	2023	g2-T99.2.0	no-line-before-solving					UNSATISFIABLE
+census	2023	g2-ak128astepbg2asisc	none		39.3			SATISFIABLE
+census	2023	gensys-icl002.shuffled-as.sat05-2714	open	constraints=1204 conflicts=4694 analyses=4507 learned=2802 lines=8703 ticks=22559012	0.8			UNSATISFIABLE
+census	2023	goldcrest-or-16	open	constraints=40 conflicts=0 analyses=0 learned=0 lines=0 ticks=23417381	61.5			TIMEOUT
+census	2023	grid-pbl-0150.shuffled-as.sat05-1347.shuffled-as.sat05-1347	none		1.8			UNSATISFIABLE
+census	2023	grid_10_20.shuffled	none		0.2	UNSATISFIABLE		UNSATISFIABLE
+census	2023	grs-128-32	open	constraints=29 conflicts=519 analyses=323 learned=0 lines=512 ticks=22901009	11.6			UNSATISFIABLE
+census	2023	grs-128-64	open	constraints=22 conflicts=196 analyses=1 learned=0 lines=194 ticks=23491261	21.3			UNSATISFIABLE
+census	2023	grs-160-64	open	constraints=19 conflicts=190 analyses=0 learned=0 lines=188 ticks=23473459	24.3			UNSATISFIABLE
+census	2023	grs-192-160	open	constraints=11 conflicts=21 analyses=9 learned=0 lines=18 ticks=23279139	34.5			TIMEOUT
+census	2023	grs-192-256	stopped	where=start constraints=7 ticks=38	72.6			TIMEOUT
+census	2023	grs-192-32	open	constraints=28 conflicts=519 analyses=268 learned=0 lines=516 ticks=23079235	16.8			UNSATISFIABLE
+census	2023	grs-192-48	open	constraints=17 conflicts=303 analyses=153 learned=0 lines=300 ticks=23312632	20.6			UNSATISFIABLE
+census	2023	grs-32-160	open	constraints=45 conflicts=121 analyses=32 learned=0 lines=109 ticks=24074836	30.9			UNSATISFIABLE
+census	2023	grs-32-256	open	constraints=9 conflicts=21 analyses=9 learned=0 lines=18 ticks=24303932	38.1			TIMEOUT
+census	2023	grs-48-128	open	constraints=34 conflicts=145 analyses=63 learned=0 lines=133 ticks=23700299	34.9			UNSATISFIABLE
+census	2023	grs-48-160	open	constraints=22 conflicts=120 analyses=24 learned=0 lines=108 ticks=24205923	29.9			UNSATISFIABLE
+census	2023	grs-48-256	open	constraints=6 conflicts=12 analyses=3 learned=0 lines=11 ticks=22705368	40.9			TIMEOUT
+census	2023	grs-64-160	open	constraints=20 conflicts=119 analyses=9 learned=0 lines=107 ticks=24381758	38.7			TIMEOUT
+census	2023	grs-64-32	open	constraints=29 conflicts=442 analyses=423 learned=8 lines=452 ticks=22776088	9.6			UNSATISFIABLE
+census	2023	grs-96-32	open	constraints=34 conflicts=456 analyses=387 learned=1 lines=458 ticks=22817581	11.0			UNSATISFIABLE
+census	2023	grs-96-96	open	constraints=33 conflicts=156 analyses=150 learned=0 lines=156 ticks=23585567	33.9			UNSATISFIABLE
+census	2023	hash_table_find_safety_size_10	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_11	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_12	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_13	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_14	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_15	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_16	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_17	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_18	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_19	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_20	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_21	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_22	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_23	no-line-before-solving					TIMEOUT
+census	2023	hash_table_find_safety_size_24	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_25	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_26	no-line-before-solving					TIMEOUT
+census	2023	hash_table_find_safety_size_27	no-line-before-solving					UNSATISFIABLE
+census	2023	hash_table_find_safety_size_29	no-line-before-solving					TIMEOUT
+census	2023	hash_table_find_safety_size_30	no-line-before-solving					TIMEOUT
+census	2023	hwmcc10-timeframe-expansion-k45-nusmvguidancep9-tseitin	open	constraints=13617 conflicts=941 analyses=860 learned=167 lines=1159 ticks=22794605	8.2			UNSATISFIABLE
+census	2023	i10mul.miter.used-as.sat04-333	open	constraints=390 conflicts=10740 analyses=8952 learned=1 lines=10593 ticks=22636419	3.2			UNSATISFIABLE
+census	2023	ibm-2004-03-k70	open	constraints=10224 conflicts=4265 analyses=4166 learned=359 lines=20957 ticks=22971880	9.0			SATISFIABLE
+census	2023	instance_n6_i6_pp_ci_ce	open	constraints=1247 conflicts=6195 analyses=6112 learned=1014 lines=6393 ticks=22615043	4.2			SATISFIABLE
+census	2023	intervals122	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals222	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals244	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals313	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals327	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals467	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals477	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals553	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals607	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals633	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals7	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals718	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals727	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals753	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals788	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals80	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals802	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals803	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals855	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	intervals961	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	iso-brn100.shuffled-as.sat05-3025	model	constraints=4065 conflicts=324 analyses=280 learned=171 lines=2822 ticks=1882806	0.6	SATISFIABLE	ok	SATISFIABLE
+census	2023	iso-icl004.shuffled-as.sat05-3238	refuted	replayed=2269 constraints=310 conflicts=13 analyses=11 learned=1 lines=2270 ticks=122623	0.4	UNSATISFIABLE	ok	UNSATISFIABLE
+census	2023	iso-ukn004.shuffled-as.sat05-3385	model	constraints=1909 conflicts=646 analyses=610 learned=393 lines=2610 ticks=1985931	0.6	SATISFIABLE	ok	SATISFIABLE
+census	2023	jkkk-one-one-11-32-unsat	open	constraints=811 conflicts=3110 analyses=3089 learned=40 lines=3986 ticks=22575971	4.0			UNSATISFIABLE
+census	2023	lisa19_99_a.shuffled	open	constraints=1 conflicts=6470 analyses=1462 learned=0 lines=6579 ticks=22514409	0.6			SATISFIABLE
+census	2023	mchess16-mixed-25percent-blocked	open	constraints=257 conflicts=13702 analyses=13494 learned=6211 lines=13817 ticks=22506716	0.8			UNSATISFIABLE
+census	2023	mchess16-mixed-35percent-blocked	open	constraints=250 conflicts=14273 analyses=14063 learned=6003 lines=14346 ticks=22506212	0.8			UNSATISFIABLE
+census	2023	mchess16-mixed-45percent-blocked	open	constraints=248 conflicts=14124 analyses=13929 learned=5979 lines=14220 ticks=22506982	0.8			UNSATISFIABLE
+census	2023	mchess18-mixed-25percent-blocked	open	constraints=330 conflicts=14770 analyses=14520 learned=6617 lines=14841 ticks=22509539	0.8			UNSATISFIABLE
+census	2023	mchess18-mixed-35percent-blocked	open	constraints=339 conflicts=15699 analyses=15530 learned=6502 lines=15791 ticks=22509357	0.8			UNSATISFIABLE
+census	2023	mchess18-mixed-45percent-blocked	open	constraints=328 conflicts=15403 analyses=15251 learned=6767 lines=15535 ticks=22509389	0.8			UNSATISFIABLE
+census	2023	mchess20-mixed-25percent-blocked	open	constraints=409 conflicts=16438 analyses=16163 learned=6808 lines=16471 ticks=22513220	0.8			UNSATISFIABLE
+census	2023	mchess20-mixed-35percent-blocked	open	constraints=411 conflicts=15098 analyses=14871 learned=6951 lines=15193 ticks=22514576	0.8			TIMEOUT
+census	2023	mchess20-mixed-45percent-blocked	open	constraints=403 conflicts=15397 analyses=15178 learned=7213 lines=15510 ticks=22513467	0.8			UNSATISFIABLE
+census	2023	mchess22-mixed-25percent-blocked	open	constraints=495 conflicts=16673 analyses=16442 learned=7241 lines=16749 ticks=22519007	0.8			TIMEOUT
+census	2023	mchess22-mixed-35percent-blocked	open	constraints=484 conflicts=15548 analyses=15374 learned=7448 lines=15692 ticks=22518487	0.8			TIMEOUT
+census	2023	mchess22-mixed-45percent-blocked	open	constraints=487 conflicts=16951 analyses=16753 learned=7230 lines=17063 ticks=22518680	0.8			TIMEOUT
+census	2023	minxor128	open	constraints=89 conflicts=1006 analyses=994 learned=1 lines=1000 ticks=22784393	7.4			UNSATISFIABLE
+census	2023	mm-1x10-10-10-sb.1.shuffled-as.sat03-1489	none		1.8			SATISFIABLE
+census	2023	mod2c-rand3bip-sat-250-2.shuffled-as.sat05-2534	none		0.2			SATISFIABLE
+census	2023	mod4block_2vars_10gates_u2_autoenc-sc2009	open	constraints=4 conflicts=20000 analyses=18092 learned=871 lines=46745 ticks=20006473	2.8			SATISFIABLE
+census	2023	mp1-klieber2017s-1600-022-eq	open	constraints=7939 conflicts=742 analyses=728 learned=31 lines=788 ticks=22575992	3.6			UNSATISFIABLE
+census	2023	mrpp_4x4#12_12	none		0.4			UNSATISFIABLE
+census	2023	mrpp_6x6#18_20	none		1.0			SATISFIABLE
+census	2023	mrpp_8x8#22_10	refuted	replayed=15224 constraints=9 conflicts=12636 analyses=3366 learned=0 lines=15225 ticks=8478900	1.4	UNSATISFIABLE	ok	UNSATISFIABLE
+census	2023	multiplier_13bits__miter_15	open	constraints=30 conflicts=2026 analyses=1265 learned=0 lines=2031 ticks=22517342	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2023	multiplier_14bits__miter_14	open	constraints=48 conflicts=1599 analyses=1433 learned=0 lines=1608 ticks=22519416	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2023	multiplier_15bits__miter_23	open	constraints=50 conflicts=1945 analyses=1601 learned=0 lines=1948 ticks=22520985	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2023	multiplier_16bits__miter_22	open	constraints=46 conflicts=1825 analyses=1594 learned=0 lines=1825 ticks=22523819	0.6	UNSATISFIABLE		UNSATISFIABLE
+census	2023	ncc_none_7047_6_3_3_0_0_420	none		54.9			UNSATISFIABLE
+census	2023	new-difficult-26-243-24-70	model	constraints=1248 conflicts=0 analyses=0 learned=0 lines=0 ticks=263953	0.8	SATISFIABLE	ok	SATISFIABLE
+census	2023	oisc-subrv-and-nested-14	no-line-before-solving					UNSATISFIABLE
+census	2023	oisc-subrv-sll-nested-15	no-line-before-solving					UNSATISFIABLE
+census	2023	or_randxor_k3_n520_m520	none		0.6			UNSATISFIABLE
+census	2023	or_randxor_k3_n540_m540	none		0.6			UNSATISFIABLE
+census	2023	or_randxor_k3_n560_m560	none		0.6			UNSATISFIABLE
+census	2023	or_randxor_k3_n640_m640	none		0.6			UNSATISFIABLE
+census	2023	patat-08-comp-3	open	constraints=946 conflicts=3976 analyses=3180 learned=0 lines=7987 ticks=24454295	8.8			SATISFIABLE
+census	2023	pbl-00070.shuffled-as.sat05-1324.shuffled-as.sat05-1324	none		0.4			UNSATISFIABLE
+census	2023	php-010-009.shuffled-as.sat05-1185	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	php15-mixed-15percent-blocked	refuted	replayed=292 constraints=15 conflicts=225 analyses=125 learned=119 lines=293 ticks=214792	0.2	UNSATISFIABLE	ok	UNSATISFIABLE
+census	2023	php16-mixed-15percent-blocked	refuted	replayed=428 constraints=16 conflicts=279 analyses=187 learned=174 lines=429 ticks=395089	0.2	UNSATISFIABLE	ok	UNSATISFIABLE
+census	2023	php17-mixed-15percent-blocked	refuted	replayed=361 constraints=17 conflicts=228 analyses=143 learned=134 lines=362 ticks=362216	0.2	UNSATISFIABLE	ok	UNSATISFIABLE
+census	2023	php17-mixed-35percent-blocked	open	constraints=7 conflicts=6525 analyses=6443 learned=3488 lines=6606 ticks=22509034	0.6			UNSATISFIABLE
+census	2023	php18-mixed-15percent-blocked	refuted	replayed=7401 constraints=44 conflicts=1793 analyses=1616 learned=1304 lines=7402 ticks=12366503	0.4	UNSATISFIABLE	ok	TIMEOUT
+census	2023	php18-mixed-35percent-blocked	open	constraints=8 conflicts=5353 analyses=5271 learned=3502 lines=5453 ticks=22526589	0.6			UNSATISFIABLE
+census	2023	pmg-12-UNSAT.sat05-3940.reshuffled-07	none		0.2	UNSATISFIABLE		UNSATISFIABLE
+census	2023	posixpath__joinrealpath_13	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	posixpath_expanduser_14	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	preimage_80r_490m_160h_seed_150	open	constraints=5884 conflicts=370 analyses=304 learned=5 lines=14354 ticks=23141983	4.0			TIMEOUT
+census	2023	pyhala-braun-sat-35-4-04.shuffled	open	constraints=40 conflicts=1512 analyses=1360 learned=1 lines=2117 ticks=22535102	3.0			SATISFIABLE
+census	2023	qwh.40.560.shuffled-as.sat03-1654	open	constraints=9544 conflicts=1487 analyses=1486 learned=1471 lines=2052 ticks=22613448	1.0			SATISFIABLE
+census	2023	rand_net50-60-10.shuffled	none		5.2	UNSATISFIABLE		UNSATISFIABLE
+census	2023	rand_net70-40-10.shuffled	none		5.2	UNSATISFIABLE		UNSATISFIABLE
+census	2023	rbsat-v1150c84314gyes10	none		1.0			TIMEOUT
+census	2023	rbsat-v760c43649gyes10	none		0.8			SATISFIABLE
+census	2023	rbsat-v760c43649gyes5	none		0.8			SATISFIABLE
+census	2023	rook-47-0-1	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	rovers1_ks99i.renamed-as.sat05-3971	model	constraints=55 conflicts=43 analyses=38 learned=4 lines=112 ticks=84441	0.2	SATISFIABLE	ok	SATISFIABLE
+census	2023	rphp_p20_r20	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	rphp_p30_r30	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	rphp_p60_r60	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	rphp_p8_r250	open	constraints=500 conflicts=251 analyses=115 learned=13 lines=250 ticks=28522461	35.3			UNSATISFIABLE
+census	2023	sat-bench-trig-taylor2	open	constraints=324 conflicts=73 analyses=71 learned=1 lines=6995 ticks=21998674	31.1			UNSATISFIABLE
+census	2023	sat-bench-trig-taylor4	stopped	where=start constraints=277 ticks=1602	46.9			TIMEOUT
+census	2023	sat-bench-trig-taylor6	stopped	where=start constraints=208 ticks=1276	48.7			TIMEOUT
+census	2023	satch2ways15u	open	constraints=17760 conflicts=6679 analyses=6654 learned=1668 lines=6753 ticks=22665103	5.4			UNSATISFIABLE
+census	2023	satch2ways16w	open	constraints=17469 conflicts=2580 analyses=2571 learned=1880 lines=3143 ticks=22665267	5.2			TIMEOUT
+census	2023	satcoin-genesis-UNSAT-10600	open	constraints=977 conflicts=985 analyses=90 learned=1 lines=1552 ticks=24359365	4.8			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-11400	open	constraints=797 conflicts=1088 analyses=496 learned=3 lines=1676 ticks=23518778	5.0			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-11900	open	constraints=922 conflicts=1083 analyses=520 learned=1 lines=1724 ticks=23520366	5.2			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-12300	open	constraints=982 conflicts=974 analyses=112 learned=0 lines=1564 ticks=23936311	5.0			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-17400	open	constraints=880 conflicts=1199 analyses=481 learned=1 lines=1762 ticks=24510015	5.0			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-17800	open	constraints=877 conflicts=1556 analyses=907 learned=2 lines=2206 ticks=23522212	4.8			TIMEOUT
+census	2023	satcoin-genesis-UNSAT-18400	open	constraints=1103 conflicts=2943 analyses=818 learned=6 lines=3455 ticks=23520334	5.4			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-18600	open	constraints=870 conflicts=1567 analyses=925 learned=5 lines=2249 ticks=23513862	4.8			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-18800	open	constraints=1064 conflicts=863 analyses=346 learned=6 lines=1549 ticks=23530274	4.8			TIMEOUT
+census	2023	satcoin-genesis-UNSAT-19500	open	constraints=1026 conflicts=1897 analyses=806 learned=3 lines=2465 ticks=23527735	5.2			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-19800	open	constraints=915 conflicts=1247 analyses=660 learned=1 lines=1823 ticks=23519069	5.0			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-5920	open	constraints=517 conflicts=525 analyses=23 learned=2 lines=1745 ticks=23515389	4.8			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-9080	open	constraints=485 conflicts=517 analyses=8 learned=0 lines=1985 ticks=23516741	4.8			UNSATISFIABLE
+census	2023	satcoin-genesis-UNSAT-9880	open	constraints=597 conflicts=1709 analyses=170 learned=8 lines=2893 ticks=24353023	5.0			UNSATISFIABLE
+census	2023	satsgi-n23himBHm26-p0-q248	model	constraints=26 conflicts=0 analyses=0 learned=0 lines=0 ticks=91589	0.6	SATISFIABLE	ok	SATISFIABLE
+census	2023	sgen1-unsat-97-100.cnf.mis-72.debugged	open	constraints=399 conflicts=12261 analyses=5617 learned=1851 lines=21326 ticks=22528237	2.0	UNSATISFIABLE		UNSATISFIABLE
+census	2023	sgen3-n260-s62321009-sat	open	constraints=62 conflicts=15669 analyses=15661 learned=4321 lines=15740 ticks=22508723	0.8			TIMEOUT
+census	2023	shift1add.28943	open	constraints=2401 conflicts=0 analyses=0 learned=0 lines=231543 ticks=24015854	32.7			UNSATISFIABLE
+census	2023	shuffling-1-s1870372346-of-bench-sat04-423.used-as.sat04-562	open	constraints=677 conflicts=9556 analyses=9391 learned=3664 lines=10302 ticks=22541841	3.2			SATISFIABLE
+census	2023	shuffling-2-s1480152728-of-bench-sat04-434.used-as.sat04-711	open	constraints=158 conflicts=71 analyses=57 learned=0 lines=22692 ticks=24807865	143.2			UNSATISFIABLE
+census	2023	slp-synthesis-aes-top29	open	constraints=105 conflicts=2305 analyses=2232 learned=9 lines=9445 ticks=22898932	14.2			SATISFIABLE
+census	2023	spg_200_307	open	constraints=1244 conflicts=825 analyses=522 learned=0 lines=800 ticks=24457870	45.3			UNSATISFIABLE
+census	2023	spg_420_280	stopped	where=start constraints=1048 ticks=5384	55.8			UNSATISFIABLE
+census	2023	square.2.0.i.smt2-cvc4	open	constraints=2030 conflicts=35 analyses=34 learned=1 lines=58 ticks=22802277	5.8			UNSATISFIABLE
+census	2023	srhd-sgi-m37-q446.25-n35-p30-s33692332	model	constraints=2801 conflicts=0 analyses=0 learned=0 lines=0 ticks=1082257	1.4	SATISFIABLE	ok	SATISFIABLE
+census	2023	stb_418_125.apx_2_DC-ST	none		0.4			UNSATISFIABLE
+census	2023	stb_531_83.apx_2_DC-AD	open	constraints=6 conflicts=18401 analyses=5143 learned=0 lines=19078 ticks=22525514	1.0			UNSATISFIABLE
+census	2023	stb_588_138.apx_2_DC-ST	none		0.4			UNSATISFIABLE
+census	2023	stb_588_138.apx_2_DS-ST	none		0.4			SATISFIABLE
+census	2023	stb_792_333.apx_1_DS-ST	none		0.4			SATISFIABLE
+census	2023	tph8	none		0.4			UNSATISFIABLE
+census	2023	tseitin_d3_n10000	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	tseitin_d3_n110000	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	tseitin_d3_n160	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	tseitin_d3_n180000	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	tseitin_d3_n200	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	tseitin_grid_n100_m100	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	tseitin_grid_n260_m260	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	tseitingrid7x160_shuffled-sc2016	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2023	unsat-set-b-fclqcolor-10-07-09.sat05-1282.reshuffled-07	open	constraints=1544 conflicts=7505 analyses=7304 learned=2972 lines=7925 ticks=22563885	1.4			UNSATISFIABLE
+census	2023	velev-pipe-o-uns-1.0-7	open	constraints=3 conflicts=3931 analyses=3387 learned=0 lines=3884 ticks=23552213	16.0			UNSATISFIABLE
+census	2023	vmpc_24.renamed-as.sat05-1912	open	constraints=52264 conflicts=401 analyses=401 learned=233 lines=413 ticks=22942806	3.0			SATISFIABLE
+census	2023	vmpc_28.shuffled-as.sat05-1957	open	constraints=67909 conflicts=315 analyses=311 learned=183 lines=316 ticks=23490159	4.0			SATISFIABLE
+census	2024	002	open	constraints=2 conflicts=18055 analyses=10946 learned=0 lines=63991 ticks=22918181	2.8			TIMEOUT
+census	2024	004	open	constraints=1 conflicts=20001 analyses=5904 learned=0 lines=63953 ticks=20201042	2.6			SATISFIABLE
+census	2024	1-ET-256-K-55.sanitized	open	constraints=2685 conflicts=2363 analyses=1509 learned=1385 lines=5032 ticks=22934048	7.2			TIMEOUT
+census	2024	1-ET-256-K-70.sanitized	open	constraints=1676 conflicts=2071 analyses=1259 learned=1151 lines=4025 ticks=23067491	7.8			UNSATISFIABLE
+census	2024	1-ET-512-K-110.sanitized	open	constraints=345 conflicts=1118 analyses=831 learned=0 lines=1210 ticks=24513438	23.9			TIMEOUT
+census	2024	1-ET-512-K-96.sanitized	open	constraints=223 conflicts=1306 analyses=777 learned=659 lines=2145 ticks=24739155	20.2			TIMEOUT
+census	2024	1-TC-256-K-64.sanitized	open	constraints=2394 conflicts=1952 analyses=1230 learned=1131 lines=4278 ticks=23033828	7.6			UNSATISFIABLE
+census	2024	1-TC-256-K-68.sanitized	open	constraints=1713 conflicts=2609 analyses=1623 learned=1459 lines=5365 ticks=23056048	7.8			UNSATISFIABLE
+census	2024	1-TC-256-K-71.sanitized	open	constraints=1583 conflicts=2159 analyses=1401 learned=1229 lines=4352 ticks=23094260	8.0			UNSATISFIABLE
+census	2024	1-ZC-1024-K-116.sanitized	stopped	where=start constraints=65 ticks=443	35.9			TIMEOUT
+census	2024	1-ZC-1024-K-117.sanitized	stopped	where=start constraints=67 ticks=467	35.5			TIMEOUT
+census	2024	1-ZC-512-K-60.sanitized	open	constraints=189 conflicts=1286 analyses=781 learned=646 lines=2049 ticks=23640749	11.2			SATISFIABLE
+census	2024	1-ZC-512-K-61.sanitized	open	constraints=205 conflicts=1001 analyses=604 learned=501 lines=1713 ticks=23695777	11.4			SATISFIABLE
+census	2024	1-ZC-512-K-63.sanitized	open	constraints=183 conflicts=1302 analyses=816 learned=668 lines=2210 ticks=23675741	11.8			TIMEOUT
+census	2024	1-ZC-512-K-64.sanitized	open	constraints=254 conflicts=1202 analyses=748 learned=613 lines=1750 ticks=23711598	12.2			TIMEOUT
+census	2024	1-ZC-512-K-65.sanitized	open	constraints=198 conflicts=1470 analyses=848 learned=774 lines=2154 ticks=23798349	12.2			TIMEOUT
+census	2024	1-ZC-512-K-67.sanitized	open	constraints=202 conflicts=1233 analyses=739 learned=656 lines=2022 ticks=23868317	12.6			TIMEOUT
+census	2024	128_100.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	128_125.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	128_75.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	170058440	none		0.2			SATISFIABLE
+census	2024	2dlx_ca_bp_f_liveness	none		35.1			TIMEOUT
+census	2024	32_100.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	32_200.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	32_325.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	32_350.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	64_150.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	64_200.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	64_25.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	6g_6color_366_050_04	stopped	where=start constraints=15834 ticks=63336	168.8			TIMEOUT
+census	2024	6s130-opt	open	constraints=2623 conflicts=4256 analyses=4122 learned=15 lines=4236 ticks=22696465	7.4			UNSATISFIABLE
+census	2024	6s167-opt	open	constraints=375 conflicts=4099 analyses=4030 learned=77 lines=4429 ticks=22521043	0.8			UNSATISFIABLE
+census	2024	Break_08_24.xml	model	constraints=6575 conflicts=2143 analyses=2131 learned=1638 lines=2415 ticks=19521528	0.8	SATISFIABLE	ok	SATISFIABLE
+census	2024	Break_18_32.xml	open	constraints=14551 conflicts=2555 analyses=2536 learned=424 lines=2527 ticks=23061304	5.8			TIMEOUT
+census	2024	Break_20_72.xml	open	constraints=9903 conflicts=2209 analyses=2203 learned=468 lines=2182 ticks=23098465	7.2			SATISFIABLE
+census	2024	Break_triple_20_36.xml	open	constraints=11791 conflicts=2542 analyses=2511 learned=484 lines=2501 ticks=23104020	7.4			TIMEOUT
+census	2024	Break_unsat_04_03.xml	refuted	replayed=577 constraints=368 conflicts=493 analyses=489 learned=409 lines=578 ticks=1259566	0.2	UNSATISFIABLE	ok	UNSATISFIABLE
+census	2024	Break_unsat_06_07.xml	open	constraints=2243 conflicts=4777 analyses=4761 learned=3412 lines=5247 ticks=22529206	0.6			UNSATISFIABLE
+census	2024	Break_unsat_14_23.xml	open	constraints=22974 conflicts=2551 analyses=2535 learned=1197 lines=2786 ticks=23074346	4.8			TIMEOUT
+census	2024	Break_unsat_16_27.xml	open	constraints=18864 conflicts=2846 analyses=2819 learned=988 lines=2840 ticks=23069150	5.6			TIMEOUT
+census	2024	Break_unsat_18_31.xml	open	constraints=13815 conflicts=2554 analyses=2531 learned=418 lines=2688 ticks=23053050	6.0			TIMEOUT
+census	2024	Circuit_multiplier22	open	constraints=41 conflicts=12330 analyses=5761 learned=1 lines=12365 ticks=22565815	2.0			SATISFIABLE
+census	2024	DLTM_twitter774_83_17	open	constraints=9 conflicts=1456 analyses=1255 learned=129 lines=1504 ticks=22719030	5.8			SATISFIABLE
+census	2024	Dodecahedron-k7	open	constraints=38 conflicts=2702 analyses=2239 learned=0 lines=4266 ticks=22805504	4.6			TIMEOUT
+census	2024	EDP3-11000	open	constraints=3666 conflicts=2320 analyses=2194 learned=317 lines=2291 ticks=23553416	7.4			SATISFIABLE
+census	2024	ER_400_20_4.apx_1_DC-AD	none		0.8			UNSATISFIABLE
+census	2024	ER_400_20_4.apx_2_DC-AD	none		0.8			UNSATISFIABLE
+census	2024	ER_400_20_4.apx_2_DC-ST	none		0.8			UNSATISFIABLE
+census	2024	ER_400_20_7.apx_1_DC-AD	none		0.8			UNSATISFIABLE
+census	2024	ER_400_20_7.apx_2_DC-AD	none		0.8			TIMEOUT
+census	2024	ER_400_20_7.apx_2_DC-ST	none		0.8			UNSATISFIABLE
+census	2024	ER_500_30_3.apx_1_DC-ST	none		1.0			UNSATISFIABLE
+census	2024	ER_500_30_3.apx_2_DC-AD	none		1.0			UNSATISFIABLE
+census	2024	FmlaEquivChain_4_6_6.sanitized	none		13.2			UNSATISFIABLE
+census	2024	FmlaEquivChain_4_8_8.sanitized	none		20.2			TIMEOUT
+census	2024	FmlaImplyChain_3_7_7.sanitized	none		6.0			TIMEOUT
+census	2024	Folkman-175-1251868.sanitized	none		0.2			SATISFIABLE
+census	2024	Folkman-175-7416734.sanitized	none		0.2			SATISFIABLE
+census	2024	Folkman-175-9054056.sanitized	none		0.2			SATISFIABLE
+census	2024	Folkman-180-11710376.sanitized	none		0.2			SATISFIABLE
+census	2024	Folkman-180-5383714.sanitized	none		0.2			SATISFIABLE
+census	2024	Folkman-185-152478531.sanitized	none		0.2			SATISFIABLE
+census	2024	Folkman-185-19924337.sanitized	none		0.2			SATISFIABLE
+census	2024	Folkman-185-75415683.sanitized	none		0.2			SATISFIABLE
+census	2024	Folkman-190-104806020.sanitized	none		0.2			SATISFIABLE
+census	2024	Folkman-190-358004741.sanitized	none		0.2			SATISFIABLE
+census	2024	Folkman-190-66337703.sanitized	none		0.2			SATISFIABLE
+census	2024	GracefulGraph-K05-P02_c18	open	constraints=76 conflicts=10360 analyses=10099 learned=1680 lines=10733 ticks=22537498	1.2			SATISFIABLE
+census	2024	HCP-446-105	open	constraints=2012 conflicts=17522 analyses=12360 learned=70 lines=16986 ticks=22935267	4.0			SATISFIABLE
+census	2024	IBM_FV_2004_rule_batch_1_31_1_SAT_dat.k40.debugged	open	constraints=916 conflicts=5903 analyses=5658 learned=55 lines=24859 ticks=22802043	9.0			UNSATISFIABLE
+census	2024	ITC2021_Early_10.xml	open	constraints=10994 conflicts=447 analyses=447 learned=246 lines=58783 ticks=23779440	11.4			TIMEOUT
+census	2024	ITC2021_Early_3.xml	open	constraints=43978 conflicts=783 analyses=780 learned=741 lines=3159 ticks=23193072	5.6			SATISFIABLE
+census	2024	ITC2021_Middle_1.xml	open	constraints=17344 conflicts=740 analyses=736 learned=592 lines=6281 ticks=23060260	6.8			TIMEOUT
+census	2024	Kakuro-easy-097-ext.xml.hg_4	no-line-before-solving					TIMEOUT
+census	2024	MASG0_72_keystream76_0	none		0.6			TIMEOUT
+census	2024	Nb13T165	none		43.1			TIMEOUT
+census	2024	Nb44T6	none		84.2			TIMEOUT
+census	2024	Ptn-7824-b18	none		0.2			SATISFIABLE
+census	2024	REGRandom-K3-L3-Seed30.sanitized	none		5.4			UNSATISFIABLE
+census	2024	REGRandom-K4-L1-Seed40.sanitized	none		7.2			UNSATISFIABLE
+census	2024	REGRandom-K4-L2-Seed35.sanitized	none		17.8			TIMEOUT
+census	2024	REGRandom-K4-L3-Seed40.sanitized	no-line-before-solving					TIMEOUT
+census	2024	SGI_30_60_19_60_6-dir.shuffled-as.sat03-112	open	constraints=870 conflicts=12059 analyses=12033 learned=1662 lines=12103 ticks=22550317	1.2			UNSATISFIABLE
+census	2024	SGI_30_80_26_70_4-log.shuffled-as.sat03-208	none		0.2			TIMEOUT
+census	2024	Schur_161_5_d38	none		2.0			TIMEOUT
+census	2024	StConn_8_32.sanitized	open	constraints=379 conflicts=20000 analyses=16845 learned=352 lines=19191 ticks=11385281	0.6			UNSATISFIABLE
+census	2024	T105.2.0	no-line-before-solving					UNSATISFIABLE
+census	2024	Timetable_C_392_E_62_Cl_26_S_28	open	constraints=5567 conflicts=1570 analyses=1506 learned=516 lines=3211 ticks=24829950	31.7			SATISFIABLE
+census	2024	VanDerWaerden_2-3-14_186	none		0.6			TIMEOUT
+census	2024	WS_500_16_70_10.apx_1_DC-ST	none		0.4			UNSATISFIABLE
+census	2024	WS_500_16_70_10.apx_2_DC-AD	none		0.4			UNSATISFIABLE
+census	2024	WS_500_16_90_70.apx_2_DC-AD	none		0.4			UNSATISFIABLE
+census	2024	af-synthesis_stb_50_100_4_sat	open	constraints=32 conflicts=3184 analyses=2667 learned=1 lines=3174 ticks=22947629	4.0			SATISFIABLE
+census	2024	af-synthesis_stb_50_100_9_sat	open	constraints=32 conflicts=3629 analyses=3417 learned=3 lines=3618 ticks=22940811	3.8			SATISFIABLE
+census	2024	af-synthesis_stb_50_100_9_unsat	open	constraints=32 conflicts=3096 analyses=2913 learned=0 lines=3087 ticks=22935926	3.8			UNSATISFIABLE
+census	2024	af-synthesis_stb_50_120_4_sat	open	constraints=37 conflicts=3075 analyses=2560 learned=4 lines=3064 ticks=23024898	4.2			SATISFIABLE
+census	2024	af-synthesis_stb_50_140_0_unsat	open	constraints=10 conflicts=3612 analyses=612 learned=0 lines=3600 ticks=23057176	4.6			UNSATISFIABLE
+census	2024	af-synthesis_stb_50_140_1_unsat	open	constraints=37 conflicts=3411 analyses=3202 learned=3 lines=3404 ticks=23045527	4.6			UNSATISFIABLE
+census	2024	af-synthesis_stb_50_140_3_unsat	open	constraints=2 conflicts=3734 analyses=129 learned=0 lines=3727 ticks=23087395	4.4			UNSATISFIABLE
+census	2024	af-synthesis_stb_50_200_0_sat	open	constraints=51 conflicts=2252 analyses=2179 learned=2 lines=2245 ticks=23300777	5.8			SATISFIABLE
+census	2024	af-synthesis_stb_50_200_0_unsat	open	constraints=51 conflicts=2838 analyses=2747 learned=5 lines=2830 ticks=23295195	5.8			UNSATISFIABLE
+census	2024	af-synthesis_stb_50_200_4_unsat	open	constraints=122 conflicts=2741 analyses=2700 learned=15 lines=2738 ticks=23264962	5.4			UNSATISFIABLE
+census	2024	af-synthesis_stb_50_40_2_unsat	open	constraints=12 conflicts=4221 analyses=3279 learned=0 lines=4218 ticks=22735645	3.2			UNSATISFIABLE
+census	2024	af-synthesis_stb_50_40_9_sat	open	constraints=16 conflicts=4376 analyses=3870 learned=2 lines=4370 ticks=22733927	3.2			SATISFIABLE
+census	2024	af-synthesis_stb_50_40_9_unsat	open	constraints=17 conflicts=3840 analyses=3727 learned=4 lines=3825 ticks=22731796	3.2			UNSATISFIABLE
+census	2024	apn-sbox5-cut3-symmbreak	none		1.2			TIMEOUT
+census	2024	asconhashv12_opt64_H11_M2-MxJOnbQIXNd_m5_6.c	open	constraints=3 conflicts=5223 analyses=575 learned=0 lines=8148 ticks=23174874	4.0			SATISFIABLE
+census	2024	asconhashv12_opt64_H11_M2-fCHjS2L0du5_m2_4.c	open	constraints=7 conflicts=2589 analyses=318 learned=0 lines=5051 ticks=23302840	3.2			SATISFIABLE
+census	2024	asconhashv12_opt64_H11_M2-tBi5i1RIgRz_m0_1_U23.c	open	constraints=10 conflicts=5155 analyses=740 learned=0 lines=7804 ticks=23306468	3.6			UNSATISFIABLE
+census	2024	asconhashv12_opt64_H5_M2-xEJ8F_m0_3_U5.c	open	constraints=3 conflicts=5523 analyses=1494 learned=0 lines=7873 ticks=23063656	2.8			UNSATISFIABLE
+census	2024	asconhashv12_opt64_H6_M2-PgbpwX_m0_4_U1.c	open	constraints=5 conflicts=2636 analyses=456 learned=0 lines=5115 ticks=22968305	2.8			UNSATISFIABLE
+census	2024	asconhashv12_opt64_H9_M2-MIC4kfhiA_m0_6_U2.c	open	constraints=3 conflicts=4374 analyses=578 learned=0 lines=6778 ticks=23086035	3.4			UNSATISFIABLE
+census	2024	atco_enc1_opt1_10_15	open	constraints=18787 conflicts=3571 analyses=3472 learned=1108 lines=5755 ticks=23041765	8.2			SATISFIABLE
+census	2024	barman-pfile06-022.sas.ex.7	stopped	where=start constraints=5953 ticks=43428	10.8			UNSATISFIABLE
+census	2024	battleship-14-26-sat	open	constraints=26 conflicts=4624 analyses=4623 learned=4471 lines=4794 ticks=22536042	0.6			SATISFIABLE
+census	2024	bmc_QICE_snp_vld_30	no-line-before-solving					UNSATISFIABLE
+census	2024	bphp_p23_h22.sanitized	none		1.4			TIMEOUT
+census	2024	bvsub_19952.smt2	open	constraints=78 conflicts=0 analyses=0 learned=0 lines=79800 ticks=24615537	29.5			TIMEOUT
+census	2024	case6.normalised	open	constraints=492 conflicts=9320 analyses=9310 learned=2966 lines=9355 ticks=22514003	0.8			TIMEOUT
+census	2024	circuit_32in32out_with_100gates_7in7out_dist64_seed2.sanitized	none		6.6			SATISFIABLE
+census	2024	circuit_32in32out_with_350gates_6in6out_dist64_seed1.sanitized	none		5.6			SATISFIABLE
+census	2024	circuit_32in32out_with_400gates_6in6out_dist64_seed1.sanitized	none		6.6			SATISFIABLE
+census	2024	circuit_32in32out_with_500gates_6in6out_dist64_seed1.sanitized	none		8.0			SATISFIABLE
+census	2024	circuit_32in32out_with_64gates_8in6out_dist128_seed2.sanitized	none		4.2			SATISFIABLE
+census	2024	circuit_32in32out_with_70gates_7in7out_dist128_seed1.sanitized	none		4.6			SATISFIABLE
+census	2024	circuit_32in32out_with_80gates_7in7out_dist128_seed1.sanitized	none		5.4			SATISFIABLE
+census	2024	circuit_32in32out_with_96gates_7in7out_dist128_seed1.sanitized	none		6.4			SATISFIABLE
+census	2024	circuit_32in64out_with_150gates_6in6out_dist256_seed1.sanitized	none		2.4			TIMEOUT
+census	2024	circuit_48in24out_with_100gates_7in7out_dist128_seed1.sanitized	none		6.6			SATISFIABLE
+census	2024	circuit_48in64out_with_1000gates_4in4out_dist128_seed4.sanitized	none		1.0			SATISFIABLE
+census	2024	circuit_48in64out_with_700gates_4in4out_dist128_seed1.sanitized	none		0.6			SATISFIABLE
+census	2024	circuit_48in64out_with_800gates_4in4out_dist128_seed1.sanitized	none		0.8			SATISFIABLE
+census	2024	circuit_48in64out_with_800gates_4in4out_dist128_seed4.sanitized	none		0.8			SATISFIABLE
+census	2024	circuit_64in64out_with_64gates_8in5out_dist256_seed1.sanitized	none		1.8			SATISFIABLE
+census	2024	cliquecolouring_n13_k8_c7.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	cliquecolouring_n13_k9_c8.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	cliquecolouring_n15_k9_c8.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	cliquecolouring_n21_k6_c5.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	cliquecolouring_n31_k5_c4.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	cliquecolouring_n41_k5_c4.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	combined-crypto1-wff-seed-1-wffvars-450-cryptocplx-40-overlap-2	open	constraints=1734 conflicts=19803 analyses=2595 learned=217 lines=19849 ticks=22575990	4.4			SATISFIABLE
+census	2024	combined-crypto1-wff-seed-102-wffvars-500-cryptocplx-31-overlap-2	open	constraints=1673 conflicts=19940 analyses=2122 learned=122 lines=19972 ticks=22563310	4.6			SATISFIABLE
+census	2024	constraints_16_0.3_1.sanitized	open	constraints=33 conflicts=3326 analyses=3083 learned=0 lines=10690 ticks=23228285	2.4			UNSATISFIABLE
+census	2024	constraints_16_0.4_1.sanitized	open	constraints=15 conflicts=1953 analyses=1686 learned=3 lines=2269 ticks=24369461	2.4			UNSATISFIABLE
+census	2024	constraints_17_0.3_2.sanitized	open	constraints=31 conflicts=1772 analyses=1752 learned=0 lines=1822 ticks=24863762	2.4			UNSATISFIABLE
+census	2024	constraints_17_0.4_1.sanitized	open	constraints=20 conflicts=500 analyses=376 learned=2 lines=744 ticks=22534177	3.0			SATISFIABLE
+census	2024	constraints_17_0.4_2.sanitized	open	constraints=37 conflicts=543 analyses=530 learned=2 lines=584 ticks=22538862	2.8			UNSATISFIABLE
+census	2024	constraints_18_0.3_2.sanitized	open	constraints=34 conflicts=471 analyses=453 learned=0 lines=518 ticks=21453563	3.0			UNSATISFIABLE
+census	2024	constraints_18_0.4_2.sanitized	none		5.0			UNSATISFIABLE
+census	2024	constraints_18_0.5_2.sanitized	stopped	where=start constraints=2 ticks=8	5.8			UNSATISFIABLE
+census	2024	crafted_n12_d6_c4_num23	no-line-before-solving					UNSATISFIABLE
+census	2024	crn_11_99_u	none		0.2			UNSATISFIABLE
+census	2024	ctl_4201_555_unsat_pre	open	constraints=6257 conflicts=4537 analyses=4526 learned=6 lines=4553 ticks=22788613	5.8			UNSATISFIABLE
+census	2024	ctl_4291_567_2_unsat-sc2013	open	constraints=9135 conflicts=3811 analyses=3795 learned=40 lines=3880 ticks=22794762	7.0			UNSATISFIABLE
+census	2024	ctl_4291_567_9_unsat	open	constraints=5089 conflicts=3232 analyses=3225 learned=34 lines=3260 ticks=22789230	6.2			UNSATISFIABLE
+census	2024	ecarev-110-4099-22-30-7	open	constraints=102 conflicts=6964 analyses=0 learned=0 lines=12981 ticks=23711491	5.6			SATISFIABLE
+census	2024	ex065_25	open	constraints=278 conflicts=835 analyses=523 learned=110 lines=2869 ticks=23136471	7.2			SATISFIABLE
+census	2024	exam_flat_0.04_2018_3	open	constraints=1139 conflicts=0 analyses=0 learned=0 lines=0 ticks=24093163	38.9			TIMEOUT
+census	2024	f9idw	open	constraints=134 conflicts=437 analyses=376 learned=3 lines=621 ticks=24464527	34.2			UNSATISFIABLE
+census	2024	fixedbandwidth-eq-31_shuffled	refuted	replayed=54 constraints=124 conflicts=26 analyses=21 learned=15 lines=55 ticks=28353	0.2	UNSATISFIABLE	ok	UNSATISFIABLE
+census	2024	frb45-21-2.used-as.sat04-884	none		0.8			SATISFIABLE
+census	2024	frb65-12-2.used-as.sat04-874	open	constraints=269 conflicts=15896 analyses=15856 learned=31 lines=15886 ticks=22526263	0.8			SATISFIABLE
+census	2024	g2-T93.2.1	no-line-before-solving					UNSATISFIABLE
+census	2024	g2-ak128boothbg2msaig	model	constraints=13 conflicts=0 analyses=0 learned=0 lines=0 ticks=18546605	74.2	SATISFIABLE	ok	SATISFIABLE
+census	2024	g2-ak128boothbg2msisc	none		49.1			SATISFIABLE
+census	2024	g2-hwmcc15deep-6s161-k17	open	constraints=7528 conflicts=3080 analyses=3015 learned=133 lines=3432 ticks=22700752	6.6			UNSATISFIABLE
+census	2024	g2-hwmcc15deep-bob12s02-k16	open	constraints=523 conflicts=6743 analyses=6458 learned=0 lines=6735 ticks=23255577	16.8			TIMEOUT
+census	2024	g2-slp-synthesis-aes-top30	open	constraints=83 conflicts=1751 analyses=1551 learned=12 lines=9245 ticks=22921929	17.4			SATISFIABLE
+census	2024	g2-test_v5_r10_vr10_c1_s21502.smt2-cvc4	open	constraints=3311 conflicts=1212 analyses=1028 learned=3 lines=1197 ticks=24093907	16.2			UNSATISFIABLE
+census	2024	goldcrest-and-9	open	constraints=126 conflicts=778 analyses=645 learned=0 lines=968 ticks=23951630	34.9			UNSATISFIABLE
+census	2024	grs-64-128	open	constraints=34 conflicts=145 analyses=61 learned=0 lines=133 ticks=23982884	32.3			UNSATISFIABLE
+census	2024	grs-64-64	open	constraints=22 conflicts=368 analyses=343 learned=5 lines=369 ticks=23105790	18.4			UNSATISFIABLE
+census	2024	hcp_CP18_18	open	constraints=1066 conflicts=939 analyses=848 learned=203 lines=3094 ticks=23137687	52.5			SATISFIABLE
+census	2024	hwb-n24-02-S786928571.shuffled-as.sat03-1618	none		0.2			UNSATISFIABLE
+census	2024	hwmcc12miters-xits-iso-6s111.sanitized	open	constraints=545 conflicts=97 analyses=13 learned=0 lines=97 ticks=24276910	60.1			UNSATISFIABLE
+census	2024	hwmcc17miters-xits-iso-6s281b35.sanitized	stopped	where=start constraints=6 ticks=24	71.1			UNSATISFIABLE
+census	2024	hwmcc17miters-xits-iso-bobsmfpu.sanitized	open	constraints=3717 conflicts=639 analyses=525 learned=13 lines=645 ticks=22806708	7.8			UNSATISFIABLE
+census	2024	hwmcc17miters-xits-iso-oski15a08b00s.sanitized	stopped	where=start constraints=7 ticks=52	74.8			UNSATISFIABLE
+census	2024	hwmcc17miters-xits-iso-oski15a08b08s.sanitized	stopped	where=start constraints=4 ticks=32	72.2			UNSATISFIABLE
+census	2024	hwmcc20miters-iso-mul2.sanitized	open	constraints=6 conflicts=164 analyses=160 learned=0 lines=162 ticks=22961028	13.4			UNSATISFIABLE
+census	2024	hwmcc20miters-iso-mul3.sanitized	open	constraints=5 conflicts=28 analyses=28 learned=0 lines=28 ticks=24323735	40.3			UNSATISFIABLE
+census	2024	hwmcc20miters-iso-mul7.sanitized	open	constraints=6 conflicts=23 analyses=21 learned=0 lines=23 ticks=24335606	46.3			UNSATISFIABLE
+census	2024	hwmcc20miters-iso-rast-p06.sanitized	open	constraints=170 conflicts=254 analyses=136 learned=0 lines=238 ticks=22911602	27.8			UNSATISFIABLE
+census	2024	hwmcc20miters-iso-rast-p11.sanitized	open	constraints=170 conflicts=251 analyses=139 learned=0 lines=236 ticks=22908212	29.7			UNSATISFIABLE
+census	2024	j3037_10_mdd_b	open	constraints=1691 conflicts=2518 analyses=2515 learned=52 lines=2939 ticks=22604966	5.0			SATISFIABLE
+census	2024	j3037_10_mdd_bm1	open	constraints=1762 conflicts=2727 analyses=2724 learned=90 lines=3145 ticks=22599847	5.0			UNSATISFIABLE
+census	2024	j3037_10_rggt_b	open	constraints=1870 conflicts=2339 analyses=2336 learned=86 lines=2805 ticks=22618921	5.0			SATISFIABLE
+census	2024	j3037_1_gmto_b	open	constraints=1081 conflicts=5105 analyses=5010 learned=89 lines=5740 ticks=22608014	3.6			SATISFIABLE
+census	2024	j3037_1_mdd_b	open	constraints=1121 conflicts=2672 analyses=2664 learned=60 lines=3410 ticks=22624739	5.2			SATISFIABLE
+census	2024	j3037_9_mdd_bm1	open	constraints=762 conflicts=2738 analyses=2732 learned=23 lines=3401 ticks=22621326	5.0			TIMEOUT
+census	2024	j3037_9_rggt_b	open	constraints=1187 conflicts=2874 analyses=2871 learned=55 lines=3700 ticks=22626012	5.0			SATISFIABLE
+census	2024	j3045_10_gmto_b	open	constraints=918 conflicts=6834 analyses=6738 learned=205 lines=7224 ticks=22585070	3.2			SATISFIABLE
+census	2024	j3045_10_rggt_b	open	constraints=2031 conflicts=3549 analyses=3538 learned=27 lines=4143 ticks=22624226	5.0			SATISFIABLE
+census	2024	j3045_4_gmto_b	open	constraints=1078 conflicts=5929 analyses=5840 learned=278 lines=6275 ticks=22570141	3.2			SATISFIABLE
+census	2024	j3045_4_mdd_bm1	open	constraints=2849 conflicts=3301 analyses=3296 learned=61 lines=3751 ticks=22591566	5.0			UNSATISFIABLE
+census	2024	jgiraldezlevy.2200.9086.08.40.41	none		0.2			SATISFIABLE
+census	2024	lec_mult_CvD_11x11.sanitized	open	constraints=34 conflicts=2214 analyses=2158 learned=1 lines=2223 ticks=22512371	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_CvK_11x10.sanitized	open	constraints=673 conflicts=1040 analyses=1023 learned=33 lines=1080 ticks=22532759	0.8	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_CvK_11x11.sanitized	open	constraints=679 conflicts=833 analyses=822 learned=37 lines=879 ticks=22528851	0.8	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_CvK_12x11.sanitized	open	constraints=650 conflicts=897 analyses=892 learned=25 lines=945 ticks=22524025	0.8	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_CvK_12x12.sanitized	open	constraints=714 conflicts=453 analyses=446 learned=19 lines=489 ticks=22529629	0.8	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_CvW_12x11.sanitized	open	constraints=47 conflicts=742 analyses=642 learned=2 lines=743 ticks=22515427	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_CvW_12x12.sanitized	open	constraints=59 conflicts=2264 analyses=2101 learned=1 lines=2280 ticks=22514057	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_DvK_11x10.sanitized	open	constraints=540 conflicts=801 analyses=795 learned=33 lines=830 ticks=22520846	0.6	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_DvK_12x12.sanitized	open	constraints=554 conflicts=961 analyses=928 learned=24 lines=1001 ticks=22525282	0.8	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_DvW_11x10.sanitized	open	constraints=22 conflicts=1172 analyses=1043 learned=2 lines=1173 ticks=22509957	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_DvW_12x11.sanitized	open	constraints=27 conflicts=2168 analyses=1937 learned=0 lines=2169 ticks=22514633	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_DvW_12x12.sanitized	open	constraints=32 conflicts=2370 analyses=2188 learned=0 lines=2399 ticks=22512332	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_KvW_10x10.sanitized	open	constraints=421 conflicts=988 analyses=980 learned=31 lines=1043 ticks=22523974	0.6	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_KvW_11x10.sanitized	open	constraints=544 conflicts=804 analyses=777 learned=23 lines=842 ticks=22527694	0.6	UNSATISFIABLE		UNSATISFIABLE
+census	2024	lec_mult_KvW_12x11.sanitized	open	constraints=512 conflicts=600 analyses=583 learned=24 lines=620 ticks=22523414	0.6	UNSATISFIABLE		UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind54	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind57	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind62	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind63	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind65	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind68	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind69	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind70	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind73	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind76	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind78	no-line-before-solving					UNSATISFIABLE
+census	2024	linked_list_swap_contents_safety_unwind80	no-line-before-solving					UNSATISFIABLE
+census	2024	lru_10.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	lru_6.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	lru_8.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	lru_9.sanitized	no-line-before-solving					SATISFIABLE
+census	2024	manol-pipe-g10bid_i	open	constraints=151 conflicts=390 analyses=260 learned=1 lines=2404 ticks=23517672	20.2			UNSATISFIABLE
+census	2024	marg5x5.shuffled-as.sat03-1455	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	mchess_15	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	mchess_16	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	mchess_17	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	md5_48_1	open	constraints=153 conflicts=9801 analyses=7847 learned=2 lines=35805 ticks=22934293	4.6			SATISFIABLE
+census	2024	mdp-28-10-unsat	none		0.2			UNSATISFIABLE
+census	2024	mdp-28-11-sat	none		0.2			SATISFIABLE
+census	2024	mdp-28-14-sat	none		0.2			SATISFIABLE
+census	2024	mdp-28-14-unsat	none		0.2			UNSATISFIABLE
+census	2024	mdp-28-16-unsat	none		0.2			UNSATISFIABLE
+census	2024	mdp-32-10-sat	none		0.2			SATISFIABLE
+census	2024	mdp-32-10-unsat	none		0.2			UNSATISFIABLE
+census	2024	mdp-32-11-unsat	none		0.2			UNSATISFIABLE
+census	2024	mdp-32-14-sat	none		0.2			SATISFIABLE
+census	2024	mdp-32-16-sat	none		0.2			SATISFIABLE
+census	2024	mdp-36-10-sat	none		0.2			SATISFIABLE
+census	2024	mdp-36-12-unsat	none		0.2			UNSATISFIABLE
+census	2024	mdp-36-14-sat	none		0.2			SATISFIABLE
+census	2024	mp1-Nb5T15	none		0.8			SATISFIABLE
+census	2024	mp1-Nb7T42	none		5.4			SATISFIABLE
+census	2024	mp1-blockpuzzle_5x10_s7_free4	open	constraints=3907 conflicts=8330 analyses=8193 learned=722 lines=8719 ticks=22795323	5.0			UNSATISFIABLE
+census	2024	mp1-klieber2017s-0500-023-t12	open	constraints=1232 conflicts=740 analyses=737 learned=0 lines=776 ticks=22656895	8.4			SATISFIABLE
+census	2024	mp1-ps_5000_21250_3_0_0.8_0_1.50_6	none		0.4			UNSATISFIABLE
+census	2024	mrpp_4x4#12_12	none		0.4			UNSATISFIABLE
+census	2024	mulhs016-sc2009	open	constraints=722 conflicts=3032 analyses=3007 learned=89 lines=3068 ticks=22524891	0.6			TIMEOUT
+census	2024	noL-11-0.sanitized	none		0.4			SATISFIABLE
+census	2024	noL-11-10.sanitized	none		0.2			SATISFIABLE
+census	2024	noL-11-12.sanitized	none		0.2			SATISFIABLE
+census	2024	noL-11-14.sanitized	open	constraints=2 conflicts=20005 analyses=6049 learned=0 lines=20013 ticks=14344273	0.6			SATISFIABLE
+census	2024	noL-11-16.sanitized	open	constraints=2 conflicts=20000 analyses=12660 learned=0 lines=20011 ticks=21973140	0.8			SATISFIABLE
+census	2024	noL-11-18.sanitized	open	constraints=1 conflicts=20000 analyses=530 learned=0 lines=20010 ticks=12444249	0.6			SATISFIABLE
+census	2024	noL-11-2.sanitized	none		0.2			SATISFIABLE
+census	2024	noL-11-20.sanitized	open	constraints=4 conflicts=20000 analyses=8678 learned=0 lines=20009 ticks=17564884	0.6			SATISFIABLE
+census	2024	noL-11-4.sanitized	none		0.2			SATISFIABLE
+census	2024	noL-11-6.sanitized	none		0.2			SATISFIABLE
+census	2024	noL-11-8.sanitized	none		0.2			SATISFIABLE
+census	2024	oisc-subrv-sll-nested-11	no-line-before-solving					UNSATISFIABLE
+census	2024	oisc-subrv-sll-nested-13	no-line-before-solving					UNSATISFIABLE
+census	2024	openstacks-sequencedstrips-nonadl-nonnegated-os-sequencedstrips-p30_3.025-NOTKNOWN	open	constraints=3017 conflicts=1 analyses=1 learned=0 lines=31387 ticks=23197168	8.6			TIMEOUT
+census	2024	or_randxor_k3_n510_m510.sanitized	none		0.6			UNSATISFIABLE
+census	2024	pb_300_05_lb_17	open	constraints=2746 conflicts=230 analyses=230 learned=4 lines=15662 ticks=23331888	13.0			SATISFIABLE
+census	2024	pb_300_09_lb_07	open	constraints=772 conflicts=928 analyses=921 learned=47 lines=16169 ticks=23323302	14.0			SATISFIABLE
+census	2024	pcmax-scheduling-m11-1517-6802-UNSAT.sanitized	open	constraints=3581 conflicts=3663 analyses=3619 learned=1095 lines=4804 ticks=22561284	1.2			UNSATISFIABLE
+census	2024	pcmax-scheduling-m12-8049-55035-SAT.sanitized	open	constraints=1714 conflicts=5277 analyses=4628 learned=1712 lines=12475 ticks=22602945	2.4			TIMEOUT
+census	2024	pcmax-scheduling-m13-1655-9604-UNSAT.sanitized	open	constraints=1195 conflicts=6314 analyses=6239 learned=1873 lines=9317 ticks=22552714	1.2			UNSATISFIABLE
+census	2024	pcmax-scheduling-m13-2011-12813-UNSAT.sanitized	open	constraints=2142 conflicts=4374 analyses=4211 learned=2152 lines=9569 ticks=22577255	2.2			UNSATISFIABLE
+census	2024	pcmax-scheduling-m15-2352-13561-SAT.sanitized	open	constraints=2685 conflicts=4511 analyses=4355 learned=1915 lines=9934 ticks=22577411	1.8			TIMEOUT
+census	2024	pcmax-scheduling-m19-10199-62102-UNSAT.sanitized	open	constraints=4729 conflicts=4880 analyses=4771 learned=523 lines=9873 ticks=22654404	2.6			TIMEOUT
+census	2024	pcmax-scheduling-m19-2974-16501-UNSAT.sanitized	open	constraints=3179 conflicts=5325 analyses=5263 learned=665 lines=6937 ticks=22590076	1.8			UNSATISFIABLE
+census	2024	pcmax-scheduling-m24-17855-226744-SAT.sanitized	open	constraints=1705 conflicts=4060 analyses=3895 learned=1471 lines=20486 ticks=22851639	3.0			TIMEOUT
+census	2024	pcmax-scheduling-m24-24102-255206-SAT.sanitized	open	constraints=606 conflicts=3139 analyses=2913 learned=1736 lines=20770 ticks=22887779	3.4			TIMEOUT
+census	2024	pcmax-scheduling-m26-6398-62377-UNSAT.sanitized	open	constraints=11405 conflicts=2800 analyses=2689 learned=458 lines=6480 ticks=22753271	2.4			UNSATISFIABLE
+census	2024	pcmax-scheduling-m30-14113-167638-UNSAT.sanitized	open	constraints=10640 conflicts=4101 analyses=4015 learned=745 lines=10332 ticks=22844408	3.2			UNSATISFIABLE
+census	2024	pcmax-scheduling-m35-32274-371389-SAT.sanitized	open	constraints=1426 conflicts=3965 analyses=3779 learned=1860 lines=18249 ticks=23054004	4.0			TIMEOUT
+census	2024	pcmax-scheduling-m37-28831-324346-SAT.sanitized	open	constraints=4472 conflicts=3158 analyses=3042 learned=1522 lines=21334 ticks=22988534	3.8			TIMEOUT
+census	2024	pcmax-scheduling-m40-26287-324155-SAT.sanitized	open	constraints=3822 conflicts=4998 analyses=4867 learned=1493 lines=18183 ticks=22980494	3.8			TIMEOUT
+census	2024	pcmax-scheduling-m43-38782-385402-SAT.sanitized	open	constraints=3224 conflicts=3419 analyses=3260 learned=1363 lines=24025 ticks=23089731	4.4			TIMEOUT
+census	2024	post-cbmc-aes-ee-r3-noholes	open	constraints=1086 conflicts=580 analyses=212 learned=0 lines=263808 ticks=21621656	25.0			UNSATISFIABLE
+census	2024	preimage_80r_495m_160h_seed_379	open	constraints=5701 conflicts=891 analyses=714 learned=58 lines=14955 ticks=23114043	4.4			TIMEOUT
+census	2024	qwh.50.1250.shuffled-as.sat03-1655	open	constraints=4248 conflicts=843 analyses=843 learned=827 lines=1324 ticks=22926653	3.2			SATISFIABLE
+census	2024	rbsat-v1150c84314gyes1	none		1.0			TIMEOUT
+census	2024	rbsat-v760c43649gyes3	none		0.8			TIMEOUT
+census	2024	rbsat-v760c43649gyes7	none		0.8			SATISFIABLE
+census	2024	rbsat-v760c43649gyes9	none		0.8			SATISFIABLE
+census	2024	rook-42-0-1	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	rook-56-0-0	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	rook-56-1-1	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	rphp_p8_r160.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	rphp_p8_r170.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	sgen1-sat-180-100	open	constraints=91 conflicts=9215 analyses=9178 learned=5828 lines=9377 ticks=22502026	0.8			SATISFIABLE
+census	2024	sgen1-unsat-121-100	refuted	replayed=93 constraints=60 conflicts=50 analyses=34 learned=28 lines=94 ticks=21197	0.2	UNSATISFIABLE	ok	TIMEOUT
+census	2024	shuffling-2-s25242449-of-bench-sat04-727.used-as.sat04-753	none		76.2			SATISFIABLE
+census	2024	si2-b03m-m800-03	open	constraints=1 conflicts=10075 analyses=0 learned=0 lines=13783 ticks=23710104	7.2			SATISFIABLE
+census	2024	simon-r16-1.sanitized	model	constraints=3 conflicts=0 analyses=0 learned=0 lines=224 ticks=108342	0.2	SATISFIABLE	ok	SATISFIABLE
+census	2024	simon-r17-1.sanitized	model	constraints=3 conflicts=0 analyses=0 learned=0 lines=224 ticks=113017	0.2	SATISFIABLE	ok	SATISFIABLE
+census	2024	simon-r18-0.sanitized	model	constraints=2 conflicts=0 analyses=0 learned=0 lines=224 ticks=125231	0.2	SATISFIABLE	ok	SATISFIABLE
+census	2024	simon-r19-1.sanitized	model	constraints=3 conflicts=0 analyses=0 learned=0 lines=224 ticks=132260	0.2	SATISFIABLE	ok	SATISFIABLE
+census	2024	simon-r21-1.sanitized	model	constraints=3 conflicts=0 analyses=0 learned=0 lines=224 ticks=148603	0.2	SATISFIABLE	ok	SATISFIABLE
+census	2024	simon-r23-0.sanitized	model	constraints=2 conflicts=0 analyses=0 learned=0 lines=224 ticks=163983	0.2	SATISFIABLE	ok	SATISFIABLE
+census	2024	simon-r24-1.sanitized	model	constraints=3 conflicts=0 analyses=0 learned=0 lines=224 ticks=171166	0.2	SATISFIABLE	ok	SATISFIABLE
+census	2024	simon-r25-0.sanitized	model	constraints=2 conflicts=0 analyses=0 learned=0 lines=224 ticks=178267	0.2	SATISFIABLE	ok	SATISFIABLE
+census	2024	sokoban-p16.sas.ex.15-sc2016	stopped	where=start constraints=1 ticks=4	107.6			UNSATISFIABLE
+census	2024	sokoban-p20.sas.cr.25	open	constraints=72 conflicts=112 analyses=71 learned=0 lines=33940 ticks=23725464	35.7			TIMEOUT
+census	2024	sokoban-p20.sas.cr.33	open	constraints=33 conflicts=67 analyses=8 learned=1 lines=33895 ticks=24272097	46.3			TIMEOUT
+census	2024	spg_200_316	open	constraints=846 conflicts=1469 analyses=9 learned=0 lines=1424 ticks=23067961	41.1			UNSATISFIABLE
+census	2024	srhd-sgi-m37-q446.25-n35-p30-s33692332	model	constraints=2801 conflicts=0 analyses=0 learned=0 lines=0 ticks=1082257	1.4	SATISFIABLE	ok	SATISFIABLE
+census	2024	stable-300-0.1-20-98765432130020	none		0.8			SATISFIABLE
+census	2024	stb_418_125.apx_1_DC-AD	open	constraints=1 conflicts=20001 analyses=1373 learned=0 lines=20436 ticks=17020032	0.8			UNSATISFIABLE
+census	2024	stb_418_125.apx_1_DC-ST	open	constraints=1 conflicts=20001 analyses=2090 learned=0 lines=20456 ticks=20093948	0.8			UNSATISFIABLE
+census	2024	stb_418_125.apx_2_DC-AD	none		0.4			UNSATISFIABLE
+census	2024	stb_495_168.apx_1_DC-AD	open	constraints=12 conflicts=14093 analyses=9239 learned=10 lines=14739 ticks=22524478	1.0			UNSATISFIABLE
+census	2024	stb_495_168.apx_2_DC-AD	open	constraints=2 conflicts=20000 analyses=4132 learned=0 lines=20649 ticks=22014475	1.0			UNSATISFIABLE
+census	2024	stb_531_83.apx_1_DC-ST	none		0.4			UNSATISFIABLE
+census	2024	stb_531_83.apx_2_DC-ST	open	constraints=2 conflicts=20000 analyses=4898 learned=0 lines=20687 ticks=21928697	1.0			UNSATISFIABLE
+census	2024	stb_588_138.apx_1_DC-AD	none		0.4			UNSATISFIABLE
+census	2024	stb_588_138.apx_1_DC-ST	none		0.4			UNSATISFIABLE
+census	2024	sted5_0x24204-50	open	constraints=8050 conflicts=2178 analyses=2176 learned=1654 lines=2338 ticks=22670404	1.8			SATISFIABLE
+census	2024	string_compare_safety_cbmc_unwinding_900	no-line-before-solving					UNSATISFIABLE
+census	2024	summle_X11112_steps6_I1-2-2-4-4-8-25-100	open	constraints=1898 conflicts=1218 analyses=1147 learned=0 lines=24412 ticks=22762458	6.6			SATISFIABLE
+census	2024	summle_X4053_steps8_I1-2-2-4-4-8-25-100	open	constraints=1773 conflicts=1047 analyses=854 learned=0 lines=36438 ticks=22872134	7.6			SATISFIABLE
+census	2024	summle_X8638_steps7_I1-2-2-4-4-8-25-100	open	constraints=1866 conflicts=976 analyses=892 learned=1 lines=22573 ticks=22815619	7.2			SATISFIABLE
+census	2024	test_v7_r17_vr5_c1_s25451.smt2-cvc4	open	constraints=2802 conflicts=448 analyses=360 learned=0 lines=462 ticks=22440146	30.7			TIMEOUT
+census	2024	tseitin_d3_n158.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	tseitin_d3_n162.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	tseitin_d3_n174.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	tseitin_grid_n11_m20.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	tseitingrid6x200_shuffled	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	two-trees-511v.sanitized	open	constraints=1 conflicts=15578 analyses=2372 learned=0 lines=15417 ticks=22503239	0.6			TIMEOUT
+census	2024	urq45	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	urqh1c5x5.shuffled-as.sat03-1468.cnf.mis-103.debugged	open	constraints=1007 conflicts=2592 analyses=1735 learned=1581 lines=7681 ticks=22564543	2.6			TIMEOUT
+census	2024	worker_20_40_20_0.95	model	constraints=34 conflicts=2004 analyses=1988 learned=1522 lines=2070 ticks=4136095	0.4	SATISFIABLE	ok	SATISFIABLE
+census	2024	worker_30_60_25_0.9	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	worker_40_80_40_0.9	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2024	worker_550_550_550_0.3	no-line-before-solving					SATISFIABLE
+census	2024	x9-08014.sat.sanitized	open	constraints=542 conflicts=8609 analyses=8599 learned=4392 lines=8684 ticks=22506570	0.8			UNSATISFIABLE
+census	2024	x9-08075.sat.sanitized	open	constraints=495 conflicts=9121 analyses=9109 learned=3627 lines=9172 ticks=22506630	0.8			UNSATISFIABLE
+census	2024	x9-09004.sat.sanitized	open	constraints=540 conflicts=8812 analyses=8800 learned=3597 lines=8859 ticks=22517022	0.8			UNSATISFIABLE
+census	2024	x9-09007.sat.sanitized	open	constraints=587 conflicts=8713 analyses=8698 learned=4207 lines=8808 ticks=22513300	0.8			UNSATISFIABLE
+census	2024	x9-09014.sat.sanitized	open	constraints=532 conflicts=8961 analyses=8949 learned=3237 lines=9005 ticks=22508017	0.8			UNSATISFIABLE
+census	2024	x9-09024.sat.sanitized	open	constraints=533 conflicts=8845 analyses=8833 learned=3091 lines=8892 ticks=22509940	0.8			UNSATISFIABLE
+census	2024	x9-09047.sat.sanitized	open	constraints=499 conflicts=9071 analyses=9066 learned=3376 lines=9111 ticks=22507446	0.8			UNSATISFIABLE
+census	2024	x9-09051.sat.sanitized	open	constraints=536 conflicts=8897 analyses=8888 learned=3514 lines=8949 ticks=22509901	0.8			UNSATISFIABLE
+census	2024	x9-09054.sat.sanitized	open	constraints=502 conflicts=8931 analyses=8923 learned=3574 lines=8998 ticks=22507010	0.8			SATISFIABLE
+census	2024	x9-09057.sat.sanitized	open	constraints=514 conflicts=8873 analyses=8865 learned=3891 lines=8926 ticks=22506845	0.8			UNSATISFIABLE
+census	2024	x9-09076.sat.sanitized	open	constraints=454 conflicts=9250 analyses=9238 learned=3087 lines=9291 ticks=22516904	0.8			UNSATISFIABLE
+census	2024	x9-09098.sat.sanitized	open	constraints=516 conflicts=8854 analyses=8847 learned=3572 lines=8913 ticks=22506774	0.8			UNSATISFIABLE
+census	2024	x9-10002.sat.sanitized	open	constraints=425 conflicts=9383 analyses=9374 learned=2419 lines=9413 ticks=22507587	0.8			UNSATISFIABLE
+census	2024	x9-10007.sat.sanitized	open	constraints=523 conflicts=9020 analyses=9015 learned=3700 lines=9096 ticks=22512194	0.8			UNSATISFIABLE
+census	2024	x9-10014.sat.sanitized	open	constraints=494 conflicts=9225 analyses=9212 learned=2712 lines=9263 ticks=22512243	0.8			SATISFIABLE
+census	2024	x9-10027.sat.sanitized	open	constraints=516 conflicts=9219 analyses=9211 learned=2763 lines=9257 ticks=22507392	0.8			SATISFIABLE
+census	2024	x9-10031.sat.sanitized	open	constraints=453 conflicts=9577 analyses=9567 learned=2679 lines=9627 ticks=22508793	0.8			UNSATISFIABLE
+census	2024	x9-10038.sat.sanitized	open	constraints=502 conflicts=9357 analyses=9349 learned=2886 lines=9403 ticks=22507187	0.8			SATISFIABLE
+census	2024	x9-10051.sat.sanitized	open	constraints=501 conflicts=9065 analyses=9058 learned=3184 lines=9116 ticks=22507742	0.8			UNSATISFIABLE
+census	2024	x9-10076.sat.sanitized	open	constraints=512 conflicts=9078 analyses=9067 learned=3018 lines=9126 ticks=22512347	0.8			UNSATISFIABLE
+census	2024	x9-10083.sat.sanitized	open	constraints=450 conflicts=9368 analyses=9358 learned=3013 lines=9425 ticks=22512036	0.8			UNSATISFIABLE
+census	2024	x9-10084.sat.sanitized	open	constraints=495 conflicts=9280 analyses=9272 learned=2777 lines=9322 ticks=22507153	0.8			UNSATISFIABLE
+census	2024	x9-10093.sat.sanitized	open	constraints=462 conflicts=9373 analyses=9356 learned=2604 lines=9421 ticks=22510379	0.8			UNSATISFIABLE
+census	2024	x9-10096.sat.sanitized	open	constraints=454 conflicts=9198 analyses=9191 learned=2886 lines=9250 ticks=22510062	0.8			UNSATISFIABLE
+census	2024	x9-10098.sat.sanitized	open	constraints=468 conflicts=9260 analyses=9254 learned=2735 lines=9295 ticks=22507237	0.8			SATISFIABLE
+census	2024	x9-11034.sat.sanitized	open	constraints=453 conflicts=9290 analyses=9283 learned=2529 lines=9336 ticks=22508988	0.8			SATISFIABLE
+census	2024	x9-11053.sat.sanitized	open	constraints=511 conflicts=9074 analyses=9063 learned=3042 lines=9124 ticks=22507720	0.8			SATISFIABLE
+census	2024	x9-11062.sat.sanitized	open	constraints=514 conflicts=9215 analyses=9203 learned=2568 lines=9264 ticks=22513451	0.8			SATISFIABLE
+census	2024	x9-11077.sat.sanitized	open	constraints=452 conflicts=9464 analyses=9453 learned=2921 lines=9500 ticks=22507511	0.8			SATISFIABLE
+census	2024	x9-11088.sat.sanitized	open	constraints=529 conflicts=9157 analyses=9142 learned=2864 lines=9206 ticks=22517668	0.8			SATISFIABLE
+census	2024	x9-11093.sat.sanitized	open	constraints=509 conflicts=9240 analyses=9235 learned=2876 lines=9298 ticks=22514124	0.8			SATISFIABLE
+census	2024	x9-11094.sat.sanitized	open	constraints=485 conflicts=9058 analyses=9048 learned=2100 lines=9100 ticks=22512465	0.8			SATISFIABLE
+census	2024	x9-12001.sat.sanitized	open	constraints=422 conflicts=9671 analyses=9662 learned=1934 lines=9703 ticks=22507909	0.8			SATISFIABLE
+census	2024	x9-12014.sat.sanitized	open	constraints=503 conflicts=9052 analyses=9046 learned=2495 lines=9102 ticks=22508428	0.8			SATISFIABLE
+census	2024	x9-12021.sat.sanitized	open	constraints=400 conflicts=9651 analyses=9636 learned=1869 lines=9672 ticks=22514112	0.8			SATISFIABLE
+census	2024	x9-12035.sat.sanitized	open	constraints=424 conflicts=9591 analyses=9577 learned=2073 lines=9620 ticks=22518083	0.8			SATISFIABLE
+census	2024	x9-12087.sat.sanitized	open	constraints=421 conflicts=9702 analyses=9693 learned=1541 lines=9715 ticks=22510219	0.8			SATISFIABLE
+census	2024	x9-12092.sat.sanitized	open	constraints=460 conflicts=9413 analyses=9407 learned=2508 lines=9464 ticks=22508084	0.8			SATISFIABLE
+census	2024	x9-12098.sat.sanitized	open	constraints=526 conflicts=9143 analyses=9136 learned=2691 lines=9192 ticks=22508696	0.8			SATISFIABLE
+census	2025	1-ET-256-K-65.sanitized	open	constraints=1695 conflicts=1940 analyses=1190 learned=1104 lines=3428 ticks=23068469	7.6			UNSATISFIABLE
+census	2025	1-ET-512-K-102.sanitized	open	constraints=191 conflicts=1016 analyses=569 learned=490 lines=1586 ticks=25097864	21.6			TIMEOUT
+census	2025	1-ET-512-K-120.sanitized	open	constraints=159 conflicts=857 analyses=278 learned=0 lines=831 ticks=23848918	23.4			TIMEOUT
+census	2025	1-TC-256-K-63.sanitized	open	constraints=2674 conflicts=2031 analyses=1211 learned=1121 lines=4063 ticks=23032882	7.6			SATISFIABLE
+census	2025	1.normalised	no-line-before-solving					SATISFIABLE
+census	2025	11.normalised	no-line-before-solving					SATISFIABLE
+census	2025	14.normalised	no-line-before-solving					SATISFIABLE
+census	2025	16.normalised	no-line-before-solving					SATISFIABLE
+census	2025	16_16_and_wallace_origin_and_default_mapped_ultra_bit27	open	constraints=2 conflicts=11410 analyses=74 learned=0 lines=11389 ticks=22513766	0.8	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_dadda_mapped_and_and_wallace_mapped_bit28	open	constraints=116 conflicts=4412 analyses=3692 learned=4 lines=4399 ticks=22516492	13.6	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_dadda_mapped_and_and_wallace_origin_bit28	open	constraints=148 conflicts=4005 analyses=3550 learned=1 lines=3999 ticks=22516143	14.0			UNSATISFIABLE
+census	2025	16_16_booth_dadda_mapped_and_booth_wallace_mapped	open	constraints=289 conflicts=297 analyses=277 learned=3 lines=295 ticks=22516259	8.2			UNSATISFIABLE
+census	2025	16_16_booth_dadda_origin_and_and_dadda_mapped_bit28	open	constraints=1 conflicts=7365 analyses=2410 learned=0 lines=7357 ticks=22513211	4.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_dadda_origin_and_and_dadda_origin_bit28	open	constraints=2 conflicts=6671 analyses=2927 learned=0 lines=6672 ticks=22512553	0.8	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_dadda_origin_and_and_dadda_origin_bit29	open	constraints=2 conflicts=5827 analyses=3170 learned=0 lines=5825 ticks=22513666	10.2	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_wallace_mapped_and_and_wallace_origin_bit28	open	constraints=126 conflicts=4891 analyses=4416 learned=0 lines=4885 ticks=22515401	1.6	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_wallace_mapped_and_default_origin_bit28	open	constraints=115 conflicts=4252 analyses=3880 learned=3 lines=4253 ticks=22514043	1.6	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_wallace_origin_and_and_dadda_mapped_bit28	open	constraints=3 conflicts=11060 analyses=253 learned=0 lines=11054 ticks=22515429	1.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_booth_wallace_origin_and_default_mapped_bit29	open	constraints=3 conflicts=12006 analyses=139 learned=0 lines=12038 ticks=22514259	1.2	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_16_default_mapped_ultra_and_and_dadda_mapped_bit28	none		0.2	UNSATISFIABLE		UNSATISFIABLE
+census	2025	16_2	open	constraints=2 conflicts=7805 analyses=0 learned=0 lines=9166 ticks=22514707	0.8			TIMEOUT
+census	2025	17.normalised	no-line					SATISFIABLE
+census	2025	170223547	none		0.2			SATISFIABLE
+census	2025	18.normalised	no-line-before-solving					SATISFIABLE
+census	2025	2.normalised	no-line-before-solving					SATISFIABLE
+census	2025	20.normalised	no-line-before-solving					SATISFIABLE
+census	2025	2013113162201nw.shuffled-as.sat03-1668	open	constraints=8 conflicts=9255 analyses=38 learned=0 lines=8655 ticks=22531574	1.0			SATISFIABLE
+census	2025	2018D_VexRiscv-regch0-20-p1_step	open	constraints=267 conflicts=150 analyses=121 learned=0 lines=108774 ticks=24523758	24.6			UNSATISFIABLE
+census	2025	4.normalised	no-line-before-solving					SATISFIABLE
+census	2025	5.normalised	no-line-before-solving					SATISFIABLE
+census	2025	544707209399nc.shuffled-as.sat03-1670	none		0.4			SATISFIABLE
+census	2025	544707209399nw.shuffled-as.sat03-1671	open	constraints=14 conflicts=3448 analyses=23 learned=1 lines=3125 ticks=22529704	1.0			SATISFIABLE
+census	2025	58-134003	open	constraints=28449 conflicts=2858 analyses=2845 learned=2671 lines=4001 ticks=23564835	59.7			SATISFIABLE
+census	2025	59-129706	open	constraints=27206 conflicts=2046 analyses=2030 learned=1941 lines=3186 ticks=23564116	62.5			SATISFIABLE
+census	2025	6g_6color_366_050_04	stopped	where=start constraints=15834 ticks=63336	168.5			TIMEOUT
+census	2025	6s268r_Iter94	open	constraints=842 conflicts=1987 analyses=720 learned=5 lines=2260 ticks=24780036	26.1			UNSATISFIABLE
+census	2025	6s299b685_Iter22	open	constraints=242 conflicts=405 analyses=364 learned=0 lines=383 ticks=23671080	16.4			SATISFIABLE
+census	2025	6s299b685_Iter30	stopped	where=start constraints=491 ticks=4488	80.3			SATISFIABLE
+census	2025	7.normalised	no-line-before-solving					SATISFIABLE
+census	2025	9.normalised	no-line-before-solving					SATISFIABLE
+census	2025	AProVE07-21	open	constraints=30 conflicts=3132 analyses=2810 learned=0 lines=3998 ticks=22515837	0.6			UNSATISFIABLE
+census	2025	Break_04_04.xml	model	constraints=362 conflicts=11 analyses=11 learned=11 lines=17 ticks=49952	0.2	SATISFIABLE	ok	SATISFIABLE
+census	2025	Break_12_30.xml	open	constraints=23670 conflicts=1410 analyses=1404 learned=922 lines=1517 ticks=23063856	3.4			SATISFIABLE
+census	2025	Break_12_50.xml	open	constraints=23760 conflicts=764 analyses=758 learned=394 lines=930 ticks=23053007	3.4			SATISFIABLE
+census	2025	Break_triple_04_06.xml	model	constraints=369 conflicts=29 analyses=29 learned=25 lines=29 ticks=90088	0.2	SATISFIABLE	ok	SATISFIABLE
+census	2025	Break_triple_12_20.xml	open	constraints=23011 conflicts=2330 analyses=2318 learned=1508 lines=2345 ticks=23045018	3.4			SATISFIABLE
+census	2025	Break_triple_14_48.xml	open	constraints=23202 conflicts=571 analyses=566 learned=293 lines=582 ticks=23068083	4.6			SATISFIABLE
+census	2025	Break_triple_16_70.xml	open	constraints=17495 conflicts=724 analyses=722 learned=465 lines=734 ticks=23038443	5.6			SATISFIABLE
+census	2025	BubbleVsPancakeSort_7_6	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	BubbleVsPancakeSort_8_4	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	BubbleVsPancakeSort_8_6	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	BubbleVsPancakeSort_9_4	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	Carry_Bits_Fast_19.cnf	none		0.4			SATISFIABLE
+census	2025	Circuit_multiplier24	open	constraints=11 conflicts=14303 analyses=8918 learned=1 lines=14328 ticks=22575825	2.4			SATISFIABLE
+census	2025	Circuit_multiplier29	open	constraints=21 conflicts=17621 analyses=6030 learned=2 lines=18155 ticks=22573882	2.4			TIMEOUT
+census	2025	DLTM_twitter774_83_17	open	constraints=9 conflicts=1456 analyses=1255 learned=129 lines=1504 ticks=22719030	6.0			SATISFIABLE
+census	2025	DLTM_twitter845_79_19	open	constraints=5 conflicts=797 analyses=197 learned=97 lines=947 ticks=22728910	7.2			SATISFIABLE
+census	2025	EDP3-11000	open	constraints=3666 conflicts=2320 analyses=2194 learned=317 lines=2291 ticks=23553416	7.4			SATISFIABLE
+census	2025	ER_400_20_7.apx_1_DS-ST	none		0.8			TIMEOUT
+census	2025	ER_400_20_7.apx_2_DS-ST	none		0.8			TIMEOUT
+census	2025	ER_500_20_4.apx_1_DC-AD	none		0.8			TIMEOUT
+census	2025	GP_100_1000_10	no-line-before-solving					SATISFIABLE
+census	2025	GP_100_951_33	no-line-before-solving					SATISFIABLE
+census	2025	GP_105_308_40	no-line-before-solving					SATISFIABLE
+census	2025	GP_190_225_30	no-line-before-solving					SATISFIABLE
+census	2025	GP_216_290_40	no-line-before-solving					SATISFIABLE
+census	2025	GP_300_140_20	no-line-before-solving					SATISFIABLE
+census	2025	GP_300_180_30	no-line-before-solving					SATISFIABLE
+census	2025	HCP-446-105	open	constraints=2012 conflicts=17522 analyses=12360 learned=70 lines=16986 ticks=22935267	4.0			SATISFIABLE
+census	2025	HCP-529-420	open	constraints=76 conflicts=20000 analyses=8001 learned=2 lines=19206 ticks=14633935	16.4			SATISFIABLE
+census	2025	ITC2021_Early_12.xml	open	constraints=11668 conflicts=1676 analyses=1566 learned=1129 lines=141650 ticks=23791228	11.4			SATISFIABLE
+census	2025	ITC2021_Early_9.xml	open	constraints=30839 conflicts=926 analyses=919 learned=887 lines=1601 ticks=23161670	4.6			SATISFIABLE
+census	2025	ITC2021_Late_10.xml	open	constraints=11783 conflicts=444 analyses=442 learned=180 lines=58662 ticks=23774792	12.2			TIMEOUT
+census	2025	ITC2021_Middle_9.xml	open	constraints=24476 conflicts=1658 analyses=1610 learned=736 lines=55329 ticks=23326676	7.0			SATISFIABLE
+census	2025	Kakuro-easy-112-ext.xml.hg_7	no-line-before-solving					SATISFIABLE
+census	2025	Kakuro-easy-115-ext.xml.hg_5	no-line-before-solving					SATISFIABLE
+census	2025	Kakuro-easy-126-ext.xml.hg_7	no-line-before-solving					SATISFIABLE
+census	2025	Kakuro-easy-132-ext.xml.hg_8	no-line-before-solving					TIMEOUT
+census	2025	MVRoundRobin_n14_d10_v2	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	MVRoundRobin_n16_d10_v2	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	MVRoundRobin_n16_d10_v3	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	MVRoundRobin_n20_d10_v2	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	Nb54T6	no-line-before-solving					TIMEOUT
+census	2025	PancakeVsSelectionSort_6_6	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	PancakeVsSelectionSort_6_7	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	PancakeVsSelectionSort_6_8	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	Ptn-7824-b19	none		0.2			SATISFIABLE
+census	2025	QG7-gensys-icl006.sat05-3132.reshuffled-07	open	constraints=2195 conflicts=4254 analyses=4237 learned=3415 lines=6458 ticks=22560952	1.6			UNSATISFIABLE
+census	2025	REGRandom-K3-L3-Seed30.sanitized	none		5.4			UNSATISFIABLE
+census	2025	REGRandom-K4-L1-Seed40.sanitized	none		7.4			UNSATISFIABLE
+census	2025	RoundRobin_n15_d13	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	RoundRobin_n16_d13	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	RoundRobin_n16_d14	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	RoundRobin_n17_d13	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	RoundRobin_n17_d14	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	RoundRobin_n17_d15	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	RoundRobin_n18_d15	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	RoundRobin_n18_d16	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	SAT_dat.k100-24_1_rule_2	stopped	where=start constraints=1512 ticks=11447	82.5			UNSATISFIABLE
+census	2025	SC25_Timetable_C_392_E_45_Cl_25_D_7_T_50.normalised	open	constraints=5191 conflicts=577 analyses=564 learned=77 lines=2163 ticks=23621389	13.4			SATISFIABLE
+census	2025	SC25_Timetable_C_393_E_45_Cl_26_D_7_T_50.normalised	open	constraints=5213 conflicts=379 analyses=368 learned=39 lines=1984 ticks=23624809	11.8			SATISFIABLE
+census	2025	SC25_Timetable_C_395_E_47_Cl_27_D_7_T_50.normalised	open	constraints=5111 conflicts=403 analyses=396 learned=32 lines=2028 ticks=23638311	12.4			SATISFIABLE
+census	2025	SC25_Timetable_C_406_E_45_Cl_26_D_7_T_50.normalised	open	constraints=5146 conflicts=456 analyses=439 learned=64 lines=2215 ticks=23631540	12.0			SATISFIABLE
+census	2025	SC25_Timetable_C_481_E_48_Cl_32_D_7_T_58.normalised	open	constraints=5542 conflicts=471 analyses=458 learned=61 lines=2254 ticks=23985863	14.6			SATISFIABLE
+census	2025	SC25_Timetable_C_481_E_49_Cl_32_D_7_T_58.normalised	open	constraints=5545 conflicts=369 analyses=360 learned=19 lines=2112 ticks=23993995	17.2			SATISFIABLE
+census	2025	SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58.normalised	open	constraints=5629 conflicts=321 analyses=314 learned=45 lines=2108 ticks=24014804	15.2			SATISFIABLE
+census	2025	SC25_Timetable_C_495_E_43_Cl_35_D_7_T_58.normalised	open	constraints=5504 conflicts=602 analyses=584 learned=25 lines=6677 ticks=23990556	14.4			UNSATISFIABLE
+census	2025	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	open	constraints=6066 conflicts=938 analyses=914 learned=216 lines=2779 ticks=23861843	16.0			TIMEOUT
+census	2025	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	open	constraints=6103 conflicts=491 analyses=475 learned=71 lines=2268 ticks=23875944	14.0			TIMEOUT
+census	2025	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	open	constraints=6094 conflicts=1699 analyses=1500 learned=804 lines=6221 ticks=23923098	14.0			TIMEOUT
+census	2025	SC25_Timetable_C_498_E_46_Cl_34_D_7_T_50.normalised	open	constraints=6038 conflicts=797 analyses=675 learned=263 lines=2960 ticks=23861205	13.8			TIMEOUT
+census	2025	SCPC-500-1	open	constraints=18771 conflicts=2379 analyses=2375 learned=1670 lines=2381 ticks=22649851	2.0			UNSATISFIABLE
+census	2025	SCPC-500-12	open	constraints=18299 conflicts=2474 analyses=2465 learned=1820 lines=2467 ticks=22640558	2.0			UNSATISFIABLE
+census	2025	SCPC-500-13	open	constraints=19817 conflicts=2337 analyses=2331 learned=1690 lines=2338 ticks=22654269	2.0			UNSATISFIABLE
+census	2025	SCPC-500-14	open	constraints=18927 conflicts=2369 analyses=2365 learned=1646 lines=2367 ticks=22642613	2.0			UNSATISFIABLE
+census	2025	SCPC-500-5	open	constraints=18798 conflicts=2409 analyses=2405 learned=1734 lines=2410 ticks=22664698	2.2			UNSATISFIABLE
+census	2025	SGI_30_60_20_50_3-dir.shuffled-as.sat03-114	open	constraints=1020 conflicts=14360 analyses=14299 learned=1742 lines=14374 ticks=22554426	1.4			UNSATISFIABLE
+census	2025	TT7F-33-24B	stopped	where=start constraints=1 ticks=4	9.8			TIMEOUT
+census	2025	UR-15-10p0	open	constraints=485 conflicts=168 analyses=112 learned=0 lines=38612 ticks=26970061	29.3			UNSATISFIABLE
+census	2025	VanDerWaerden_pd_2-3-22_462	open	constraints=26 conflicts=12464 analyses=6741 learned=0 lines=12455 ticks=22565114	1.6			SATISFIABLE
+census	2025	VanDerWaerden_pd_2-3-23_505	open	constraints=28 conflicts=11616 analyses=6290 learned=1 lines=11613 ticks=22576937	1.8			SATISFIABLE
+census	2025	VanDerWaerden_pd_2-3-27_663	open	constraints=36 conflicts=8749 analyses=2877 learned=0 lines=8747 ticks=22632363	2.2			SATISFIABLE
+census	2025	WS_500_16_90_70.apx_1_DC-ST	none		0.4			SATISFIABLE
+census	2025	WS_500_16_90_70.apx_1_DS-ST	none		0.4			SATISFIABLE
+census	2025	Wallace_Bits_Fast_8.cnf	none		1.0			SATISFIABLE
+census	2025	aaai10-planning-ipc5-pathways-17-step20	open	constraints=1032 conflicts=3164 analyses=3094 learned=43 lines=5640 ticks=22836568	11.6			UNSATISFIABLE
+census	2025	anbul-dated-5-15-u	open	constraints=223 conflicts=0 analyses=0 learned=0 lines=29645 ticks=25316246	15.6			UNSATISFIABLE
+census	2025	arles_thres10_p10_r7466	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres10_p10_r8142	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres10_p10_r8175	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres10_p10_r8180	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres10_p10_r8185	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres10_p10_r8186	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres10_p10_r8188	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres10_p20_r4305	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres10_p20_r4514	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres20_p10_r7340	none		0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres20_p10_r7475	none		0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	arles_thres20_p10_r7532	none		0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	at-least-two-ibm-2004-23-k100	open	constraints=3881 conflicts=140 analyses=140 learned=0 lines=21804 ticks=22316914	22.6			SATISFIABLE
+census	2025	at-least-two-traffic_kkb_unknown	open	constraints=118 conflicts=1010 analyses=291 learned=0 lines=1007 ticks=24271587	15.4			UNSATISFIABLE
+census	2025	at-least-two-vmpc_28	open	constraints=81379 conflicts=252 analyses=241 learned=206 lines=265 ticks=23563532	6.2			SATISFIABLE
+census	2025	b14	open	constraints=10272 conflicts=3537 analyses=3495 learned=93 lines=3673 ticks=22598354	6.2			UNSATISFIABLE
+census	2025	b15	open	constraints=786 conflicts=2941 analyses=2896 learned=54 lines=2948 ticks=22576478	7.8			UNSATISFIABLE
+census	2025	b17	open	constraints=337 conflicts=2249 analyses=2183 learned=13 lines=2226 ticks=22720406	12.2			UNSATISFIABLE
+census	2025	b18	open	constraints=362 conflicts=2551 analyses=2473 learned=4 lines=2536 ticks=23103144	19.4			UNSATISFIABLE
+census	2025	b19_1	open	constraints=327 conflicts=381 analyses=345 learned=0 lines=378 ticks=23666439	22.5			UNSATISFIABLE
+census	2025	b20_1	open	constraints=13968 conflicts=4513 analyses=4459 learned=179 lines=4508 ticks=22648859	6.8			UNSATISFIABLE
+census	2025	b21	open	constraints=9010 conflicts=4201 analyses=4131 learned=69 lines=4230 ticks=22640069	7.4			UNSATISFIABLE
+census	2025	b22	open	constraints=7342 conflicts=4582 analyses=4438 learned=34 lines=4555 ticks=22672891	7.6			UNSATISFIABLE
+census	2025	b22_1	open	constraints=14021 conflicts=5283 analyses=5145 learned=81 lines=5263 ticks=22684433	7.4			UNSATISFIABLE
+census	2025	baseballcover12with25_and5positions	none		91.5			TIMEOUT
+census	2025	battleship-13-13-unsat	open	constraints=13 conflicts=1685 analyses=1681 learned=1643 lines=1730 ticks=22513550	0.4			UNSATISFIABLE
+census	2025	battleship-16-31-sat	open	constraints=31 conflicts=4443 analyses=4433 learned=4286 lines=4818 ticks=22679576	0.8			SATISFIABLE
+census	2025	bivium-39-200-0s0-0xdcfb6ab71951500b8e460045bd45afee15c87e08b0072eb174-43	open	constraints=1 conflicts=15330 analyses=4869 learned=0 lines=15063 ticks=22511760	0.6			UNSATISFIABLE
+census	2025	blocks-blocks-36-0.150-NOTKNOWN	no-line-before-solving					SATISFIABLE
+census	2025	bob12s09-opt	open	constraints=1857 conflicts=1303 analyses=1277 learned=2 lines=1295 ticks=22701585	9.8			UNSATISFIABLE
+census	2025	bp4_AM_IXA_FPBLE.normalised	open	constraints=39 conflicts=613 analyses=60 learned=0 lines=278567 ticks=23721105	25.7			UNSATISFIABLE
+census	2025	bp4_BC012_AM_FPBEQ_ZR.normalised	open	constraints=32 conflicts=675 analyses=522 learned=0 lines=172179 ticks=23550422	23.2			TIMEOUT
+census	2025	bp4_BC012_AM_IXA_LPI.normalised	open	constraints=7 conflicts=513 analyses=182 learned=0 lines=215326 ticks=24123879	23.8			UNSATISFIABLE
+census	2025	bp4_BC012_CSO_AM_FPBEQ_FPBLE_ZR.normalised	open	constraints=2 conflicts=782 analyses=1 learned=0 lines=172052 ticks=23572341	24.4			TIMEOUT
+census	2025	bp4_BC012_CSO_AM_IXA.normalised	open	constraints=38 conflicts=814 analyses=2 learned=0 lines=267617 ticks=24163497	24.4			UNSATISFIABLE
+census	2025	bp4_BC012_CSO_FPBEQ_FPBLE_ZR.normalised	open	constraints=12 conflicts=941 analyses=40 learned=0 lines=171901 ticks=23570369	24.8			SATISFIABLE
+census	2025	bp4_BC012_CSO_IXA_LP.normalised	open	constraints=1 conflicts=349 analyses=0 learned=0 lines=260443 ticks=24221788	27.6			UNSATISFIABLE
+census	2025	bp4_BC012_CSO_IXA_LP_FPBLE.normalised	open	constraints=52 conflicts=764 analyses=336 learned=0 lines=273015 ticks=23776002	28.3			UNSATISFIABLE
+census	2025	bp4_BC012_IXA_LPI_FPBLE.normalised	open	constraints=60 conflicts=737 analyses=470 learned=0 lines=217807 ticks=23693955	23.8			UNSATISFIABLE
+census	2025	bp4_CB_CSO_LP_FPBEQ_FPBLE.normalised	open	constraints=35 conflicts=837 analyses=507 learned=0 lines=110227 ticks=23490686	20.4			UNSATISFIABLE
+census	2025	bp4_CB_LP_FPBLE.normalised	open	constraints=26 conflicts=844 analyses=468 learned=0 lines=111272 ticks=23568410	19.6			UNSATISFIABLE
+census	2025	bp4_CSO_AM_IXA_LP.normalised	open	constraints=2 conflicts=494 analyses=317 learned=0 lines=255065 ticks=24217739	27.7			UNSATISFIABLE
+census	2025	bp4_CSO_IXA_ZR.normalised	open	constraints=44 conflicts=702 analyses=179 learned=0 lines=175924 ticks=23864315	23.0			SATISFIABLE
+census	2025	bp4_CSO_LP_FPBLE_ZR_YS.normalised	open	constraints=12861 conflicts=2736 analyses=2647 learned=339 lines=19528 ticks=23215519	8.2			UNSATISFIABLE
+census	2025	bp4_IXA_FPBEQ_ZR.normalised	open	constraints=22 conflicts=729 analyses=572 learned=2 lines=175691 ticks=23535812	25.4			SATISFIABLE
+census	2025	bp4_LPI_FPBEQ_ZR.normalised	open	constraints=19 conflicts=772 analyses=581 learned=0 lines=159183 ticks=23516825	22.6			TIMEOUT
+census	2025	bp4_TCO_CSO_IXA_LP_ZR.normalised	open	constraints=25 conflicts=1240 analyses=148 learned=4 lines=225535 ticks=23920891	26.3			TIMEOUT
+census	2025	bp4_TCO_CSO_ZR.normalised	open	constraints=36 conflicts=780 analyses=169 learned=0 lines=168539 ticks=23882620	25.4			TIMEOUT
+census	2025	bp4_TCO_IXA_FPBLE_ZR.normalised	open	constraints=16 conflicts=779 analyses=478 learned=0 lines=178185 ticks=23547763	26.3			SATISFIABLE
+census	2025	bp5_CSO.normalised	none		45.3			TIMEOUT
+census	2025	brocard_problem_large	stopped	where=start constraints=35 ticks=622	62.5			UNSATISFIABLE
+census	2025	bv_ILA_Piccolo_BEQ_sanity_transition	open	constraints=1569 conflicts=207 analyses=170 learned=5 lines=17138 ticks=23099132	8.4			UNSATISFIABLE
+census	2025	bv_ILA_Piccolo_JALR_sanity_transition	open	constraints=1617 conflicts=2663 analyses=2410 learned=12 lines=44435 ticks=23100285	8.4			UNSATISFIABLE
+census	2025	c7552	open	constraints=2415 conflicts=8848 analyses=8716 learned=1082 lines=9073 ticks=22539778	1.2			UNSATISFIABLE
+census	2025	case1.normalised	open	constraints=32 conflicts=3184 analyses=2667 learned=1 lines=3174 ticks=22947630	4.0			SATISFIABLE
+census	2025	case10	open	constraints=430 conflicts=9531 analyses=9519 learned=2267 lines=9569 ticks=22516634	0.8			SATISFIABLE
+census	2025	case11.normalised	none		0.8			SATISFIABLE
+census	2025	case13.normalised	open	constraints=1898 conflicts=2411 analyses=2407 learned=101 lines=2882 ticks=22607069	5.0			SATISFIABLE
+census	2025	case16.normalised	open	constraints=494 conflicts=9274 analyses=9266 learned=2508 lines=9319 ticks=22508695	0.8			SATISFIABLE
+census	2025	case17.normalised	open	constraints=463 conflicts=9252 analyses=9247 learned=2710 lines=9297 ticks=22508445	0.8			SATISFIABLE
+census	2025	case19.normalised	none		75.3			SATISFIABLE
+census	2025	case20.normalised	none		0.8			SATISFIABLE
+census	2025	case6.normalised	open	constraints=492 conflicts=9320 analyses=9310 learned=2966 lines=9355 ticks=22514003	0.8			TIMEOUT
+census	2025	case7.normalised	open	constraints=455 conflicts=9417 analyses=9409 learned=2198 lines=9454 ticks=22511812	0.8			SATISFIABLE
+census	2025	case8.normalised	none		0.2			SATISFIABLE
+census	2025	case9	open	constraints=512 conflicts=9229 analyses=9218 learned=2983 lines=9262 ticks=22509624	0.8			SATISFIABLE
+census	2025	cfi-rigid-s2-0064-04-or_2_shuffle_all	no-line-before-solving					UNSATISFIABLE
+census	2025	cfi-rigid-t2-0048-04-or_3_shuffle_all	no-line-before-solving					SATISFIABLE
+census	2025	circuit_32in32out_with_64gates_7in7out_dist128_seed2.sanitized	none		4.4			SATISFIABLE
+census	2025	circuit_48in64out_with_800gates_4in4out_dist128_seed3.sanitized	none		0.8			SATISFIABLE
+census	2025	cliquecoloring_n14_k7_c6	open	constraints=342 conflicts=13312 analyses=12786 learned=2752 lines=14310 ticks=22534703	1.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	cliquecoloring_n26_k7_c6	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	cliquecoloring_n32_k5_c4	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	cliquecolouring_n15_k7_c6.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	clqcl_100_6_5.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	clqcl_30_11_10.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	clqcl_30_7_6.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	clqcl_30_9_8.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	clqcl_40_6_5.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	clqcl_50_6_5.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	connm-ue-csp-sat-n1200-d-0.02-s405595518.shuffled-as.sat05-531	none		0.8			TIMEOUT
+census	2025	contest04-lksat-n1100-m7545-k4-l4-s310659001.sat05-524.reshuffled-07	none		0.2			UNSATISFIABLE
+census	2025	crafted_n10_d6_c4_num8	no-line-before-solving					UNSATISFIABLE
+census	2025	crafted_n10_d6_c4_num9	no-line-before-solving					UNSATISFIABLE
+census	2025	crusti_g2io_175_0.2_511_10.normalised	no-line-before-solving					SATISFIABLE
+census	2025	crusti_g2io_175_0.2_511_32.normalised	no-line-before-solving					SATISFIABLE
+census	2025	crusti_g2io_175_0.2_511_48.normalised	no-line-before-solving					SATISFIABLE
+census	2025	crusti_g2io_200_0.1_127_19.normalised	none		21.2			SATISFIABLE
+census	2025	crusti_g2io_225_0.1_31_25.normalised	none		8.2			SATISFIABLE
+census	2025	crusti_g2io_250_0.2_255_12.normalised	no-line-before-solving					SATISFIABLE
+census	2025	crusti_g2io_250_0.2_255_18.normalised	no-line-before-solving					SATISFIABLE
+census	2025	crusti_g2io_250_0.2_255_31.normalised	no-line-before-solving					SATISFIABLE
+census	2025	crusti_g2io_250_0.2_255_43.normalised	no-line-before-solving					SATISFIABLE
+census	2025	dislog_a14_x14_n24	open	constraints=108 conflicts=1604 analyses=977 learned=0 lines=12558 ticks=22710116	1.4			SATISFIABLE
+census	2025	div-mitern172	open	constraints=356 conflicts=5365 analyses=5286 learned=7 lines=5710 ticks=22528966	2.8	UNSATISFIABLE		UNSATISFIABLE
+census	2025	div_miter_lec__2	open	constraints=292 conflicts=3322 analyses=3196 learned=0 lines=3274 ticks=22846137	115.6			UNSATISFIABLE
+census	2025	dubois50.cnf.mis-99.debugged	open	constraints=306 conflicts=2968 analyses=2146 learned=1777 lines=8191 ticks=22571805	2.6			TIMEOUT
+census	2025	em_11_3_4_cmp	open	constraints=7435 conflicts=2950 analyses=2857 learned=1729 lines=4714 ticks=22950022	4.0			SATISFIABLE
+census	2025	em_8_4_5_cmp	open	constraints=3068 conflicts=4510 analyses=4479 learned=2739 lines=5612 ticks=22749006	3.2			SATISFIABLE
+census	2025	fermat-834855329100173267	open	constraints=1789 conflicts=1541 analyses=1308 learned=0 lines=2584 ticks=22667928	2.2			TIMEOUT
+census	2025	fixedbandwidth-eq-37_shuffled	refuted	replayed=100 constraints=148 conflicts=55 analyses=42 learned=35 lines=101 ticks=41003	0.2	UNSATISFIABLE	ok	UNSATISFIABLE
+census	2025	frb35-17-5_ext	none		1.2			SATISFIABLE
+census	2025	frb80-14-1.used-as.sat04-879	none		0.8			TIMEOUT
+census	2025	fsf-300-354-2-2-3-2.35.opt	none		0.4			SATISFIABLE
+census	2025	fsf-300-354-2-2-3-2.9.opt	none		0.4			SATISFIABLE
+census	2025	g2-T49.2.0	no-line-before-solving					UNSATISFIABLE
+census	2025	g2-hwmcc15deep-oski15a10b10s-k20	open	constraints=4605 conflicts=543 analyses=456 learned=0 lines=534 ticks=24198166	22.6			TIMEOUT
+census	2025	gm16sparrc	none		1.4			UNSATISFIABLE
+census	2025	gm16spctrc	open	constraints=250 conflicts=508 analyses=460 learned=1 lines=4435 ticks=23020760	16.4			TIMEOUT
+census	2025	gm24sparrc	open	constraints=20 conflicts=371 analyses=123 learned=0 lines=3735 ticks=22971211	5.4			UNSATISFIABLE
+census	2025	gm28sparrc	open	constraints=5 conflicts=107 analyses=0 learned=0 lines=4702 ticks=23638233	7.8			UNSATISFIABLE
+census	2025	goldcrest-and-11	open	constraints=59 conflicts=455 analyses=0 learned=0 lines=653 ticks=24478578	54.7			UNSATISFIABLE
+census	2025	goldcrest-and-14	open	constraints=71 conflicts=223 analyses=0 learned=0 lines=265 ticks=24169577	63.1			UNSATISFIABLE
+census	2025	grs-160-48	open	constraints=33 conflicts=313 analyses=163 learned=0 lines=310 ticks=23200642	20.2			UNSATISFIABLE
+census	2025	grs-256-64	open	constraints=24 conflicts=176 analyses=1 learned=0 lines=174 ticks=23911891	25.2			UNSATISFIABLE
+census	2025	grs-32-128	open	constraints=14 conflicts=145 analyses=48 learned=1 lines=133 ticks=23568268	35.3			UNSATISFIABLE
+census	2025	grs-32-64	open	constraints=17 conflicts=300 analyses=270 learned=0 lines=298 ticks=22884934	14.6			UNSATISFIABLE
+census	2025	grs-64-48	open	constraints=24 conflicts=477 analyses=254 learned=3 lines=475 ticks=23600477	12.6			UNSATISFIABLE
+census	2025	gto_p60c238-sc2018	open	constraints=53 conflicts=11152 analyses=11079 learned=2438 lines=11574 ticks=22505573	0.6			UNSATISFIABLE
+census	2025	harder-fphp-016-015.sat05-1230.reshuffled-07	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	hcp_CP18_18	open	constraints=1066 conflicts=939 analyses=848 learned=203 lines=3094 ticks=23137687	54.9			SATISFIABLE
+census	2025	hhyp_cec_multi_2	open	constraints=124 conflicts=1998 analyses=1675 learned=0 lines=1946 ticks=23897501	18.8			TIMEOUT
+census	2025	hid-uns-enc-6-1-0-0-0-0-14492	open	constraints=7985 conflicts=666 analyses=664 learned=565 lines=2491 ticks=22830850	3.0			UNSATISFIABLE
+census	2025	homer11.shuffled	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	hwmcc17miters-xits-iso-6s163.sanitized	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	hwmcc17miters-xits-iso-6s299b685.sanitized	no-line-before-solving					UNSATISFIABLE
+census	2025	intel047_Iter78	open	constraints=1218 conflicts=1966 analyses=1404 learned=1 lines=105247 ticks=23192084	9.8			SATISFIABLE
+census	2025	jgiraldezlevy.2200.9086.08.40.149-sr2015	none		0.2			SATISFIABLE
+census	2025	jkkk-one-one-10-34-sat	open	constraints=461 conflicts=1665 analyses=1644 learned=28 lines=1775 ticks=22609069	4.2			SATISFIABLE
+census	2025	ktf_TF-7.tf_3_0.06_113	open	constraints=3411 conflicts=299 analyses=296 learned=80 lines=389 ticks=22937555	5.8			SATISFIABLE
+census	2025	lec_mult_CvW_11x10.sanitized	open	constraints=43 conflicts=895 analyses=795 learned=6 lines=901 ticks=22516427	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	linked_list_swap_contents_safety_unwind50	no-line-before-solving					UNSATISFIABLE
+census	2025	lockchart-group1-L190-K276-p8d4j1.normalised	open	constraints=88 conflicts=0 analyses=0 learned=0 lines=0 ticks=19945634	59.1			TIMEOUT
+census	2025	lockchart-group1-L200-K289-p8d4j1.normalised	stopped	where=start constraints=120 ticks=568	60.5			TIMEOUT
+census	2025	lockchart-group1-L210-K303-p8d4j1.normalised	stopped	where=start constraints=72 ticks=360	61.3			TIMEOUT
+census	2025	lockchart-group1-L220-K317-p8d4j1.normalised	stopped	where=start constraints=224 ticks=1056	62.7			TIMEOUT
+census	2025	lockchart-group2-rnd0.3-L18-K36-P8D4J1	open	constraints=9860 conflicts=2507 analyses=2500 learned=96 lines=2502 ticks=22615827	3.8			SATISFIABLE
+census	2025	lockchart-group2-rnd0.3-L19-K38-P8D4J1_1.normalised	open	constraints=7836 conflicts=2153 analyses=2149 learned=108 lines=2148 ticks=22605586	4.2			SATISFIABLE
+census	2025	lockchart-group2-rnd0.3-L19-K38-P8D4J1_2	open	constraints=7272 conflicts=2976 analyses=2972 learned=229 lines=2974 ticks=22605324	4.2			SATISFIABLE
+census	2025	lockchart-group2-rnd0.3-L19-K38-P8D4J1_3	open	constraints=7743 conflicts=2817 analyses=2816 learned=180 lines=2815 ticks=22604224	4.2			SATISFIABLE
+census	2025	lockchart-group2-rnd0.3-L19-K38-P8D4J1_4	open	constraints=7840 conflicts=2633 analyses=2630 learned=213 lines=2626 ticks=22620319	4.2			SATISFIABLE
+census	2025	lockchart-group3-L11-K23-p4d3j1.normalised	open	constraints=14904 conflicts=2133 analyses=2130 learned=1484 lines=2140 ticks=22592741	1.2			TIMEOUT
+census	2025	lockchart-group3-L13-K26-p4d3j1.normalised	open	constraints=21069 conflicts=2150 analyses=2145 learned=1361 lines=2177 ticks=22626530	1.6			TIMEOUT
+census	2025	lockchart-group3-L15-K29-p4d3j1.normalised	open	constraints=29335 conflicts=1379 analyses=1377 learned=846 lines=1381 ticks=22719806	2.4			TIMEOUT
+census	2025	manthey_single-ordered-initialized-w42-b8	open	constraints=6082 conflicts=926 analyses=918 learned=245 lines=4139 ticks=22716638	2.8			UNSATISFIABLE
+census	2025	maximum_constrained_partition_14_bits_n200	open	constraints=2437 conflicts=7570 analyses=4546 learned=0 lines=8166 ticks=22763856	4.8			SATISFIABLE
+census	2025	mchess_20	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	mod2c-rand3bip-sat-250-3.shuffled-as.sat05-2535	none		0.2			SATISFIABLE
+census	2025	mod4block_3vars_7gates	open	constraints=320 conflicts=18673 analyses=10813 learned=2 lines=53275 ticks=22854485	4.0			UNSATISFIABLE
+census	2025	mp1-Nb7T45	none		4.8			SATISFIABLE
+census	2025	mp1-Nb7T46	none		5.4			SATISFIABLE
+census	2025	mp1-blockpuzzle_9x9_s1_free9	open	constraints=9366 conflicts=4323 analyses=4205 learned=1729 lines=5216 ticks=23809215	26.6			SATISFIABLE
+census	2025	mp1-klieber2017s-0300-032-t12	open	constraints=9224 conflicts=820 analyses=811 learned=35 lines=870 ticks=22637228	7.0			SATISFIABLE
+census	2025	mp1-klieber2017s-0500-023-t12	open	constraints=1232 conflicts=740 analyses=737 learned=0 lines=776 ticks=22656895	8.6			SATISFIABLE
+census	2025	multiplier_15bits__miter_23	open	constraints=50 conflicts=1945 analyses=1601 learned=0 lines=1948 ticks=22520985	0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	multiplier_16bits__miter_22	open	constraints=46 conflicts=1825 analyses=1594 learned=0 lines=1825 ticks=22523819	0.6	UNSATISFIABLE		UNSATISFIABLE
+census	2025	myciel6-cn.used-as.sat04-319	none		0.2			UNSATISFIABLE
+census	2025	n320p5q2_n.apx_16	open	constraints=4793 conflicts=3720 analyses=3705 learned=1665 lines=3708 ticks=22648301	2.2			SATISFIABLE
+census	2025	ncc_none_21015_5_3_3_0_0_11	none		59.9			UNSATISFIABLE
+census	2025	ncc_none_2_17_4_3_0_0_435991723	none		53.7			TIMEOUT
+census	2025	ncc_none_2_18_8_3_1_0_435991723	none		37.3			SATISFIABLE
+census	2025	nla-digbench-scaling_dijkstra-u_valuebound1_step	no-line-before-solving					UNSATISFIABLE
+census	2025	nla-digbench-scaling_dijkstra-u_valuebound1_transition	open	constraints=67 conflicts=562 analyses=404 learned=1 lines=774 ticks=23300894	18.8			UNSATISFIABLE
+census	2025	oddball_112_5_ttf.normalised	stopped	where=start constraints=7 ticks=88	13.2			SATISFIABLE
+census	2025	oddball_13_5_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_17_5_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_19_4_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_20_5_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_22_5_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_24_4_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_24_5_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_26_4_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_26_5_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_29_4_ttf.normalised	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	oddball_51_5_tto_zp.normalised	no-line-before-solving					TIMEOUT
+census	2025	oddball_52_5_tto_zp.normalised	no-line-before-solving					TIMEOUT
+census	2025	oddball_53_5_tto_zp.normalised	no-line-before-solving					TIMEOUT
+census	2025	oddball_54_5_tto_zp.normalised	no-line-before-solving					TIMEOUT
+census	2025	oddball_56_5_tto_zp.normalised	no-line-before-solving					SATISFIABLE
+census	2025	oddball_57_5_tto_zp.normalised	no-line-before-solving					TIMEOUT
+census	2025	oddball_67_5_tto_zp.normalised	no-line-before-solving					TIMEOUT
+census	2025	oddball_69_5_tto_zp.normalised	no-line-before-solving					TIMEOUT
+census	2025	oddball_80_5_tto_zp.normalised	no-line-before-solving					TIMEOUT
+census	2025	oisc-subrv-and-nested-11	no-line-before-solving					UNSATISFIABLE
+census	2025	oisc-subrv-and-nested-12	no-line-before-solving					UNSATISFIABLE
+census	2025	oisc-subrv-and-nested-15	no-line-before-solving					UNSATISFIABLE
+census	2025	oisc-subrv-sll-nested-8	no-line-before-solving					UNSATISFIABLE
+census	2025	oski15a01b01s_opt	open	constraints=2656 conflicts=332 analyses=294 learned=0 lines=291 ticks=24594793	28.6			UNSATISFIABLE
+census	2025	oski15a01b02s_opt	open	constraints=1572 conflicts=59 analyses=51 learned=0 lines=59 ticks=24581303	22.4			UNSATISFIABLE
+census	2025	oski15a01b06s_opt	open	constraints=442 conflicts=62 analyses=62 learned=0 lines=62 ticks=24571352	22.0			UNSATISFIABLE
+census	2025	oski15a01b09s_opt	open	constraints=1061 conflicts=170 analyses=143 learned=0 lines=140 ticks=24584834	29.0			UNSATISFIABLE
+census	2025	oski15a01b15s_opt	open	constraints=1698 conflicts=220 analyses=87 learned=0 lines=203 ticks=24584090	28.6			UNSATISFIABLE
+census	2025	oski15a01b19s_opt	open	constraints=562 conflicts=531 analyses=366 learned=0 lines=471 ticks=24576209	29.0			UNSATISFIABLE
+census	2025	oski15a01b20s_opt	open	constraints=1265 conflicts=2067 analyses=1970 learned=0 lines=1980 ticks=24573576	22.8			UNSATISFIABLE
+census	2025	oski15a01b39s_opt	open	constraints=2085 conflicts=369 analyses=283 learned=0 lines=295 ticks=24610365	22.2			UNSATISFIABLE
+census	2025	oski15a01b40s_opt	open	constraints=316 conflicts=124 analyses=97 learned=0 lines=113 ticks=24575151	28.4			UNSATISFIABLE
+census	2025	oski15a01b41s_opt	open	constraints=206 conflicts=305 analyses=170 learned=0 lines=268 ticks=24571609	28.4			UNSATISFIABLE
+census	2025	oski15a01b42s_opt	open	constraints=572 conflicts=152 analyses=128 learned=0 lines=128 ticks=24575843	28.5			UNSATISFIABLE
+census	2025	oski15a01b45s_opt	open	constraints=2972 conflicts=260 analyses=203 learned=0 lines=242 ticks=24592301	28.7			UNSATISFIABLE
+census	2025	par32-2.shuffled-as.sat03-1534	open	constraints=2370 conflicts=2497 analyses=1967 learned=102 lines=3419 ticks=22562594	1.0			SATISFIABLE
+census	2025	pj2002_k500	no-line-before-solving					TIMEOUT
+census	2025	pj2008_k200	no-line-before-solving					SATISFIABLE
+census	2025	pj2008_k80	stopped	where=start constraints=97 ticks=943	83.5			SATISFIABLE
+census	2025	pj2009_k80	stopped	where=start constraints=965 ticks=5919	85.3			SATISFIABLE
+census	2025	pj2013_k9	open	constraints=21 conflicts=1031 analyses=10 learned=0 lines=31634 ticks=24576128	36.5			UNSATISFIABLE
+census	2025	pj2016_k100	no-line-before-solving					SATISFIABLE
+census	2025	ramsey_3_6_18.normalised	none		0.2			UNSATISFIABLE
+census	2025	ramsey_3_6_19.normalised	none		0.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	ramsey_3_7_23.normalised	none		3.4			UNSATISFIABLE
+census	2025	ramsey_3_7_24.normalised	none		5.0			UNSATISFIABLE
+census	2025	ramsey_4_4_18.normalised	none		0.4			UNSATISFIABLE
+census	2025	ramsey_4_4_19.normalised	none		0.6			UNSATISFIABLE
+census	2025	rbsat-v1375c111739gyes10	none		1.0			TIMEOUT
+census	2025	rbsat-v945c61409g3	none		0.8			SATISFIABLE
+census	2025	reconf10_22_queen20_3_8667	none		8.8			SATISFIABLE
+census	2025	reconf10_68_queen14_1	open	constraints=123 conflicts=661 analyses=333 learned=4 lines=1775 ticks=23183064	38.7			SATISFIABLE
+census	2025	reconf10_70_queen14_2	open	constraints=318 conflicts=639 analyses=0 learned=0 lines=1843 ticks=22526104	41.5			SATISFIABLE
+census	2025	reconf10_73_queen13_2	open	constraints=54 conflicts=522 analyses=74 learned=0 lines=1553 ticks=23063108	40.3			SATISFIABLE
+census	2025	rook-51-0-0	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	rook-52-0-1	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	rook-56-0-0	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	rphp5_050_shuffled	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	rphp5_085_shuffled	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	rphp_p25_r25	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	s38417	open	constraints=6813 conflicts=6610 analyses=6403 learned=351 lines=6716 ticks=22599055	3.0			UNSATISFIABLE
+census	2025	s38584	open	constraints=801 conflicts=5095 analyses=4758 learned=177 lines=5142 ticks=22595766	6.8			UNSATISFIABLE
+census	2025	shuffling-1-s1769330284-of-bench-sat04-422.used-as.sat04-561	open	constraints=598 conflicts=9225 analyses=9053 learned=4815 lines=10213 ticks=22534744	2.4			UNSATISFIABLE
+census	2025	simon-r17-1.sanitized	model	constraints=3 conflicts=0 analyses=0 learned=0 lines=224 ticks=113017	0.2	SATISFIABLE	ok	SATISFIABLE
+census	2025	simon-r20-1.sanitized	model	constraints=3 conflicts=0 analyses=0 learned=0 lines=224 ticks=140250	0.2	SATISFIABLE	ok	SATISFIABLE
+census	2025	simon-r21-1.sanitized	model	constraints=3 conflicts=0 analyses=0 learned=0 lines=224 ticks=148603	0.2	SATISFIABLE	ok	SATISFIABLE
+census	2025	simon-r23-0.sanitized	model	constraints=2 conflicts=0 analyses=0 learned=0 lines=224 ticks=163983	0.2	SATISFIABLE	ok	SATISFIABLE
+census	2025	snw_16_8_preOpt_pre	open	constraints=502 conflicts=226 analyses=191 learned=5 lines=225 ticks=22619015	18.8			UNSATISFIABLE
+census	2025	spg_300_300	open	constraints=1262 conflicts=112 analyses=69 learned=0 lines=108 ticks=20628709	51.9			UNSATISFIABLE
+census	2025	sqrt-mitern169	open	constraints=158 conflicts=6150 analyses=5951 learned=9 lines=6104 ticks=22527172	5.6	UNSATISFIABLE		UNSATISFIABLE
+census	2025	sqrt-mitern170	open	constraints=164 conflicts=5299 analyses=5159 learned=9 lines=5282 ticks=22524147	5.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	sqrt-mitern171	open	constraints=141 conflicts=4878 analyses=4762 learned=10 lines=4861 ticks=22525620	5.4	UNSATISFIABLE		UNSATISFIABLE
+census	2025	st_659_37_25_686.normalised	open	constraints=520 conflicts=8644 analyses=8636 learned=54 lines=10088 ticks=22547452	1.6			TIMEOUT
+census	2025	st_815_74_9_2860.normalised	open	constraints=3170 conflicts=7089 analyses=7075 learned=613 lines=9800 ticks=22604060	1.6			TIMEOUT
+census	2025	st_890_86_9_572.normalised	open	constraints=4405 conflicts=5866 analyses=5860 learned=763 lines=8620 ticks=22634045	1.8			TIMEOUT
+census	2025	stb_664_50.apx_2_DC-ST	none		0.6			TIMEOUT
+census	2025	stb_792_333.apx_0	none		0.4			SATISFIABLE
+census	2025	sted1_0x24204-330	open	constraints=22062 conflicts=1580 analyses=1575 learned=1201 lines=1774 ticks=23304561	5.6			SATISFIABLE
+census	2025	sted2_0x0_n219-342	open	constraints=299 conflicts=4716 analyses=4144 learned=158 lines=19136 ticks=22868996	7.4			TIMEOUT
+census	2025	sted2_0x1e3-216	none		1.4			SATISFIABLE
+census	2025	sudoku-N30-12	none		71.5			UNSATISFIABLE
+census	2025	sudoku-N30-15	open	constraints=4 conflicts=0 analyses=0 learned=0 lines=0 ticks=23215185	56.7			UNSATISFIABLE
+census	2025	sudoku-N30-16	open	constraints=1 conflicts=0 analyses=0 learned=0 lines=0 ticks=23225512	74.8			TIMEOUT
+census	2025	sudoku-N30-23	none		71.3			TIMEOUT
+census	2025	sudoku-N30-28	none		54.7			UNSATISFIABLE
+census	2025	sum_of_3_cubes_37_bits_87	open	constraints=566 conflicts=1937 analyses=1467 learned=1 lines=23550 ticks=22782240	3.6			SATISFIABLE
+census	2025	sum_of_three_cubes_42_known_representation	stopped	where=start constraints=7 ticks=79	49.7			SATISFIABLE
+census	2025	sum_of_three_cubes_906_known_representation	stopped	where=start constraints=12 ticks=410	49.3			SATISFIABLE
+census	2025	summle_X8638_steps7_I1-2-2-4-4-8-25-100	open	constraints=1866 conflicts=976 analyses=892 learned=1 lines=22573 ticks=22815619	7.2			SATISFIABLE
+census	2025	test_v7_r12_vr10_c1_s18160.smt2-stp212	open	constraints=2513 conflicts=4001 analyses=3241 learned=5 lines=7469 ticks=24477404	20.0			TIMEOUT
+census	2025	tseitin_d3_n100000	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	tseitin_grid_n12_m12	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	tseitin_grid_n250_m250	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	tseitin_grid_n400_m400	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	tseitin_n188_d3	no-line-before-solving			UNSATISFIABLE		UNSATISFIABLE
+census	2025	uniqinv40prop	open	constraints=1047 conflicts=1204 analyses=1198 learned=31 lines=1396 ticks=22551379	1.6			UNSATISFIABLE
+census	2025	valves-gates-1-k617-unsat.shuffled-as.sat03-412	open	constraints=90 conflicts=0 analyses=0 learned=0 lines=15046 ticks=21154794	162.9			UNSATISFIABLE
+census	2025	veer_axi_yosyshq_appnote_123_veer_axi-p06_transition	open	constraints=16 conflicts=181 analyses=160 learned=0 lines=66159 ticks=24350797	22.8			UNSATISFIABLE
+census	2025	velev-pipe-o-uns-1.1-6	open	constraints=83 conflicts=3012 analyses=2978 learned=9 lines=3025 ticks=22952165	5.4			UNSATISFIABLE
+census	2025	velev-pipe-sat-1.0-b7	none		56.7			SATISFIABLE
+census	2025	x-epic_a19-p15_transition	open	constraints=4621 conflicts=824 analyses=772 learned=0 lines=7487 ticks=22810213	6.4			UNSATISFIABLE
+census	2025	x-epic_a19-p16_step	stopped	where=start constraints=580 ticks=3444	55.9			UNSATISFIABLE
+census	2025	x9-06068.sat.sanitized	open	constraints=584 conflicts=7749 analyses=7738 learned=5134 lines=7840 ticks=22506979	0.8			SATISFIABLE
+census	2025	x9-06099.sat.sanitized	open	constraints=578 conflicts=8161 analyses=8149 learned=4771 lines=8215 ticks=22506123	0.8	SATISFIABLE		SATISFIABLE
+census	2025	x9-07092.sat.sanitized	open	constraints=597 conflicts=8251 analyses=8239 learned=4698 lines=8315 ticks=22508312	0.8	SATISFIABLE		SATISFIABLE
+census	2025	x9-10070.sat.sanitized	open	constraints=429 conflicts=9383 analyses=9375 learned=2896 lines=9420 ticks=22508997	0.8			SATISFIABLE
+census	2025	xor_op_n36_d3	none		2.0			UNSATISFIABLE
+census	2025	xor_op_n38_d3	none		2.0			UNSATISFIABLE
+census	2025	xor_op_n40_d3	none		2.2			UNSATISFIABLE

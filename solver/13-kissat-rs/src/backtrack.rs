@@ -39,6 +39,10 @@ fn unassign(solver: &mut Solver, lit: u32) {
     if solver.gauss.on {
         crate::gauss::unassigned(solver, lit);
     }
+    // Not in kissat: the cutting-planes engine's counts (src/cuts.rs)
+    if solver.cuts.on {
+        crate::cuts::unassigned(solver, lit);
+    }
 }
 
 // C static `add_unassigned_variable_back_to_queue`.
@@ -163,6 +167,10 @@ pub fn backtrack_without_updating_phases(solver: &mut Solver, new_level: u32) {
     // Not in kissat: the card engine's trail cursor (src/card.rs)
     if solver.card.on {
         crate::card::backtracked(solver, new_end);
+    }
+    // Not in kissat: the cutting-planes engine's trail cursor (src/cuts.rs)
+    if solver.cuts.on {
+        crate::cuts::backtracked(solver, new_end);
     }
 
     // solver->propagate = new_end (propagation resumes there).

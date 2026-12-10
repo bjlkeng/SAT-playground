@@ -187,6 +187,21 @@ kissat_options! {
     // search, not a fall to propagation: the split stops (after four cases)
     (ctlsplitratio, 16, 1, 100_000, "control split stop: mean ticks a case per literal"),
     (ctlsplitticks, 40_000_000, 1, i32::MAX, "control split work in all (K)"),
+    // Not in kissat (epic SAT-playground-d96.31, the owner's request of
+    // 2026-12-09; src/cuts.rs): cutting-planes conflict analysis over the
+    // cardinality constraints the structure pass recovers. Off by default.
+    // The engine attaches only when constraints were recovered and the run
+    // writes no proof (a learned constraint has no proof yet). cutskeep is
+    // the number of learned constraints kept (thousands; the oldest go at a
+    // rebuild), cutssize the most literals of a kept constraint (0 any),
+    // cutssteps the most resolution steps of one analysis, cutseffort the
+    // engine's work as a share of the search ticks past which it stops for
+    // the run (per mille, 0 none).
+    (cuts, 0, 0, 1, "cutting-planes conflict analysis over recovered cardinality constraints"),
+    (cutseffort, 0, 0, 100_000, "cutting-planes engine work cap (per mille of search ticks, 0 none)"),
+    (cutskeep, 100, 1, 100_000, "cutting-planes engine: learned constraints kept (K)"),
+    (cutssize, 2000, 0, i32::MAX, "cutting-planes engine: most literals of a kept constraint (0 any)"),
+    (cutssteps, 10_000, 1, i32::MAX, "cutting-planes engine: most resolution steps of one analysis"),
     (decay, 50, 1, 200, "per mille scores decay"),
     (definitioncores, 2, 1, 100, "how many cores"),
     (definitions, 1, 0, 1, "extract general definitions"),
@@ -472,6 +487,19 @@ kissat_options! {
     (structdivticks, 50_000_000, 0, i32::MAX, "structure pass: divider work limit (K)"),
     // the Karatsuba step behind the arithmetic pass (bead skz.28; see
     // structarithunfuse; on by default since 2026-12-04)
+    // Not in kissat (bead SAT-playground-d96.31.6; src/structenum.rs): a
+    // formula that is a circuit of small gates with at most structenumbits
+    // free inputs is answered by trying every input value, 64 at a time.
+    // Models only, each checked against the input. The reading (work limit
+    // structenumreadticks) is in the structure pass; the enumeration (work
+    // limit structenumticks) runs once the search has done structenumdelay
+    // per cent of the work the enumeration is estimated to cost. Off by
+    // default.
+    (structenum, 0, 0, 1, "structure pass: try every input value of a circuit with few inputs"),
+    (structenumbits, 34, 1, 40, "structure pass: most inputs of such a circuit"),
+    (structenumdelay, 100, 0, 100_000, "the enumeration starts after this share of its cost in search work (%)"),
+    (structenumreadticks, 20_000, 0, i32::MAX, "structure pass: work limit of reading the circuit (K)"),
+    (structenumticks, 8_000_000, 0, i32::MAX, "work limit of the enumeration (K)"),
     (structkara, 1, 0, 1, "structure pass: a Karatsuba side for the arithmetic pass"),
     // the matching pass (bead SAT-playground-d96.24, 2026-12-06,
     // src/structmatch.rs): every clause whose literals all have a "not both"
@@ -513,6 +541,19 @@ kissat_options! {
     (structpair, 1, 0, 1, "structure pass: pairs and an odd count"),
     (structpairticks, 100_000, 0, i32::MAX, "structure pass: pairing work limit (K)"),
     (structparity, 1, 0, 1, "structure pass: XOR systems"),
+    // Not in kissat (bead SAT-playground-d96.31.3; src/structplanes.rs): the
+    // cutting-planes engine (src/cuts.rs) run in a helper solver before the
+    // search, under a conflict limit and a work limit, its whole run written
+    // into the stage's VeriPB proof. It derives nothing unless it refutes
+    // the formula. Off by default. The work limit of 30M, of which the
+    // helper's search gets three quarters: on the 1,169 formulas of the three
+    // tracks (2026-12-09, with a limit of 100M) every answer of the pass
+    // that the default lacks or takes minutes for needed at most 11.5M of
+    // search and 0.8M of proof (php18-mixed-15percent-blocked), and half of
+    // the formulas run into whatever limit there is.
+    (structplanes, 0, 0, 1, "structure pass: a short search with cutting-planes conflict analysis"),
+    (structplanesconflicts, 20_000, 1, i32::MAX, "structure pass: cutting-planes search conflict limit"),
+    (structplanesticks, 30_000, 0, i32::MAX, "structure pass: cutting-planes search work limit (K)"),
     // the point step (bead SAT-playground-1v2.3.4, 2026-11-05): the lines
     // between interchangeable points (the Ramsey cells) get one lex-leader
     // chain per swap of neighbouring points, proved by dominance; after
@@ -1039,8 +1080,13 @@ mod tests {
         // structweighclauses, structweighticks (2026-12-01, bead d96.7),
         // and structpair, structpairticks (2026-12-02, bead d96.17), and
         // carddemand, carddemandticks (2026-12-06, bead d96.19), and
-        // structmatch, structmatchticks (2026-12-06, bead d96.24)
-        assert_eq!(OPTION_TABLE.len(), 158 + 104);
+        // structmatch, structmatchticks (2026-12-06, bead d96.24), and
+        // cuts, cutseffort, cutskeep, cutssize, cutssteps (2026-12-09,
+        // bead d96.31.1), and structplanes, structplanesconflicts,
+        // structplanesticks (2026-12-09, bead d96.31.3), and structenum,
+        // structenumbits, structenumdelay, structenumreadticks,
+        // structenumticks (2026-12-09, bead d96.31.6)
+        assert_eq!(OPTION_TABLE.len(), 158 + 117);
     }
 
     #[test]

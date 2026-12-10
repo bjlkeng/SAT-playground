@@ -472,6 +472,135 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   22 formulas with their proofs through the gate, the same search where it
   refutes nothing), then `census_report.py --first` against the census
   before the change.
+- **The cutting-planes engine (`src/cuts.rs`, `cuts`, off by default) and
+  the cutting-planes pass (`src/structplanes.rs`, `structplanes`, off by
+  default; epic `SAT-playground-d96.31`).** The engine holds cardinality
+  constraints ("at least k of these literals"), each watching k + 1 of its
+  literals, gives conflict analysis a clause for a literal it assigned, and
+  at a conflict a constraint took part in runs a second analysis by
+  generalized resolution whose result, when k >= 2, joins its store.
+  (1) *Soundness rests on one fact*: every constraint held is implied by the
+  formula, and the analysis only adds with positive multipliers, weakens by a
+  literal's bound, saturates, and divides with rounding. Which reason is
+  picked, and whether it had slack zero, decides usefulness only. Keep it
+  so: nothing may enter the store that is not such a sum. (2) *The clause
+  of an engine propagation* holds only the constraint's false literals that
+  stand before the propagated literal on the trail. After a backtrack that
+  kept the literal, another literal of the constraint can come back false on
+  a higher level; taken into the reason it breaks kissat's shrinking (a
+  reason literal above the propagated literal's level). (3) The flag `CUTS`
+  on an assignment record is set together with `GAUSS`: every reader that
+  skips a row of the XOR engine as a reason skips a constraint too, and
+  `gauss::materialize_reason` hands a `CUTS` reason on. (4) A constraint
+  that is added while literals are assigned puts its false literals that
+  were assigned last among the watched ones; the kept literals of a
+  backtrack are read again (`backtracked`). (5) *No proof in the main
+  search*: a learned constraint depends on learned clauses, which the
+  VeriPB stream does not hold, so with a proof the engine attaches only
+  with a log (a helper of the pass). (6) *In a helper* (`cuts::give`, the
+  log on) the constraints are never rewritten: their proof ids are those of
+  the constraints as given. **A literal of a constraint is named in the log
+  by the constraint's own stored external literal (`State::ext`), never
+  through the solver's export table**: when the helper renumbers its
+  variables (compaction, at a clause-database reduction) every variable
+  fixed at the root becomes one internal variable, and the table then names
+  the first of them for all. The proof weakened the wrong variable and
+  VeriPB rejected it (review round 6; `php18-mixed-15percent-blocked` with
+  263 unit clauses on fresh variables in front, a test). A clause's literal
+  is named through the table: a clause holds no fixed literal after a
+  renumbering. The helper runs with no inprocessing and no
+  variable addition, so every line of its captured proof is a clause that
+  unit propagation gives to a checker that propagates the constraints too.
+  (7) *The pass* loads the structure pass's formula into the helper and has
+  to skip the tautology slots (an empty slot loaded as it stands is the
+  empty clause: found on `gm24sparrc`, where VeriPB rejected the proof). Its
+  proof: the recovered constraints first, by the readers' own proofs; then
+  the helper's lines as `rup`, each learned constraint's `pol` line at its
+  place (`Entry::at`), its clauses restated by `rup` and deleted after, an
+  `e` line that pins the result. A refutation whose proof cannot be written
+  is no refutation. (8) *One work limit for the whole pass*
+  (`structplanesticks`, 30M): loading the formula is charged only when the
+  limit covers it together with the check of a model (reading it out and
+  testing every clause: set aside before the helper is loaded, so that a
+  model that is found can be checked), the helper's search gets three
+  quarters of what is left, and the cost of the proof (every replayed line, every restated clause) is
+  worked out before a line is written; when the rest does not cover it the
+  pass declines (`status=no-budget-for-proof`) and the search goes on.
+  `php18-mixed-15percent-blocked` needs 11.5M for the search and 0.8M for
+  the proof: a smaller share for the helper loses it. The readers list a
+  constraint once for every grid it stands in (200,000 entries for 80
+  constraints on a formula of 480 variables), so the entries are told apart
+  first by a fingerprint, a step a literal paid before it is done, and only
+  the constraints that are kept are copied and paid with the loading.
+  **One analysis of the engine has what is left of the run's work limit and
+  no more** (`analyse`, `allow`): the search looks at its limit between
+  conflicts only, an analysis on a large formula costs up to millions of
+  units, and after conflicts in a row a helper was at 125M under a limit of
+  30M (40 formulas of the three tracks; found by reading the pass's own work
+  in its census, which no test had seen; the test is
+  `one_analysis_of_the_engine_cannot_carry_the_pass_past_its_limit`). A
+  constraint contradicted by root assignments alone is reported after a
+  backtrack to the root, where the caller marks the solver inconsistent
+  (review round 9: the solver's analysis asserts level zero).
+  **Every hook of the engine that the solver calls ends with `charge`, on
+  every one of its exits** (a hook with several exits is a wrapper around
+  its body: `conflict` and `analyse`, `learned` and `join`, `build` and
+  `attach`), and the report line's `pending` field says what is counted and
+  not on the clock at the exit: the tests and `tools/cuts_fuzz.py` fail on anything but
+  0 (review round 7: three exits of the analysis left work pending). (9) *Memory*: every table of the engine is asked of
+  `room` before it grows (`has_room`, `try_make_room`). Refused in the main
+  search, the engine stops for the run (`stop`: its lazy reasons are made
+  into clauses first, then every table is freed); refused in a helper, it
+  keeps what it has and learns no more (`full`). The set of constraints
+  seen gets a constraint only when the constraint is kept, or it grows with
+  everything that was turned down. (10) A constraint that asks for more
+  literals than it has (a contradiction at the root) has no "length minus
+  need": every such difference is a saturating one. (11) After any change:
+  `cargo test --test cuts --test structplanes` (both hold sweeps under real
+  address-space limits and under work limits), `python3
+  tools/cuts_fuzz.py 600`, `tools/cuts_fuzz_gate.py 250` (every refutation
+  through the gate), and `tools/cuts_variants.py 12`: renamed and
+  shuffled copies of `php18-mixed-15percent-blocked` and
+  `sgen1-unsat-121-100` with unit clauses on fresh variables put in, each
+  with `--structplanes=1` through `tools/proof_gate.py`. **The random
+  formulas of the fuzzers are refuted in a few conflicts and never reach a
+  clause-database reduction, so they cannot see a fault that needs one**:
+  on the build with the naming fault of (6) both fuzzers were clean and 4
+  of 11 refuted variants had a proof VeriPB rejects.
+- **Input enumeration (`src/structenum.rs`, `structenum`, off by default;
+  bead `SAT-playground-d96.31.6`).** A formula that is a circuit of small
+  gates with at most `structenumbits` free inputs is answered by trying
+  every input value, 512 at a step. (1) *Models only, each checked*: a
+  surviving value is expanded and checked against every clause of the input
+  (`freewalk::satisfies`) before it is answered, so a gate read wrongly costs
+  time and nothing else; when no value survives the step says nothing. (2)
+  Gates are read by meaning (a variable is determined in a group of clauses
+  over at most six variables when no combination of the others allows both
+  of its values), clauses are found by looking variable sets up, never by
+  scanning occurrence lists (that reader ran into its limit on every large
+  formula), and a group keeps no list of its clauses (those lists outgrew
+  the formula). A table over one variable is a copy, a negation or a
+  constant: a constant read as a negation was a bug of the first version.
+  (3) The reading is in the structure pass under `structenumreadticks`
+  (20M), behind a look at a sample of the variables (`screen`) that turns
+  down a formula that is no circuit (1.4M ticks in the middle of the 539
+  such formulas of the three tracks; the lookup by variable set is built
+  from the whole formula first). It pays
+  before it does (`Meter::pay`, which also reads the termination flag), and
+  its work goes straight onto the solver's clock, so a run ended inside it
+  reports it. (4) The enumeration is a turn of the search loop, once, when
+  the search has done `structenumdelay` per cent of the work the enumeration
+  is estimated to cost, under `structenumticks`; its word operations count
+  as ticks (`OPS_PER_TICK`), the table of values is paid before it is made,
+  a batch before it is evaluated (`batch_ops`, checks included), a surviving
+  value before it is read out and checked (a step for every variable and
+  every literal of the input), and the work is published every 64 batches. (5) The evaluation loop has a
+  twin compiled for AVX2 and picked at run time; the solver as a whole stays
+  generic x86-64. (6) The tables are asked of `room` before they are made,
+  the reading's before the look and before the reading. After any change:
+  `cargo test --bin sat-solver structenum`, `cargo test --test structenum`
+  (sweeps under memory and work limits), and `17_0` of 2023 and the two
+  `preimage_80r` formulas with `--structenum=1 --structenumdelay=0`.
 - **A guess is allowed only where a verification follows it** (the
   pairing of entries refinement cannot tell apart, the rows a second
   anchor sorts). A guessed matrix that fails is retried once with the

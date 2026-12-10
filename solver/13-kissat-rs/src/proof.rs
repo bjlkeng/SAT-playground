@@ -122,6 +122,13 @@ pub fn drain_captured_steps(solver: &mut Solver) -> Vec<Step> {
     }
 }
 
+/// (not in the C) How many added lines a captured proof holds so far (zero
+/// without one): where the cutting-planes engine's log places a derivation
+/// among them (src/cuts.rs).
+pub fn captured_len(solver: &Solver) -> usize {
+    solver.proof.as_ref().and_then(|p| p.capture.as_ref()).map(|c| c.len()).unwrap_or(0)
+}
+
 /// (not in the C) The added lines of a captured proof, in order; the proof
 /// is released.
 pub fn take_captured_proof(solver: &mut Solver) -> Vec<Vec<i32>> {

@@ -168,6 +168,7 @@ pub const SOLVER_ENV_VARS: &[&str] = &[
     "SAT_GUIDE_ROLES",
     "SAT_GUIDE_VALUE_ROLES",
     "SAT_ROOM_TRACE",
+    "SAT_CUTS_MODEL",
 ];
 
 /// Run the binary with `-n -s`, the given extra kissat options and the given
