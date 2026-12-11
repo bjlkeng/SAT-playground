@@ -1124,8 +1124,42 @@ work is **solver 13** and the RL scheduler on top of it.
   field; with the pass and the enumeration on, 386 of the 400 formulas of
   2025 have the same search to 100,000 conflicts with the work higher by
   the two steps' own work exactly, 8 are answered by a step, 6 were cut by
-  the wall limit, none differs. **No track was run on the clock with
-  either step on.** *An old memory hole, fixed on the way* (bead
+  the wall limit, none differs. *The three tracks on the clock with both
+  steps on* (2026-12-10/11; bead `d96.31.14`; the owner: "Ok bigger runs in
+  the stuff that look promising : structplanes, structenum"; README, section
+  7 of "Theory engines"; `log/clock-2026-12-10/analyse.py`,
+  `benchmarks/rl/clock_2026-12-10.tsv`): the default beside the default with
+  `--structplanes=1 --structenum=1`, started side by side, seed 0, 1,800 s.
+  **986 solved runs of 1,169 against 965** (2023: 321 v 303; 2024: 321 v
+  319; 2025: 344 v 343), wall PAR-2 0.923, no contradiction, no answer that
+  failed its check (934 and 913 confirmed, 52 not finished by the checker
+  in each arm). The 22 gained runs are all answers of a step, as predicted
+  before the run was read: the pass refutes `php18-mixed-15percent-blocked`
+  and `sgen1-unsat-121-100`; the enumeration finds the models of the 17
+  Simon cipher formulas (152 to 274 s; one is a line of 2025 too) and of
+  two SHA-1 preimage formulas. All 59 answers a step gave were confirmed.
+  On the 927 runs both arms solve where no step answers, the conflict count
+  is equal and the work is higher by exactly the steps' own work. Cost: the
+  pass runs and finds nothing in 583 runs (13.4G ticks, about 0.06% of the
+  arm's tick PAR-2 sum, half a second in the middle); the enumeration took
+  its turn without a model in two runs (0.5 s; 157.6 s on `mulhs016`,
+  unsolved either way). One run is lost, `satcoin-genesis-UNSAT-17400`,
+  and it is not a cost of a step: on the idle machine the default, both
+  steps and each step alone refute it with the same 86,538 conflicts in
+  1,380 to 1,385 s; in a 32-job run that same search takes 1,500 to over
+  1,800 s with the core and neighbours a run gets. **No default is
+  changed; whether either step goes on is the owner's call.** One seed; each
+  step alone was not an arm. *An incident in that run*: in the first 40
+  minutes of the 2023 track 54 runs died on a failed write of their proof
+  (the disk was full for moments; all among the first 104 formulas). What
+  filled it was not found (1.3 TB free before and after, the same runs did
+  not do it again). The first 130 formulas were run again and their rows
+  replaced; a watch logged the disk for the rest of the run. Rules: **watch
+  the disk in a long run; a run that ends without an answer before its
+  limit is read for its cause before any total is quoted** (the first
+  reading of 2023 had 54 rows that were not results); **write down what a
+  run is expected to show before reading it**. *An old memory hole, fixed on
+  the way* (bead
   `SAT-playground-inx`, in the default path): kitten, the small solver of
   kissat's sweeping, appended to its watch lists with no question about
   memory, and a run under an address-space limit died in the sweeping step

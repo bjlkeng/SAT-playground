@@ -137,8 +137,13 @@ on formulas no competition solver solved and three on formulas the default
 needs 5 to 20 minutes for. `structenum`: a formula that is a circuit with
 at most 34 free inputs is answered by trying every input value: 27 models,
 20 of them on lines the default leaves unsolved. The survey found no
-second theory with a measurement behind an engine. Whether the last two go
-on by default is the owner's call. Details: "Theory engines: cutting planes
+second theory with a measurement behind an engine. **On the clock with the
+last two on (2026-12-10/11; seed 0, 1,800 s, both arms side by side): 986
+solved runs of 1,169 against 965 for the default** (321 v 303 on 2023, 321
+v 319 on 2024, 344 v 343 on 2025), every gained run an answer of a step,
+the same search everywhere else, one run lost at the time limit, no answer
+that failed its check. Whether the last two go on by default is the
+owner's call. Details: "Theory engines: cutting planes
 over recovered cardinality constraints, a survey of the unsolved families,
 and input enumeration".
 
@@ -18030,8 +18035,166 @@ change that makes the binary larger. Before reading such a failure into the
 change, run the failing formula 16 KB apart on the build before
 (`prlimit --as`, the test's own options).
 
+### 7. The three tracks on the clock with both steps on (2026-12-10/11; bead `SAT-playground-d96.31.14`)
+
+**The question.** The owner, on 2026-12-10: "Ok bigger runs in the stuff
+that look promising : structplanes, structenum". The censuses of sections 2
+and 4 end a run once a step has spoken, so they give answers and work and no
+solved count and no time. What do the two steps gain and cost on the clock?
+
+**The run.** Two arms, started side by side for every formula by the harness
+(`tools/feature_ablation.py`), on the frozen build `13-j78` (`628b21ae`, the
+committed code): `default` (no option) and `both` (`--structplanes=1
+--structenum=1`). Seed 0, 1,800 s, 32 solver processes at 16,000 MiB, one
+more try at 30,000 MiB for a run that dies on memory, every answer handed to
+the harness's checkers. The 388 formulas of the 2023 track, the 381 of 2024
+and the 400 of 2025 (the formulas of the 2026 holdout are in none). A smoke
+run of five formulas came first, with a gate that reads each arm's options
+off the solver's own lines. What was expected was written into the bead
+before the run was read.
+
+**The result: 986 solved runs against 965, and every formula that changes
+sides toward the two steps is one a step answers.**
+
+| track | default | both steps on | only `both` solves | only `default` solves |
+|---|---|---|---|---|
+| 2023 | 303 of 388 | 321 | 19 | 1 |
+| 2024 | 319 of 381 | 321 | 2 | 0 |
+| 2025 | 343 of 400 | 344 | 1 | 0 |
+| all | 965 of 1,169 | 986 | 22 runs, 21 formulas | 1 |
+
+Wall PAR-2 of `both` against `default`: 0.923 (0.834 on 2023, 0.973 on
+2024, 0.987 on 2025); tick PAR-2 0.870. No formula is answered both ways,
+and no answer failed its check.
+
+1. **The 22 gained runs, each with the step that gave the answer** (the
+   steps' own report lines):
+
+   | step | formulas | time with the step | default |
+   |---|---|---|---|
+   | the pass refutes | `php18-mixed-15percent-blocked` (2023), `sgen1-unsat-121-100` (2024) | 0.3 s, 0.03 s | 1,800 s, unsolved |
+   | the enumeration's model | the 17 Simon cipher formulas of 2023 (`16_2` to `32_0`, 32 inputs each); `16_2` is a line of 2025 too | 152 to 274 s | 1,800 s, unsolved |
+   | the enumeration's model | `preimage_80r_490m` (2023, 22 inputs), `preimage_80r_495m` (2024, 17 inputs) | 14.5 s, 5.8 s | 1,800 s, unsolved |
+
+   These are the formulas the censuses named: 19 on 2023, 2 on 2024, 1 on
+   2025 was the prediction (the bead had one preimage formula under the
+   wrong year).
+2. **Faster where both arms solve**: `fixedbandwidth-eq-31` (2024) 1,180 s
+   to 0.03 s, `fixedbandwidth-eq-37` (2025) 515 s to 0.03 s, `iso-icl004`
+   (2023) 289 s to 0.2 s, all refuted by the pass; and
+   `mp1-klieber2017s-0500-023-t12` (2024 and 2025) 88 s to 12 s, a model of
+   the enumeration.
+3. **Every answer of a step was confirmed.** In the arm `both` a step gives
+   the answer in 59 runs: the pass 11 refutations and 26 models, the
+   enumeration 22 models. All 59 have the check `ok` (the proof through
+   `tools/proof_gate.py`, or the model checked against the formula).
+4. **Everywhere else the search is the same.** On the 927 runs that both
+   arms solve and no step answers, the conflict count is equal in 927, and
+   the work clock of `both` is higher by exactly the two steps' own work in
+   927.
+
+**The checks, as numbers of their own** (never "every answer checked" for a
+harness run):
+
+| arm | answers | confirmed | not finished by the checker | failed |
+|---|---|---|---|---|
+| `default` | 965 | 913 (403 models, 510 proofs) | 52 (51 proofs, 1 model) | 0 |
+| `both` | 986 | 934 (423 models, 511 proofs) | 52 (51 proofs, 1 model) | 0 |
+
+**Cost where a step finds nothing.**
+
+| step | where | work | time |
+|---|---|---|---|
+| the pass | runs and finds nothing on 583 of the 1,169 runs (179, 203, 201), the number of the census | 13.4G ticks, 23M a run; 0.055%, 0.053% and 0.064% of the arm's tick PAR-2 sum | 0.51 s in the middle of the 460 of them that both arms solve |
+| the pass | does no work (nothing recovered, not reached, or the formula too large): 549 runs | 0 | 0.00 s in the middle of the 467 that both arms solve |
+| the enumeration's reading | 847 runs | 4.3G ticks | inside the numbers above |
+| the enumeration itself | took its turn in 24 runs: 22 models; `mp1-klieber2017s-1600-022-eq` (22 inputs, no input value survives, both arms refute it); `mulhs016` (33 inputs, no value survives, unsolved in both arms) | 49.8G ticks, 44.8G of them on the 22 models | 0.5 s on the first of the two, 157.6 s on `mulhs016` |
+| the enumeration, planned | 45 runs where the search answered before the enumeration's turn | 0 | 0 |
+
+Side by side on a loaded machine two runs of one search differ by more than
+the pass costs: on those 460 runs the 10th percentile of the difference is
+-3.9 s and the 90th +9.1 s, and on the 467 where the pass did nothing -3.0
+and +4.2 s. So the half second is a middle value, and no single formula's
+difference of seconds is to be read as the pass's cost.
+
+**The one run `both` loses: `satcoin-genesis-UNSAT-17400` (2023). It is
+not a cost of a step.** In the clock run the default refuted it at 1,501 s
+(86,538 conflicts) and `both` was at 83,225 conflicts when the limit came;
+the totals run of 2026-12-07 needed 1,619 s for the same search. Run again
+on the idle machine, four runs side by side on neighbouring cores, each
+with a proof file (`pair17400.sh`):
+
+| options | answer | conflicts | work clock | wall |
+|---|---|---|---|---|
+| none | UNSATISFIABLE | 86,538 | 33,080.8M | 1,385.3 s |
+| `--structplanes=1 --structenum=1` | UNSATISFIABLE | 86,538 | 33,107.3M (+26.5M) | 1,382.9 s |
+| `--structplanes=1` | UNSATISFIABLE | 86,538 | 33,105.3M (+24.5M) | 1,385.1 s |
+| `--structenum=1` | UNSATISFIABLE | 86,538 | 33,082.8M (+2.0M) | 1,379.8 s |
+
+The same search in all four, the work higher by the steps' own (24.5M for
+the pass, 2.0M for the reading), and the times within 0.4% of each other.
+In a 32-job run this formula takes 1,500 to over 1,800 s for that same
+search, with the core and the neighbours a run gets; the lost run is that
+spread at the time limit.
+
+**The default arm against the totals run of 2026-12-07** (the same seed,
+limit and harness; one arm in that run; the build before, `13-j65`): the
+same conflict count on 964 of the 965 formulas both solve. The one is
+`hash_table_find_safety_size_21`, which runs at its memory limit in every
+run (`c room refused=1 ... used_mb=14999 limit_mb=16000`), where a question
+about memory is refused at another moment in another build. Four formulas
+are solved there and not here (965 against 969), all in the last fifth of
+the limit there: `satcoin-genesis-UNSAT-18600` (1,743 s) and `-18400`
+(1,462 s), `af-synthesis_stb_50_40_9_unsat` (1,730 s), `hcp_CP18_18`
+(1,766 s). None is solved here only.
+
+**An incident in the run: the disk was full for moments, and 54 runs
+died.** In the first 40 minutes or so of the 2023 track, 31 runs of
+`default` and 23 of `both` ended with `kissat: fatal error: flushing 1048576
+bytes in proof write-buffer failed` (one: `No space left on device`), all
+among the first 104 formulas in the harness's order, and two proof checks in
+the same window ended with a checker error. A run that dies this way is not
+a result of the solver. **What filled the disk was not found**: 1.3 TB were
+free before and after, a track's scratch folder holds 70 to 140 GB, the
+unpacked suite 50 GB, there is no core dump and nothing in the journal; the
+machine had been restarted onto a new kernel two hours before. What was
+done: a watch on the disk for the rest of the run (free space every 20 s;
+it never fell below 1,246 GB), and the first 130 formulas of 2023 run
+again, both arms, after the last track (`rerun.sh`). The rerun has no dead
+run (its scratch folder reached 90 GB and 1,296 GB stayed free), so the
+same runs did not fill the disk a second time, and its rows replace the
+first run's for those 130 formulas (the table's column `run`). Where the first
+run's row was a solve, the rerun has the same conflict count in 194 of 194
+rows. The 2024 and 2025 tracks have no dead run.
+
+**What it does not show.** One seed. The 2026 holdout was not run. The
+pass's refutation of `php18-mixed` depends on the order of the clauses
+(section 2). The enumeration's gains are two families (a cipher's key bits
+and a hash function's free message bits as the inputs of a circuit).
+
+**Rules.** **Watch the disk in a long run** (the harness writes every proof
+to `/tmp`; a line of free space every 20 s costs nothing and names the
+moment). **A run that ends without an answer before its limit is read for
+its cause before any total is quoted**: the first reading of 2023 had 294
+against 312, and 54 of its rows were not results. **Write down what a run is
+expected to show before reading it**: every gain here was on the list, so
+the one thing off the list (the dead runs) stood out at once.
+
+**Reproduce, and names.** `log/clock-2026-12-10/` (not in the repository):
+`run.sh` (unit `clockrun`), `smoke_check.py`, `rerun.sh` (unit
+`clockrerun`), `diskwatch.sh` (unit `clockdisk`, `disk.txt`),
+`pair17400.sh`, `analyse.py totals checks differ cost cross table`
+(`--first` reads the first run alone). Harness folders
+`log/abtest-clock-2023-2026-12-10-18-27-45`, `-2023b-2026-12-11-13-42-27`,
+`-2024-2026-12-11-00-55-30`, `-2025-2026-12-11-07-06-45`. Table:
+`benchmarks/rl/clock_2026-12-10.tsv` (one row a formula, an arm and a
+track).
+
 ### What it means
 
+- **On the clock the two steps together solve 986 of the 1,169 runs against
+  965** (section 7), every gained run an answer of a step, the search equal
+  everywhere else, and one run lost at the time limit.
 - **Cutting planes inside our search does not find the timetable models.**
   Both measurements (constraints handed over; constraints learned in
   place) say that a clause-learning search with cardinality constraints
@@ -18071,10 +18234,11 @@ change, run the failing formula 16 KB apart on the build before
 - One analysis of the engine can cost millions of ticks on a large formula
   (it saturates the whole sum at every step). In a helper the pass's limit
   bounds it; in the main search only `cutssteps` does.
-- **No track was run on the clock with either new step on.** The censuses
-  end a run once the step has spoken, so they give answers and work, and no
-  solved count. What stands in for a clock run is the same-search check of
-  section 5.
+- The three tracks were run on the clock with both steps on, at one seed
+  (section 7, 2026-12-10/11): 986 solved runs against 965. Each step alone
+  was not an arm of that run; what each gives and costs is read from its own
+  report lines there. The censuses of sections 2 and 4 end a run once the
+  step has spoken, so they give answers and work, and no solved count.
 - The enumeration's cost estimate is an upper bound without the early exit,
   so its turn comes later than it could.
 - The 2026 holdout was not looked at.
@@ -18098,8 +18262,11 @@ change, run the failing formula 16 KB apart on the build before
    on the way (the tautology slots, by the census; the renumbering, by the
    review); both showed as a proof VeriPB rejects, so a run of the three
    tracks with every proof through the gate is the least to ask before it
-   goes on. No track was run on the clock with it; the same-search check
-   above is what stands in for that.
+   goes on. *That run was made on 2026-12-10/11 (section 7)*: the pass
+   gains two solved runs and makes three formulas 300 to 1,200 s faster,
+   all 37 of its answers were confirmed by the checkers, and where it runs
+   and finds nothing (583 runs) the search is the same and takes half a
+   second longer in the middle.
 2. **Input enumeration (`structenum`) on by default?** In the toy: x1 and
    x2 are the inputs, four values are tried, one survives. *For*: 20 lines
    of the three tracks (18 Simon cipher, 2 SHA-1 preimage), each solved in 5
@@ -18108,7 +18275,11 @@ change, run the failing formula 16 KB apart on the build before
    framework asked for; its gains are two families; the reading costs 1.4M
    ticks in the middle and its whole 20M (about a second) on 76 large
    formulas; where a cut is found and no model exists the enumeration costs
-   at most once more what the search had done by then.
+   at most once more what the search had done by then. *On the clock
+   (section 7)*: 20 gained runs (19 formulas), all 22 of its models
+   confirmed; it took its turn without finding a model in two runs
+   (0.5 s on a formula both arms refute, 157.6 s on `mulhs016`, unsolved
+   either way), and in 45 runs the search answered before its turn.
 3. **The engine in the main search (`cuts`)**: nothing asked. It loses
    models and writes no proof; it stays an option, and the pass is its
    user.
