@@ -17983,7 +17983,9 @@ every model checked.
 **Not read yet:** gates over more than six variables. The random-gate
 circuits of 2024 write a 6-input, 6-output gate as 4,032 clauses of 12
 literals; the step answers "no gates" there (one unsolved line, and sixteen
-solved formulas it could answer faster).
+solved formulas it could answer faster). Since 2026-12-12 an option reads them
+(`structenumwide`, off by default): "Gates over more than six variables in
+the input enumeration", below.
 
 ### 5. The search where the steps find nothing
 
@@ -18461,6 +18463,290 @@ sections 1, 2, 5 and 6); tables
 `structplanes_census_2026-12-09.tsv`, `structenum_census_2026-12-09.tsv`
 (with the 20 lines at the default delay); the survey in
 `log/theories-2026-12-09/`.
+
+## Gates over more than six variables in the input enumeration (2026-12-12; bead `SAT-playground-d96.31.8`; `--structenumwide`, off by default)
+
+**The question.** The input enumeration (above, "Theory engines", part 4)
+answers a formula that is a circuit with few free inputs by evaluating the
+circuit for every input value. It reads a gate from the clauses over at most
+six variables. The random-gate circuits of the 2024 and 2025 tracks write a
+gate with several inputs and several outputs as a *relation*: over the
+gate's k variables, one clause of k literals for every value combination
+that is no row of the gate's table. A gate with 6 inputs and 6 outputs is
+2^12 - 2^6 = 4,032 clauses of 12 literals. No clause of it lies over six
+variables, so the step finds no circuit, and the one formula of that family
+the default leaves unsolved stays unsolved. The survey of 2026-12-09 found, with
+a script, that reading those gates gives that formula a checked model in
+3.8 s. The owner's "1. Yes" of 2026-12-11: build the reading as an option
+that is off by default, measured on the three tracks first. Two conditions
+stand for this line: no cost on a formula where the structure is not
+found, and nothing that is specific to one family.
+
+**What was done, in order.**
+
+1. *A census with a tool, before any solver code* (`tools/wide-gates`): on
+   which formulas of the three tracks does a group of full-length clauses
+   over one set of 7 to 16 variables occur, with enough clauses that a
+   variable can be a function of the others, and what does finding it cost.
+2. *The look* (`structenum::look`), the reading that came out of 1.
+3. *The cut and the evaluation* with such groups in them.
+4. *Tests*: toys by hand, circuits of random table gates, the option off
+   and on, limits of work and memory.
+5. *The three tracks with the solver*: a census with the enumeration at the
+   search loop's first turn, the same-search check, and the formulas the
+   option changes on the clock at 1,800 s beside the default.
+
+**The reading.** A variable of a group of clauses over k variables is
+*determined* when no allowed value combination stays allowed with that
+variable flipped. With full-length clauses alone each clause forbids one
+combination, so a determined variable needs at least 2^(k-1) different
+clauses over the one variable set. That gives a cheap look:
+
+- a. Count the clause lengths. A length k, 7 <= k <= 16, is looked at only
+  when the formula has 2^(k-1) clauses of it. Most formulas end here.
+- b. Every clause of such a length gets a 64-bit hash of its variable set
+  (a sum over its variables, so the order of the literals does not matter)
+  and counts in one slot of a table of at most a megabyte. A clause whose
+  slot holds fewer than 2^(k-1) is in no group that is large enough.
+- c. The clauses that are left, in the order of the formula, as runs of
+  equal hash; the runs sorted by hash; the runs of one hash are a group.
+- d. The group as a relation: 2^k bits, one a value combination, set by the
+  clause that forbids it. A clause over another variable set (two sets with
+  one hash) is left out and stays an ordinary clause. The group is kept when
+  at least 2^(k-1) combinations are forbidden and some variable is
+  determined. Its *rows* are the combinations that are left.
+
+In the cut a kept group works by three rules, none of which names inputs or
+outputs:
+
+- A constant among the group's variables (a unit clause, or a constant
+  found before) removes the rows that disagree with it.
+- A variable that has one value in every row that is left is a constant.
+- When the rows that are left differ pairwise on the group's known
+  variables, every other variable of the group is a function of the known
+  ones: the group *fires*. A smallest set of known variables that still
+  tells the rows apart is the key; a known variable outside the key is
+  compared with the row's value.
+
+In the evaluation a fired group is one operation: for each row, the lanes
+(input values) whose key variables have the row's values get the row's
+other values; a lane that fits no row is dropped.
+
+**A toy, by hand.** One gate with inputs x1, x2, x3 and outputs y1 to y4:
+y1 = x1 AND x2, y2 = x2 XOR x3, y3 = NOT x1, y4 = x3. Its table has 8 rows;
+as a relation it is 2^7 - 8 = 120 clauses of seven literals (for example
+`(x1 x2 x3 -y1 y2 y3 y4)`, which forbids x1 = x2 = x3 = 0 with y1 = 1 and
+the other outputs 0). Add the unit clauses `y1`, `-y2`, `-y3`.
+
+Unit propagation on the clauses does nothing: with y1, y2 and y3 set, every
+clause of seven literals that is not satisfied still has four unset
+literals. The search has to decide on x1, x2, x3 or y4 and learn clauses.
+The reading:
+
+| step | what is known | rows of the gate that are left |
+|---|---|---|
+| the look: 120 clauses over one set of 7 variables, at least 2^6 = 64 | every output is determined | 8 |
+| unit clause `y1` | y1 = 1 | 2: (x1 x2 x3) = (1 1 0) and (1 1 1) |
+| the two rows agree on x1, x2 and y3 | x1 = 1, x2 = 1, y3 = 0 | 2 |
+| unit clause `-y2` (y2 = x2 XOR x3 = 0) | y2 = 0 | 1: (1 1 1) |
+| the one row gives the rest | x3 = 1, y4 = 1 | 1 |
+| unit clause `-y3`: the row has y3 = 0 | | 1 |
+
+No variable is left to be an input, the one value is evaluated, and the
+assignment x1 = x2 = x3 = 1, y1 = 1, y2 = 0, y3 = 0, y4 = 1 is checked
+against all 123 clauses before it is answered. With the unit clause `y1`
+alone two rows are left and x3 is the one input; with no unit clause the
+three inputs are the cut. Without the option the step says `no-gates`
+(on the big circuits `no-circuit`: the look at a sample of the variables
+turns them down before the reading).
+(`tests/structenumwide.rs`, `the_toy_gate_of_three_inputs_and_four_outputs`.)
+
+In the big circuits the same three rules run over 64 to 1,000 gates: the
+unit clauses on the circuit's outputs turn a few dozen variables into
+constants and cut the last gates' rows down, the circuit's own inputs
+become the cut, and every other gate fires when its inputs are known.
+
+**Step 1, the census with the tool** (`tools/wide-gates census`, 1,169
+lines of the three tracks, 1,146 different files, 8 minutes on four cores;
+`benchmarks/rl/wide_groups_2026-12-12.tsv`):
+
+| what the files hold | lines of 1,169 |
+|---|---|
+| no clause length from 7 to 16 with 2^(k-1) clauses: the look ends at its count | 917 |
+| such a length, and no group of 2^(k-1) clauses over one variable set | 228 |
+| a kept group | 24 |
+
+The 24 are the 17 random-gate circuits (15 lines of 2024, 2 of 2025; 64 to
+1,000 groups each: 8 variables with 16 rows, 12 with 64, 13 with 256, 14
+with 128 or 256; every group reads as a table gate) and seven files with
+parity constraints of seven variables written out as 64 clauses each
+(`Grain_no_init_ver1_out200_known_last105_0_u`, three `combined-crypto1`
+files, `urq45` and two `Urquhart` files; 1 to 184 groups). So the reading is
+not one family's: it is "a function of several outputs, or a parity
+constraint of seven or eight variables, written as its full relation". The
+tool also tried two other orders of choosing inputs (the highest variable
+number first; the group that needs the fewest more known variables first):
+both need more than 64 inputs on all 17 circuits, the ascending order of
+the step 19 to 61. On the largest circuit file (2.0M clauses of 12
+literals) the look took 0.12 s: 3 ms for the count, 68 ms for the hashes,
+15 ms for the runs, 35 ms for the relations.
+
+**Step 5a, the solver on the three tracks** (`log/readers-2026-12-11/census.py`:
+the frozen build with its defaults and `--structenumwide=1
+--structenumdelay=0`, so that the enumeration runs at the search loop's
+first turn; a run is ended when the stage before the search is over, unless
+a cut was planned; `benchmarks/rl/structenumwide_census_2026-12-12.tsv`):
+
+| the look | lines of 1,169 |
+|---|---|
+| keeps no group | 822 |
+| not reached: another step answered first, or the stage did not run | 326 |
+| **reads groups** | **21** |
+
+Where it keeps no group it costs 3,787 ticks in the middle, 70,731 at the
+90th percentile and 4.09M at the most (`ncc_none_2_18_8_3_1_0`: 3.1 million
+clauses of eight literals, all hashed, no group), 29.7M ticks summed over
+the 822 lines. A tick of the search is about 54 ns, so that is 1.6 s over
+the three tracks; the reading for the enumeration that is on by default
+costs 4.3G ticks there.
+
+On the 21 lines where it reads:
+
+| lines | what the reading says | the enumeration at the first turn |
+|---|---|---|
+| 12 circuits | a cut of 19 to 34 inputs | **a model, checked** (`tools/verify_sat.py`), after 0.02 to 58 s of enumeration |
+| 1 circuit (800 gates of 4 inputs, seed 4) | a cut of 34 inputs | its work limit of 8G ticks after 109 s; no answer of the step |
+| 4 circuits | more than 34 inputs (36, 38, 38 and 61) | declined |
+| 3 `combined-crypto1` (121 to 157 parity constraints of seven variables) | no circuit, as without the option | |
+| `Grain_no_init_ver1_out200_known_last105_0_u` (184 such constraints) | the reading at its work limit, as without the option | |
+
+The three `urq`/`Urquhart` files are refuted by the parity pass before the
+reading is reached. One of the 12 models is the formula the default leaves
+unsolved, `circuit_32in64out_with_150gates_6in6out_dist256_seed1` (2024; no
+main-track solver of that competition solved it): 29 inputs, the look
+1.28M ticks, the cut 0.18M, the model after 6.7 s of enumeration, the run
+9.9 s.
+
+**Step 5b, on the clock with the step's own delay** (the enumeration's turn
+comes when the search has done as much work as the whole enumeration is
+estimated to cost). The 21 formulas, the default beside the default with
+`--structenumwide=1`, both started at the same moment on two neighbouring
+cores, seed 0, 1,800 s, 16,000 MiB, a proof file
+(`log/readers-2026-12-11/clock.py`,
+`benchmarks/rl/structenumwide_clock_2026-12-12.tsv`):
+
+**21 solved against 20; the formula gained is the unsolved circuit, and
+seven more circuits are answered in a ninth to two thirds of the time.**
+
+| formula (`circuit_...`) | inputs | default | with the option |
+|---|---|---|---|
+| `32in64out_with_150gates_6in6out_dist256_seed1` | 29 | no answer in 1,800 s | **137.0 s** |
+| `32in32out_with_96gates_7in7out_dist128_seed1` | 27 | 1,152.5 s | 120.4 s |
+| `32in32out_with_70gates_7in7out_dist128_seed1` | 25 | 300.7 s | 32.5 s |
+| `32in32out_with_500gates_6in6out_dist64_seed1` | 24 | 157.2 s | 65.5 s |
+| `32in32out_with_100gates_7in7out_dist64_seed2` | 23 | 106.5 s | 27.5 s |
+| `32in32out_with_64gates_7in7out_dist128_seed2` (2025) | 20 | 102.3 s | 8.3 s |
+| `32in32out_with_400gates_6in6out_dist64_seed1` | 24 | 90.8 s | 54.3 s |
+| `32in32out_with_350gates_6in6out_dist64_seed1` | 19 | 81.0 s | 11.1 s |
+
+In the toy's terms: on these eight the unit clauses on the circuit's
+outputs and the circuit's 19 to 29 inputs are all there is to try, and
+trying them costs less than the search needed. The gained formula waits 130
+s for its turn (the whole enumeration is estimated at 5.67G ticks, the
+search has to do as much first) and then finds its model after 0.52G ticks.
+On the other 13 formulas the two arms have the same conflict count: the four
+declined circuits, five circuits with a cut of 31 to 34 inputs whose
+enumeration is estimated at 26G to 345G ticks, so that its turn never comes
+before the search answers (in 7 to 669 s), the three `combined-crypto1`
+files and the Grain formula. All 39 models were checked (19 of the default's
+arm, 20 of the option's); the Grain refutation's proof was not finished by
+the checker in 3,600 s in either arm (the same search in both).
+
+**Three seeds on the eight** (the enumeration does not depend on the seed;
+the search beside it does, and so does the moment of the turn). Seconds at
+seeds 0, 1 and 2, every model checked; `-` is no answer in 1,800 s:
+
+| formula (`circuit_...`) | default | with the option |
+|---|---|---|
+| `32in64out_with_150gates_6in6out_dist256_seed1` | -, -, - | 137.0, 179.7, 140.1 |
+| `32in32out_with_96gates_7in7out_dist128_seed1` | 1,152.5, 1,543.5, 553.0 | 120.4, 97.7, 114.9 |
+| `32in32out_with_70gates_7in7out_dist128_seed1` | 300.7, 163.7, 543.1 | 32.5, 29.2, 32.8 |
+| `32in32out_with_500gates_6in6out_dist64_seed1` | 157.2, 153.9, 126.9 | 65.5, 58.4, 65.1 |
+| `32in32out_with_100gates_7in7out_dist64_seed2` | 106.5, 77.2, 89.2 | 27.5, 23.2, 24.4 |
+| `32in32out_with_64gates_7in7out_dist128_seed2` (2025) | 102.3, 71.9, 91.0 | 8.3, 6.9, 7.4 |
+| `32in32out_with_400gates_6in6out_dist64_seed1` | 90.8, 78.7, 88.2 | 54.3, 44.2, 49.9 |
+| `32in32out_with_350gates_6in6out_dist64_seed1` | 81.0, 63.9, 73.1 | 11.1, 9.9, 10.3 |
+
+The gained formula is unsolved by the default at all three seeds and solved
+with the option at all three.
+
+**The search where the look keeps no group, and with the option off.**
+
+- With the option off the build is the build before: the frozen build
+  with no option against today's default (`13-j79`, commit `534f89b`) under
+  work limits (`tools/as_baseline.py`, every exact field: answer, work
+  clock, counters, model, proof files): 100 of the 100 medium formulas
+  identical, and 9 of 9 on the stock path
+  (`log/readers-2026-12-11/offcheck.sh`).
+- Where the look keeps no group the search is the search without the
+  option. The 400 formulas of 2025 to 20,000 conflicts, seed 0, the frozen
+  build without and with the two reader options of this day
+  (`--structenumwide=1 --gausssubsumed=1`; `log/readers-2026-12-11/same.py`:
+  every field of the work-clock line equal but `ticks` and `work`, which
+  have to be higher by the two readings' own work exactly, and the reading's
+  own line equal):
+
+  | | formulas of 400 |
+  |---|---|
+  | the same search, the work higher by the readings' own work exactly | 370 |
+  | the look read groups (one circuit answered by the enumeration, one declined) | 2 |
+  | the other option read a parity constraint (not compared; one of them is the declined circuit) | 22 |
+  | one of the two runs cut by the wall limit of 900 s (not compared) | 7 |
+  | different | 0 |
+
+  On the 370 the look did 13.9M ticks in all. The run had both options on,
+  so on the 21 formulas where only the other option read something the
+  look's own share could not be told apart. Those 21 and the seven cut ones
+  are queued for a run with this option alone, behind the other option's
+  clock runs; it had not run when this was written.
+- The gates: the solver's whole test suite on the tree with this extension
+  alone (586 tests passed, none failed, 3 ignored), the smoke test (9 of
+  9), and the new test file once without `--release`, so that the solver's
+  assertions are compiled in. The Codex review (two rounds on the tree with
+  both extensions) found nothing in this one.
+
+**Caveats.**
+
+- One formula is gained, of one generator's family, and seven are faster.
+  One seed for the 13 others; the 2026 holdout was not looked at.
+- The step's limit of 34 inputs declines four of the 17 circuits, and its
+  delay keeps five more from their turn: with no delay four of those five
+  get a model after 0.02 to 58 s of enumeration (the fifth runs into the
+  enumeration's 8G limit). The estimate of the enumeration's cost is a
+  worst case, every batch evaluated to its end, where on these circuits
+  most batches end at the first gates whose outputs are fixed. Neither the
+  limit nor the delay was changed here: both are the step's measured
+  defaults of 2026-12-10.
+- Only a gate that is written with all its full-length clauses is read. A
+  relation that a minimiser has shortened (fewer, shorter clauses) is not a
+  group of 2^(k-1) clauses over one variable set.
+- On a formula where groups are read and the step answers nothing (the
+  Grain and `combined-crypto1` formulas, the four declined circuits and the
+  five whose turn does not come) the reading's work changes by the look's
+  work and by what the reading no longer does on the groups' clauses:
+  between 7.6M ticks less and 1.1M more in the clock run, the search equal.
+
+**Names.** Option `structenumwide` (0 or 1, default 0; it acts only with
+`structenum` on). Code: `src/structenum.rs` (`look`, `Wide::touch`,
+`wide_cost`, `eval_wide`), the call in `src/structure.rs`. Tests:
+`tests/structenumwide.rs`, the module's unit tests. Tool:
+`tools/wide-gates`. Frozen builds: `13-j80-readers-snapshot` (`4c11e957`,
+the census) and `13-j82-readers-snapshot` (`4d75a17a`, everything else; the
+same code for this extension). Both builds also hold the day's other reader
+option, `gausssubsumed`, which is off unless it is named and is committed on
+its own. Scripts and outputs:
+`log/readers-2026-12-11/`. Rules: `CONVENTIONS.md`, "Gates over more than
+six variables in the input enumeration".
 
 ## Count notes: does handing them over help, where do they arise, and a start from a rough solution (2026-12-08/09; bead `SAT-playground-d96.29`; measured, no solver code)
 

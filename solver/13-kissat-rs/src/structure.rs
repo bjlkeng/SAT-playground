@@ -909,8 +909,23 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         if solver.options.structenum != 0 && !derived.refuted && !planes_model && solver.freewalk.model.is_none() && !stop_ref.load(std::sync::atomic::Ordering::Relaxed) {
             // the input enumeration (src/structenum.rs): only the reading
             // here, last; the enumeration itself takes its turn in the search
-            let own = cap((solver.options.structenumreadticks as u64).saturating_mul(1000), solver);
-            crate::structenum::prepare(solver, &formula, &lits, own);
+            let mut own = cap((solver.options.structenumreadticks as u64).saturating_mul(1000), solver);
+            let mut wide = crate::structenum::WideRead::default();
+            if solver.options.structenumwide != 0 {
+                // gates over more than six variables (bead
+                // SAT-playground-d96.31.8): a look for groups of
+                // full-length clauses over one set of 7 to 16 variables,
+                // within the reading's limit. When it reads nothing the
+                // limit is taken again, so that the reading is the one
+                // without the option, with the look's work on the clock;
+                // when it reads a group, the look and the reading share
+                // the one limit
+                wide = crate::structenum::look_wide(solver, &formula, own);
+                if wide.is_empty() {
+                    own = cap((solver.options.structenumreadticks as u64).saturating_mul(1000), solver);
+                }
+            }
+            crate::structenum::prepare(solver, &formula, &lits, own, wide);
         }
         if pass.short() {
             // not in kissat (src/room.rs)

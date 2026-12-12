@@ -1233,6 +1233,39 @@ work is **solver 13** and the RL scheduler on top of it.
   `benchmarks/rl/cuts_runs_2026-12-09.tsv`,
   `structplanes_census_2026-12-09.tsv`, `structenum_census_2026-12-09.tsv`.
   The 2026 holdout was not looked at.
+  *Gates over more than six variables in the enumeration* (2026-12-12; bead
+  `d96.31.8`, the owner's "1. Yes" of 2026-12-11 to the reader extensions;
+  solver README, "Gates over more than six variables in the input
+  enumeration"; option `structenumwide`, **off by default**). The
+  enumeration's reading also takes a gate with several outputs that is
+  written as a relation: over its k variables, 7 to 16, one clause of k
+  literals for every value combination that is no row of its table (6
+  inputs and 6 outputs: 4,032 clauses of 12 literals). A look before the
+  reading finds such groups by a hash of the variable set; in the cut a
+  constant removes the rows that disagree with it, a variable on which the
+  rows that are left agree is a constant, and a group gives its other
+  variables once its rows differ pairwise on the known ones. On the 1,169
+  formulas the look reads groups on 21 lines (the 17 random-gate circuits of
+  2024 and 2025, and four formulas with parity constraints of seven
+  variables written out) and costs 29.7M ticks in all on the 822 where it
+  keeps none. On the clock beside the default (seed 0, 1,800 s): **21 solved
+  against 20**; the gain is
+  `circuit_32in64out_with_150gates_6in6out_dist256_seed1` (2024, solved by
+  no main-track solver; a model after 137 to 180 s at three seeds, the
+  default none at three), and seven more circuits take a ninth to two
+  thirds of the time. The same search on 370 of the 400 formulas of 2025
+  (the run had both reader options on: 23 where one of them read something
+  and 7 cut by the wall limit were not compared). Four circuits are declined
+  for more than 34 inputs, and on five the step's delay keeps the
+  enumeration from its turn. Rules: **measure a reading with a tool on the
+  three tracks before building it** (`tools/wide-gates`: the census named
+  seven files of another kind that the reading takes, and showed that a
+  slot table larger than the cache doubled the look's cost); **in a cut, a
+  group computes a variable only when the variable is known nowhere, by the
+  cut's own table** (CONVENTIONS, "Gates over more than six variables");
+  **a comparison run with two new options on cannot tell their shares apart
+  where one of them reads something: give each option an arm of its own**.
+  Not on by default: the owner's call. The 2026 holdout was not looked at.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

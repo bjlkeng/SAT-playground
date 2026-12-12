@@ -509,6 +509,14 @@ kissat_options! {
     (structenumdelay, 100, 0, 100_000, "the enumeration starts after this share of its cost in search work (%)"),
     (structenumreadticks, 20_000, 0, i32::MAX, "structure pass: work limit of reading the circuit (K)"),
     (structenumticks, 8_000_000, 0, i32::MAX, "work limit of the enumeration (K)"),
+    // Not in kissat (bead SAT-playground-d96.31.8, the owner's "1. Yes" of
+    // 2026-12-11; off by default): the enumeration's reading also takes a
+    // gate over 7 to 16 variables that is written as a relation, one clause
+    // of all its variables for every value combination that is no row of
+    // its table (src/structenum.rs, `look`). It acts only with structenum
+    // on. A formula without such a group pays for a count of its clause
+    // lengths and is read as without the option
+    (structenumwide, 0, 0, 1, "structure pass: the input enumeration reads gates over 7 to 16 variables"),
     (structkara, 1, 0, 1, "structure pass: a Karatsuba side for the arithmetic pass"),
     // the matching pass (bead SAT-playground-d96.24, 2026-12-06,
     // src/structmatch.rs): every clause whose literals all have a "not both"
@@ -1103,8 +1111,9 @@ mod tests {
         // bead d96.31.1), and structplanes, structplanesconflicts,
         // structplanesticks (2026-12-09, bead d96.31.3), and structenum,
         // structenumbits, structenumdelay, structenumreadticks,
-        // structenumticks (2026-12-09, bead d96.31.6)
-        assert_eq!(OPTION_TABLE.len(), 158 + 117);
+        // structenumticks (2026-12-09, bead d96.31.6), and structenumwide
+        // (2026-12-12, bead d96.31.8)
+        assert_eq!(OPTION_TABLE.len(), 158 + 118);
     }
 
     #[test]

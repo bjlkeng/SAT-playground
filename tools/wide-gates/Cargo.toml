@@ -1,0 +1,11 @@
+[package]
+name = "wide-gates"
+version = "0.1.0"
+edition = "2021"
+description = "Gates over more than six variables written as relations: where groups of full-length clauses over one variable set occur, what reading them costs, and the input cut they give (bead SAT-playground-d96.31.8); a census tool, no solver code"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+debug = false

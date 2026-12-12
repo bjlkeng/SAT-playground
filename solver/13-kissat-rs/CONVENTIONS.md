@@ -613,6 +613,52 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   `cargo test --bin sat-solver structenum`, `cargo test --test structenum`
   (sweeps under memory and work limits), and `17_0` of 2023 and the two
   `preimage_80r` formulas with `--structenum=1 --structenumdelay=0`.
+- **Gates over more than six variables in the input enumeration
+  (`src/structenum.rs`: `look`, `Wide::touch`, `eval_wide`; option
+  `structenumwide`, off by default; bead `SAT-playground-d96.31.8`).** A
+  gate with several outputs written as a relation is, over its k variables,
+  one clause of k literals for every value combination that is no row of
+  its table. (1) *Off means off*: with the option at 0, or the enumeration
+  off, no line of the look and no work. (2) *The look comes first and has
+  the reading's limit* (`structenumreadticks`). When it keeps no group the
+  stage takes the reading's limit again, so that the reading is the one
+  without the option, to the tick, and the run is that run with the look's
+  work on the clock; when it keeps a group, the look and the reading share
+  the one limit. Keep that split: a look that used up the reading's limit
+  where it found nothing would change which formulas get a plan. (3) *What
+  is kept*: a group of at least 2^(k-1) different clauses over one set of k
+  variables, 7 <= k <= 16, in which some variable is determined by the
+  others. The groups are found by a hash of the variable set; a clause
+  whose set differs from the group's (two sets with one hash) is left out
+  of the relation and stays an ordinary clause (`odd`), so a relation never
+  forbids more than its clauses do. The slot table is at most a megabyte
+  (with slots for twice the clauses a formula of three million clauses of
+  eight literals took 166 ns a clause, most of it waiting for memory). Every
+  pass is paid in one piece before it is made. (4) *In the cut* a constant
+  among a group's variables removes the rows that disagree; a variable on
+  which the rows that are left agree is a constant too; and the group fires
+  when no such variable is waiting and its rows differ pairwise on its
+  known variables. **At a fire a variable is computed only when it is known
+  nowhere, by the cut's own table and not by the group's masks**: a
+  variable that is known and has not come to the group yet is still on the
+  stack, and learned a second time it would be counted off twice in the
+  groups of at most six variables. Such a variable is compared with the
+  row's value instead. A group whose constants leave it no row ends the plan
+  (`no-rows`): the formula has no model, and the step says nothing. (5)
+  *Cost*: `wide_cost` is what `eval_body` adds for the operation; the two
+  have to stay one number, because a batch is evaluated only when the
+  allowance covers `batch_ops`. (6) Models only, each checked, as for the
+  step: a relation read wrongly costs time and nothing else. (7) The memory
+  question of the reading counts a clause of a kept group at its place in
+  the copy of the input, not at the 512 bytes of a clause that is filed
+  under its variable set. After any change: `cargo test --bin sat-solver
+  structenum`, `cargo test --test structenumwide` (once without `--release`
+  too), the seventeen `circuit_` formulas of the 2024 and 2025 tracks with
+  `--structenumwide=1 --structenumdelay=0`, each model through
+  `tools/verify_sat.py`, and `log/readers-2026-12-11/same.py` on a frozen
+  build. `tools/wide-gates` is the census tool the reading was measured
+  with before it was built; its look is the solver's, its cut is an
+  estimate (it has no rule for agreeing rows).
 - **A guess is allowed only where a verification follows it** (the
   pairing of entries refinement cannot tell apart, the rows a second
   anchor sorts). A guessed matrix that fails is retried once with the
