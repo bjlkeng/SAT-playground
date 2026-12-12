@@ -138,7 +138,7 @@ def main():
     ap.add_argument("--structure", action="store_true",
                     help="leave the structure passes, the parity engine and the count engine at their "
                          "defaults (on since 2026-10-10, 2026-10-18 and 2026-11-02); without it the solver runs with "
-                         "--structsym=0 --structparity=0 --structcount=0 --structarith=0 --structsort=0 --structdiv=0 --structdd=0 --gauss=0 --card=0 --structpoints=0 --freewalk=0 --ctlsplit=0 --structarithunfuse=0 --structkara=0 --factorsize=5 --factoreffort=50 --structpair=0 --carddemand=0 --structmatch=0, the stock "
+                         "--structsym=0 --structparity=0 --structcount=0 --structarith=0 --structsort=0 --structdiv=0 --structdd=0 --gauss=0 --card=0 --structpoints=0 --freewalk=0 --ctlsplit=0 --structarithunfuse=0 --structkara=0 --factorsize=5 --factoreffort=50 --structpair=0 --carddemand=0 --structmatch=0 --structplanes=0 --structenum=0, the stock "
                          "path this tool compares to the C kissat (--factoreffort=50 is kissat's own default, the "
                          "solver's is 0 since 2026-12-06; --factorsize=5 is kissat's and the solver's, "
                          "and stays in the list for the builds of 2026-12-04 to 12-06, whose default was 2)")
@@ -184,7 +184,7 @@ def main():
         # the C kissat has no struct*, gauss or card options; solver 13 gets them
         # off unless --structure asks for its defaults
         sextra = extra if args.structure else [
-            "--structsym=0", "--structparity=0", "--structcount=0", "--structarith=0", "--structsort=0", "--structdiv=0", "--structdd=0", "--gauss=0", "--card=0", "--structpoints=0", "--freewalk=0", "--ctlsplit=0", "--structarithunfuse=0", "--structkara=0", "--factorsize=5", "--factoreffort=50", "--structpair=0", "--carddemand=0", "--structmatch=0"] + extra
+            "--structsym=0", "--structparity=0", "--structcount=0", "--structarith=0", "--structsort=0", "--structdiv=0", "--structdd=0", "--gauss=0", "--card=0", "--structpoints=0", "--freewalk=0", "--ctlsplit=0", "--structarithunfuse=0", "--structkara=0", "--factorsize=5", "--factoreffort=50", "--structpair=0", "--carddemand=0", "--structmatch=0", "--structplanes=0", "--structenum=0"] + extra
         ks, kstats, kerr, kout = run(args.kissat, cnf, extra, args.timeout)
         ss, sstats, serr, sout = run(args.solver, cnf, sextra, args.timeout, solver_env)
         name = os.path.basename(cnf)

@@ -601,3 +601,56 @@ fn one_analysis_of_the_engine_cannot_carry_the_pass_past_its_limit() {
     assert!(ticks <= 33_000_000, "the pass did {} ticks under a limit of 30M", ticks);
     assert!(ticks >= 10_000_000, "the helper ran: {} ticks", ticks);
 }
+
+/// A run of the binary with its own defaults and the options given (no
+/// stock list), with a proof file; the answer and the output.
+fn shipped(cnf: &Path, proof: &Path, options: &[&str]) -> (String, String) {
+    for suffix in ["", ".pbp", ".derived.cnf"] {
+        let _ = fs::remove_file(format!("{}{}", proof.display(), suffix));
+    }
+    let mut cmd = Command::new(solver_bin());
+    cmd.arg("-s").args(options).arg(cnf).arg(proof);
+    for key in common::SOLVER_ENV_VARS {
+        cmd.env_remove(key);
+    }
+    let out = cmd.output().expect("run sat-solver");
+    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+    let status = stdout.lines().find_map(|l| l.strip_prefix("s ").map(|s| s.trim().to_string())).unwrap_or_default();
+    (status, stdout)
+}
+
+#[test]
+fn the_pass_is_on_by_default() {
+    // (since 2026-12-11, the owner's call after the run of the three tracks
+    // on the clock; bead SAT-playground-d96.31.15)  With no option at all
+    // the pass runs: the target formula of 2023, which the search does not
+    // refute, is refuted by it, with the answer, the pass's line, the work
+    // and the proof files of a run that is given --structplanes=1, and the
+    // gate accepts the proof. With --structplanes=0 there is no line of the
+    // pass.
+    let fx = Fixture::new("planes-default");
+    let told = |out: &str| -> Vec<String> {
+        out.lines().filter(|l| l.starts_with("s ") || l.starts_with("c structplanes ") || l.starts_with("c workclock ")).map(str::to_string).collect()
+    };
+    let (vars, clauses) = php18();
+    let cnf = fx.path("php18.cnf");
+    write_cnf(&cnf, vars, &clauses);
+    let (plain, given) = (fx.path("php18.plain.proof"), fx.path("php18.given.proof"));
+    let (status, a) = shipped(&cnf, &plain, &[]);
+    let (_, b) = shipped(&cnf, &given, &["--structplanes=1"]);
+    assert_eq!(status, "UNSATISFIABLE");
+    assert_eq!(pass_status(&a), "refuted", "no option: {:?}", told(&a));
+    assert_eq!(told(&a), told(&b), "no option against the option given");
+    for tail in ["", ".pbp", ".derived.cnf"] {
+        let file = |p: &Path| fs::read(format!("{}{}", p.display(), tail)).ok();
+        assert!(!tail.is_empty() || file(&plain).is_some(), "no proof file");
+        assert_eq!(file(&plain), file(&given), "proof file {:?}", tail);
+    }
+    assert_eq!(gate(&cnf, &plain), "ok");
+    // (the formula is not refuted without the pass, so the run with the
+    // pass off ends at a conflict limit of zero, right after the stage)
+    let off = fx.path("php18.off.proof");
+    let (status, c) = shipped(&cnf, &off, &["--structplanes=0", "--conflicts=0"]);
+    assert_eq!(status, "UNKNOWN");
+    assert!(!c.contains("c structplanes "), "a line of the pass with --structplanes=0");
+}

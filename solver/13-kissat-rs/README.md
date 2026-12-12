@@ -125,7 +125,8 @@ handed to clause learners help none of them, such notes come up on the
 timetable family and a few formulas we already solve, and starting from a
 solution of the simplified problem is no better than the shipped start.
 
-**Three options built on 2026-12-09, all off by default** (epic `d96.31`;
+**Three options built on 2026-12-09; the cutting-planes pass and the input
+enumeration are on by default since 2026-12-11, the owner's call** (epic `d96.31`;
 the owner asked for cutting-planes conflict analysis and for a look at
 which other theories the unsolved families call for). `cuts`: cardinality
 constraints ("at least k of these n literals") held and learned in the
@@ -142,8 +143,10 @@ last two on (2026-12-10/11; seed 0, 1,800 s, both arms side by side): 986
 solved runs of 1,169 against 965 for the default** (321 v 303 on 2023, 321
 v 319 on 2024, 344 v 343 on 2025), every gained run an answer of a step,
 the same search everywhere else, one run lost at the time limit, no answer
-that failed its check. Whether the last two go on by default is the
-owner's call. Details: "Theory engines: cutting planes
+that failed its check. **The owner's answers of 2026-12-11: "1. On" for
+the cutting-planes pass and "2. On" for the input enumeration**; the
+engine in the main search (`cuts`) stays an experiment and is off, and the
+stock path gives `--structplanes=0 --structenum=0`. Details: "Theory engines: cutting planes
 over recovered cardinality constraints, a survey of the unsolved families,
 and input enumeration".
 
@@ -327,9 +330,13 @@ whose default is not kissat's). It keeps the `mp1-Nb7` formulas and those proofs
 formulas of 2023 that the two-literal setting lost ("One round of variable addition" below). Since 2026-12-05 the pairing pass is on
 (`structpair`, the owner's call after its run on both tracks: it refutes the ten weighing formulas of 2025 in
 seconds, one of them a formula the search does not get, and every other formula keeps its search and pays
-the looking; "The pairing pass" below). The stock kissat path is `--structsym=0 --structparity=0
+the looking; "The pairing pass" below). Since 2026-12-11 the cutting-planes pass and the input
+enumeration are on (`structplanes`, `structenum`, the owner's call after the run of the three tracks on the
+clock with both: 986 solved runs of 1,169 against 965, every gained run an answer of one of the two, and
+every other formula keeps its search and pays the looking; "Theory engines", "On by default since
+2026-12-11" below). The stock kissat path is `--structsym=0 --structparity=0
 --structcount=0 --structarith=0 --structsort=0 --structdiv=0
---structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, since 2026-12-06 `--factoreffort=50` and `--carddemand=0`, and since 2026-12-07 `--structmatch=0`), which `tools/parity.py` passes unless
+--structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, since 2026-12-06 `--factoreffort=50` and `--carddemand=0`, since 2026-12-07 `--structmatch=0`, and since 2026-12-11 `--structplanes=0 --structenum=0`), which `tools/parity.py` passes unless
 told `--structure`, and the test helpers' `run` too
 (`tests/common/mod.rs`, `STOCK_PATH`). A promoted configuration is
 exactly the measured one:
@@ -17630,7 +17637,11 @@ those out and test on those instances." The two conditions of 2026-12-08
 stand: no cost on formulas where the structure is not detected, and one
 general framework, nothing specific to one family.
 
-**The result.** Three options, all off by default. No second theory with
+**The result.** Three options, built and measured as options that were
+off. **Since 2026-12-11 the cutting-planes pass (`structplanes`) and the
+input enumeration (`structenum`) are on by default, the owner's call after
+the run on the clock (section 7; "On by default since 2026-12-11" below);
+the engine in the main search (`cuts`) stays off.** No second theory with
 an engine of the XOR engine's kind has a measurement behind it; the largest
 gain found is a preprocessing step that is not a theory engine.
 
@@ -18289,6 +18300,88 @@ track).
    line); lex-leader symmetry breaking (one line). Each is one formula.
    A proof for "no input value survives" is not practical: 2^33 cases have
    no short refutation in either proof format.
+
+**The owner's answers of 2026-12-11** to decisions 1 and 2, after the run
+on the clock: "1. On", "2. On". Nothing was said to item 4.
+
+### On by default since 2026-12-11 (bead `SAT-playground-d96.31.15`)
+
+Both steps are on with no option given: the cutting-planes pass
+(`structplanes`: a helper solver with the cardinality engine before the
+search, at most 20,000 conflicts and 30M ticks, its run in the VeriPB
+proof) and the input enumeration (`structenum`: a circuit with at most 34
+free inputs, every input value evaluated once the search has done the
+enumeration's estimated cost; models only, each checked). The limits are
+the ones of the measured run. The engine in the main search (`cuts`) stays
+0. What follows is a check of the wiring, not a new measurement: the
+measurement is the run on the clock of section 7, and the new default has
+to be that run's arm `both`.
+
+What was done, in order:
+
+1. `structplanes` 1 and `structenum` 1 in `src/options.rs`.
+2. `--structplanes=0 --structenum=0` was added to every stock option list:
+   `tools/parity.py`, the test helpers' `STOCK_PATH`, the sixteen tools at
+   the repository root that hold the list, and the one test list that means
+   "everything off" without `STOCK_PATH` (`tests/room_steps.rs`). With every
+   other pass off the stage would run for these two alone.
+3. The helper solvers of the arithmetic, sorter and divider passes and of
+   the control split name both steps 0, and the pass's own helper names the
+   enumeration 0. The stage runs only in the main run, so this changes no
+   run today; it keeps a helper from ever running them. The incremental
+   test mode (`--inccnf=1`) turns both off, and `cuts` with them, as it
+   does every pass of the stage.
+4. A test of each step with no option: `tests/structplanes.rs`
+   (`the_pass_is_on_by_default`: the target formula
+   `php18-mixed-15percent-blocked` is refuted with the answer, the pass's
+   line, the work and the proof files of a run given `--structplanes=1`,
+   the proof through the gate, and no line of the pass with
+   `--structplanes=0`) and `tests/structenum.rs`
+   (`the_step_is_on_by_default`: on three small ciphers the run that does
+   not name the step is the run given `--structenum=1`, line for line, and
+   no line of the step with `--structenum=0`).
+5. **Four tests of other steps changed their meaning with the new default**
+   and were given `--structplanes=0` by name. Three are tests of the count
+   engine under the binary's defaults (`tests/card.rs`): their formulas are
+   small enough that the pass's helper solver refutes them before the count
+   engine's first look. The fourth (`tests/card_read.rs`) said that the
+   reader of cardinality constraints stays out with `--card=0`: it now runs
+   for the pass, and stays out only with both off. In the enumeration's own
+   default test the pass is off too: its helper finds the model of a cipher
+   that small before the enumeration is planned.
+6. The wiring check (`log/planeson-2026-12-11/check.sh`; the old build is
+   the frozen build of the clock run, `628b21ae`, the new one `b42d51f4`;
+   `tools/as_baseline.py` on the 100 medium formulas of 2025 under 2G of
+   work, every exact field: answer, work-clock line, counters, model, the
+   sizes and hashes of the three proof files):
+
+   | comparison | formulas | identical |
+   |---|---|---|
+   | old given `--structplanes=1 --structenum=1` against new with no option | 100 | 100 |
+   | new given `--structplanes=0 --structenum=0` against old with no option | 100 | 100 |
+   | new against old on the stock path | 9 | 9 |
+
+   And the new build with no option on the 53 formulas a step answered in
+   the clock run (59 rows of the arm `both`; six formulas are in two
+   tracks), through the harness at 1,800 s: **59 of 59 rows reproduced**
+   with the same answer, the same conflict count, the same work and the
+   same status of each step (the pass refutes 11, the pass's model 26, the
+   enumeration's model 22), and every answer confirmed (42 models checked,
+   11 proofs through the gate; `log/planeson-2026-12-11/answered.py`).
+
+**What the new default changes for the other steps.** The pass runs in the
+stage, before the count engine's read at the root and before the search.
+Of its 11 refutations in the clock run the default has 9 by another way,
+and of its 26 models all 26; on those formulas the answer is now the
+pass's, and for a refutation the proof is the pass's proof. A formula the
+count engine or the search would have answered is answered by whichever
+comes first.
+
+**Not done.** No track was run on the clock again: the arm `both` of
+section 7 is this default. The 2026 holdout has not been run with the
+defaults of 2026-12-04 to 12-11 (the two arithmetic steps, one round of
+variable addition, the pairing pass, counts as rows, the matching pass and
+these two); the last look was on 2026-11-12/13.
 
 ### Rules
 

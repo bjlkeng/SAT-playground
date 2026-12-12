@@ -493,9 +493,18 @@ kissat_options! {
     // Models only, each checked against the input. The reading (work limit
     // structenumreadticks) is in the structure pass; the enumeration (work
     // limit structenumticks) runs once the search has done structenumdelay
-    // per cent of the work the enumeration is estimated to cost. Off by
-    // default.
-    (structenum, 0, 0, 1, "structure pass: try every input value of a circuit with few inputs"),
+    // per cent of the work the enumeration is estimated to cost. On by
+    // default since 2026-12-11, the owner's call (bead
+    // SAT-playground-d96.31.15) after the run of the three tracks on the
+    // clock with this step and the cutting-planes pass on (seed 0, 1,800 s:
+    // 986 solved runs of 1,169 against 965): 22 models, every one checked,
+    // 20 of them on runs the default left unsolved (the 17 Simon cipher
+    // formulas of 2023, one of them a line of 2025 too, and two SHA-1
+    // preimage formulas); the reading costs 4.3G ticks over 847 runs, and
+    // the enumeration took its turn without a model in two runs. Every
+    // stock option list gives --structenum=0 (with every other pass off the
+    // stage would run for this step's reading alone).
+    (structenum, 1, 0, 1, "structure pass: try every input value of a circuit with few inputs"),
     (structenumbits, 34, 1, 40, "structure pass: most inputs of such a circuit"),
     (structenumdelay, 100, 0, 100_000, "the enumeration starts after this share of its cost in search work (%)"),
     (structenumreadticks, 20_000, 0, i32::MAX, "structure pass: work limit of reading the circuit (K)"),
@@ -545,13 +554,22 @@ kissat_options! {
     // cutting-planes engine (src/cuts.rs) run in a helper solver before the
     // search, under a conflict limit and a work limit, its whole run written
     // into the stage's VeriPB proof. It derives nothing unless it refutes
-    // the formula. Off by default. The work limit of 30M, of which the
+    // the formula. On by default since 2026-12-11, the owner's call (bead
+    // SAT-playground-d96.31.15) after the run of the three tracks on the
+    // clock with this pass and the input enumeration on (seed 0, 1,800 s:
+    // 986 solved runs of 1,169 against 965): 11 refutations and 26 models,
+    // every one confirmed, two refutations on runs the default left
+    // unsolved; where a cardinality constraint is recovered and nothing is
+    // found (583 runs) it costs about 0.06% of the work, and where none is
+    // recovered, nothing. Every stock option list gives --structplanes=0
+    // (with every other pass off the stage would run for this pass alone).
+    // The work limit of 30M, of which the
     // helper's search gets three quarters: on the 1,169 formulas of the three
     // tracks (2026-12-09, with a limit of 100M) every answer of the pass
     // that the default lacks or takes minutes for needed at most 11.5M of
     // search and 0.8M of proof (php18-mixed-15percent-blocked), and half of
     // the formulas run into whatever limit there is.
-    (structplanes, 0, 0, 1, "structure pass: a short search with cutting-planes conflict analysis"),
+    (structplanes, 1, 0, 1, "structure pass: a short search with cutting-planes conflict analysis"),
     (structplanesconflicts, 20_000, 1, i32::MAX, "structure pass: cutting-planes search conflict limit"),
     (structplanesticks, 30_000, 0, i32::MAX, "structure pass: cutting-planes search work limit (K)"),
     // the point step (bead SAT-playground-1v2.3.4, 2026-11-05): the lines
@@ -1150,6 +1168,23 @@ mod tests {
         // this pass alone
         let options = Options::default();
         assert_eq!((options.structmatch, options.structmatchticks), (1, 20_000));
+    }
+
+    #[test]
+    fn the_cutting_planes_pass_and_the_input_enumeration_are_on_by_default() {
+        // 2026-12-11, the owner's call (bead SAT-playground-d96.31.15); the
+        // limits are the ones that were measured in the run of the three
+        // tracks. Every stock option list gives --structplanes=0 and
+        // --structenum=0: with the other passes off the stage would run
+        // for these two alone. The cardinality engine in the main search
+        // (cuts) stays an experiment and is off
+        let options = Options::default();
+        assert_eq!((options.structplanes, options.structplanesconflicts, options.structplanesticks), (1, 20_000, 30_000));
+        assert_eq!(
+            (options.structenum, options.structenumbits, options.structenumdelay, options.structenumreadticks, options.structenumticks),
+            (1, 34, 100, 20_000, 8_000_000)
+        );
+        assert_eq!(options.cuts, 0);
     }
 
     #[test]

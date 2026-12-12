@@ -92,7 +92,7 @@ work is **solver 13** and the RL scheduler on top of it.
   (`structsym` and `structparity` are on by default since 2026-10-10,
   `structcount` since 2026-10-13, `gauss` since 2026-10-18, `structarith`
   since 2026-10-20, `structsort` since 2026-10-27, `structdiv` since
-  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
+  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
   engine"), as do the test helpers. **One kissat option has a default
   that is not kissat's: since 2026-12-06 `factoreffort` is 0 (kissat: 50),
   so variable addition runs in its first round only, on clauses of kissat's
@@ -100,8 +100,9 @@ work is **solver 13** and the RL scheduler on top of it.
   `--factorsize=5`, which was the option that differed from 2026-12-04 to
   12-06 and stays in the lists for the builds of those days,
   `--structarithunfuse=0 --structkara=0`, `--structpair=0` since
-  2026-12-05, `--carddemand=0` since 2026-12-06, and `--structmatch=0`
-  since 2026-12-07); a new stock option list has to name all seven (search
+  2026-12-05, `--carddemand=0` since 2026-12-06, `--structmatch=0`
+  since 2026-12-07, and `--structplanes=0 --structenum=0` since
+  2026-12-11); a new stock option list has to name all nine (search
   the tools for `--factorsize=5`).
 - **Netlist recovery (epic `SAT-playground-skz`, 2026-10-19)** — the next
   line after the structure pass and the parity engine: recover gates,
@@ -1056,9 +1057,11 @@ work is **solver 13** and the RL scheduler on top of it.
   similar engine for like the parity one. Build those out and test on those
   instances." (solver README, "Theory engines: cutting planes over recovered
   cardinality constraints, a survey of the unsolved families, and input
-  enumeration"). Three options were built, **all off by default; no default
-  is changed, and the decisions are the owner's** (the README section,
-  "Decisions asked"). *The engine* (`--cuts`, `src/cuts.rs`). A cardinality
+  enumeration"). Three options were built and measured as options that
+  were off. **Since 2026-12-11 the cutting-planes pass (`structplanes`) and
+  the input enumeration (`structenum`) are on by default, the owner's
+  "1. On", "2. On" after the run on the clock (below); the engine in the
+  main search (`cuts`) stays an experiment and is off.** *The engine* (`--cuts`, `src/cuts.rs`). A cardinality
   constraint is "at least k of these n literals". The engine holds the
   recovered ones in the search, each watching k + 1 literals; records a
   constraint as an alternative reason for a literal that a clause assigned
@@ -1147,9 +1150,30 @@ work is **solver 13** and the RL scheduler on top of it.
   and it is not a cost of a step: on the idle machine the default, both
   steps and each step alone refute it with the same 86,538 conflicts in
   1,380 to 1,385 s; in a 32-job run that same search takes 1,500 to over
-  1,800 s with the core and neighbours a run gets. **No default is
-  changed; whether either step goes on is the owner's call.** One seed; each
-  step alone was not an arm. *An incident in that run*: in the first 40
+  1,800 s with the core and neighbours a run gets. One seed; each
+  step alone was not an arm. **The owner's answers of 2026-12-11: "1. On"
+  for the pass and "2. On" for the enumeration.** *The flip* (bead
+  `d96.31.15`; README, "Theory engines", "On by default since 2026-12-11"):
+  `structplanes` 1 and `structenum` 1 in `src/options.rs`;
+  `--structplanes=0 --structenum=0` in every stock option list; the helper
+  solvers of the passes and of the split name both 0, and the incremental
+  test mode turns both off. Under work limits, every exact field: the build
+  of the clock run given the two options against the new build with no
+  option, 100 of the 100 medium formulas identical; the new build given
+  the two zeros against the build before, 100 of 100; the stock path 9 of
+  9; and the new build with no option reproduces all 59 rows of the clock
+  run that a step answered (the same answer, conflict count and work; 42
+  models checked, 11 proofs through the gate). A check of the wiring, not a
+  new measurement: no track was run on the clock again, and the 2026
+  holdout has not been run with it. **With the pass on, a small formula
+  that the count engine or the search used to refute is refuted by the
+  pass's helper solver first, and the reader of cardinality constraints
+  runs with `--card=0` too**: four tests of the count engine and its reader
+  under the binary's defaults had silently become tests of the pass and
+  were given `--structplanes=0` by name. Rule: **when a pass that answers
+  before the search goes on by default, run the whole test suite with
+  `--no-fail-fast` and read every test that runs the binary's defaults:
+  a test of a later step on a small formula now tests the new pass.** *An incident in that run*: in the first 40
   minutes of the 2023 track 54 runs died on a failed write of their proof
   (the disk was full for moments; all among the first 104 formulas). What
   filled it was not found (1.3 TB free before and after, the same runs did

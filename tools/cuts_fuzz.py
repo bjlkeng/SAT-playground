@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 STOCK = ("--structsym=0 --structparity=0 --structcount=0 --structarith=0 --structsort=0 --structdiv=0 "
          "--structdd=0 --gauss=0 --card=0 --structpoints=0 --freewalk=0 --ctlsplit=0 --structarithunfuse=0 "
-         "--structkara=0 --factorsize=5 --factoreffort=50 --structpair=0 --carddemand=0 --structmatch=0").split()
+         "--structkara=0 --factorsize=5 --factoreffort=50 --structpair=0 --carddemand=0 --structmatch=0 --structplanes=0 --structenum=0").split()
 
 
 def gen(rng):

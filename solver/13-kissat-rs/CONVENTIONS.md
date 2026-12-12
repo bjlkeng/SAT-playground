@@ -178,7 +178,8 @@ the stock kissat path is
 --structsort=0 --structdiv=0 --structdd=0 --gauss=0 --card=0
 --structpoints=0 --freewalk=0 --ctlsplit=0 --structarithunfuse=0
 --structkara=0 --factorsize=5 --factoreffort=50 --structpair=0
---carddemand=0 --structmatch=0`, which `tools/parity.py`
+--carddemand=0 --structmatch=0 --structplanes=0 --structenum=0`, which
+`tools/parity.py`
 adds unless told `--structure` and the test helpers' `run`/`run_with_proof`
 add always
 (`tests/common/mod.rs`, `STOCK_PATH`); a test of the shipped defaults
@@ -473,8 +474,14 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   refutes nothing), then `census_report.py --first` against the census
   before the change.
 - **The cutting-planes engine (`src/cuts.rs`, `cuts`, off by default) and
-  the cutting-planes pass (`src/structplanes.rs`, `structplanes`, off by
-  default; epic `SAT-playground-d96.31`).** The engine holds cardinality
+  the cutting-planes pass (`src/structplanes.rs`, `structplanes`, on by
+  default since 2026-12-11, and the stock option lists give
+  `--structplanes=0`; epic `SAT-playground-d96.31`, the flip bead
+  `d96.31.15`).** A test of the pass that means "off" has to give the 0 by
+  name (`tests/structplanes.rs` goes through `STOCK_PATH`, which names it;
+  `the_pass_is_on_by_default` runs the binary with no option). The helper
+  solvers of the other passes and of the control split name the pass 0,
+  and the incremental test mode turns it off. The engine holds cardinality
   constraints ("at least k of these literals"), each watching k + 1 of its
   literals, gives conflict analysis a clause for a literal it assigned, and
   at a conflict a constraint took part in runs a second analysis by
@@ -567,8 +574,13 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   clause-database reduction, so they cannot see a fault that needs one**:
   on the build with the naming fault of (6) both fuzzers were clean and 4
   of 11 refuted variants had a proof VeriPB rejects.
-- **Input enumeration (`src/structenum.rs`, `structenum`, off by default;
-  bead `SAT-playground-d96.31.6`).** A formula that is a circuit of small
+- **Input enumeration (`src/structenum.rs`, `structenum`, on by default
+  since 2026-12-11, and the stock option lists give `--structenum=0`; beads
+  `SAT-playground-d96.31.6` and `d96.31.15`).** With the cutting-planes
+  pass on too, a model the pass's helper solver finds comes first and the
+  enumeration is then not planned: a test of the enumeration under the
+  binary's defaults gives `--structplanes=0`
+  (`tests/structenum.rs`, `the_step_is_on_by_default`). A formula that is a circuit of small
   gates with at most `structenumbits` free inputs is answered by trying
   every input value, 512 at a step. (1) *Models only, each checked*: a
   surviving value is expanded and checked against every clause of the input

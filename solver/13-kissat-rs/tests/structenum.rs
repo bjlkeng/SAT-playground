@@ -351,3 +351,67 @@ fn the_enumeration_stays_inside_its_work_limit() {
         }
     }
 }
+
+/// A run of the binary with its own defaults and the options given (no
+/// stock list); the answer and the output.
+fn shipped(cnf: &Path, options: &[&str]) -> (String, String) {
+    let mut cmd = Command::new(solver_bin());
+    cmd.arg("-s").args(options).arg(cnf);
+    for key in common::SOLVER_ENV_VARS {
+        cmd.env_remove(key);
+    }
+    let out = cmd.output().expect("run sat-solver");
+    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+    let status = stdout.lines().find_map(|l| l.strip_prefix("s ").map(|s| s.trim().to_string())).unwrap_or_default();
+    (status, stdout)
+}
+
+#[test]
+fn the_step_is_on_by_default() {
+    // (since 2026-12-11, the owner's call after the run of the three tracks
+    // on the clock; bead SAT-playground-d96.31.15)  With no option that
+    // names the step the circuit of a small cipher is read and planned, and
+    // the run is the run that is given --structenum=1: the answer, the
+    // step's lines, the work and the model lines. With --structenum=0
+    // there is no line of the step. (The other options of the runs only
+    // make the search loop's first turn come before anything else has
+    // found a model; the cutting-planes pass, on by default too, is off in
+    // them because its helper solver finds the model of a cipher this
+    // small before the enumeration is planned. The last run has no option
+    // at all: a model, whichever step gives it.)
+    let fx = Fixture::new("enum-default");
+    let told = |out: &str| -> Vec<String> {
+        out.lines()
+            .filter(|l| l.starts_with("s ") || l.starts_with("v ") || l.starts_with("c structenum ") || l.starts_with("c workclock "))
+            .map(str::to_string)
+            .collect()
+    };
+    let mut by_enumeration = 0;
+    for (bits, rounds, secret) in [(14usize, 5usize, 0x1a6fu64), (18, 6, 0x2_91c3), (22, 8, 0x2a_91c3)] {
+        let (n, cl) = cipher(bits, rounds, secret, false);
+        let cnf = fx.path(&format!("c{}.cnf", bits));
+        write_cnf(&cnf, n, &cl);
+        let rest = ["--structplanes=0", "--structenumdelay=0", "--lucky=0", "--preprocess=0"];
+        let (status, a) = shipped(&cnf, &rest);
+        let mut with: Vec<&str> = vec!["--structenum=1"];
+        with.extend_from_slice(&rest);
+        let (_, b) = shipped(&cnf, &with);
+        let mut without: Vec<&str> = vec!["--structenum=0"];
+        without.extend_from_slice(&rest);
+        let (off_status, c) = shipped(&cnf, &without);
+        assert_eq!(status, "SATISFIABLE", "{} bits, no option", bits);
+        assert_eq!(off_status, "SATISFIABLE", "{} bits, the step off", bits);
+        let st = statuses(&a);
+        assert_eq!(st.first().map(String::as_str), Some("planned"), "{} bits, no option: {:?}", bits, st);
+        assert_eq!(told(&a), told(&b), "{} bits: no option against the option given", bits);
+        assert!(satisfied(&cl, &a), "{} bits: the model", bits);
+        assert!(statuses(&c).is_empty(), "{} bits: a line of the step with --structenum=0", bits);
+        if st == vec!["planned", "model"] {
+            by_enumeration += 1;
+        }
+        let (status, d) = shipped(&cnf, &[]);
+        assert_eq!(status, "SATISFIABLE", "{} bits, no option at all", bits);
+        assert!(satisfied(&cl, &d), "{} bits, no option at all: the model", bits);
+    }
+    assert!(by_enumeration >= 1, "the enumeration answered none of the three with the binary's defaults");
+}

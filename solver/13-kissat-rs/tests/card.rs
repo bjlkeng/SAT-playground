@@ -222,9 +222,12 @@ fn on_by_default_and_off_prints_nothing() {
 #[test]
 fn the_shipped_defaults_run_the_engine() {
     // on by default since 2026-11-02, the owner's call after the paired run
-    // and the fresh-seed rerun: with no option at all, every other structure
-    // pass on, a count over its rows is refuted by the engine with a proof
-    // the gate accepts, and --card=0 turns it off
+    // and the fresh-seed rerun: with no option that names it, every other
+    // structure pass on, a count over its rows is refuted by the engine with
+    // a proof the gate accepts, and --card=0 turns it off. (The cutting-planes
+    // pass, on by default since 2026-12-11, refutes this small formula before
+    // the engine's first look; it is off here so that the test stays a test
+    // of the engine. The last lines run the binary with no option at all.)
     let fx = Fixture::new("card-default");
     let cnf = fx.path("f.cnf");
     over_full_board(6).write(&cnf);
@@ -233,14 +236,23 @@ fn the_shipped_defaults_run_the_engine() {
     for key in common::SOLVER_ENV_VARS {
         cmd.env_remove(key);
     }
-    let out = cmd.arg(&cnf).arg(&proof).output().expect("run sat-solver");
+    let out = cmd.arg("--structplanes=0").arg(&cnf).arg(&proof).output().expect("run sat-solver");
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
     assert!(stdout.contains("\ns UNSATISFIABLE"), "{}", stdout);
     assert!(number(&card_line(&stdout), "violations") >= 1, "the engine is on by default: {}", stdout);
     assert_eq!(gate(&cnf, &proof), "ok", "the gate refused the proof\n{}", stdout);
-    let off = common::run_shipped(&cnf, &["--card=0"], &[]);
+    let off = common::run_shipped(&cnf, &["--card=0", "--structplanes=0"], &[]);
     assert_eq!(off.status, "UNSATISFIABLE");
     assert!(!off.stdout.contains("c card "), "{}", off.stdout);
+    let plain = fx.path("plain.drat");
+    let mut cmd = Command::new(common::solver_bin());
+    for key in common::SOLVER_ENV_VARS {
+        cmd.env_remove(key);
+    }
+    let out = cmd.arg(&cnf).arg(&plain).output().expect("run sat-solver");
+    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert!(stdout.contains("\ns UNSATISFIABLE"), "no option at all: {}", stdout);
+    assert_eq!(gate(&cnf, &plain), "ok", "no option at all: the gate refused the proof\n{}", stdout);
 }
 
 #[test]
@@ -958,10 +970,12 @@ fn the_smallest_timetable_too_and_with_the_shipped_options() {
     lessons(4, 7, 2).write(&cnf);
     let line = refuted_through_the_gate(&fx, &cnf, &["--card=1", "--carddemand=1"], "stock");
     assert_eq!(number(&line, "violations"), 1, "{:?}", line);
-    // the shipped defaults, no option given: the read is on (since 2026-12-06)
-    // and refutes the formula, and the option given by name changes nothing
+    // the shipped defaults, the read not named: it is on (since 2026-12-06)
+    // and refutes the formula, and the option given by name changes nothing.
+    // (The cutting-planes pass, on by default since 2026-12-11, refutes this
+    // small formula before the read; it is off in both runs.)
     let mut lines = Vec::new();
-    for (name, options) in [("shipped", vec![]), ("named", vec!["--carddemand=1"])] {
+    for (name, options) in [("shipped", vec!["--structplanes=0"]), ("named", vec!["--structplanes=0", "--carddemand=1"])] {
         let proof = fx.path(&format!("{}.drat", name));
         let mut cmd = Command::new(common::solver_bin());
         cmd.arg("-s").args(&options).arg(&cnf).arg(&proof);
@@ -1032,8 +1046,10 @@ fn counts_as_rows_are_off_on_the_stock_path_and_with_the_option_at_zero() {
     let off = common::run_shipped(&cnf, &["--carddemand=0"], &[]);
     assert_eq!(off.status, "UNSATISFIABLE", "{}", off.stdout);
     assert!(!off.stdout.contains("c card demand"), "{}", off.stdout);
-    // and with no option at all the read is there
-    let on = common::run_shipped(&cnf, &[], &[]);
+    // and with the option not named the read is there (the cutting-planes
+    // pass, on by default since 2026-12-11, would refute the formula before
+    // the read: off)
+    let on = common::run_shipped(&cnf, &["--structplanes=0"], &[]);
     assert_eq!(on.status, "UNSATISFIABLE", "{}", on.stdout);
     assert_eq!(number(&demand_line(&on.stdout), "short"), 1, "{}", on.stdout);
     // without the engine there is nothing to read with

@@ -620,6 +620,7 @@ pub fn inccnf_options(solver: &mut Solver) {
     let mut turned_off: Vec<&str> = Vec::new();
     for name in [
         "structsym", "structsymext", "structpoints", "structparity", "structcount", "structcsp", "structdd", "structnum", "structpair", "structmatch", "structweigh",
+        "structplanes", "structenum", "cuts",
         "structarith", "structsort", "structdiv", "gauss", "card", "freewalk", "freeread", "ctlfirst", "ctlsplit",
         "rolecount", "guide", "roleread",
     ] {

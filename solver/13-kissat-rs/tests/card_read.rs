@@ -1212,10 +1212,17 @@ fn the_reader_stays_out_with_the_option_off_and_runs_with_the_shipped_defaults()
     e.write(&cnf);
     let pbp = fx.path("s.pbp");
     let hook = pbp.to_string_lossy().into_owned();
-    let off = run_shipped(&cnf, &["--card=0"], &[("SAT_CARD_READ_CHECK", hook.as_str())]);
+    // (the cutting-planes pass, on by default since 2026-12-11, reads the
+    // cardinality constraints too: the reader stays out with both off, and
+    // with the engine alone off it runs for the pass)
+    let off = run_shipped(&cnf, &["--card=0", "--structplanes=0"], &[("SAT_CARD_READ_CHECK", hook.as_str())]);
     assert_eq!(off.status, "SATISFIABLE");
     assert!(!off.stdout.contains("c cardread"), "{}", off.stdout);
     assert!(!pbp.exists());
+    let pass = run_shipped(&cnf, &["--card=0"], &[("SAT_CARD_READ_CHECK", hook.as_str())]);
+    assert_eq!(pass.status, "SATISFIABLE");
+    assert!(pass.stdout.contains("c cardread unproved=0"), "{}", pass.stdout);
+    let _ = std::fs::remove_file(&pbp);
     // no option: the engine is on by default since 2026-11-02
     let on = run_shipped(&cnf, &[], &[("SAT_CARD_READ_CHECK", hook.as_str())]);
     assert_eq!(on.status, "SATISFIABLE");
