@@ -17627,6 +17627,221 @@ Names: frozen builds `solver/13-j53-pairdefault-snapshot` (before,
 `d9166f8a`), `solver/13-j55-oneround-snapshot` (new, `585a59aa`);
 `log/oneround-2026-12-06/` (`check.sh`, `check.txt`, `sample/`, `gates.sh`).
 
+## Linearization and the search with derived clauses
+
+Does a solver find more answers if it starts with clauses derived from
+Boolean polynomial equations? This experiment separates deriving those
+clauses from using them. The timed comparison gives the solver all the
+clauses at the start, even when deriving them took longer than the time
+allowed for solving.
+
+**Example.** Work over GF(2), the two-element field. Addition is XOR and
+multiplication is AND. ElimLin uses Gaussian elimination to find linear
+equations, then substitutes them into the remaining equations. Extended
+linearization (XL) also multiplies equations by products of variables
+before elimination. To make the original CNF in the example, encode
+each equation by one clause per falsifying assignment to its variables.
+It has no units.
+
+| Step | Equations or clauses | Consequence |
+|---|---|---|
+| 1 | `a + b + c = 1` and `b + c = 0` | Adding the equations cancels `b` and `c`, giving `a = 1`. Also `b = c`. |
+| 2 | `ab + c = 0` and `ad + c = 1` | Substitution gives `0 = 0` and `d + c = 1`. |
+| 3 | Append `(a)`, `(¬b ∨ c)`, `(b ∨ ¬c)`, `(d ∨ c)`, `(¬d ∨ ¬c)` | Propagation fixes `a`. Either value of `c` now determines `b` and `d`. |
+
+Of the 16 possible assignments, both CNFs have the same two models in
+the order `a,b,c,d`, namely `1001` and `1110`. The clauses for `b = c`
+may already occur in the input. This distinction matters when counting
+the appended clauses.
+
+**What was measured.**
+
+1. The default solver left 180 distinct formulas unsolved in 1,800 s at
+   seed 0 on the 2023–2025 tracks. The survey counted clause types on
+   all 180. The experiment with equations covered 28 of those formulas
+   and 17 that the default solved. Counting by input hash gives 45 track
+   formulas. Two second readings and an earlier copy of one input do
+   not add formulas. Generated controls are separate.
+2. Find linear and quadratic equations that hold on every satisfying
+   assignment of a set of clauses over at most five variables. Also try
+   sets with up to eight varying variables and some literals common to
+   every clause. Express remaining clauses as products when feasible.
+   Omitting a clause from the equations can weaken the inference. All
+   clauses remained in the CNF given to the solver.
+3. Record fixed literals and pairs of equal or opposite variables. Count
+   a fact as **extra** if two tests both miss it. First, can adding the
+   original linear equations give the fact? Second, does it follow from
+   units and binary implications in the input and the solver's proof log
+   at a 1,000-conflict limit? For a pair, look for mutual implication or
+   both variables fixed with the right signs. This second test can miss
+   facts that follow by propagation through longer clauses.
+4. On each of the 13 selected formulas, one run gave both the most extra
+   fixed literals and the most extra pairs. Use that run's complete list
+   of units and pairs, plus the additional independent XOR equations on
+   at most five variables. The list came from Bosphorus with both algebraic
+   and SAT simplifications on 11 inputs and the separate sparse ElimLin
+   implementation on two. The comparison cannot isolate XL or ElimLin
+   alone.
+5. Check each unpacked formula against its source and start the same
+   solver on the original and extended CNFs together. Each pair used
+   adjacent physical cores on one socket, seed 0 and 300 s of wall time
+   per solver, including proof output. Reverse the core assignment on
+   successive pairs. The harness checks answers on the input it runs.
+   A model must also satisfy the original CNF. A refutation of the
+   extended CNF alone cannot certify the original.
+6. Independently repeat unit propagation before any decisions on the
+   input alone, with just the added units, and with all the added clauses.
+   Compare the assignments and check the two solver runs' initial counts.
+
+**Earlier results.** The 28 unsolved formulas split into four sets.
+
+| Outcome | Distinct formulas |
+|---|---:|
+| All variables fixed and the model checked | 1 |
+| Extra fixed literals or pairs, selected for the comparison | 13 |
+| Other short XOR equations, without extra fixed literals or pairs | 2 |
+| Neither kind of result | 12 |
+
+On `two-trees-511v`, Bosphorus fixed all 511 variables, 366 beyond
+the original linear equations alone. The parity option that accepts
+a missing clause implied by a shorter clause also found a checked model
+in 0.5 s. It remains off by default. The two formulas with only additional
+short XOR equations were `bvsub_19952.smt2` and `grs-192-160`. They were
+outside the comparison. One of the remaining 12, `brent_15_0.25`,
+gave two longer equations. The early proof log comparison only tested
+units and pairs.
+
+**Clause check.** Across the 13 inputs, 52,103 unit clauses, two clauses
+for each of 92,909 pairs, and 216,496 clauses for 28,848 short XOR
+equations gave 454,417 appended clauses. Comparing clauses independent of
+literal order, 363,758 were absent from the corresponding CNF and 90,659
+were already present. For every saved equation used, the clauses exclude
+exactly its falsifying assignments. This checks the encoding. The
+algebraic derivations have no independent proof.
+
+**Paired search.** Both versions reached the 300 s limit on all 13 formulas.
+
+| Input to unit propagation | Variables fixed across 13 formulas | Solved in 300 s |
+|---|---:|---:|
+| Original CNF | 34,599 | 0 of 13 |
+| Original plus only the derived units | 52,118 | Search not run |
+| Original plus all derived clauses | 52,118 | 0 of 13 |
+
+Unit propagation fixed more variables on 12 of the 13 formulas. Of the
+17,519 additional assignments, 17,504 were explicit units and 15 followed
+by propagation. The two extended inputs gave exactly the same initial
+assignment on every formula. This says nothing about what the binary and
+longer clauses can propagate after a decision, as with the choice of
+`c` in the example.
+
+On the pyramid formula, initial propagation went from 28,960 fixed
+variables to 36,670. This increase of 7,710 differs from the 4,467
+**extra** units found in step 3 because the comparisons start from
+different information. On `hhyp_cec_multi_2`, the 5,946 extra pairs
+left just two variables fixed at the start in both runs.
+
+The selected runs took 59.5 to 944.1 s each to simplify the equations.
+The median was 639.8 s. Eight took more than the 300 s allotted to
+the solver. Reading the equations from the CNFs took another 110 s
+across the 13 inputs. Neither cost was charged against solver time.
+The comparison gives no reason to add these methods to the solver.
+It tests for an answer within five minutes at one seed. A smaller
+improvement on a longer search would go undetected. The 13 formulas
+came from the earlier timeouts, and five belong to one family.
+
+**Data.** Both tables are under `benchmarks/rl/`. In
+`linearize_screen_2026-12-13.tsv`, each row records one configuration
+on a track input. The methods are sparse ElimLin (`own`), Bosphorus
+with ElimLin alone (`el`), its combined algebraic methods (`alg`), and
+the same with SAT simplifications (`full`). Of 154 attempts logged by
+the experiment, 141 returned measurements, six timed out and seven
+terminated on a signal. Missing measurements are `NA`. Each formula had at
+least one successful measurement. Count by
+`formula` to combine repeated readings. The column `paired` identifies
+the selected runs. In `linearize_pairs_2026-12-13.tsv` each row is one
+pair. Times are in seconds. `read_s` records the conversion to equations
+and repeats across methods on the same reading. The column `method_s`
+gives the time spent simplifying those equations. The
+`root_units` columns count initial assignments, including propagation.
+The work columns record the solver's estimate of operations. A
+larger number of conflicts or operations at the limit does not measure
+how close a run came to an answer.
+
+The measurements used a Xeon Gold 6154 host and two simultaneous pairs
+at 16,000 MiB per solver. Other benchmarks were running. The frozen
+default was `13-j79-planeson-snapshot` (`b42d51f4`). The parity option was
+`--gausssubsumed=1`. Local records are in `log/linearize-2026-12-11/`
+(`chain.tsv`, `paired.py`, `hand.tsv`, `audit_pairs.py`, `roots.py`,
+`report_tables.py`).
+December 11–13, 2026. Bead `SAT-playground-d96.31.11`.
+
+## Using symmetry during the search
+
+Can a solver use symmetry to derive a clause it needs at the current
+assignment? The default looks for interchangeable rows of variables
+before search. This experiment measured a different use of symmetry on
+formulas the default left unsolved in 1,800 seconds.
+
+**Example.** A symmetry is a permutation of literals that preserves both
+negation and the clause set. Consider
+`(¬a ∨ x) (¬a ∨ ¬x) (¬b ∨ y) (¬b ∨ ¬y) (a ∨ b)`.
+
+1. Decide `a = 1`. The first two clauses force opposite values of `x`.
+   Resolving them on `x` gives the learned clause `(¬a)`.
+2. Swapping `a` with `b` and `x` with `y` preserves the formula. Applying
+   that permutation to the learned clause gives its **image**, `(¬b)`.
+3. At the root the two units conflict with `(a ∨ b)`. Without the image,
+   `(¬a)` first forces `b` and the solver encounters the conflict on `y`.
+
+**Measurement.** Symmetric explanation learning applies symmetries to
+clauses that justify propagations. It keeps images that are unit or
+conflicting at that point.
+
+1. Run BreakID on 106 of the 180 distinct unsolved formulas from the
+   three tracks. It finished on 104 and found symmetries on 83. Two
+   runs crashed. Their symmetry result is missing.
+2. On those 83, run Glucose with symmetric explanation learning for 300
+   CPU seconds. Seventy-nine runs returned a status. Compare with Glucose
+   after static symmetry breaking (clauses added before search) where
+   BreakID produced clauses, and with plain Glucose on 13 formulas.
+3. Extend selected runs to 1,800 CPU seconds. Repeat the two chain
+   formulas with random decisions on 1% of steps at two more seeds.
+4. Append the images from each completed chain refutation to the original
+   formula and run the default solver on that input.
+
+**Three formulas received an UNSAT answer from Glucose with images.**
+Static symmetry breaking also solved one of them. Times below exclude
+symmetry detection and, in the last column, the search that supplied
+the clauses.
+
+| Formula | Plain Glucose | Static clauses first | Images during search | Default with saved images |
+|---|---:|---:|---:|---:|
+| `bphp_p23_h22` | timeout | 0.1 s | 0.1 s | untested |
+| `FmlaImplyChain_3_7_7` | timeout | timeout | 138 s | 23 s |
+| `FmlaEquivChain_4_8_8` | timeout | timeout | 291 s | 110 s |
+
+The timeouts in the table are at 1,800 seconds. The first 300-second
+run on the equivalence chain gave no answer. The 291-second answer
+came from the run with the longer limit. The two later searches
+took 141 and 99 seconds on the implication chain, 177 and 288 on the
+equivalence chain. Our solver could use the 303,614 and 966,302 supplied
+clauses. Its own symmetry pass found no interchangeable rows on either
+chain. Whether our solver could generate those clauses during its search
+remains open. On three social golfer formulas, frequent propagations and
+conflicts from images still left the solver without an answer at 1,800 s.
+
+The outside solver supplied no checkable proof for the images. These are
+experimental results only. The two chain formulas alone give little
+reason to build a solver extension. A further test would first need a
+way to find those permutations and certify the clauses they produce.
+
+Measured December 11–12, 2026 on the Xeon Gold 6154 host, two jobs at
+16,000 MiB each. The table in `benchmarks/rl/symdyn_2026-12-12.tsv` uses
+`NA` for missing fields, `NONE` for a run without a status and
+`INDETERMINATE` for a run that returned without an answer. The scripts,
+raw results and worked pigeonhole example are in
+`log/symdyn-2026-12-11/`. Bead `SAT-playground-1p7`.
+
 ## Theory engines: cutting planes over recovered cardinality constraints, a survey of the unsolved families, and input enumeration (2026-12-09; epic `SAT-playground-d96.31`)
 
 **The question.** The owner, on 2026-12-09, after the measurements of "Count
@@ -17896,8 +18111,9 @@ theory the cheapest meter it could find. Its ranking, by measured evidence:
 
 **No second engine of the XOR engine's kind is supported by a measurement.**
 What the survey found instead is the first line: a block of formulas that
-are circuits with 17 to 32 free inputs. Not measured at all: linearization
-(ElimLin, XL) and symmetry used during the search. The agent was cut off by
+are circuits with 17 to 32 free inputs. This survey left linearization
+(ElimLin, XL) and symmetry during the search to later experiments.
+The agent was cut off by
 an API rate limit after writing its report; the numbers of its report that
 matter here were run again (below).
 

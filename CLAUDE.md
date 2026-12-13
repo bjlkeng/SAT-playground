@@ -1105,8 +1105,10 @@ work is **solver 13** and the RL scheduler on top of it.
   breaking 1 (`bphp_p23_h22`), weighted sums 2 of 9 `pcmax` (known); nothing
   for polynomial equations over GF(2) beyond XOR, order and difference
   constraints, graph constraints, all-different beyond cutting planes, or
-  word-level arithmetic. Linearization (ElimLin, XL) and symmetry used
-  during the search were **not measured**: untried, not refuted. *Input
+  word-level arithmetic. Two later experiments measured linearization
+  and symmetry during the search on the formulas left unsolved. See
+  the solver README, "Linearization and the search with derived clauses"
+  and "Using symmetry during the search", for the results and limits. *Input
   enumeration* (`--structenum`, `src/structenum.rs`): gates are read by
   meaning (in a group of clauses over at most six variables a variable is
   determined when no value of the others allows both of its values), a set
