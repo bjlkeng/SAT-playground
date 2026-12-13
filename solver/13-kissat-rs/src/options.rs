@@ -319,6 +319,14 @@ kissat_options! {
     (gauss, 1, 0, 1, "parity engine: XOR reasoning inside search"),
     (gausseffort, 0, 0, 100_000, "parity engine work cap (per mille of search ticks, 0 none)"),
     (gausslimit, 256, 1, 100_000, "parity engine matrix size cap (M bits)"),
+    // Not in kissat (bead SAT-playground-d96.31.9, the owner's "1. Yes" of
+    // 2026-12-11; off by default): the engine's reading also takes a parity
+    // constraint that lacks some of its clauses when a shorter clause of
+    // the formula subsumes each missing one (x xor y xor z = 0 with
+    // (x y -z) missing and (x y) there). src/structparity.rs, `subsumed`.
+    // It acts only with gauss on, and only on the engine's reading: the
+    // parity pass reads the constraints as the formula writes them
+    (gausssubsumed, 0, 0, 1, "parity engine: read a constraint with a clause that a shorter clause subsumes"),
     (gausswindow, 65536, 1, i32::MAX, "parity engine yield check window (K ticks of its work)"),
     (gaussyield, 20, 0, 1_000_000, "parity engine minimum yield (propagations per M ticks, 0 none)"),
     // Not in kissat (2026-11-23, bead SAT-playground-d96.14.9; an
@@ -1112,8 +1120,9 @@ mod tests {
         // structplanesticks (2026-12-09, bead d96.31.3), and structenum,
         // structenumbits, structenumdelay, structenumreadticks,
         // structenumticks (2026-12-09, bead d96.31.6), and structenumwide
-        // (2026-12-12, bead d96.31.8)
-        assert_eq!(OPTION_TABLE.len(), 158 + 118);
+        // (2026-12-12, bead d96.31.8), and gausssubsumed (2026-12-12, bead
+        // d96.31.9)
+        assert_eq!(OPTION_TABLE.len(), 158 + 119);
     }
 
     #[test]

@@ -1,0 +1,1170 @@
+year	formula	reading	candidates	constraints	clauses_subsumed	work	reading_first_build	constraints_first_build	totals_2026-12-07
+2025	st_890_86_9_572.normalised	none	0	0	0	9725	none	0	TIMEOUT
+2025	bp4_CSO_AM_IXA_LP.normalised	none	0	0	0	117996	none	0	UNSATISFIABLE
+2025	GP_216_290_40	no-line					no-line		SATISFIABLE
+2025	ramsey_3_6_19.normalised	none	0	0	0	122	none	0	UNSATISFIABLE
+2025	gm24sparrc	none	101446	0	0	1997220	none	0	UNSATISFIABLE
+2025	2.normalised	no-line					no-line		SATISFIABLE
+2025	rook-51-0-0	none	1	0	0	66633	no-line		UNSATISFIABLE
+2025	clqcl_100_6_5.normalised	none	0	0	0	25694	no-line		UNSATISFIABLE
+2025	oisc-subrv-and-nested-15	no-line					no-line		UNSATISFIABLE
+2025	Break_triple_04_06.xml	none	20	0	0	465	none	0	SATISFIABLE
+2025	mp1-klieber2017s-0500-023-t12	none	0	0	0	11463	none	0	SATISFIABLE
+2025	cliquecoloring_n26_k7_c6	none	0	0	0	2355	no-line		UNSATISFIABLE
+2025	goldcrest-and-11	none	62552	0	0	1243810	none	0	UNSATISFIABLE
+2025	s38417	none	0	0	0	6302	none	0	UNSATISFIABLE
+2025	GP_300_140_20	no-line					no-line		SATISFIABLE
+2025	pj2013_k9	none	0	0	0	254381	none	0	UNSATISFIABLE
+2025	b19_1	none	0	0	0	115948	none	0	UNSATISFIABLE
+2025	dislog_a14_x14_n24	none	624	0	0	113385	none	0	SATISFIABLE
+2025	oddball_53_5_tto_zp.normalised	no-line					no-line		TIMEOUT
+2025	par32-2.shuffled-as.sat03-1534	none	0	0	0	553	none	0	SATISFIABLE
+2025	SCPC-500-12	none	0	0	0	1555	none	0	UNSATISFIABLE
+2025	pj2016_k100	no-line					no-line		SATISFIABLE
+2025	sum_of_three_cubes_42_known_representation	read	528393	1028	1028	14022432	none	0	SATISFIABLE
+2025	Break_12_50.xml	none	252	0	0	10354	none	0	SATISFIABLE
+2025	6s268r_Iter94	none	29689	0	0	740899	none	0	UNSATISFIABLE
+2025	sudoku-N30-12	none	0	0	0	270940	none	0	UNSATISFIABLE
+2025	oddball_54_5_tto_zp.normalised	no-line					no-line		TIMEOUT
+2025	cfi-rigid-s2-0064-04-or_2_shuffle_all	no-line					no-line		UNSATISFIABLE
+2025	clqcl_30_7_6.normalised	none	0	0	0	3130	no-line		UNSATISFIABLE
+2025	oisc-subrv-sll-nested-8	no-line					no-line		UNSATISFIABLE
+2025	Circuit_multiplier24	none	97	0	0	5612	none	0	SATISFIABLE
+2025	RoundRobin_n16_d14	none	0	0	0	4306	no-line		UNSATISFIABLE
+2025	bp4_BC012_CSO_AM_IXA.normalised	none	0	0	0	98534	none	0	UNSATISFIABLE
+2025	ER_400_20_7.apx_2_DS-ST	none	0	0	0	5955	none	0	TIMEOUT
+2025	aaai10-planning-ipc5-pathways-17-step20	none	0	0	0	34955	none	0	UNSATISFIABLE
+2025	6s299b685_Iter22	none	53466	0	0	1004526	none	0	SATISFIABLE
+2025	pj2002_k500	no-line					no-line		TIMEOUT
+2025	homer11.shuffled	none	0	0	0	138	no-line		UNSATISFIABLE
+2025	sqrt-mitern170	none	1026	0	0	23034	none	0	UNSATISFIABLE
+2025	GP_190_225_30	no-line					no-line		SATISFIABLE
+2025	BubbleVsPancakeSort_8_4	none	2010	0	0	35269	no-line		UNSATISFIABLE
+2025	arles_thres10_p10_r8185	none	0	0	0	2166	no-line		UNSATISFIABLE
+2025	oddball_80_5_tto_zp.normalised	no-line					no-line		TIMEOUT
+2025	linked_list_swap_contents_safety_unwind50	no-line					no-line		UNSATISFIABLE
+2025	ramsey_4_4_18.normalised	none	0	0	0	383	none	0	UNSATISFIABLE
+2025	rook-56-0-0	none	1	0	0	88178	no-line		UNSATISFIABLE
+2025	oddball_52_5_tto_zp.normalised	no-line					no-line		TIMEOUT
+2025	bp4_BC012_AM_FPBEQ_ZR.normalised	none	0	0	0	87221	none	0	TIMEOUT
+2025	spg_300_300	none	147687	0	0	4553507	none	0	UNSATISFIABLE
+2025	oddball_26_5_ttf.normalised	none	0	0	0	78307	none	0	UNSATISFIABLE
+2025	multiplier_16bits__miter_22	none	0	0	0	2147	none	0	UNSATISFIABLE
+2025	QG7-gensys-icl006.sat05-3132.reshuffled-07	none	805	0	0	16560	none	0	UNSATISFIABLE
+2025	crusti_g2io_175_0.2_511_32.normalised	no-line					no-line		SATISFIABLE
+2025	SC25_Timetable_C_392_E_45_Cl_25_D_7_T_50.normalised	none	0	0	0	151684	none	0	SATISFIABLE
+2025	clqcl_50_6_5.normalised	none	0	0	0	6441	no-line		UNSATISFIABLE
+2025	shuffling-1-s1769330284-of-bench-sat04-422.used-as.sat04-561	none	0	0	0	3235	none	0	UNSATISFIABLE
+2025	crusti_g2io_225_0.1_31_25.normalised	none	0	0	0	118357	none	0	SATISFIABLE
+2025	xor_op_n40_d3	none	780	0	0	40274	none	0	UNSATISFIABLE
+2025	x9-10070.sat.sanitized	none	0	0	0	463	none	0	SATISFIABLE
+2025	hhyp_cec_multi_2	none	43864	0	0	1340672	none	0	TIMEOUT
+2025	arles_thres20_p10_r7340	none	0	0	0	1187	none	0	UNSATISFIABLE
+2025	SC25_Timetable_C_481_E_49_Cl_32_D_7_T_58.normalised	none	0	0	0	214918	none	0	SATISFIABLE
+2025	ITC2021_Late_10.xml	none	0	0	0	95918	none	0	TIMEOUT
+2025	UR-15-10p0	none	0	0	0	172030	none	0	UNSATISFIABLE
+2025	reconf10_22_queen20_3_8667	none	0	0	0	55356	none	0	SATISFIABLE
+2025	bp4_AM_IXA_FPBLE.normalised	none	0	0	0	100519	none	0	UNSATISFIABLE
+2025	oski15a01b40s_opt	none	370	0	0	175065	none	0	UNSATISFIABLE
+2025	cliquecoloring_n32_k5_c4	none	0	0	0	1867	no-line		UNSATISFIABLE
+2025	9.normalised	no-line					no-line		SATISFIABLE
+2025	oddball_24_5_ttf.normalised	none	0	0	0	66554	none	0	UNSATISFIABLE
+2025	Kakuro-easy-132-ext.xml.hg_8	no-line					no-line		TIMEOUT
+2025	b18	none	0	0	0	59147	none	0	UNSATISFIABLE
+2025	at-least-two-ibm-2004-23-k100	none	0	0	0	233438	none	0	SATISFIABLE
+2025	1-ET-256-K-65.sanitized	read	29309	2	3	581974	read	2	UNSATISFIABLE
+2025	170223547	none	0	0	0	141	none	0	SATISFIABLE
+2025	case11.normalised	none	0	0	0	5452	none	0	SATISFIABLE
+2025	blocks-blocks-36-0.150-NOTKNOWN	no-line					no-line		SATISFIABLE
+2025	oddball_69_5_tto_zp.normalised	no-line					no-line		TIMEOUT
+2025	b20_1	none	0	0	0	7594	none	0	UNSATISFIABLE
+2025	sqrt-mitern171	none	870	0	0	19493	none	0	UNSATISFIABLE
+2025	16_16_booth_wallace_mapped_and_default_origin_bit28	read	51	1	2	1759	read	1	UNSATISFIABLE
+2025	oski15a01b45s_opt	none	386	0	0	175160	none	0	UNSATISFIABLE
+2025	HCP-446-105	none	52404	0	0	1589852	none	0	SATISFIABLE
+2025	oski15a01b39s_opt	none	378	0	0	174918	none	0	UNSATISFIABLE
+2025	MVRoundRobin_n14_d10_v2	none	0	0	0	13082	none	0	UNSATISFIABLE
+2025	bp4_TCO_CSO_ZR.normalised	none	0	0	0	81970	none	0	TIMEOUT
+2025	arles_thres20_p10_r7475	none	0	0	0	1187	none	0	UNSATISFIABLE
+2025	Carry_Bits_Fast_19.cnf	read	2946	1	1	59711	read	1	SATISFIABLE
+2025	connm-ue-csp-sat-n1200-d-0.02-s405595518.shuffled-as.sat05-531	none	0	0	0	1662	none	0	TIMEOUT
+2025	BubbleVsPancakeSort_7_6	none	2595	0	0	45372	no-line		UNSATISFIABLE
+2025	6s299b685_Iter30	none	395434	0	0	7399735	none	0	SATISFIABLE
+2025	MVRoundRobin_n16_d10_v3	none	0	0	0	39826	none	0	UNSATISFIABLE
+2025	lockchart-group2-rnd0.3-L19-K38-P8D4J1_1.normalised	none	0	0	0	5358	none	0	SATISFIABLE
+2025	case6.normalised	none	0	0	0	556	none	0	TIMEOUT
+2025	nla-digbench-scaling_dijkstra-u_valuebound1_transition	none	352	0	0	55301	none	0	UNSATISFIABLE
+2025	rook-52-0-1	none	1	0	0	70623	no-line		UNSATISFIABLE
+2025	oski15a01b09s_opt	none	392	0	0	175315	none	0	UNSATISFIABLE
+2025	gm16spctrc	none	104100	0	0	2049471	none	0	TIMEOUT
+2025	grs-64-48	none	2136	0	0	56339	none	0	UNSATISFIABLE
+2025	gto_p60c238-sc2018	none	0	0	0	372	none	0	UNSATISFIABLE
+2025	case10	none	0	0	0	556	none	0	SATISFIABLE
+2025	16_16_booth_wallace_origin_and_and_dadda_mapped_bit28	read	285	1	2	5643	read	1	UNSATISFIABLE
+2025	lockchart-group2-rnd0.3-L19-K38-P8D4J1_3	none	0	0	0	5426	none	0	SATISFIABLE
+2025	tseitin_d3_n100000	none	0	0	0	12501	no-line		UNSATISFIABLE
+2025	oddball_51_5_tto_zp.normalised	no-line					no-line		TIMEOUT
+2025	tseitin_n188_d3	none	0	0	0	24	no-line		UNSATISFIABLE
+2025	1-ET-512-K-120.sanitized	read	108990	2	3	2311616	none	0	TIMEOUT
+2025	manthey_single-ordered-initialized-w42-b8	read	12348	2	4	214391	read	2	UNSATISFIABLE
+2025	GP_100_1000_10	no-line					no-line		SATISFIABLE
+2025	ER_400_20_7.apx_1_DS-ST	none	0	0	0	5955	none	0	TIMEOUT
+2025	mchess_20	none	0	0	0	319	no-line		UNSATISFIABLE
+2025	oddball_67_5_tto_zp.normalised	no-line					no-line		TIMEOUT
+2025	VanDerWaerden_pd_2-3-27_663	none	0	0	0	6812	none	0	SATISFIABLE
+2025	REGRandom-K4-L1-Seed40.sanitized	none	0	0	0	102913	none	0	UNSATISFIABLE
+2025	case8.normalised	none	0	0	0	47879	none	0	SATISFIABLE
+2025	fsf-300-354-2-2-3-2.35.opt	none	0	0	0	1063	none	0	SATISFIABLE
+2025	arles_thres10_p10_r8188	none	0	0	0	2166	no-line		UNSATISFIABLE
+2025	crusti_g2io_175_0.2_511_10.normalised	no-line					no-line		SATISFIABLE
+2025	myciel6-cn.used-as.sat04-319	none	0	0	0	390	none	0	UNSATISFIABLE
+2025	at-least-two-vmpc_28	none	43736	0	0	852560	none	0	SATISFIABLE
+2025	b17	none	0	0	0	20323	none	0	UNSATISFIABLE
+2025	fsf-300-354-2-2-3-2.9.opt	none	0	0	0	1063	none	0	SATISFIABLE
+2025	Ptn-7824-b19	none	0	0	0	32772	none	0	SATISFIABLE
+2025	oddball_26_4_ttf.normalised	none	0	0	0	23651	none	0	UNSATISFIABLE
+2025	lockchart-group2-rnd0.3-L18-K36-P8D4J1	none	0	0	0	4790	none	0	SATISFIABLE
+2025	case1.normalised	none	0	0	0	30333	none	0	SATISFIABLE
+2025	xor_op_n38_d3	none	703	0	0	35947	none	0	UNSATISFIABLE
+2025	arles_thres10_p10_r8142	none	0	0	0	2166	no-line		UNSATISFIABLE
+2025	bob12s09-opt	none	0	0	0	19043	none	0	UNSATISFIABLE
+2025	b15	none	0	0	0	6494	none	0	UNSATISFIABLE
+2025	ramsey_3_7_23.normalised	none	0	0	0	222	none	0	UNSATISFIABLE
+2025	GP_100_951_33	no-line					no-line		SATISFIABLE
+2025	oski15a01b15s_opt	none	370	0	0	174882	none	0	UNSATISFIABLE
+2025	multiplier_15bits__miter_23	none	0	0	0	1876	none	0	UNSATISFIABLE
+2025	maximum_constrained_partition_14_bits_n200	read	9039	45	90	220839	read	45	SATISFIABLE
+2025	RoundRobin_n17_d15	none	0	0	0	5611	no-line		UNSATISFIABLE
+2025	intel047_Iter78	none	12420	0	0	283199	none	0	SATISFIABLE
+2025	hwmcc17miters-xits-iso-6s163.sanitized	none	1956660	0	0	33666611	no-line		UNSATISFIABLE
+2025	mp1-Nb7T46	none	0	0	0	18155	none	0	SATISFIABLE
+2025	grs-32-64	none	2960	0	0	70884	none	0	UNSATISFIABLE
+2025	VanDerWaerden_pd_2-3-22_462	none	0	0	0	3306	none	0	SATISFIABLE
+2025	s38584	none	0	0	0	8919	none	0	UNSATISFIABLE
+2025	oski15a01b06s_opt	none	390	0	0	175072	none	0	UNSATISFIABLE
+2025	baseballcover12with25_and5positions	none	0	0	0	888583	none	0	TIMEOUT
+2025	jgiraldezlevy.2200.9086.08.40.149-sr2015	none	4	0	0	1278	none	0	SATISFIABLE
+2025	oisc-subrv-and-nested-12	no-line					no-line		UNSATISFIABLE
+2025	c7552	none	0	0	0	1385	none	0	UNSATISFIABLE
+2025	SGI_30_60_20_50_3-dir.shuffled-as.sat03-114	none	0	0	0	6132	none	0	UNSATISFIABLE
+2025	hcp_CP18_18	none	19566	0	0	816326	none	0	SATISFIABLE
+2025	case7.normalised	none	0	0	0	555	none	0	SATISFIABLE
+2025	oski15a01b20s_opt	none	378	0	0	174740	none	0	UNSATISFIABLE
+2025	lockchart-group2-rnd0.3-L19-K38-P8D4J1_2	none	0	0	0	5406	none	0	SATISFIABLE
+2025	16_16_booth_wallace_origin_and_default_mapped_bit29	read	289	1	2	5727	read	1	UNSATISFIABLE
+2025	bp4_CSO_IXA_ZR.normalised	none	0	0	0	82062	none	0	SATISFIABLE
+2025	pj2009_k80	none	0	0	0	1068144	none	0	SATISFIABLE
+2025	Kakuro-easy-112-ext.xml.hg_7	no-line					no-line		SATISFIABLE
+2025	Break_12_30.xml	none	252	0	0	10190	none	0	SATISFIABLE
+2025	b21	none	0	0	0	9204	none	0	UNSATISFIABLE
+2025	hid-uns-enc-6-1-0-0-0-0-14492	none	0	0	0	635	none	0	UNSATISFIABLE
+2025	16_16_booth_dadda_mapped_and_and_wallace_mapped_bit28	read	17	1	2	1248	read	1	UNSATISFIABLE
+2025	20.normalised	no-line					no-line		SATISFIABLE
+2025	em_8_4_5_cmp	none	3168	0	0	62557	none	0	SATISFIABLE
+2025	test_v7_r12_vr10_c1_s18160.smt2-stp212	none	161811	0	0	3214546	none	0	TIMEOUT
+2025	SCPC-500-13	none	0	0	0	1578	none	0	UNSATISFIABLE
+2025	18.normalised	no-line					no-line		SATISFIABLE
+2025	crusti_g2io_250_0.2_255_18.normalised	no-line					no-line		SATISFIABLE
+2025	jkkk-one-one-10-34-sat	none	0	0	0	6988	none	0	SATISFIABLE
+2025	arles_thres10_p10_r8180	none	0	0	0	2166	no-line		UNSATISFIABLE
+2025	x9-07092.sat.sanitized	none	0	0	0	324	none	0	SATISFIABLE
+2025	BubbleVsPancakeSort_9_4	none	2764	0	0	48540	no-line		UNSATISFIABLE
+2025	crusti_g2io_250_0.2_255_31.normalised	no-line					no-line		SATISFIABLE
+2025	Break_04_04.xml	none	20	0	0	458	none	0	SATISFIABLE
+2025	RoundRobin_n16_d13	none	0	0	0	3901	no-line		UNSATISFIABLE
+2025	sted1_0x24204-330	none	0	0	0	29190	none	0	SATISFIABLE
+2025	contest04-lksat-n1100-m7545-k4-l4-s310659001.sat05-524.reshuffled-07	none	997	0	0	49333	none	0	UNSATISFIABLE
+2025	x9-06068.sat.sanitized	none	0	0	0	278	none	0	SATISFIABLE
+2025	velev-pipe-sat-1.0-b7	none	156549	0	0	3850061	none	0	SATISFIABLE
+2025	summle_X8638_steps7_I1-2-2-4-4-8-25-100	none	4821	0	0	288824	none	0	SATISFIABLE
+2025	bp4_CSO_LP_FPBLE_ZR_YS.normalised	none	0	0	0	67242	none	0	UNSATISFIABLE
+2025	harder-fphp-016-015.sat05-1230.reshuffled-07	none	0	0	0	436	no-line		UNSATISFIABLE
+2025	RoundRobin_n18_d15	none	0	0	0	6599	no-line		UNSATISFIABLE
+2025	case13.normalised	none	0	0	0	8417	none	0	SATISFIABLE
+2025	stb_664_50.apx_2_DC-ST	none	0	0	0	2665	none	0	TIMEOUT
+2025	crafted_n10_d6_c4_num9	no-line					no-line		UNSATISFIABLE
+2025	x-epic_a19-p15_transition	none	41380	0	0	719351	none	0	UNSATISFIABLE
+2025	frb80-14-1.used-as.sat04-879	none	0	0	0	5275	none	0	TIMEOUT
+2025	bp4_LPI_FPBEQ_ZR.normalised	none	0	0	0	82859	none	0	TIMEOUT
+2025	17.normalised	no-line					no-line		SATISFIABLE
+2025	lockchart-group1-L200-K289-p8d4j1.normalised	none	0	0	0	462741	none	0	TIMEOUT
+2025	SCPC-500-14	none	0	0	0	1574	none	0	UNSATISFIABLE
+2025	16.normalised	no-line					no-line		SATISFIABLE
+2025	tseitin_grid_n12_m12	none	0	0	0	19	no-line		UNSATISFIABLE
+2025	oski15a01b01s_opt	none	372	0	0	175640	none	0	UNSATISFIABLE
+2025	bp4_CB_CSO_LP_FPBEQ_FPBLE.normalised	none	0	0	0	90802	none	0	UNSATISFIABLE
+2025	rbsat-v1375c111739gyes10	none	0	0	0	13345	none	0	TIMEOUT
+2025	RoundRobin_n17_d14	none	0	0	0	5118	no-line		UNSATISFIABLE
+2025	SC25_Timetable_C_495_E_43_Cl_35_D_7_T_58.normalised	none	0	0	0	217327	none	0	UNSATISFIABLE
+2025	sum_of_3_cubes_37_bits_87	none	42	0	0	84242	none	0	SATISFIABLE
+2025	Break_triple_12_20.xml	none	252	0	0	10101	none	0	SATISFIABLE
+2025	cfi-rigid-t2-0048-04-or_3_shuffle_all	no-line					no-line		SATISFIABLE
+2025	oddball_56_5_tto_zp.normalised	no-line					no-line		SATISFIABLE
+2025	bv_ILA_Piccolo_BEQ_sanity_transition	none	125462	0	0	2166214	none	0	UNSATISFIABLE
+2025	mp1-Nb7T45	none	0	0	0	17757	none	0	SATISFIABLE
+2025	clqcl_30_11_10.normalised	none	0	0	0	7499	no-line		UNSATISFIABLE
+2025	GP_105_308_40	no-line					no-line		SATISFIABLE
+2025	RoundRobin_n15_d13	none	0	0	0	3242	no-line		UNSATISFIABLE
+2025	REGRandom-K3-L3-Seed30.sanitized	none	0	0	0	59137	none	0	UNSATISFIABLE
+2025	g2-hwmcc15deep-oski15a10b10s-k20	none	0	0	0	165808	none	0	TIMEOUT
+2025	simon-r20-1.sanitized	none	0	0	0	565	none	0	SATISFIABLE
+2025	ramsey_4_4_19.normalised	none	0	0	0	485	none	0	UNSATISFIABLE
+2025	case19.normalised	none	283706	0	0	5501244	none	0	SATISFIABLE
+2025	circuit_48in64out_with_800gates_4in4out_dist128_seed3.sanitized	read	1595	15	109	1776806	read	15	SATISFIABLE
+2025	sted2_0x1e3-216	none	0	0	0	6447	none	0	SATISFIABLE
+2025	ktf_TF-7.tf_3_0.06_113	none	0	0	0	35126	none	0	SATISFIABLE
+2025	clqcl_40_6_5.normalised	none	0	0	0	4128	no-line		UNSATISFIABLE
+2025	1.normalised	no-line					no-line		SATISFIABLE
+2025	hwmcc17miters-xits-iso-6s299b685.sanitized	no-line					no-line		UNSATISFIABLE
+2025	reconf10_70_queen14_2	none	0	0	0	113459	none	0	SATISFIABLE
+2025	1-ET-512-K-102.sanitized	read	94554	2	3	1973967	read	2	TIMEOUT
+2025	ncc_none_2_18_8_3_1_0_435991723	none	0	0	0	589823	none	0	SATISFIABLE
+2025	arles_thres10_p10_r7466	none	0	0	0	2177	no-line		UNSATISFIABLE
+2025	GP_300_180_30	no-line					no-line		SATISFIABLE
+2025	simon-r23-0.sanitized	none	0	0	0	649	none	0	SATISFIABLE
+2025	PancakeVsSelectionSort_6_7	none	2632	0	0	46266	no-line		UNSATISFIABLE
+2025	ER_500_20_4.apx_1_DC-AD	none	0	0	0	9441	none	0	TIMEOUT
+2025	PancakeVsSelectionSort_6_8	none	3312	0	0	58140	no-line		UNSATISFIABLE
+2025	SC25_Timetable_C_393_E_45_Cl_26_D_7_T_50.normalised	none	0	0	0	151907	none	0	SATISFIABLE
+2025	16_16_booth_dadda_origin_and_and_dadda_origin_bit28	read	285	1	2	5556	read	1	UNSATISFIABLE
+2025	oddball_20_5_ttf.normalised	none	0	0	0	46623	none	0	UNSATISFIABLE
+2025	SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58.normalised	none	0	0	0	218876	none	0	SATISFIABLE
+2025	MVRoundRobin_n20_d10_v2	none	0	0	0	53676	none	0	UNSATISFIABLE
+2025	Wallace_Bits_Fast_8.cnf	read	7740	1	1	156825	read	1	SATISFIABLE
+2025	ramsey_3_6_18.normalised	none	0	0	0	103	none	0	UNSATISFIABLE
+2025	SCPC-500-1	none	0	0	0	1559	none	0	UNSATISFIABLE
+2025	valves-gates-1-k617-unsat.shuffled-as.sat03-412	none	0	0	0	293582	none	0	UNSATISFIABLE
+2025	16_16_booth_wallace_mapped_and_and_wallace_origin_bit28	read	51	1	2	1758	read	1	UNSATISFIABLE
+2025	DLTM_twitter845_79_19	none	0	0	0	20425	none	0	SATISFIABLE
+2025	b14	none	0	0	0	4330	none	0	UNSATISFIABLE
+2025	bp4_BC012_CSO_FPBEQ_FPBLE_ZR.normalised	none	0	0	0	88960	none	0	SATISFIABLE
+2025	SC25_Timetable_C_496_E_48_Cl_33_D_7_T_50.normalised	none	0	0	0	190768	none	0	TIMEOUT
+2025	SCPC-500-5	none	0	0	0	1568	none	0	UNSATISFIABLE
+2025	dubois50.cnf.mis-99.debugged	none	0	0	0	3720	none	0	TIMEOUT
+2025	reconf10_68_queen14_1	none	0	0	0	108526	none	0	SATISFIABLE
+2025	crusti_g2io_175_0.2_511_48.normalised	no-line					no-line		SATISFIABLE
+2025	bv_ILA_Piccolo_JALR_sanity_transition	none	125590	0	0	2168444	none	0	UNSATISFIABLE
+2025	stb_792_333.apx_0	none	0	0	0	1773	none	0	SATISFIABLE
+2025	tseitin_grid_n250_m250	none	0	0	0	7813	no-line		UNSATISFIABLE
+2025	16_16_booth_dadda_mapped_and_booth_wallace_mapped	none	112	0	0	2915	none	0	UNSATISFIABLE
+2025	bp4_BC012_IXA_LPI_FPBLE.normalised	none	0	0	0	96240	none	0	UNSATISFIABLE
+2025	16_16_booth_dadda_origin_and_and_dadda_mapped_bit28	read	285	1	2	5637	read	1	UNSATISFIABLE
+2025	bp4_TCO_CSO_IXA_LP_ZR.normalised	none	0	0	0	98723	none	0	TIMEOUT
+2025	bivium-39-200-0s0-0xdcfb6ab71951500b8e460045bd45afee15c87e08b0072eb174-43	none	0	0	0	132	none	0	UNSATISFIABLE
+2025	ramsey_3_7_24.normalised	none	0	0	0	254	none	0	UNSATISFIABLE
+2025	anbul-dated-5-15-u	none	0	0	0	80801	none	0	UNSATISFIABLE
+2025	brocard_problem_large	read	487420	144	144	12876247	none	0	UNSATISFIABLE
+2025	5.normalised	no-line					no-line		SATISFIABLE
+2025	uniqinv40prop	none	0	0	0	4594	none	0	UNSATISFIABLE
+2025	frb35-17-5_ext	none	0	0	0	217	none	0	SATISFIABLE
+2025	lockchart-group3-L13-K26-p4d3j1.normalised	none	0	0	0	1008	none	0	TIMEOUT
+2025	HCP-529-420	none	75160	0	0	2266562	none	0	SATISFIABLE
+2025	ncc_none_21015_5_3_3_0_0_11	none	1381	0	0	773647	none	0	UNSATISFIABLE
+2025	sqrt-mitern169	none	1166	0	0	26075	none	0	UNSATISFIABLE
+2025	EDP3-11000	none	0	0	0	801625	none	0	SATISFIABLE
+2025	Circuit_multiplier29	none	89	0	0	5642	none	0	TIMEOUT
+2025	simon-r21-1.sanitized	none	0	0	0	593	none	0	SATISFIABLE
+2025	RoundRobin_n18_d16	none	0	0	0	7192	no-line		UNSATISFIABLE
+2025	arles_thres10_p10_r8186	none	0	0	0	2166	no-line		UNSATISFIABLE
+2025	oddball_22_5_ttf.normalised	none	0	0	0	56140	none	0	UNSATISFIABLE
+2025	SC25_Timetable_C_495_E_48_Cl_33_D_7_T_50.normalised	none	0	0	0	189785	none	0	TIMEOUT
+2025	pj2008_k200	no-line					no-line		SATISFIABLE
+2025	mp1-blockpuzzle_9x9_s1_free9	none	0	0	0	78857	none	0	SATISFIABLE
+2025	x9-06099.sat.sanitized	none	0	0	0	278	none	0	SATISFIABLE
+2025	58-134003	none	0	0	0	99749	none	0	SATISFIABLE
+2025	gm28sparrc	none	163110	0	0	3211230	none	0	UNSATISFIABLE
+2025	b22_1	none	0	0	0	11686	none	0	UNSATISFIABLE
+2025	rbsat-v945c61409g3	none	0	0	0	7311	none	0	SATISFIABLE
+2025	grs-32-128	none	6600	0	0	168367	none	0	UNSATISFIABLE
+2025	st_815_74_9_2860.normalised	none	0	0	0	7567	none	0	TIMEOUT
+2025	16_16_booth_dadda_origin_and_and_dadda_origin_bit29	read	289	1	2	5634	read	1	UNSATISFIABLE
+2025	arles_thres10_p20_r4305	none	0	0	0	4249	no-line		UNSATISFIABLE
+2025	sum_of_three_cubes_906_known_representation	read	510051	1010	1010	13502839	none	0	SATISFIABLE
+2025	WS_500_16_90_70.apx_1_DC-ST	none	0	0	0	1590	none	0	SATISFIABLE
+2025	BubbleVsPancakeSort_8_6	none	3777	0	0	66072	no-line		UNSATISFIABLE
+2025	g2-T49.2.0	no-line					no-line		UNSATISFIABLE
+2025	AProVE07-21	none	0	0	0	1049	none	0	UNSATISFIABLE
+2025	16_16_and_wallace_origin_and_default_mapped_ultra_bit27	read	1	1	2	902	read	1	UNSATISFIABLE
+2025	SC25_Timetable_C_498_E_46_Cl_34_D_7_T_50.normalised	none	0	0	0	190269	none	0	TIMEOUT
+2025	pj2008_k80	none	0	0	0	1150751	none	0	SATISFIABLE
+2025	cliquecolouring_n15_k7_c6.sanitized	none	0	0	0	792	no-line		UNSATISFIABLE
+2025	SAT_dat.k100-24_1_rule_2	none	0	0	0	718159	none	0	UNSATISFIABLE
+2025	b22	none	0	0	0	13650	none	0	UNSATISFIABLE
+2025	case20.normalised	none	0	0	0	7259	none	0	SATISFIABLE
+2025	mod2c-rand3bip-sat-250-3.shuffled-as.sat05-2535	none	253	0	0	16821	none	0	SATISFIABLE
+2025	fixedbandwidth-eq-37_shuffled	none	0	0	0	1480	none	0	UNSATISFIABLE
+2025	Kakuro-easy-126-ext.xml.hg_7	no-line					no-line		SATISFIABLE
+2025	div_miter_lec__2	none	16753	0	0	387320	none	0	UNSATISFIABLE
+2025	lockchart-group1-L210-K303-p8d4j1.normalised	none	0	0	0	509392	none	0	TIMEOUT
+2025	n320p5q2_n.apx_16	none	0	0	0	6500	none	0	SATISFIABLE
+2025	Kakuro-easy-115-ext.xml.hg_5	no-line					no-line		SATISFIABLE
+2025	ITC2021_Early_12.xml	none	0	0	0	85949	none	0	SATISFIABLE
+2025	xor_op_n36_d3	none	630	0	0	31900	none	0	UNSATISFIABLE
+2025	st_659_37_25_686.normalised	none	0	0	0	3287	none	0	TIMEOUT
+2025	4.normalised	no-line					no-line		SATISFIABLE
+2025	MVRoundRobin_n16_d10_v2	none	0	0	0	22201	none	0	UNSATISFIABLE
+2025	reconf10_73_queen13_2	none	0	0	0	101963	none	0	SATISFIABLE
+2025	lec_mult_CvW_11x10.sanitized	none	0	0	0	949	none	0	UNSATISFIABLE
+2025	case17.normalised	none	0	0	0	509	none	0	SATISFIABLE
+2025	oddball_13_5_ttf.normalised	none	0	0	0	20866	none	0	UNSATISFIABLE
+2025	bp4_IXA_FPBEQ_ZR.normalised	none	0	0	0	82721	none	0	SATISFIABLE
+2025	goldcrest-and-14	none	102462	0	0	1997197	none	0	UNSATISFIABLE
+2025	ITC2021_Middle_9.xml	none	0	0	0	33707	none	0	SATISFIABLE
+2025	SC25_Timetable_C_481_E_48_Cl_32_D_7_T_58.normalised	none	0	0	0	214233	none	0	SATISFIABLE
+2025	cliquecoloring_n14_k7_c6	none	0	0	0	691	none	0	UNSATISFIABLE
+2025	case16.normalised	none	0	0	0	556	none	0	SATISFIABLE
+2025	oddball_17_5_ttf.normalised	none	0	0	0	34102	none	0	UNSATISFIABLE
+2025	RoundRobin_n17_d13	none	0	0	0	4642	no-line		UNSATISFIABLE
+2025	rphp5_050_shuffled	none	0	0	0	713	no-line		UNSATISFIABLE
+2025	em_11_3_4_cmp	none	16200	0	0	311082	none	0	SATISFIABLE
+2025	VanDerWaerden_pd_2-3-23_505	none	0	0	0	3942	none	0	SATISFIABLE
+2025	bp5_CSO.normalised	none	0	0	0	382140	none	0	TIMEOUT
+2025	sted2_0x0_n219-342	none	0	0	0	20309	none	0	TIMEOUT
+2025	at-least-two-traffic_kkb_unknown	none	0	0	0	321576	none	0	UNSATISFIABLE
+2025	Break_triple_16_70.xml	none	464	0	0	23125	none	0	SATISFIABLE
+2025	544707209399nc.shuffled-as.sat03-1670	read	2202	1	1	44629	read	1	SATISFIABLE
+2025	arles_thres10_p10_r8175	none	0	0	0	2166	no-line		UNSATISFIABLE
+2025	6g_6color_366_050_04	none	0	0	0	531168	none	0	TIMEOUT
+2025	16_2	none	0	0	0	453	none	0	TIMEOUT
+2025	lockchart-group3-L15-K29-p4d3j1.normalised	none	0	0	0	1295	none	0	TIMEOUT
+2025	bp4_BC012_AM_IXA_LPI.normalised	none	0	0	0	98570	none	0	UNSATISFIABLE
+2025	PancakeVsSelectionSort_6_6	none	2028	0	0	35714	no-line		UNSATISFIABLE
+2025	snw_16_8_preOpt_pre	none	344642	0	0	6116856	none	0	UNSATISFIABLE
+2025	oski15a01b42s_opt	none	352	0	0	174220	none	0	UNSATISFIABLE
+2025	velev-pipe-o-uns-1.1-6	none	12279	0	0	244479	none	0	UNSATISFIABLE
+2025	oisc-subrv-and-nested-11	no-line					no-line		UNSATISFIABLE
+2025	grs-160-48	none	2136	0	0	73883	none	0	UNSATISFIABLE
+2025	oski15a01b19s_opt	none	386	0	0	175322	none	0	UNSATISFIABLE
+2025	bp4_BC012_CSO_IXA_LP.normalised	none	0	0	0	115417	none	0	UNSATISFIABLE
+2025	battleship-13-13-unsat	none	0	0	0	127	none	0	UNSATISFIABLE
+2025	SC25_Timetable_C_395_E_47_Cl_27_D_7_T_50.normalised	none	0	0	0	153686	none	0	SATISFIABLE
+2025	mod4block_3vars_7gates	none	7	0	0	8030	none	0	UNSATISFIABLE
+2025	arles_thres20_p10_r7532	none	0	0	0	1187	none	0	UNSATISFIABLE
+2025	7.normalised	no-line					no-line		SATISFIABLE
+2025	oski15a01b02s_opt	none	396	0	0	174887	none	0	UNSATISFIABLE
+2025	bp4_BC012_CSO_AM_FPBEQ_FPBLE_ZR.normalised	none	0	0	0	91264	none	0	TIMEOUT
+2025	ncc_none_2_17_4_3_0_0_435991723	none	0	0	0	786427	none	0	TIMEOUT
+2025	oddball_57_5_tto_zp.normalised	no-line					no-line		TIMEOUT
+2025	sudoku-N30-16	none	0	0	0	270962	none	0	TIMEOUT
+2025	16_16_booth_dadda_mapped_and_and_wallace_origin_bit28	read	17	1	2	1173	read	1	UNSATISFIABLE
+2025	veer_axi_yosyshq_appnote_123_veer_axi-p06_transition	none	264788	0	0	4626654	none	0	UNSATISFIABLE
+2025	nla-digbench-scaling_dijkstra-u_valuebound1_step	no-line					no-line		UNSATISFIABLE
+2025	rphp5_085_shuffled	none	0	0	0	1956	no-line		UNSATISFIABLE
+2025	fermat-834855329100173267	none	3	0	0	40043	none	0	TIMEOUT
+2025	14.normalised	no-line					no-line		SATISFIABLE
+2025	lockchart-group3-L11-K23-p4d3j1.normalised	none	0	0	0	757	none	0	TIMEOUT
+2025	544707209399nw.shuffled-as.sat03-1671	read	2276	1	1	46128	read	1	SATISFIABLE
+2025	59-129706	none	0	0	0	100107	none	0	SATISFIABLE
+2025	rphp_p25_r25	none	0	0	0	1916	no-line		UNSATISFIABLE
+2025	crusti_g2io_250_0.2_255_43.normalised	no-line					no-line		SATISFIABLE
+2025	2013113162201nw.shuffled-as.sat03-1668	read	2515	1	1	50971	read	1	SATISFIABLE
+2025	Break_triple_14_48.xml	none	350	0	0	16105	none	0	SATISFIABLE
+2025	mp1-klieber2017s-0300-032-t12	none	0	0	0	7299	none	0	SATISFIABLE
+2025	circuit_32in32out_with_64gates_7in7out_dist128_seed2.sanitized	none	0	0	0	1	none	0	SATISFIABLE
+2025	crusti_g2io_250_0.2_255_12.normalised	no-line					no-line		SATISFIABLE
+2025	clqcl_30_9_8.normalised	none	0	0	0	5084	no-line		UNSATISFIABLE
+2025	sudoku-N30-23	none	0	0	0	270944	none	0	TIMEOUT
+2025	sudoku-N30-15	none	0	0	0	270943	none	0	UNSATISFIABLE
+2025	battleship-16-31-sat	none	0	0	0	466	none	0	SATISFIABLE
+2025	ITC2021_Early_9.xml	none	0	0	0	14303	none	0	SATISFIABLE
+2025	2018D_VexRiscv-regch0-20-p1_step	none	566325	0	0	9761844	none	0	UNSATISFIABLE
+2025	oddball_19_4_ttf.normalised	none	0	0	0	12708	none	0	UNSATISFIABLE
+2025	Nb54T6	no-line					no-line		TIMEOUT
+2025	div-mitern172	none	732	0	0	16865	none	0	UNSATISFIABLE
+2025	SC25_Timetable_C_406_E_45_Cl_26_D_7_T_50.normalised	none	0	0	0	155389	none	0	SATISFIABLE
+2025	lockchart-group2-rnd0.3-L19-K38-P8D4J1_4	none	0	0	0	5418	none	0	SATISFIABLE
+2025	oddball_24_4_ttf.normalised	none	0	0	0	20087	none	0	UNSATISFIABLE
+2025	1-TC-256-K-63.sanitized	read	28541	2	3	565500	read	2	SATISFIABLE
+2025	DLTM_twitter774_83_17	none	0	0	0	15239	none	0	SATISFIABLE
+2025	simon-r17-1.sanitized	none	0	0	0	481	none	0	SATISFIABLE
+2025	WS_500_16_90_70.apx_1_DS-ST	none	0	0	0	1590	none	0	SATISFIABLE
+2025	11.normalised	no-line					no-line		SATISFIABLE
+2025	tseitin_grid_n400_m400	none	0	0	0	20001	no-line		UNSATISFIABLE
+2025	bp4_TCO_IXA_FPBLE_ZR.normalised	none	0	0	0	81532	none	0	SATISFIABLE
+2025	lockchart-group1-L190-K276-p8d4j1.normalised	none	0	0	0	419862	none	0	TIMEOUT
+2025	TT7F-33-24B	none	0	0	0	977	none	0	TIMEOUT
+2025	oddball_112_5_ttf.normalised	none	0	0	0	138411	none	0	SATISFIABLE
+2025	crusti_g2io_200_0.1_127_19.normalised	none	0	0	0	391321	none	0	SATISFIABLE
+2025	crafted_n10_d6_c4_num8	no-line					no-line		UNSATISFIABLE
+2025	arles_thres10_p20_r4514	none	0	0	0	4249	no-line		UNSATISFIABLE
+2025	case9	none	0	0	0	463	none	0	SATISFIABLE
+2025	oski15a01b41s_opt	none	388	0	0	174635	none	0	UNSATISFIABLE
+2025	gm16sparrc	none	28806	0	0	567120	none	0	UNSATISFIABLE
+2025	bp4_BC012_CSO_IXA_LP_FPBLE.normalised	none	0	0	0	117296	none	0	UNSATISFIABLE
+2025	SC25_Timetable_C_495_E_50_Cl_33_D_7_T_50.normalised	none	0	0	0	191007	none	0	TIMEOUT
+2025	bp4_CB_LP_FPBLE.normalised	none	0	0	0	85234	none	0	UNSATISFIABLE
+2025	oddball_29_4_ttf.normalised	none	0	0	0	29156	none	0	UNSATISFIABLE
+2025	sudoku-N30-28	none	0	0	0	270954	none	0	UNSATISFIABLE
+2025	grs-256-64	none	2960	0	0	122602	none	0	UNSATISFIABLE
+2025	16_16_default_mapped_ultra_and_and_dadda_mapped_bit28	read	1	1	2	985	read	1	UNSATISFIABLE
+2024	lec_mult_KvW_12x11.sanitized	none	0	0	0	1887	none	0	UNSATISFIABLE
+2024	mrpp_4x4#12_12	read	2992	6	12	56816	read	6	UNSATISFIABLE
+2024	x9-10051.sat.sanitized	none	0	0	0	463	none	0	UNSATISFIABLE
+2025	x-epic_a19-p16_step	none	937991	0	0	16308981	none	0	UNSATISFIABLE
+2024	REGRandom-K4-L3-Seed40.sanitized	no-line					no-line		TIMEOUT
+2024	mdp-28-14-sat	none	0	0	0	236	none	0	SATISFIABLE
+2024	mp1-Nb5T15	none	0	0	0	2054	none	0	SATISFIABLE
+2024	noL-11-2.sanitized	none	0	0	0	978	none	0	SATISFIABLE
+2024	stb_495_168.apx_2_DC-AD	none	0	0	0	2550	none	0	UNSATISFIABLE
+2024	marg5x5.shuffled-as.sat03-1455	none	0	0	0	7	no-line		UNSATISFIABLE
+2024	ctl_4201_555_unsat_pre	none	0	0	0	17711	none	0	UNSATISFIABLE
+2024	j3037_10_mdd_bm1	none	0	0	0	8063	none	0	UNSATISFIABLE
+2024	linked_list_swap_contents_safety_unwind69	no-line					no-line		UNSATISFIABLE
+2024	simon-r18-0.sanitized	none	0	0	0	509	none	0	SATISFIABLE
+2024	mp1-klieber2017s-0500-023-t12	none	0	0	0	11463	none	0	SATISFIABLE
+2024	simon-r16-1.sanitized	none	0	0	0	453	none	0	SATISFIABLE
+2024	g2-hwmcc15deep-bob12s02-k16	none	0	0	0	75269	none	0	TIMEOUT
+2024	test_v7_r17_vr5_c1_s25451.smt2-cvc4	none	269914	0	0	5657397	none	0	TIMEOUT
+2024	x9-12092.sat.sanitized	none	0	0	0	555	none	0	SATISFIABLE
+2024	Break_unsat_04_03.xml	none	20	0	0	455	none	0	UNSATISFIABLE
+2024	hwmcc17miters-xits-iso-bobsmfpu.sanitized	none	19188	0	0	346037	none	0	UNSATISFIABLE
+2024	noL-11-0.sanitized	none	0	0	0	978	none	0	SATISFIABLE
+2024	128_125.sanitized	no-line					no-line		SATISFIABLE
+2024	pcmax-scheduling-m13-2011-12813-UNSAT.sanitized	none	0	0	0	1593	none	0	UNSATISFIABLE
+2024	af-synthesis_stb_50_100_4_sat	none	0	0	0	30334	none	0	SATISFIABLE
+2024	sokoban-p20.sas.cr.33	none	0	0	0	170238	none	0	TIMEOUT
+2024	g2-ak128boothbg2msisc	none	0	0	0	116510	none	0	SATISFIABLE
+2024	linked_list_swap_contents_safety_unwind65	no-line					no-line		UNSATISFIABLE
+2024	lru_10.sanitized	no-line					no-line		SATISFIABLE
+2024	noL-11-20.sanitized	none	0	0	0	978	none	0	SATISFIABLE
+2024	j3045_10_gmto_b	none	0	0	0	6066	none	0	SATISFIABLE
+2024	or_randxor_k3_n510_m510.sanitized	none	0	0	0	862	none	0	UNSATISFIABLE
+2024	g2-test_v5_r10_vr10_c1_s21502.smt2-cvc4	none	115155	0	0	2415669	none	0	UNSATISFIABLE
+2024	urqh1c5x5.shuffled-as.sat03-1468.cnf.mis-103.debugged	none	0	0	0	3359	none	0	TIMEOUT
+2024	jgiraldezlevy.2200.9086.08.40.41	none	13	0	0	1396	none	0	SATISFIABLE
+2024	linked_list_swap_contents_safety_unwind73	no-line					no-line		UNSATISFIABLE
+2024	summle_X4053_steps8_I1-2-2-4-4-8-25-100	none	5556	0	0	331432	none	0	SATISFIABLE
+2024	mulhs016-sc2009	none	0	0	0	1734	none	0	TIMEOUT
+2024	rphp_p8_r170.sanitized	none	0	0	0	13356	no-line		UNSATISFIABLE
+2024	Folkman-175-7416734.sanitized	none	0	0	0	47889	none	0	SATISFIABLE
+2024	x9-10027.sat.sanitized	none	0	0	0	463	none	0	SATISFIABLE
+2024	Break_triple_20_36.xml	none	740	0	0	45348	none	0	TIMEOUT
+2024	x9-12035.sat.sanitized	none	0	0	0	556	none	0	SATISFIABLE
+2024	af-synthesis_stb_50_40_9_unsat	none	0	0	0	14756	none	0	UNSATISFIABLE
+2024	x9-12014.sat.sanitized	none	0	0	0	556	none	0	SATISFIABLE
+2024	hwmcc20miters-iso-rast-p06.sanitized	none	7852	0	0	157795	none	0	UNSATISFIABLE
+2024	mdp-28-14-unsat	none	0	0	0	215	none	0	UNSATISFIABLE
+2024	rbsat-v760c43649gyes7	none	0	0	0	5452	none	0	SATISFIABLE
+2024	two-trees-511v.sanitized	read	77	76	76	1547	read	76	TIMEOUT
+2024	af-synthesis_stb_50_140_0_unsat	none	0	0	0	38619	none	0	UNSATISFIABLE
+2024	shuffling-2-s25242449-of-bench-sat04-727.used-as.sat04-753	none	283706	0	0	5501244	none	0	SATISFIABLE
+2024	cliquecolouring_n31_k5_c4.sanitized	none	0	0	0	1752	no-line		UNSATISFIABLE
+2024	x9-11077.sat.sanitized	none	0	0	0	509	none	0	SATISFIABLE
+2024	x9-09024.sat.sanitized	none	0	0	0	416	none	0	UNSATISFIABLE
+2024	af-synthesis_stb_50_200_4_unsat	none	0	0	0	53603	none	0	UNSATISFIABLE
+2024	hwmcc20miters-iso-rast-p11.sanitized	none	7844	0	0	157658	none	0	UNSATISFIABLE
+2024	worker_550_550_550_0.3	no-line					no-line		SATISFIABLE
+2024	af-synthesis_stb_50_140_1_unsat	none	0	0	0	37783	none	0	UNSATISFIABLE
+2024	circuit_48in64out_with_800gates_4in4out_dist128_seed4.sanitized	read	1597	11	87	1780046	read	11	SATISFIABLE
+2024	rook-56-0-0	none	1	0	0	88178	no-line		UNSATISFIABLE
+2024	apn-sbox5-cut3-symmbreak	none	0	0	0	2853	none	0	TIMEOUT
+2024	mdp-32-10-unsat	none	0	0	0	284	none	0	UNSATISFIABLE
+2024	pcmax-scheduling-m37-28831-324346-SAT.sanitized	none	0	0	0	40506	none	0	TIMEOUT
+2024	linked_list_swap_contents_safety_unwind63	no-line					no-line		UNSATISFIABLE
+2024	rook-42-0-1	none	1	0	0	37253	no-line		UNSATISFIABLE
+2024	j3037_10_rggt_b	none	0	0	0	8417	none	0	SATISFIABLE
+2024	tseitin_d3_n158.sanitized	none	0	0	0	20	no-line		UNSATISFIABLE
+2024	lec_mult_CvW_12x11.sanitized	none	0	0	0	1153	none	0	UNSATISFIABLE
+2024	string_compare_safety_cbmc_unwinding_900	no-line					no-line		UNSATISFIABLE
+2024	002	read	1440	128	252	38130	read	128	TIMEOUT
+2024	32_325.sanitized	no-line					no-line		SATISFIABLE
+2024	lec_mult_DvK_11x10.sanitized	none	0	0	0	1689	none	0	UNSATISFIABLE
+2024	128_75.sanitized	no-line					no-line		SATISFIABLE
+2024	lru_6.sanitized	no-line					no-line		SATISFIABLE
+2024	1-ZC-512-K-63.sanitized	read	61053	2	3	1222104	read	2	TIMEOUT
+2024	worker_30_60_25_0.9	none	0	0	0	2703	none	0	UNSATISFIABLE
+2024	Timetable_C_392_E_62_Cl_26_S_28	none	0	0	0	281117	none	0	SATISFIABLE
+2024	mp1-ps_5000_21250_3_0_0.8_0_1.50_6	none	0	0	0	2657	none	0	UNSATISFIABLE
+2024	1-ZC-512-K-60.sanitized	read	58350	2	3	1163814	read	2	SATISFIABLE
+2024	sgen1-unsat-121-100	none	0	0	0	32	none	0	TIMEOUT
+2024	bmc_QICE_snp_vld_30	no-line					no-line		UNSATISFIABLE
+2024	mchess_17	none	0	0	0	226	no-line		UNSATISFIABLE
+2024	fixedbandwidth-eq-31_shuffled	none	0	0	0	1234	none	0	UNSATISFIABLE
+2024	rphp_p8_r160.sanitized	none	0	0	0	11871	no-line		UNSATISFIABLE
+2024	ER_500_30_3.apx_1_DC-ST	none	0	0	0	14121	none	0	UNSATISFIABLE
+2024	circuit_48in64out_with_700gates_4in4out_dist128_seed1.sanitized	read	1396	10	72	1556489	read	10	SATISFIABLE
+2024	REGRandom-K4-L2-Seed35.sanitized	none	0	0	0	412673	none	0	TIMEOUT
+2024	Folkman-190-66337703.sanitized	none	0	0	0	56396	none	0	SATISFIABLE
+2024	simon-r24-1.sanitized	none	0	0	0	677	none	0	SATISFIABLE
+2024	mdp-28-10-unsat	none	0	0	0	216	none	0	UNSATISFIABLE
+2024	asconhashv12_opt64_H9_M2-MIC4kfhiA_m0_6_U2.c	none	60	0	0	18338	none	0	UNSATISFIABLE
+2024	pcmax-scheduling-m40-26287-324155-SAT.sanitized	none	0	0	0	40487	none	0	TIMEOUT
+2024	pcmax-scheduling-m26-6398-62377-UNSAT.sanitized	none	0	0	0	7778	none	0	UNSATISFIABLE
+2024	HCP-446-105	none	52404	0	0	1589852	none	0	SATISFIABLE
+2024	f9idw	none	0	0	0	196253	none	0	UNSATISFIABLE
+2024	tseitingrid6x200_shuffled	none	0	0	0	151	no-line		UNSATISFIABLE
+2024	Break_18_32.xml	none	594	0	0	33305	none	0	TIMEOUT
+2024	tseitin_grid_n11_m20.sanitized	none	0	0	0	28	no-line		UNSATISFIABLE
+2024	mdp-28-16-unsat	none	0	0	0	215	none	0	UNSATISFIABLE
+2024	circuit_32in32out_with_350gates_6in6out_dist64_seed1.sanitized	none	0	0	0	1	none	0	SATISFIABLE
+2024	lec_mult_CvD_11x11.sanitized	none	0	0	0	1029	none	0	UNSATISFIABLE
+2024	crafted_n12_d6_c4_num23	no-line					no-line		UNSATISFIABLE
+2024	hwmcc17miters-xits-iso-oski15a08b08s.sanitized	none	121904	0	0	2588720	none	0	UNSATISFIABLE
+2024	Break_08_24.xml	none	104	0	0	3411	none	0	SATISFIABLE
+2024	SGI_30_80_26_70_4-log.shuffled-as.sat03-208	none	0	0	0	4	none	0	TIMEOUT
+2024	x9-11093.sat.sanitized	none	0	0	0	509	none	0	SATISFIABLE
+2024	circuit_32in32out_with_80gates_7in7out_dist128_seed1.sanitized	none	0	0	0	1	none	0	SATISFIABLE
+2024	g2-T93.2.1	no-line					no-line		UNSATISFIABLE
+2024	case6.normalised	none	0	0	0	556	none	0	TIMEOUT
+2024	simon-r19-1.sanitized	none	0	0	0	537	none	0	SATISFIABLE
+2024	x9-10031.sat.sanitized	none	0	0	0	462	none	0	UNSATISFIABLE
+2024	ER_400_20_4.apx_2_DC-AD	none	0	0	0	6094	none	0	UNSATISFIABLE
+2024	sgen1-sat-180-100	none	0	0	0	55	none	0	SATISFIABLE
+2024	ER_400_20_7.apx_2_DC-AD	none	0	0	0	5955	none	0	TIMEOUT
+2024	pb_300_09_lb_07	none	0	0	0	78518	none	0	SATISFIABLE
+2024	Break_20_72.xml	none	740	0	0	46019	none	0	SATISFIABLE
+2024	bvsub_19952.smt2	none	0	0	0	179559	none	0	TIMEOUT
+2024	VanDerWaerden_2-3-14_186	none	0	0	0	1070	none	0	TIMEOUT
+2024	Folkman-185-75415683.sanitized	none	0	0	0	52388	none	0	SATISFIABLE
+2024	lec_mult_CvK_12x12.sanitized	none	0	0	0	2034	none	0	UNSATISFIABLE
+2024	REGRandom-K4-L1-Seed40.sanitized	none	0	0	0	102913	none	0	UNSATISFIABLE
+2024	1-TC-256-K-64.sanitized	read	28926	2	3	573858	read	2	UNSATISFIABLE
+2024	x9-09076.sat.sanitized	none	0	0	0	417	none	0	UNSATISFIABLE
+2024	post-cbmc-aes-ee-r3-noholes	none	0	0	0	296574	none	0	UNSATISFIABLE
+2024	noL-11-8.sanitized	none	0	0	0	978	none	0	SATISFIABLE
+2024	constraints_18_0.4_2.sanitized	none	0	0	0	2436	none	0	UNSATISFIABLE
+2024	ER_400_20_4.apx_1_DC-AD	none	0	0	0	6094	none	0	UNSATISFIABLE
+2024	lec_mult_CvK_12x11.sanitized	none	0	0	0	1956	none	0	UNSATISFIABLE
+2024	stb_418_125.apx_1_DC-ST	none	0	0	0	2053	none	0	UNSATISFIABLE
+2024	1-TC-256-K-68.sanitized	read	30446	2	3	605929	read	2	UNSATISFIABLE
+2024	mdp-32-11-unsat	none	0	0	0	283	none	0	UNSATISFIABLE
+2024	noL-11-14.sanitized	none	0	0	0	978	none	0	SATISFIABLE
+2024	Dodecahedron-k7	read	45600	1140	1140	829890	read	1140	TIMEOUT
+2024	noL-11-10.sanitized	none	0	0	0	978	none	0	SATISFIABLE
+2024	circuit_32in32out_with_500gates_6in6out_dist64_seed1.sanitized	none	0	0	0	1	none	0	SATISFIABLE
+2024	pcmax-scheduling-m24-24102-255206-SAT.sanitized	none	0	0	0	31885	none	0	TIMEOUT
+2024	x9-10038.sat.sanitized	none	0	0	0	463	none	0	SATISFIABLE
+2024	WS_500_16_90_70.apx_2_DC-AD	none	0	0	0	1590	none	0	UNSATISFIABLE
+2024	tseitin_d3_n174.sanitized	none	0	0	0	22	no-line		UNSATISFIABLE
+2024	170058440	none	0	0	0	141	none	0	SATISFIABLE
+2024	goldcrest-and-9	none	41382	0	0	839691	none	0	UNSATISFIABLE
+2024	linked_list_swap_contents_safety_unwind80	no-line					no-line		UNSATISFIABLE
+2024	j3037_9_rggt_b	none	0	0	0	10755	none	0	SATISFIABLE
+2024	x9-09047.sat.sanitized	none	0	0	0	418	none	0	UNSATISFIABLE
+2024	x9-11088.sat.sanitized	none	0	0	0	510	none	0	SATISFIABLE
+2024	ctl_4291_567_9_unsat	none	0	0	0	19332	none	0	UNSATISFIABLE
+2024	ITC2021_Middle_1.xml	none	0	0	0	22823	none	0	TIMEOUT
+2024	g2-hwmcc15deep-6s161-k17	none	0	0	0	16044	none	0	UNSATISFIABLE
+2024	lec_mult_KvW_11x10.sanitized	none	0	0	0	1711	none	0	UNSATISFIABLE
+2024	pcmax-scheduling-m15-2352-13561-SAT.sanitized	none	0	0	0	1686	none	0	TIMEOUT
+2024	stb_531_83.apx_1_DC-ST	none	0	0	0	2406	none	0	UNSATISFIABLE
+2024	x9-12001.sat.sanitized	none	0	0	0	555	none	0	SATISFIABLE
+2024	rbsat-v760c43649gyes3	none	0	0	0	5452	none	0	TIMEOUT
+2025	lockchart-group1-L220-K317-p8d4j1.normalised	none	0	0	0	558284	none	0	TIMEOUT
+2024	atco_enc1_opt1_10_15	none	0	0	0	31695	none	0	SATISFIABLE
+2024	linked_list_swap_contents_safety_unwind76	no-line					no-line		UNSATISFIABLE
+2024	constraints_18_0.3_2.sanitized	none	0	0	0	2436	none	0	UNSATISFIABLE
+2024	pcmax-scheduling-m13-1655-9604-UNSAT.sanitized	none	0	0	0	1192	none	0	UNSATISFIABLE
+2024	noL-11-4.sanitized	none	0	0	0	978	none	0	SATISFIABLE
+2024	hcp_CP18_18	none	19566	0	0	816326	none	0	SATISFIABLE
+2024	FmlaEquivChain_4_8_8.sanitized	none	917504	0	0	15846373	none	0	TIMEOUT
+2024	oisc-subrv-sll-nested-11	no-line					no-line		UNSATISFIABLE
+2024	stb_588_138.apx_1_DC-AD	none	0	0	0	1604	none	0	UNSATISFIABLE
+2024	cliquecolouring_n15_k9_c8.sanitized	none	0	0	0	1291	no-line		UNSATISFIABLE
+2024	rbsat-v1150c84314gyes1	none	0	0	0	10534	none	0	TIMEOUT
+2024	asconhashv12_opt64_H11_M2-fCHjS2L0du5_m2_4.c	none	60	0	0	18334	none	0	SATISFIABLE
+2024	x9-11094.sat.sanitized	none	0	0	0	510	none	0	SATISFIABLE
+2024	32_100.sanitized	no-line					no-line		SATISFIABLE
+2024	Nb44T6	none	0	0	0	589513	none	0	TIMEOUT
+2024	1-ZC-1024-K-116.sanitized	read	225134	2	3	4839682	none	0	TIMEOUT
+2024	1-TC-256-K-71.sanitized	read	31565	2	3	629599	read	2	UNSATISFIABLE
+2024	summle_X8638_steps7_I1-2-2-4-4-8-25-100	none	4821	0	0	288824	none	0	SATISFIABLE
+2024	SGI_30_60_19_60_6-dir.shuffled-as.sat03-112	none	0	0	0	5709	none	0	UNSATISFIABLE
+2024	circuit_64in64out_with_64gates_8in5out_dist256_seed1.sanitized	none	0	0	0	1	none	0	SATISFIABLE
+2024	rook-56-1-1	none	1	0	0	88178	no-line		UNSATISFIABLE
+2024	battleship-14-26-sat	none	0	0	0	296	none	0	SATISFIABLE
+2024	pcmax-scheduling-m24-17855-226744-SAT.sanitized	none	0	0	0	28327	none	0	TIMEOUT
+2024	qwh.50.1250.shuffled-as.sat03-1655	none	0	0	0	40966	none	0	SATISFIABLE
+2024	af-synthesis_stb_50_120_4_sat	none	0	0	0	35767	none	0	SATISFIABLE
+2024	circuit_32in32out_with_100gates_7in7out_dist64_seed2.sanitized	none	0	0	0	1	none	0	SATISFIABLE
+2024	Folkman-175-1251868.sanitized	none	0	0	0	46223	none	0	SATISFIABLE
+2024	circuit_32in32out_with_70gates_7in7out_dist128_seed1.sanitized	none	0	0	0	1	none	0	SATISFIABLE
+2024	af-synthesis_stb_50_100_9_sat	none	0	0	0	29650	none	0	SATISFIABLE
+2024	pcmax-scheduling-m43-38782-385402-SAT.sanitized	none	0	0	0	48144	none	0	TIMEOUT
+2024	cliquecolouring_n13_k8_c7.sanitized	none	0	0	0	774	no-line		UNSATISFIABLE
+2024	Folkman-175-9054056.sanitized	none	0	0	0	48452	none	0	SATISFIABLE
+2024	lec_mult_CvW_12x12.sanitized	none	0	0	0	1270	none	0	UNSATISFIABLE
+2024	Folkman-185-19924337.sanitized	none	0	0	0	50928	none	0	SATISFIABLE
+2024	constraints_18_0.5_2.sanitized	none	0	0	0	2436	none	0	UNSATISFIABLE
+2024	grs-64-64	none	2960	0	0	78292	none	0	UNSATISFIABLE
+2024	g2-slp-synthesis-aes-top30	none	0	0	0	36229	none	0	SATISFIABLE
+2024	circuit_32in32out_with_400gates_6in6out_dist64_seed1.sanitized	none	0	0	0	1	none	0	SATISFIABLE
+2024	stb_531_83.apx_2_DC-ST	none	0	0	0	2406	none	0	UNSATISFIABLE
+2024	1-ZC-512-K-65.sanitized	read	62845	2	3	1261222	read	2	TIMEOUT
+2024	simon-r25-0.sanitized	none	0	0	0	705	none	0	SATISFIABLE
+2024	pcmax-scheduling-m19-2974-16501-UNSAT.sanitized	none	0	0	0	2050	none	0	UNSATISFIABLE
+2024	asconhashv12_opt64_H5_M2-xEJ8F_m0_3_U5.c	none	60	0	0	14867	none	0	UNSATISFIABLE
+2024	Break_unsat_06_07.xml	none	54	0	0	1464	none	0	UNSATISFIABLE
+2024	sokoban-p16.sas.ex.15-sc2016	none	0	0	0	613935	none	0	UNSATISFIABLE
+2024	x9-09051.sat.sanitized	none	0	0	0	416	none	0	UNSATISFIABLE
+2024	ctl_4291_567_2_unsat-sc2013	none	0	0	0	18642	none	0	UNSATISFIABLE
+2024	REGRandom-K3-L3-Seed30.sanitized	none	0	0	0	59137	none	0	UNSATISFIABLE
+2024	af-synthesis_stb_50_40_2_unsat	none	0	0	0	14938	none	0	UNSATISFIABLE
+2024	j3037_1_mdd_b	none	0	0	0	10984	none	0	SATISFIABLE
+2024	openstacks-sequencedstrips-nonadl-nonnegated-os-sequencedstrips-p30_3.025-NOTKNOWN	none	0	0	0	59757	none	0	TIMEOUT
+2024	hwmcc17miters-xits-iso-oski15a08b00s.sanitized	none	121596	0	0	2583377	none	0	UNSATISFIABLE
+2024	constraints_16_0.4_1.sanitized	none	0	0	0	1563	none	0	UNSATISFIABLE
+2024	mchess_16	none	0	0	0	199	no-line		UNSATISFIABLE
+2024	lru_9.sanitized	no-line					no-line		SATISFIABLE
+2024	T105.2.0	no-line					no-line		UNSATISFIABLE
+2024	128_100.sanitized	no-line					no-line		SATISFIABLE
+2024	32_200.sanitized	no-line					no-line		SATISFIABLE
+2024	simon-r23-0.sanitized	none	0	0	0	649	none	0	SATISFIABLE
+2024	x9-11062.sat.sanitized	none	0	0	0	509	none	0	SATISFIABLE
+2024	stable-300-0.1-20-98765432130020	none	0	0	0	1078	none	0	SATISFIABLE
+2024	lec_mult_DvW_12x11.sanitized	none	0	0	0	1059	none	0	UNSATISFIABLE
+2024	circuit_32in32out_with_64gates_8in6out_dist128_seed2.sanitized	none	0	0	0	1	none	0	SATISFIABLE
+2024	sokoban-p20.sas.cr.25	none	0	0	0	130112	none	0	TIMEOUT
+2024	constraints_17_0.4_1.sanitized	none	0	0	0	1964	none	0	SATISFIABLE
+2024	mdp-32-10-sat	none	0	0	0	308	none	0	SATISFIABLE
+2024	Nb13T165	none	0	0	0	434647	none	0	TIMEOUT
+2024	manol-pipe-g10bid_i	none	0	0	0	99022	none	0	UNSATISFIABLE
+2024	hwmcc20miters-iso-mul2.sanitized	none	1536	0	0	55172	none	0	UNSATISFIABLE
+2024	x9-09004.sat.sanitized	none	0	0	0	417	none	0	UNSATISFIABLE
+2024	combined-crypto1-wff-seed-102-wffvars-500-cryptocplx-31-overlap-2	none	0	0	0	611	none	0	SATISFIABLE
+2024	af-synthesis_stb_50_200_0_unsat	none	0	0	0	55496	none	0	UNSATISFIABLE
+2024	WS_500_16_70_10.apx_1_DC-ST	none	0	0	0	1589	none	0	UNSATISFIABLE
+2024	cliquecolouring_n13_k9_c8.sanitized	none	0	0	0	974	no-line		UNSATISFIABLE
+2024	Break_unsat_18_31.xml	none	594	0	0	33300	none	0	TIMEOUT
+2024	noL-11-6.sanitized	none	0	0	0	978	none	0	SATISFIABLE
+2024	mdp-36-12-unsat	none	0	0	0	359	none	0	UNSATISFIABLE
+2024	FmlaEquivChain_4_6_6.sanitized	none	155520	0	0	2683034	none	0	UNSATISFIABLE
+2024	x9-12087.sat.sanitized	none	0	0	0	555	none	0	SATISFIABLE
+2024	EDP3-11000	none	0	0	0	801625	none	0	SATISFIABLE
+2024	grs-64-128	none	6600	0	0	181919	none	0	UNSATISFIABLE
+2024	WS_500_16_70_10.apx_2_DC-AD	none	0	0	0	1589	none	0	UNSATISFIABLE
+2024	pcmax-scheduling-m35-32274-371389-SAT.sanitized	none	0	0	0	46400	none	0	TIMEOUT
+2024	simon-r21-1.sanitized	none	0	0	0	593	none	0	SATISFIABLE
+2024	hwmcc17miters-xits-iso-6s281b35.sanitized	none	2835988	0	0	48691023	none	0	UNSATISFIABLE
+2024	j3045_4_gmto_b	none	0	0	0	5898	none	0	SATISFIABLE
+2024	frb65-12-2.used-as.sat04-874	none	0	0	0	3001	none	0	SATISFIABLE
+2024	x9-10014.sat.sanitized	none	0	0	0	464	none	0	SATISFIABLE
+2024	asconhashv12_opt64_H11_M2-tBi5i1RIgRz_m0_1_U23.c	none	60	0	0	18324	none	0	UNSATISFIABLE
+2024	IBM_FV_2004_rule_batch_1_31_1_SAT_dat.k40.debugged	none	0	0	0	25627	none	0	UNSATISFIABLE
+2024	stb_495_168.apx_1_DC-AD	none	0	0	0	2550	none	0	UNSATISFIABLE
+2024	mdp-36-10-sat	none	0	0	0	386	none	0	SATISFIABLE
+2024	circuit_32in32out_with_96gates_7in7out_dist128_seed1.sanitized	none	0	0	0	1	none	0	SATISFIABLE
+2024	Kakuro-easy-097-ext.xml.hg_4	no-line					no-line		TIMEOUT
+2024	1-ET-256-K-55.sanitized	read	25389	2	3	499566	read	2	TIMEOUT
+2024	mdp-32-16-sat	none	0	0	0	305	none	0	SATISFIABLE
+2024	urq45	none	0	0	0	5	no-line		UNSATISFIABLE
+2024	1-ZC-512-K-67.sanitized	read	64629	2	3	1300073	read	2	TIMEOUT
+2024	x9-10002.sat.sanitized	none	0	0	0	464	none	0	UNSATISFIABLE
+2024	linked_list_swap_contents_safety_unwind62	no-line					no-line		UNSATISFIABLE
+2024	barman-pfile06-022.sas.ex.7	none	0	0	0	26937	none	0	UNSATISFIABLE
+2024	mdp-36-14-sat	none	0	0	0	385	none	0	SATISFIABLE
+2024	cliquecolouring_n41_k5_c4.sanitized	none	0	0	0	3060	no-line		UNSATISFIABLE
+2024	1-ZC-1024-K-117.sanitized	read	226949	2	3	4884344	none	0	TIMEOUT
+2024	x9-08075.sat.sanitized	none	0	0	0	371	none	0	UNSATISFIABLE
+2024	circuit_48in64out_with_800gates_4in4out_dist128_seed1.sanitized	read	1598	10	66	1781174	read	10	SATISFIABLE
+2024	srhd-sgi-m37-q446.25-n35-p30-s33692332	none	0	0	0	20837	none	0	SATISFIABLE
+2024	x9-12098.sat.sanitized	none	0	0	0	555	none	0	SATISFIABLE
+2024	64_200.sanitized	no-line					no-line		SATISFIABLE
+2024	Break_unsat_14_23.xml	none	350	0	0	15735	none	0	TIMEOUT
+2024	stb_418_125.apx_2_DC-AD	none	0	0	0	2053	none	0	UNSATISFIABLE
+2024	si2-b03m-m800-03	none	9	0	0	21406	none	0	SATISFIABLE
+2024	Folkman-190-104806020.sanitized	none	0	0	0	56729	none	0	SATISFIABLE
+2024	StConn_8_32.sanitized	read	360	360	1440	21505	read	360	UNSATISFIABLE
+2024	Schur_161_5_d38	none	0	0	0	3462	none	0	TIMEOUT
+2024	x9-11034.sat.sanitized	none	0	0	0	510	none	0	SATISFIABLE
+2024	constraints_17_0.3_2.sanitized	none	0	0	0	1964	none	0	UNSATISFIABLE
+2024	circuit_48in64out_with_1000gates_4in4out_dist128_seed4.sanitized	read	1993	10	82	2224819	read	10	SATISFIABLE
+2024	x9-10007.sat.sanitized	none	0	0	0	464	none	0	UNSATISFIABLE
+2024	lec_mult_DvK_12x12.sanitized	none	0	0	0	1931	none	0	UNSATISFIABLE
+2024	noL-11-16.sanitized	none	0	0	0	978	none	0	SATISFIABLE
+2024	asconhashv12_opt64_H6_M2-PgbpwX_m0_4_U1.c	none	60	0	0	14868	none	0	UNSATISFIABLE
+2024	lec_mult_DvW_11x10.sanitized	none	0	0	0	871	none	0	UNSATISFIABLE
+2024	cliquecolouring_n21_k6_c5.sanitized	none	0	0	0	1145	no-line		UNSATISFIABLE
+2024	x9-09054.sat.sanitized	none	0	0	0	417	none	0	SATISFIABLE
+2024	ITC2021_Early_10.xml	none	0	0	0	96880	none	0	TIMEOUT
+2024	stb_588_138.apx_1_DC-ST	none	0	0	0	1604	none	0	UNSATISFIABLE
+2024	pcmax-scheduling-m11-1517-6802-UNSAT.sanitized	none	0	0	0	842	none	0	UNSATISFIABLE
+2024	lec_mult_CvK_11x10.sanitized	none	0	0	0	1767	none	0	UNSATISFIABLE
+2024	af-synthesis_stb_50_40_9_sat	none	0	0	0	14763	none	0	SATISFIABLE
+2024	j3037_10_mdd_b	none	0	0	0	8394	none	0	SATISFIABLE
+2024	pcmax-scheduling-m19-10199-62102-UNSAT.sanitized	none	0	0	0	7750	none	0	TIMEOUT
+2024	mp1-Nb7T42	none	0	0	0	16563	none	0	SATISFIABLE
+2024	lru_8.sanitized	no-line					no-line		SATISFIABLE
+2024	spg_200_316	none	108377	0	0	3394199	none	0	UNSATISFIABLE
+2024	x9-10093.sat.sanitized	none	0	0	0	463	none	0	UNSATISFIABLE
+2024	linked_list_swap_contents_safety_unwind68	no-line					no-line		UNSATISFIABLE
+2024	frb45-21-2.used-as.sat04-884	none	0	0	0	7347	none	0	SATISFIABLE
+2024	x9-09007.sat.sanitized	none	0	0	0	418	none	0	UNSATISFIABLE
+2024	x9-11053.sat.sanitized	none	0	0	0	509	none	0	SATISFIABLE
+2024	linked_list_swap_contents_safety_unwind70	no-line					no-line		UNSATISFIABLE
+2024	Circuit_multiplier22	none	90	0	0	5337	none	0	SATISFIABLE
+2024	tseitin_d3_n162.sanitized	none	0	0	0	21	no-line		UNSATISFIABLE
+2024	hwb-n24-02-S786928571.shuffled-as.sat03-1618	none	96	0	0	2238	none	0	UNSATISFIABLE
+2024	noL-11-12.sanitized	none	0	0	0	978	none	0	SATISFIABLE
+2024	x9-10076.sat.sanitized	none	0	0	0	463	none	0	UNSATISFIABLE
+2024	worker_20_40_20_0.95	none	0	0	0	1490	none	0	SATISFIABLE
+2024	mp1-blockpuzzle_5x10_s7_free4	none	0	0	0	17412	none	0	UNSATISFIABLE
+2024	preimage_80r_495m_160h_seed_379	read	1280	64	128	50263	read	64	TIMEOUT
+2024	64_25.sanitized	no-line					no-line		SATISFIABLE
+2024	af-synthesis_stb_50_140_3_unsat	none	0	0	0	39060	none	0	UNSATISFIABLE
+2024	ITC2021_Early_3.xml	none	0	0	0	14381	none	0	SATISFIABLE
+2024	linked_list_swap_contents_safety_unwind78	no-line					no-line		UNSATISFIABLE
+2024	j3037_9_mdd_bm1	none	0	0	0	10351	none	0	TIMEOUT
+2024	MASG0_72_keystream76_0	none	6191	0	0	106209	none	0	TIMEOUT
+2024	64_150.sanitized	no-line					no-line		SATISFIABLE
+2024	ecarev-110-4099-22-30-7	read	122970	1812	1812	2271248	read	1812	SATISFIABLE
+2024	1-ET-512-K-96.sanitized	read	89598	2	3	1859716	read	2	TIMEOUT
+2024	mdp-32-14-sat	none	0	0	0	306	none	0	SATISFIABLE
+2024	mdp-28-11-sat	none	0	0	0	237	none	0	SATISFIABLE
+2024	x9-09098.sat.sanitized	none	0	0	0	416	none	0	UNSATISFIABLE
+2024	exam_flat_0.04_2018_3	none	0	0	0	240646	none	0	TIMEOUT
+2024	Folkman-180-5383714.sanitized	none	0	0	0	49375	none	0	SATISFIABLE
+2024	ER_400_20_7.apx_2_DC-ST	none	0	0	0	5955	none	0	UNSATISFIABLE
+2024	worker_40_80_40_0.9	none	0	0	0	10939	none	0	UNSATISFIABLE
+2024	6s130-opt	none	0	0	0	18046	none	0	UNSATISFIABLE
+2024	stb_418_125.apx_1_DC-AD	none	0	0	0	2053	none	0	UNSATISFIABLE
+2024	pcmax-scheduling-m12-8049-55035-SAT.sanitized	none	0	0	0	6872	none	0	TIMEOUT
+2024	lec_mult_DvW_12x12.sanitized	none	0	0	0	1168	none	0	UNSATISFIABLE
+2024	pcmax-scheduling-m30-14113-167638-UNSAT.sanitized	none	0	0	0	20929	none	0	UNSATISFIABLE
+2024	2dlx_ca_bp_f_liveness	none	69755	0	0	1740398	none	0	TIMEOUT
+2024	lec_mult_KvW_10x10.sanitized	none	0	0	0	1409	none	0	UNSATISFIABLE
+2024	1-ET-256-K-70.sanitized	read	31194	2	3	621790	read	2	UNSATISFIABLE
+2024	g2-ak128boothbg2msaig	none	0	0	0	214408	none	0	SATISFIABLE
+2024	6s167-opt	none	0	0	0	1691	none	0	UNSATISFIABLE
+2024	noL-11-18.sanitized	none	0	0	0	978	none	0	SATISFIABLE
+2024	x9-09014.sat.sanitized	none	0	0	0	417	none	0	UNSATISFIABLE
+2024	x9-12021.sat.sanitized	none	0	0	0	555	none	0	SATISFIABLE
+2024	1-ZC-512-K-64.sanitized	read	61950	2	3	1241790	read	2	TIMEOUT
+2024	af-synthesis_stb_50_200_0_sat	none	0	0	0	55496	none	0	SATISFIABLE
+2024	x9-10096.sat.sanitized	none	0	0	0	463	none	0	UNSATISFIABLE
+2024	md5_48_1	none	0	0	0	23139	none	0	SATISFIABLE
+2024	circuit_48in24out_with_100gates_7in7out_dist128_seed1.sanitized	none	0	0	0	1	none	0	SATISFIABLE
+2024	hwmcc20miters-iso-mul7.sanitized	none	3112	0	0	168829	none	0	UNSATISFIABLE
+2024	lec_mult_CvK_11x11.sanitized	none	0	0	0	1885	none	0	UNSATISFIABLE
+2024	j3037_1_gmto_b	none	0	0	0	8766	none	0	SATISFIABLE
+2024	GracefulGraph-K05-P02_c18	none	50	0	0	4835	none	0	SATISFIABLE
+2024	Folkman-190-358004741.sanitized	none	0	0	0	56719	none	0	SATISFIABLE
+2024	ER_400_20_4.apx_2_DC-ST	none	0	0	0	6094	none	0	UNSATISFIABLE
+2024	6g_6color_366_050_04	none	0	0	0	531168	none	0	TIMEOUT
+2024	1-ET-512-K-110.sanitized	read	101050	2	3	2125071	read	2	TIMEOUT
+2024	rbsat-v760c43649gyes9	none	0	0	0	5187	none	0	SATISFIABLE
+2024	ER_500_30_3.apx_2_DC-AD	none	0	0	0	14121	none	0	UNSATISFIABLE
+2024	mchess_15	none	0	0	0	173	no-line		UNSATISFIABLE
+2024	004	read	1440	98	193	38858	read	98	SATISFIABLE
+2024	linked_list_swap_contents_safety_unwind57	no-line					no-line		UNSATISFIABLE
+2024	x9-09057.sat.sanitized	none	0	0	0	417	none	0	UNSATISFIABLE
+2024	x9-10098.sat.sanitized	none	0	0	0	463	none	0	SATISFIABLE
+2024	32_350.sanitized	no-line					no-line		SATISFIABLE
+2024	Folkman-180-11710376.sanitized	none	0	0	0	48949	none	0	SATISFIABLE
+2024	Folkman-185-152478531.sanitized	none	0	0	0	53859	none	0	SATISFIABLE
+2024	crn_11_99_u	none	0	0	0	292	none	0	UNSATISFIABLE
+2024	pb_300_05_lb_17	none	0	0	0	78026	none	0	SATISFIABLE
+2024	summle_X11112_steps6_I1-2-2-4-4-8-25-100	none	4030	0	0	245006	none	0	SATISFIABLE
+2024	ER_400_20_7.apx_1_DC-AD	none	0	0	0	5955	none	0	UNSATISFIABLE
+2024	af-synthesis_stb_50_100_9_unsat	none	0	0	0	29650	none	0	UNSATISFIABLE
+2024	FmlaImplyChain_3_7_7.sanitized	none	0	0	0	11986	none	0	TIMEOUT
+2024	x9-08014.sat.sanitized	none	0	0	0	370	none	0	UNSATISFIABLE
+2024	DLTM_twitter774_83_17	none	0	0	0	15239	none	0	SATISFIABLE
+2024	simon-r17-1.sanitized	none	0	0	0	481	none	0	SATISFIABLE
+2024	x9-10084.sat.sanitized	none	0	0	0	464	none	0	UNSATISFIABLE
+2024	x9-10083.sat.sanitized	none	0	0	0	465	none	0	UNSATISFIABLE
+2024	oisc-subrv-sll-nested-13	no-line					no-line		UNSATISFIABLE
+2024	asconhashv12_opt64_H11_M2-MxJOnbQIXNd_m5_6.c	none	60	0	0	18339	none	0	SATISFIABLE
+2024	sted5_0x24204-50	none	0	0	0	5283	none	0	SATISFIABLE
+2024	Ptn-7824-b18	none	0	0	0	33263	none	0	SATISFIABLE
+2024	linked_list_swap_contents_safety_unwind54	no-line					no-line		UNSATISFIABLE
+2024	ex065_25	none	0	0	0	244797	none	0	SATISFIABLE
+2024	j3045_10_rggt_b	none	0	0	0	7945	none	0	SATISFIABLE
+2024	combined-crypto1-wff-seed-1-wffvars-450-cryptocplx-40-overlap-2	none	0	0	0	660	none	0	SATISFIABLE
+2024	hwmcc12miters-xits-iso-6s111.sanitized	none	71856	0	0	1469553	none	0	UNSATISFIABLE
+2024	bphp_p23_h22.sanitized	none	0	0	0	624	none	0	TIMEOUT
+2024	circuit_32in64out_with_150gates_6in6out_dist256_seed1.sanitized	none	0	0	0	1	none	0	TIMEOUT
+2024	j3045_4_mdd_bm1	none	0	0	0	6577	none	0	UNSATISFIABLE
+2024	constraints_17_0.4_2.sanitized	none	0	0	0	1964	none	0	UNSATISFIABLE
+2024	hwmcc20miters-iso-mul3.sanitized	none	3072	0	0	167684	none	0	UNSATISFIABLE
+2024	constraints_16_0.3_1.sanitized	none	0	0	0	1563	none	0	UNSATISFIABLE
+2024	Break_unsat_16_27.xml	none	464	0	0	22462	none	0	TIMEOUT
+2023	SAT_dat.k10	none	0	0	0	15698	none	0	UNSATISFIABLE
+2024	1-ZC-512-K-61.sanitized	read	59253	2	3	1183246	read	2	SATISFIABLE
+2023	ibm-2004-03-k70	none	0	0	0	30492	none	0	SATISFIABLE
+2023	25_2	none	0	0	0	705	none	0	TIMEOUT
+2023	rand_net70-40-10.shuffled	none	0	0	0	2057	none	0	UNSATISFIABLE
+2023	vmpc_28.shuffled-as.sat05-1957	none	21868	0	0	426232	none	0	SATISFIABLE
+2023	multiplier_14bits__miter_14	none	0	0	0	1624	none	0	UNSATISFIABLE
+2023	mrpp_6x6#18_20	read	14927	9	18	333721	read	9	SATISFIABLE
+2023	SGI_30_70_27_50_3-dir.shuffled-as.sat03-169	none	0	0	0	8531	none	0	TIMEOUT
+2023	spg_420_280	none	190358	0	0	5973047	none	0	UNSATISFIABLE
+2023	10pipe_q0_k	none	68624	0	0	1414010	none	0	UNSATISFIABLE
+2023	mrpp_4x4#12_12	read	2992	6	12	56816	read	6	UNSATISFIABLE
+2023	pyhala-braun-sat-35-4-04.shuffled	none	0	0	0	2130	none	0	SATISFIABLE
+2023	Urquhart-s3-b3.shuffled-as.sat03-1556.used-as.sat04-805	none	0	0	0	3	no-line		UNSATISFIABLE
+2023	TableSymModel_output_7_3_9.bul_.dimacs	none	0	0	0	8718	none	0	SATISFIABLE
+2023	mod4block_2vars_10gates_u2_autoenc-sc2009	none	0	0	0	9143	none	0	SATISFIABLE
+2023	aes_decry_2_rounds.debugged	none	0	0	0	162117	none	0	UNSATISFIABLE
+2023	3col120_5_2.shuffled	none	0	0	0	53	none	0	SATISFIABLE
+2023	mm-1x10-10-10-sb.1.shuffled-as.sat03-1489	none	2400	0	0	50845	none	0	SATISFIABLE
+2023	satch2ways16w	none	0	0	0	6199	none	0	TIMEOUT
+2023	satsgi-n23himBHm26-p0-q248	none	0	0	0	1757	none	0	SATISFIABLE
+2023	php15-mixed-15percent-blocked	none	0	0	0	366	none	0	UNSATISFIABLE
+2023	ncc_none_7047_6_3_3_0_0_420	none	487	0	0	679764	none	0	UNSATISFIABLE
+2023	asconhashv12_opt64_H4_M2-LOD9_m0_2_U19.c	none	60	0	0	14872	none	0	UNSATISFIABLE
+2023	multiplier_13bits__miter_15	none	0	0	0	1382	none	0	UNSATISFIABLE
+2023	grs-192-32	none	1368	0	0	53783	none	0	UNSATISFIABLE
+2023	PRP_100_150	no-line					no-line		TIMEOUT
+2023	hash_table_find_safety_size_13	no-line					no-line		UNSATISFIABLE
+2023	shuffling-2-s1480152728-of-bench-sat04-434.used-as.sat04-711	none	0	0	0	150921	none	0	UNSATISFIABLE
+2023	SC23_Timetable_C_473_E_45_Cl_32_D_6_T_50	none	0	0	0	182818	none	0	TIMEOUT
+2023	24_0	none	0	0	0	677	none	0	TIMEOUT
+2023	cliquecoloring_n12_k9_c8	none	0	0	0	832	no-line		UNSATISFIABLE
+2023	REGRandom-K4-L3-Seed15	no-line					no-line		TIMEOUT
+2023	SC23_Timetable_C_478_E_50_Cl_32_D_6_T_50	none	0	0	0	183786	none	0	SATISFIABLE
+2023	satcoin-genesis-UNSAT-11900	none	121	0	0	898893	none	0	UNSATISFIABLE
+2023	ContextModel_output_6_5_6.bul_.dimacs	read	24360	168	168	454804	read	168	TIMEOUT
+2023	mchess16-mixed-35percent-blocked	none	0	0	0	124	none	0	UNSATISFIABLE
+2023	tseitin_d3_n10000	none	0	0	0	1251	no-line		UNSATISFIABLE
+2023	posixpath__joinrealpath_13	none	0	0	0	534	no-line		UNSATISFIABLE
+2023	satcoin-genesis-UNSAT-9080	none	92	0	0	898166	none	0	UNSATISFIABLE
+2023	grs-32-160	none	8648	0	0	227023	none	0	UNSATISFIABLE
+2023	sat-bench-trig-taylor4	read	611866	37	74	14135903	none	0	TIMEOUT
+2023	18_1	none	0	0	0	509	none	0	TIMEOUT
+2023	pbl-00070.shuffled-as.sat05-1324.shuffled-as.sat05-1324	none	0	0	0	327	none	0	UNSATISFIABLE
+2023	PRP_100_550	no-line					no-line		TIMEOUT
+2023	intervals122	none	0	0	0	7205	none	0	UNSATISFIABLE
+2023	rphp_p20_r20	none	0	0	0	977	no-line		UNSATISFIABLE
+2023	brent_67_0.05	none	0	0	0	22141	none	0	SATISFIABLE
+2023	6s166	none	0	0	0	2000	none	0	UNSATISFIABLE
+2023	brent_69_0.3	none	0	0	0	17469	none	0	SATISFIABLE
+2023	brent_9_0	none	0	0	0	3099	none	0	UNSATISFIABLE
+2023	tseitin_grid_n100_m100	none	0	0	0	1251	no-line		UNSATISFIABLE
+2023	SC23_Timetable_C_481_E_49_Cl_32_D_6_T_50	none	0	0	0	183626	none	0	SATISFIABLE
+2023	SCPC-800-40	none	0	0	0	3986	none	0	SATISFIABLE
+2023	asconhashv12_opt64_H8_M2-nm2vUdkK_m3_5_U3.c	none	60	0	0	18329	none	0	UNSATISFIABLE
+2023	square.2.0.i.smt2-cvc4	none	14101	0	0	301648	none	0	UNSATISFIABLE
+2023	rand_net50-60-10.shuffled	none	0	0	0	2219	none	0	UNSATISFIABLE
+2023	asconhashv12_opt64_H8_M2-I61h2mH5_m2_6.c	none	60	0	0	18348	none	0	SATISFIABLE
+2023	hash_table_find_safety_size_29	no-line					no-line		TIMEOUT
+2023	satch2ways15u	none	0	0	0	5571	none	0	UNSATISFIABLE
+2023	PRP_30_37	read	78272	510	750	3219008	read	510	SATISFIABLE
+2023	brent_69_0	none	0	0	0	24058	none	0	SATISFIABLE
+2023	multiplier_16bits__miter_22	none	0	0	0	2147	none	0	UNSATISFIABLE
+2023	20_2	none	0	0	0	565	none	0	TIMEOUT
+2023	ER_500_30_3.apx_2_DC-ST	none	0	0	0	14121	none	0	UNSATISFIABLE
+2023	27_1	none	0	0	0	761	none	0	TIMEOUT
+2023	grs-96-32	none	1368	0	0	40847	none	0	UNSATISFIABLE
+2023	iso-icl004.shuffled-as.sat05-3238	read	784	42	42	14986	read	42	UNSATISFIABLE
+2023	REGRandom-K4-L4-Seed10	no-line					no-line		TIMEOUT
+2023	WCNF_from_fp_13	none	0	0	0	1520	no-line		UNSATISFIABLE
+2023	satcoin-genesis-UNSAT-10600	none	121	0	0	898893	none	0	UNSATISFIABLE
+2023	vmpc_24.renamed-as.sat05-1912	none	13752	0	0	270781	none	0	SATISFIABLE
+2023	intervals961	none	0	0	0	6496	none	0	UNSATISFIABLE
+2023	BZ2File_write_11	none	0	0	0	142	no-line		UNSATISFIABLE
+2023	connm-ue-csp-sat-n600-d-0.02-s1022905465.used-as.sat04-951	none	0	0	0	804	none	0	SATISFIABLE
+2023	lisa19_99_a.shuffled	none	0	0	0	6041	none	0	SATISFIABLE
+2023	PRP_100_600	no-line					no-line		TIMEOUT
+2023	asconhashv12_opt64_H9_M2-LSGb5PgEM_m2_7.c	none	60	0	0	18326	none	0	SATISFIABLE
+2023	SC23_Timetable_C_486_E_50_Cl_33_D_6_T_50	none	0	0	0	186338	none	0	SATISFIABLE
+2023	intervals788	none	0	0	0	6581	none	0	UNSATISFIABLE
+2023	sgen1-unsat-97-100.cnf.mis-72.debugged	none	0	0	0	1741	none	0	UNSATISFIABLE
+2023	31_1	none	0	0	0	873	none	0	TIMEOUT
+2023	grid_10_20.shuffled	none	0	0	0	93	none	0	UNSATISFIABLE
+2023	WS_500_32_50_10.apx_2_DC-AD	none	0	0	0	3063	none	0	TIMEOUT
+2023	g2-T99.2.0	no-line					no-line		UNSATISFIABLE
+2023	5col100_15_6.shuffled	read	100	2	4	1901	read	2	UNSATISFIABLE
+2023	rphp_p60_r60	none	0	0	0	26779	no-line		UNSATISFIABLE
+2023	REGRandom-K4-L2-Seed20	none	0	0	0	412673	none	0	TIMEOUT
+2023	hash_table_find_safety_size_14	no-line					no-line		UNSATISFIABLE
+2023	stb_588_138.apx_2_DS-ST	none	0	0	0	1604	none	0	SATISFIABLE
+2023	PRP_30_40	read	84608	600	900	3480250	read	600	SATISFIABLE
+2023	i10mul.miter.used-as.sat04-333	none	17160	0	0	301401	none	0	UNSATISFIABLE
+2023	ER_500_10_5.apx_2_DC-ST	none	0	0	0	4735	none	0	TIMEOUT
+2023	crafted_n12_d6_c4_num4	no-line					no-line		UNSATISFIABLE
+2023	30_2	none	0	0	0	845	none	0	TIMEOUT
+2023	hash_table_find_safety_size_24	no-line					no-line		UNSATISFIABLE
+2023	velev-pipe-o-uns-1.0-7	none	29438	0	0	605922	none	0	UNSATISFIABLE
+2023	spg_200_307	none	88993	0	0	2643816	none	0	UNSATISFIABLE
+2023	REGRandom-K3-L3-Seed10	none	0	0	0	59137	none	0	UNSATISFIABLE
+2023	asconhashv12_opt64_H5_M2-A8qZX_m0_3_U23.c	none	60	0	0	14865	none	0	UNSATISFIABLE
+2023	SC23_Timetable_C_477_E_50_Cl_32_D_6_T_50	none	0	0	0	184006	none	0	SATISFIABLE
+2023	sgen3-n260-s62321009-sat	none	0	0	0	79	none	0	TIMEOUT
+2023	grs-192-48	none	2136	0	0	79731	none	0	UNSATISFIABLE
+2023	goldcrest-or-16	none	134508	0	0	2597642	none	0	TIMEOUT
+2023	SC23_Timetable_C_482_E_50_Cl_33_D_6_T_50	none	0	0	0	184598	none	0	SATISFIABLE
+2023	PRP_100_450	no-line					no-line		TIMEOUT
+2023	intervals553	none	0	0	0	6962	none	0	UNSATISFIABLE
+2023	TimetableCNFEncoding_20_UNKNOWN	none	0	0	0	415324	none	0	SATISFIABLE
+2023	patat-08-comp-3	none	111109	0	0	3706263	none	0	SATISFIABLE
+2023	satcoin-genesis-UNSAT-9880	none	92	0	0	898166	none	0	UNSATISFIABLE
+2023	6s165	none	0	0	0	1125	none	0	UNSATISFIABLE
+2023	rovers1_ks99i.renamed-as.sat05-3971	none	0	0	0	676	none	0	SATISFIABLE
+2023	SC23_Timetable_C_480_E_50_Cl_32_D_6_T_50	none	0	0	0	184570	none	0	SATISFIABLE
+2023	DecompressReader_read_12	none	0	0	0	251	no-line		UNSATISFIABLE
+2023	46bits_11.dimacs	none	119	0	0	4575	none	0	SATISFIABLE
+2023	tseitin_d3_n200	none	0	0	0	26	no-line		UNSATISFIABLE
+2023	rbsat-v1150c84314gyes10	none	0	0	0	10084	none	0	TIMEOUT
+2023	asconhashv12_opt64_H8_M2-1yQCyA0j_m2_6.c	none	60	0	0	18346	none	0	SATISFIABLE
+2023	grs-64-160	none	8648	0	0	243647	limit	0	TIMEOUT
+2023	shuffling-1-s1870372346-of-bench-sat04-423.used-as.sat04-562	none	0	0	0	3824	none	0	SATISFIABLE
+2023	PRP_30_38	read	80444	570	840	3307312	read	570	SATISFIABLE
+2023	19_2	none	0	0	0	537	none	0	TIMEOUT
+2023	intervals607	none	0	0	0	7774	none	0	UNSATISFIABLE
+2023	stb_588_138.apx_2_DC-ST	none	0	0	0	1604	none	0	UNSATISFIABLE
+2023	WCNF_from_fp_14	none	0	0	0	1637	no-line		UNSATISFIABLE
+2023	mchess18-mixed-45percent-blocked	none	0	0	0	161	none	0	UNSATISFIABLE
+2023	FileObject_open_13	none	0	0	0	257	no-line		UNSATISFIABLE
+2023	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	none	0	0	0	188372	none	0	TIMEOUT
+2023	DivU_1520_10.cnf.sanitized	none	0	0	0	7	none	0	UNSATISFIABLE
+2023	brent_63_0	none	0	0	0	21962	none	0	SATISFIABLE
+2023	grs-48-128	none	6600	0	0	175143	none	0	UNSATISFIABLE
+2023	mrpp_8x8#22_10	read	12553	58	58	313998	read	58	UNSATISFIABLE
+2023	intervals477	none	0	0	0	6172	none	0	UNSATISFIABLE
+2023	php-010-009.shuffled-as.sat05-1185	none	0	0	0	51	no-line		UNSATISFIABLE
+2023	cliquecoloring_n14_k9_c8	none	0	0	0	1127	no-line		UNSATISFIABLE
+2023	c880_gr_rcs_w7.shuffled	none	0	0	0	7719	none	0	SATISFIABLE
+2023	PRP_30_36	read	76160	540	810	3133723	read	540	SATISFIABLE
+2023	WS_400_24_90_10.apx_1_DS-ST	none	0	0	0	1853	none	0	TIMEOUT
+2023	hash_table_find_safety_size_25	no-line					no-line		UNSATISFIABLE
+2023	TableSymModel_output_8_3_10.bul_.dimacs	none	0	0	0	14393	none	0	SATISFIABLE
+2023	grs-96-96	none	4752	0	0	137892	none	0	UNSATISFIABLE
+2023	intervals633	none	0	0	0	7088	none	0	UNSATISFIABLE
+2023	tseitingrid7x160_shuffled-sc2016	none	0	0	0	141	no-line		UNSATISFIABLE
+2023	intervals7	none	0	0	0	7437	none	0	UNSATISFIABLE
+2023	brent_69_0.05	none	0	0	0	23112	none	0	SATISFIABLE
+2023	or_randxor_k3_n520_m520	none	0	0	0	874	none	0	UNSATISFIABLE
+2023	32_0	none	0	0	0	901	none	0	TIMEOUT
+2023	REGRandom-K4-L1-Seed5	none	0	0	0	102913	none	0	UNSATISFIABLE
+2023	satcoin-genesis-UNSAT-19500	none	121	0	0	898893	none	0	UNSATISFIABLE
+2023	intervals753	none	0	0	0	7725	none	0	UNSATISFIABLE
+2023	satcoin-genesis-UNSAT-5920	none	92	0	0	898166	none	0	UNSATISFIABLE
+2023	multiplier_15bits__miter_23	none	0	0	0	1876	none	0	UNSATISFIABLE
+2023	oisc-subrv-sll-nested-15	no-line					no-line		UNSATISFIABLE
+2023	rphp_p30_r30	none	0	0	0	3321	no-line		UNSATISFIABLE
+2023	satcoin-genesis-UNSAT-19800	none	121	0	0	898893	none	0	UNSATISFIABLE
+2023	collections_namedtuple_15	none	0	0	0	2858	no-line		UNSATISFIABLE
+2023	clqcolor-08-06-07.shuffled-as.sat05-1257	none	0	0	0	191	none	0	UNSATISFIABLE
+2023	php18-mixed-35percent-blocked	none	0	0	0	1337	none	0	UNSATISFIABLE
+2023	asconhashv12_opt64_H9_M2-wNfQskE8G_m1_6_U0.c	none	60	0	0	18339	none	0	UNSATISFIABLE
+2023	ferry8_ks99i.renamed-as.sat05-4005	none	0	0	0	4060	none	0	SATISFIABLE
+2023	iso-ukn004.shuffled-as.sat05-3385	read	784	40	40	15261	read	40	SATISFIABLE
+2023	ContextModel_output_8_4_9.bul.dimacs	read	44640	270	270	825937	read	270	TIMEOUT
+2023	6s20-sc2013	none	0	0	0	21887	none	0	UNSATISFIABLE
+2023	intervals222	none	0	0	0	7452	none	0	UNSATISFIABLE
+2023	28_2	none	0	0	0	789	none	0	TIMEOUT
+2023	tseitin_d3_n110000	none	0	0	0	13751	no-line		UNSATISFIABLE
+2023	hash_table_find_safety_size_23	no-line					no-line		TIMEOUT
+2023	SCPC-700-80	none	0	0	0	3055	none	0	SATISFIABLE
+2023	mchess18-mixed-25percent-blocked	none	0	0	0	153	none	0	UNSATISFIABLE
+2023	g2-ak128astepbg2asisc	none	0	0	0	81186	none	0	SATISFIABLE
+2023	hash_table_find_safety_size_10	no-line					no-line		UNSATISFIABLE
+2023	tseitin_grid_n260_m260	none	0	0	0	8451	no-line		UNSATISFIABLE
+2023	intervals327	none	0	0	0	8032	none	0	UNSATISFIABLE
+2023	hash_table_find_safety_size_27	no-line					no-line		UNSATISFIABLE
+2023	hash_table_find_safety_size_12	no-line					no-line		UNSATISFIABLE
+2023	hash_table_find_safety_size_22	no-line					no-line		UNSATISFIABLE
+2023	mchess20-mixed-25percent-blocked	none	0	0	0	190	none	0	UNSATISFIABLE
+2023	SCPC-800-46	none	0	0	0	3986	none	0	SATISFIABLE
+2023	satcoin-genesis-UNSAT-18600	none	121	0	0	898893	none	0	UNSATISFIABLE
+2023	23_2	none	0	0	0	649	none	0	TIMEOUT
+2023	hash_table_find_safety_size_15	no-line					no-line		UNSATISFIABLE
+2023	grs-192-256	none	14848	0	0	558376	none	0	TIMEOUT
+2023	hash_table_find_safety_size_21	no-line					no-line		UNSATISFIABLE
+2023	tseitin_d3_n180000	none	0	0	0	22501	no-line		UNSATISFIABLE
+2023	brent_51_0.28	none	0	0	0	13616	none	0	SATISFIABLE
+2023	gensys-icl002.shuffled-as.sat05-2714	none	0	0	0	446	none	0	UNSATISFIABLE
+2023	shift1add.28943	none	0	0	0	141095	none	0	UNSATISFIABLE
+2023	asconhashv12_opt64_H12_M2-CxLJidFX21oI_m3_6_U2.c	none	60	0	0	18335	none	0	UNSATISFIABLE
+2023	TableModel_output_8_4_7.bul_.dimacs	none	0	0	0	20567	none	0	SATISFIABLE
+2023	Schur_161_5_d40	none	0	0	0	3440	none	0	UNSATISFIABLE
+2023	iso-brn100.shuffled-as.sat05-3025	read	784	41	41	15093	read	41	SATISFIABLE
+2023	SCPC-800-42	none	0	0	0	3986	none	0	SATISFIABLE
+2023	hwmcc10-timeframe-expansion-k45-nusmvguidancep9-tseitin	none	0	0	0	22634	none	0	UNSATISFIABLE
+2023	15pipe_q0_k	no-line					no-line		TIMEOUT
+2023	GzipFile_close_11	none	0	0	0	167	no-line		UNSATISFIABLE
+2023	mod2c-rand3bip-sat-250-2.shuffled-as.sat05-2534	none	257	0	0	18241	none	0	SATISFIABLE
+2023	TableSymModel_output_8_4_8.bul_.dimacs	none	0	0	0	23753	none	0	TIMEOUT
+2023	mchess20-mixed-45percent-blocked	none	0	0	0	199	none	0	UNSATISFIABLE
+2023	SCPC-800-43	none	0	0	0	3986	none	0	SATISFIABLE
+2023	or_randxor_k3_n640_m640	none	0	0	0	1080	none	0	UNSATISFIABLE
+2023	29_1	none	0	0	0	817	none	0	TIMEOUT
+2023	21_1	none	0	0	0	593	none	0	TIMEOUT
+2023	CNFPlus_from_fp_12	none	0	0	0	599	no-line		UNSATISFIABLE
+2023	ER_400_20_4.apx_1_DC-ST	none	0	0	0	6094	none	0	UNSATISFIABLE
+2023	grs-64-32	none	1368	0	0	36535	none	0	UNSATISFIABLE
+2023	TableModel_output_8_3_10.bul_.dimacs	none	0	0	0	14393	none	0	SATISFIABLE
+2023	WS_400_24_70_10.apx_2_DC-AD	none	0	0	0	1854	none	0	UNSATISFIABLE
+2023	WCNFPlus_to_alien_14	none	0	0	0	947	no-line		UNSATISFIABLE
+2023	hash_table_find_safety_size_16	no-line					no-line		UNSATISFIABLE
+2023	WS_400_24_90_10.apx_2_DC-AD	none	0	0	0	1853	none	0	TIMEOUT
+2023	or_randxor_k3_n560_m560	none	0	0	0	945	none	0	UNSATISFIABLE
+2023	brent_51_0.07	none	0	0	0	16713	none	0	SATISFIABLE
+2023	tseitin_d3_n160	none	0	0	0	21	no-line		UNSATISFIABLE
+2023	SC23_Timetable_C_473_E_52_Cl_32_D_6_T_50	none	0	0	0	182446	none	0	SATISFIABLE
+2023	brent_63_0.26	none	0	0	0	16432	none	0	SATISFIABLE
+2023	satcoin-genesis-UNSAT-17800	none	121	0	0	898893	none	0	TIMEOUT
+2023	SC23_Timetable_C_473_E_49_Cl_32_D_6_T_50	none	0	0	0	185003	none	0	SATISFIABLE
+2023	mchess22-mixed-45percent-blocked	none	0	0	0	241	none	0	TIMEOUT
+2023	grs-192-160	none	8648	0	0	310124	none	0	TIMEOUT
+2023	satcoin-genesis-UNSAT-18400	none	121	0	0	898893	none	0	UNSATISFIABLE
+2023	brent_63_0.15	none	0	0	0	19131	none	0	SATISFIABLE
+2023	ContextModel_output_8_4_10.bul.dimacs	read	49600	300	300	918018	read	300	TIMEOUT
+2023	TableSymModel_output_8_4_7.bul_.dimacs	none	0	0	0	20567	none	0	SATISFIABLE
+2023	intervals855	none	0	0	0	8046	none	0	UNSATISFIABLE
+2023	minxor128	none	0	0	0	20059	none	0	UNSATISFIABLE
+2023	sat-bench-trig-taylor6	read	868650	37	74	20683265	none	0	TIMEOUT
+2023	ContextModel_output_7_3_9.bul_.dimacs	read	11970	171	171	221456	read	171	SATISFIABLE
+2023	mchess16-mixed-45percent-blocked	none	0	0	0	127	none	0	UNSATISFIABLE
+2023	WS_400_32_90_10.apx_1_DC-AD	none	0	0	0	2451	none	0	TIMEOUT
+2023	satcoin-genesis-UNSAT-18800	none	121	0	0	898893	none	0	TIMEOUT
+2023	satcoin-genesis-UNSAT-12300	none	121	0	0	898893	none	0	UNSATISFIABLE
+2023	TableModel_output_7_3_9.bul_.dimacs	none	0	0	0	8718	none	0	SATISFIABLE
+2023	asconhashv12_opt64_H6_M2-4XKSMr_m1_3_U25.c	none	60	0	0	14879	none	0	UNSATISFIABLE
+2023	rbsat-v760c43649gyes10	none	0	0	0	5138	none	0	SATISFIABLE
+2023	c499_gr_2pin_w6.shuffled	none	0	0	0	635	none	0	SATISFIABLE
+2023	22_1	none	0	0	0	621	none	0	TIMEOUT
+2023	rbsat-v760c43649gyes5	none	0	0	0	5129	none	0	SATISFIABLE
+2023	combined-crypto1-wff-seed-101-wffvars-500-cryptocplx-31-overlap-2	none	0	0	0	611	none	0	SATISFIABLE
+2023	TableSymModel_output_6_3_8.bul_.dimacs	none	0	0	0	4910	none	0	TIMEOUT
+2023	grid-pbl-0150.shuffled-as.sat05-1347.shuffled-as.sat05-1347	none	0	0	0	5607	none	0	UNSATISFIABLE
+2023	stb_792_333.apx_1_DS-ST	none	0	0	0	2027	none	0	SATISFIABLE
+2023	WS_400_24_70_10.apx_1_DC-ST	none	0	0	0	1854	none	0	UNSATISFIABLE
+2023	sat-bench-trig-taylor2	read	355610	37	74	8067332	read	37	UNSATISFIABLE
+2023	php18-mixed-15percent-blocked	none	0	0	0	683	none	0	TIMEOUT
+2023	asconhashv12_opt64_H13_M2-NBRdIKEb8MS2W_m3_5.c	none	60	0	0	18326	none	0	SATISFIABLE
+2023	brent_51_0.29	none	0	0	0	13101	none	0	SATISFIABLE
+2023	PRP_30_35	read	74048	480	720	3046566	read	480	SATISFIABLE
+2023	WS_500_16_90_70.apx_2_DC-ST	none	0	0	0	1590	none	0	UNSATISFIABLE
+2023	PRP_30_41	read	86690	570	840	3564455	read	570	SATISFIABLE
+2023	php17-mixed-15percent-blocked	none	0	0	0	560	none	0	UNSATISFIABLE
+2023	asconhashv12_opt64_H4_M2-ldRf_m1_2_U21.c	none	60	0	0	14874	none	0	UNSATISFIABLE
+2023	stb_531_83.apx_2_DC-AD	none	0	0	0	2406	none	0	UNSATISFIABLE
+2023	SCPC-700-84	none	0	0	0	3055	none	0	SATISFIABLE
+2023	SC23_Timetable_C_473_E_46_Cl_32_D_6_T_50	none	0	0	0	183515	none	0	TIMEOUT
+2023	SC23_Timetable_C_474_E_50_Cl_32_D_6_T_50	none	0	0	0	184573	none	0	SATISFIABLE
+2023	PRP_100_250	no-line					no-line		TIMEOUT
+2023	asconhashv12_opt64_H9_M2-Jdds95CIv_m1_5.c	none	60	0	0	18326	none	0	SATISFIABLE
+2023	grs-160-64	none	2960	0	0	100450	none	0	UNSATISFIABLE
+2023	hash_table_find_safety_size_17	no-line					no-line		UNSATISFIABLE
+2023	SCPC-700-86	none	0	0	0	3055	none	0	SATISFIABLE
+2023	grs-128-32	none	1368	0	0	45159	none	0	UNSATISFIABLE
+2023	unsat-set-b-fclqcolor-10-07-09.sat05-1282.reshuffled-07	none	0	0	0	568	none	0	UNSATISFIABLE
+2023	SCPC-1000-20	none	0	0	0	6264	none	0	SATISFIABLE
+2023	FileObject_open_12	none	0	0	0	238	no-line		UNSATISFIABLE
+2023	IBM_FV_2004_rule_batch_1_31_1_SAT_dat.k40.debugged	none	0	0	0	25627	none	0	UNSATISFIABLE
+2023	pmg-12-UNSAT.sat05-3940.reshuffled-07	none	0	0	0	16	none	0	UNSATISFIABLE
+2023	php17-mixed-35percent-blocked	none	0	0	0	1080	none	0	UNSATISFIABLE
+2023	rook-47-0-1	none	1	0	0	52173	no-line		UNSATISFIABLE
+2023	hash_table_find_safety_size_26	no-line					no-line		TIMEOUT
+2023	ContextModel_output_6_3_8.bul_.dimacs	read	6528	128	128	121095	read	128	TIMEOUT
+2023	PRP_100_400	no-line					no-line		TIMEOUT
+2023	Grain_no_init_ver1_out200_known_last105_0_u	read	1281	74	239	55719	read	74	UNSATISFIABLE
+2023	grs-48-256	none	14848	0	0	442096	none	0	TIMEOUT
+2023	T87.2.0	no-line					no-line		UNSATISFIABLE
+2023	hash_table_find_safety_size_20	no-line					no-line		UNSATISFIABLE
+2023	intervals244	none	0	0	0	6526	none	0	UNSATISFIABLE
+2023	stb_418_125.apx_2_DC-ST	none	0	0	0	2053	none	0	UNSATISFIABLE
+2023	mp1-klieber2017s-1600-022-eq	none	0	0	0	3511	none	0	UNSATISFIABLE
+2023	DivS_942_11.cnf.sanitized	none	0	0	0	1	none	0	SATISFIABLE
+2023	g2-T49.2.0	no-line					no-line		UNSATISFIABLE
+2023	WS_400_24_70_10.apx_2_DC-ST	none	0	0	0	1854	none	0	UNSATISFIABLE
+2023	srhd-sgi-m37-q446.25-n35-p30-s33692332	none	0	0	0	20837	none	0	SATISFIABLE
+2023	WCNF_to_alien_14	none	0	0	0	692	no-line		UNSATISFIABLE
+2023	posixpath_expanduser_14	none	0	0	0	512	no-line		UNSATISFIABLE
+2023	SCPC-700-82	none	0	0	0	3055	none	0	SATISFIABLE
+2023	TableSymModel_output_6_5_6.bul_.dimacs	none	0	0	0	13709	none	0	TIMEOUT
+2023	CNF_to_alien_11	none	0	0	0	233	no-line		UNSATISFIABLE
+2023	ContextModel_output_6_4_6.bul_.dimacs	read	12144	132	132	225917	read	132	TIMEOUT
+2023	LZMAFile___init___14	none	0	0	0	797	no-line		UNSATISFIABLE
+2023	php16-mixed-15percent-blocked	none	0	0	0	455	none	0	UNSATISFIABLE
+2023	PRP_30_39	read	82496	540	810	3393074	read	540	SATISFIABLE
+2023	intervals802	none	0	0	0	6947	none	0	UNSATISFIABLE
+2023	SC23_Timetable_C_476_E_50_Cl_32_D_6_T_50	none	0	0	0	184057	none	0	SATISFIABLE
+2023	grs-128-64	none	2960	0	0	93066	none	0	UNSATISFIABLE
+2023	intervals80	none	0	0	0	7012	none	0	UNSATISFIABLE
+2023	ER_500_10_1.apx_1_DC-AD	none	0	0	0	4783	none	0	TIMEOUT
+2023	satcoin-genesis-UNSAT-17400	none	121	0	0	898893	none	0	UNSATISFIABLE
+2023	TableModel_output_6_3_8.bul_.dimacs	none	0	0	0	4910	none	0	TIMEOUT
+2023	ER_500_10_2.apx_1_DS-ST	none	0	0	0	4712	none	0	TIMEOUT
+2023	26_1	none	0	0	0	733	none	0	TIMEOUT
+2023	hash_table_find_safety_size_30	no-line					no-line		TIMEOUT
+2023	SCPC-700-87	none	0	0	0	3055	none	0	SATISFIABLE
+2023	SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50	none	0	0	0	187341	none	0	TIMEOUT
+2023	TableModel_output_8_4_8.bul_.dimacs	none	0	0	0	23753	none	0	TIMEOUT
+2023	asconhashv12_opt64_H15_M2-kwhXs2juqFoKAYA_m12_13_U16.c	none	60	0	0	14876	none	0	UNSATISFIABLE
+2023	SCPC-900-29	none	0	0	0	5044	none	0	SATISFIABLE
+2023	hash_table_find_safety_size_18	no-line					no-line		UNSATISFIABLE
+2023	SCPC-800-50	none	0	0	0	3986	none	0	SATISFIABLE
+2023	brent_71_0.25	none	0	0	0	19330	none	0	SATISFIABLE
+2023	SCPC-900-27	none	0	0	0	5044	none	0	SATISFIABLE
+2023	WCNFPlus_from_fp_13	none	0	0	0	1881	no-line		UNSATISFIABLE
+2023	PRP_40_40	read	113458	800	1200	4663228	read	800	SATISFIABLE
+2023	CNF_to_alien_12	none	0	0	0	254	no-line		UNSATISFIABLE
+2023	brent_51_0.17	none	0	0	0	15006	none	0	SATISFIABLE
+2023	preimage_80r_490m_160h_seed_150	read	1280	64	128	50256	read	64	TIMEOUT
+2023	em_11_3_4_cmp	none	16200	0	0	311082	none	0	SATISFIABLE
+2023	Schur_160_5_d34	none	0	0	0	3462	none	0	TIMEOUT
+2023	intervals803	none	0	0	0	7298	none	0	UNSATISFIABLE
+2023	mchess22-mixed-35percent-blocked	none	0	0	0	236	none	0	TIMEOUT
+2023	hash_table_find_safety_size_11	no-line					no-line		UNSATISFIABLE
+2023	CNP-5-1100	none	0	0	0	20989	none	0	SATISFIABLE
+2023	SCPC-800-41	none	0	0	0	3986	none	0	SATISFIABLE
+2023	asconhashv12_opt64_H7_M2-gHvzZOd_m3_4_U11.c	none	60	0	0	14880	none	0	UNSATISFIABLE
+2023	new-difficult-26-243-24-70	none	0	0	0	4866	none	0	SATISFIABLE
+2023	oisc-subrv-and-nested-14	no-line					no-line		UNSATISFIABLE
+2023	tph8	none	0	0	0	683	none	0	UNSATISFIABLE
+2023	asconhashv12_opt64_H10_M2-pH7B6T6Vub_m6_7.c	none	60	0	0	18349	none	0	SATISFIABLE
+2023	qwh.40.560.shuffled-as.sat03-1654	none	0	0	0	3270	none	0	SATISFIABLE
+2023	eqspctbk14spwtcl14	none	0	0	0	1752	none	0	TIMEOUT
+2023	16_2	none	0	0	0	453	none	0	TIMEOUT
+2023	ER_400_20_7.apx_1_DC-ST	none	0	0	0	5955	none	0	UNSATISFIABLE
+2023	PRP_20_50	read	69658	500	740	2870596	read	500	SATISFIABLE
+2023	SC23_Timetable_C_484_E_50_Cl_33_D_6_T_50	none	0	0	0	185535	none	0	SATISFIABLE
+2023	PRP_100_350	no-line					no-line		TIMEOUT
+2023	jkkk-one-one-11-32-unsat	none	0	0	0	4667	none	0	UNSATISFIABLE
+2023	PRP_200_100	no-line					no-line		TIMEOUT
+2023	mchess16-mixed-25percent-blocked	none	0	0	0	121	none	0	UNSATISFIABLE
+2023	SCPC-800-49	none	0	0	0	3986	none	0	SATISFIABLE
+2023	brent_63_0.1	none	0	0	0	19840	none	0	SATISFIABLE
+2023	intervals467	none	0	0	0	6417	none	0	UNSATISFIABLE
+2023	SC23_Timetable_C_481_E_51_Cl_32_D_6_T_50	none	0	0	0	184799	none	0	SATISFIABLE
+2023	brent_13_0.1	none	0	0	0	4237	none	0	UNSATISFIABLE
+2023	DivU_624_11.cnf.sanitized	none	0	0	0	1	none	0	UNSATISFIABLE
+2023	WS_500_16_70_10.apx_2_DC-ST	none	0	0	0	1589	none	0	UNSATISFIABLE
+2023	baseballcover13with25_and3positions	none	0	0	0	890910	none	0	UNSATISFIABLE
+2023	LZMAFile_write_12	none	0	0	0	155	no-line		UNSATISFIABLE
+2023	intervals313	none	0	0	0	6219	none	0	UNSATISFIABLE
+2023	PRP_20_40	read	55758	400	600	2297571	read	400	SATISFIABLE
+2023	grs-32-256	none	14848	0	0	429176	none	0	TIMEOUT
+2023	17_0	none	0	0	0	481	none	0	TIMEOUT
+2023	ContextModel_output_8_4_8.bul_.dimacs	read	39680	240	240	733919	read	240	TIMEOUT
+2023	intervals727	none	0	0	0	6929	none	0	UNSATISFIABLE
+2023	asconhashv12_opt64_H8_M2-bL4cM6NJ_m4_5_U14.c	none	60	0	0	18328	none	0	UNSATISFIABLE
+2023	satcoin-genesis-UNSAT-11400	none	121	0	0	898893	none	0	UNSATISFIABLE
+2023	or_randxor_k3_n540_m540	none	0	0	0	911	none	0	UNSATISFIABLE
+2023	SC23_Timetable_C_483_E_50_Cl_33_D_6_T_50	none	0	0	0	185036	none	0	SATISFIABLE
+2023	6g_6color_366_050_04	none	0	0	0	531168	none	0	TIMEOUT
+2023	hash_table_find_safety_size_19	no-line					no-line		UNSATISFIABLE
+2023	PRP_100_500	no-line					no-line		TIMEOUT
+2023	SCPC-700-88	none	0	0	0	3055	none	0	SATISFIABLE
+2023	SCPC-700-81	none	0	0	0	3055	none	0	SATISFIABLE
+2023	brent_65_0.1	none	0	0	0	20814	none	0	SATISFIABLE
+2023	SCPC-1000-18	none	0	0	0	6264	none	0	SATISFIABLE
+2023	brent_63_0.22	none	0	0	0	17855	none	0	SATISFIABLE
+2023	asconhashv12_opt64_H13_M2-axxJh7DAq767y_m4_5.c	none	60	0	0	18325	none	0	SATISFIABLE
+2023	brent_15_0.25	none	0	0	0	4189	none	0	TIMEOUT
+2023	intervals718	none	0	0	0	8870	none	0	UNSATISFIABLE
+2023	SC23_Timetable_C_473_E_50_Cl_32_D_6_T_50	none	0	0	0	184552	none	0	SATISFIABLE
+2023	SCPC-900-31	none	0	0	0	5044	none	0	SATISFIABLE
+2023	cliquecoloring_n18_k7_c6	none	0	0	0	1136	no-line		UNSATISFIABLE
+2023	asconhashv12_opt64_H7_M2-OrF8zEw_m2_4.c	none	60	0	0	14882	none	0	SATISFIABLE
+2023	rphp_p8_r250	none	0	0	0	28391	none	0	UNSATISFIABLE
+2023	grs-48-160	none	8648	0	0	235335	none	0	UNSATISFIABLE
+2023	cliquecoloring_n16_k7_c6	none	0	0	0	900	no-line		UNSATISFIABLE
+2023	slp-synthesis-aes-top29	none	0	0	0	33914	none	0	SATISFIABLE
+2023	brent_63_0.2	none	0	0	0	18240	none	0	SATISFIABLE
+2023	SCPC-800-44	none	0	0	0	3986	none	0	SATISFIABLE
+2023	mchess22-mixed-25percent-blocked	none	0	0	0	230	none	0	TIMEOUT
+2023	9vliw_bp_mc.shuffled	none	2326	0	0	60722	none	0	UNSATISFIABLE
+2023	StreamReader_readline_13	none	0	0	0	395	no-line		UNSATISFIABLE
+2023	PRP_100_300	no-line					no-line		TIMEOUT
+2023	instance_n6_i6_pp_ci_ce	read	3000	756	756	72935	read	756	SATISFIABLE
+2023	C208_FA_UT_3254	none	0	0	0	1308	none	0	UNSATISFIABLE
+2023	mchess18-mixed-35percent-blocked	none	0	0	0	157	none	0	UNSATISFIABLE
+2023	DLTM_twitter690_74_16	none	0	0	0	27132	none	0	SATISFIABLE
+2023	Urquhart-s5-b4.shuffled	none	0	0	0	7	no-line		UNSATISFIABLE
+2023	mchess20-mixed-35percent-blocked	none	0	0	0	194	none	0	TIMEOUT
+2023	TableSymModel_output_6_4_6.bul_.dimacs	none	0	0	0	7538	none	0	TIMEOUT
+2023	TableModel_output_6_4_6.bul_.dimacs	none	0	0	0	7538	none	0	TIMEOUT

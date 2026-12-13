@@ -775,7 +775,26 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         if solver.options.gauss != 0 && !derived.refuted {
             // the parity engine's XOR constraints (src/gauss.rs), read
             // from the input within the base budget
-            let (xors, mixed) = crate::structparity::xors(&formula, budget, &mut solver.statistics.ticks, stop_ref);
+            let (xors, mixed, subsumed) = crate::structparity::xors(&formula, budget, &mut solver.statistics.ticks, stop_ref, solver.options.gausssubsumed != 0);
+            if let Some(sub) = subsumed {
+                // (option gausssubsumed, bead SAT-playground-d96.31.9: also
+                // the parity constraints that lack a clause which a shorter
+                // clause of the formula subsumes)
+                println!(
+                    "c gausssubsumed status={} candidates={} constraints={} clauses={} work={}",
+                    if !sub.cut.is_empty() {
+                        sub.cut
+                    } else if sub.read > 0 {
+                        "read"
+                    } else {
+                        "none"
+                    },
+                    sub.candidates,
+                    sub.read,
+                    sub.clauses,
+                    sub.work
+                );
+            }
             solver.gauss.xors = xors;
             solver.gauss.mixed = mixed;
         }

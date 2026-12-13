@@ -18748,6 +18748,151 @@ its own. Scripts and outputs:
 `log/readers-2026-12-11/`. Rules: `CONVENTIONS.md`, "Gates over more than
 six variables in the input enumeration".
 
+## Parity constraints with a clause subsumed by a shorter one (2026-12-12/13; bead `SAT-playground-d96.31.9`; `--gausssubsumed`, off by default)
+
+**The question.** The parity engine (the Gaussian elimination over XOR
+constraints in the search, "The parity engine") reads an XOR constraint over
+k variables only when all 2^(k-1) clauses that encode it are in the formula.
+A generator, or a simplifier before it, can drop a clause that a shorter
+clause of the formula already implies, and then the constraint still holds
+in every model while our reading sees none. The survey of 2026-12-09 (part
+3) found that on `two-trees-511v` (2024; the default finds no model in
+1,800 s; 4 of the competition's 14 solvers did, the fastest in 1,830 s)
+accepting such constraints raises the engine's 433 constraints to 509. The
+owner's "1. Yes" of 2026-12-11: build it as an option that is off by
+default, measured on the three tracks first. The work was done by a
+delegated agent up to the measurements; it stopped on its model's usage
+limit before the write-up, which the orchestrator did (with the gates run
+again on the committed source and 8 more formulas on the clock, below).
+
+**The reading, on a toy.** `x xor y xor z = 0` is the four clauses
+`(-x y z) (x -y z) (x y -z) (-x -y -z)`, one for each assignment of odd
+parity. Say the formula has the first, second and fourth, and the
+two-literal clause `(x y)` in place of `(x y -z)`. Every assignment that
+falsifies `(x y -z)` (x = 0, y = 0, z = 1) falsifies `(x y)` too, so the
+constraint holds in every model. Add `y xor z xor w = 1` (all four clauses)
+and `x xor w = 0` (the clauses `(-x w) (x -w)`).
+
+| | reading as it was | with `--gausssubsumed=1` |
+|---|---|---|
+| constraints read | `y+z+w = 1`, `x+w = 0` | `x+y+z = 0`, `y+z+w = 1`, `x+w = 0` |
+| Gaussian elimination | the two agree; nothing derived | the sum of the three is `0 = 1`: refuted when the matrix is built, with no decision |
+
+The rule in the reading (`src/structparity.rs`, `subsumed`): a group of
+clauses over k >= 3 variables that is no constraint as it stands, holds at
+least half of the 2^(k-1) clauses of one parity, and has a shorter clause of
+the formula (a unit clause, or a clause over a subset of the variables)
+inside each clause that is missing. The constraint's clause list is the
+clauses that are there; the shorter clause stays an ordinary clause. Only
+the engine's reading takes these constraints, not the parity pass before
+the search, and no proof line is written for them: the engine's proof
+derives a constraint's parity by unit propagation, and a shorter clause is
+falsified wherever the clause it subsumes would be (two refutations through
+the proof gate in `tests/gausssubsumed.rs`). The reading spends only what
+the stage's limit leaves after the reading as it was, so it never takes a
+constraint away.
+
+**What was done, in order.**
+
+1. The census of the first build on the 1,169 formulas of the three tracks:
+   a constraint is read on 74 formulas.
+2. The clock on those 74: the default against the default with the option,
+   one frozen build, started at the same moment on two neighbouring cores,
+   seed 0, 1,800 s; then seeds 1 and 2 on the 4 formulas that changed
+   sides.
+3. The Codex review (two rounds; the second found nothing) and the census
+   of the final build: it reads a constraint on 82 formulas. The 8 that the
+   first build missed were run on the clock by the orchestrator on
+   2026-12-13, with the same tool, build and settings.
+4. The gates on the committed source, run again on 2026-12-13: build, every
+   test file, the new test file and the parity unit tests without
+   `--release`, the smoke test 9 of 9.
+
+**The result: on the 82 formulas where the option reads a constraint, it
+solves 4 more and loses none at seed 0, and one of the four has a cause.**
+
+| seed 0, 1,800 s | formulas | default | with the option |
+|---|---|---|---|
+| the first build's list | 74 | 57 | 61 |
+| the 8 only the final build reads | 8 | 3 | 3 |
+| summed seconds where both solve | 60 | 6,576 | 6,965 |
+
+No contradiction. Answers confirmed: default 59 and 1 refutation whose
+proof check did not finish; with the option 63 and 1 not finished. What
+each formula that moved did:
+
+| formula | default | with the option | why |
+|---|---|---|---|
+| `two-trees-511v` (2024) | 433 constraints; no answer at seeds 0 and 1, 134 s at seed 2 | 509 constraints; elimination fixes 120 variables when the matrix is built; a model with no conflict in 0.5 to 0.6 s at seeds 0, 1 and 2 | the 76 constraints read |
+| `StConn_8_32` (2024, no model) | 148 constraints; the engine propagates nothing and turns itself off; refuted in 514 s | 508; the engine propagates (150,103 times, 13,813 of the conflicts); refuted in 18 s | the 360 constraints read |
+| `Grain_no_init_ver1_out200_known_last105_0_u` (no model) | 1,150 constraints, 583 s | 1,224, 809 s | the engine works more and the search is longer |
+| `002`, `ContextModel_output_6_3_8`, `_6_5_6` (models) | no answer at seed 0 | models in 135 to 1,192 s | see below |
+| `ContextModel_output_7_3_9` (model) | 53 s | 468 s | see below |
+
+On the ContextModel (social golfer) formulas the engine is built only
+because of the option, propagates nothing and turns itself off by its
+yield check after about 65M ticks; on `002` it is built in both arms (256
+constraints, 384 with the option) and turns itself off in both after a few
+dozen propagations. While the engine is attached its variables are kept out
+of variable elimination, so another set of constraints gives another
+search: this is a change of the search, not reasoning. At the fresh
+seeds 1 and 2 the four that changed sides at seed 0 are solved in 5 of 8
+runs with the option and 3 of 8 without (`two-trees-511v` 2 against 1, `002`
+1 against 1, `6_3_8` 1 against 0, `6_5_6` 1 against 1). Stable mode alone
+finds `6_3_8` and `6_5_6` too (search modes, stage 1, 2026-12-13). On the 8
+formulas the first build missed, `brocard_problem_large` and the two
+`sum_of_three_cubes` formulas have the same search and the same work in
+both arms, and the other five are unsolved in both.
+
+**Cost.** The reading itself on the 1,038 formulas where it runs: median
+8,894 ticks, 90th percentile 719,351, the largest 48.7M, 458.2M in all
+(about 25 s over the three tracks at 54 ns a tick). The larger cost is the
+engine built for nothing: in the clock run the option builds it on 20
+formulas where the default does not (the seven ContextModel formulas, six
+PRP, five random-gate circuits, `ecarev-110-4099-22-30-7`,
+`5col100_15_6`), it propagates on none of them, and it costs 739M ticks
+there, up to 71M on one formula.
+
+**The same search.** With the option off the build is the build before,
+every exact field: 100 of the 100 medium formulas and 9 of 9 on the stock
+path (the build with both reader options of the day, `13-j82`). With both
+options on, 370 of the 400 formulas of 2025 have the same search to 100,000
+conflicts with the work higher by the readers' own work exactly; the 23
+where one of them reads something and 7 cut by the wall limit were not
+compared.
+
+**Caveats.**
+- One seed for the 74 and the 8; three seeds only for the 4 that changed
+  sides. The gain with a cause is one formula, `two-trees-511v`, which the
+  default also solves at one seed in three, and one formula sped up 29
+  times.
+- The ContextModel moves (three gains, one loss of 9 times) come from
+  variables kept out of elimination, not from what the engine derives; three
+  seeds do not say whether that helps the family or is luck.
+- Only the parity engine takes these constraints; the parity pass before the
+  search still reads the constraints as written.
+
+**Not on by default; the owner's call.** The 2026 holdout was not looked at.
+
+Rule: **a census made with one build does not list the formulas of the next
+build: when a review changes what a reading takes, run the census again
+before the clock run is read** (the first build's census missed 8 formulas
+that the final build reads; on these 8 nothing changed, but three of them
+have a model and could have).
+
+**Names.** Option `gausssubsumed` (0 or 1, default 0; it acts only with
+`gauss` on). Code: `src/structparity.rs` (`subsumed`), the call in
+`src/structure.rs`. Tests: `tests/gausssubsumed.rs`, the module's unit
+tests. Frozen builds: `13-j80-readers-snapshot` (the first census),
+`13-j82-readers-snapshot` (`4d75a17a`; the final census, the clock runs,
+the same-search checks; its source is the committed source). Scripts and
+outputs: `log/readers-2026-12-11/` (`census.py`, `census.tsv`,
+`census-b82.tsv`, `clock.py`, `clockB/`, `clockBgap/`, `tables.py`,
+`gatesB*.txt`). Tables: `benchmarks/rl/gausssubsumed_census_2026-12-12.tsv`
+(the final build's reading, the first build's beside it),
+`benchmarks/rl/gausssubsumed_clock_2026-12-12.tsv`. Rules: `CONVENTIONS.md`,
+"The structure pass", the item "Parity constraints with a subsumed clause".
+
 ## Count notes: does handing them over help, where do they arise, and a start from a rough solution (2026-12-08/09; bead `SAT-playground-d96.29`; measured, no solver code)
 
 **The question.** "Timetable models" (below) found that an outside solver

@@ -1266,6 +1266,28 @@ work is **solver 13** and the RL scheduler on top of it.
   **a comparison run with two new options on cannot tell their shares apart
   where one of them reads something: give each option an arm of its own**.
   Not on by default: the owner's call. The 2026 holdout was not looked at.
+  *Parity constraints with a clause subsumed by a shorter one* (2026-12-12/13;
+  bead `d96.31.9`; solver README, the section of that name; option
+  `gausssubsumed`, **off by default**). The parity engine's reading also
+  takes an XOR constraint one of whose clauses is missing when a shorter
+  clause of the formula lies inside the missing one (`x xor y xor z = 0`
+  with `(x y)` in place of `(x y -z)`); the parity pass before the search
+  does not. It reads a constraint on 82 of the 1,169 formulas; on those, at
+  seed 0 and 1,800 s, **64 solved against 60**, no loss, no contradiction.
+  The gain with a cause is `two-trees-511v` (2024): 509 constraints in
+  place of 433, elimination fixes 120 variables at the build of the matrix,
+  a model with no conflict in half a second at three seeds (the default: one
+  seed in three). `StConn_8_32` is refuted in 18 s in place of 514. The
+  other moves (three ContextModel and `002` models gained, one ContextModel
+  9 times slower) are a changed search: the engine is attached, derives
+  nothing, and keeps its variables out of variable elimination until it
+  turns itself off; on 20 formulas the option builds it for nothing (739M
+  ticks). The reading costs 458M ticks over the three tracks. The readers
+  agent stopped on its model's usage limit before the commit; the
+  orchestrator ran the gates again and the 8 formulas the final build reads
+  that the clock run lacked. Rule: **when a review changes what a reading
+  takes, run its census again before the clock run is read**. Not on by
+  default: the owner's call. The 2026 holdout was not looked at.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

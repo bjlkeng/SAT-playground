@@ -659,6 +659,42 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   build. `tools/wide-gates` is the census tool the reading was measured
   with before it was built; its look is the solver's, its cut is an
   estimate (it has no rule for agreeing rows).
+- **Parity constraints with a subsumed clause (`src/structparity.rs`:
+  `subsumed`; option `gausssubsumed`, off by default; bead
+  `SAT-playground-d96.31.9`).** `x xor y xor z = 0` is four clauses; with
+  `(x y -z)` missing and `(x y)` in the formula the constraint still holds.
+  (1) *For the parity engine's reading only* (`xors`). The parity pass
+  (`closed_systems`) reads the constraints as the formula writes them: a
+  system is closed when its variables occur in its own clauses only, and the
+  shorter clause is a clause outside them; and the flip of a cycle has to
+  map every clause onto a clause. (2) *It never takes a constraint away.*
+  It runs after the reading as it was, in the same order and with the same
+  work, and spends only what the stage's base limit leaves after the scan
+  that follows it (a unit a literal and a clause at the most, `reserve`): a
+  piece that the rest does not cover ends this part and keeps what was read.
+  Without that, a reading that fits its limit without the option could run
+  past it with the option, and the engine would get nothing. (3) *What is
+  read*: a group over k >= 3 variables that is no constraint, holds at
+  least half of the 2^(k-1) clauses of one parity, and has a shorter clause
+  of the formula (a unit clause, or a clause filed under a subset of the
+  variable set) inside each missing one. The shorter clauses are looked up
+  in the reading's own table of the groups; this part makes no table but
+  the sorted list of the unit clauses, which grows through `room`. A
+  formula without a candidate pays for a walk over its groups. (4) *The
+  constraint's clause list is the clauses that are there.* The shorter
+  clause stays a clause outside the constraints, so its variables count as
+  mixed and are no helpers of the engine. (5) *No line of a proof is
+  written here.* The engine's proof derives a constraint's parity from the
+  formula by unit propagation (`gaussproof::base_of`, the `rup` lines), and
+  a shorter clause is falsified wherever the clause it subsumes would be.
+  **If that derivation is ever changed to name the constraint's clauses by
+  their ids, this reading has to hand over the ids of the shorter clauses.**
+  After any change: `cargo test --bin sat-solver structparity`, `cargo test
+  --test gausssubsumed` (two refutations through the gate, at the build of
+  the matrix and in the search; once without `--release` too),
+  `two-trees-511v` of the 2024 track with `--gausssubsumed=1` (76
+  constraints read, a model with no conflict), and
+  `log/readers-2026-12-11/same.py` on a frozen build.
 - **A guess is allowed only where a verification follows it** (the
   pairing of entries refinement cannot tell apart, the rows a second
   anchor sorts). A guessed matrix that fails is retried once with the

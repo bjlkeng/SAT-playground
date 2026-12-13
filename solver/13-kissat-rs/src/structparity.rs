@@ -57,10 +57,91 @@ struct Xor {
     parity: u32,
 }
 
+/// What the reading of parity constraints with a subsumed clause did
+/// (option gausssubsumed; `subsumed` below).
+#[derive(Default, Debug)]
+pub struct Subsumed {
+    /// The groups with at least half of one parity's clauses and not all.
+    pub candidates: u64,
+    /// Those read as a constraint: every missing clause is subsumed.
+    pub read: u64,
+    /// The missing clauses that a shorter clause of the formula stands for.
+    pub clauses: u64,
+    /// The work of this part, on the clock.
+    pub work: u64,
+    /// Why it ended early ("" when it did not): "limit", "no-room",
+    /// "stopped".
+    pub cut: &'static str,
+}
+
+/// One group of clauses over one variable set: the constraint when its
+/// clauses hold every sign pattern of one parity. `Err`: the budget or a
+/// termination request.
+#[allow(clippy::too_many_arguments)]
+fn strict(f: &Formula, gi: usize, vars: &[i32], clauses: &[u32], work: &mut u64, budget: u64, ticks: &mut u64, stop: &std::sync::atomic::AtomicBool) -> Result<Option<Xor>, ()> {
+    if gi % 1024 == 0 {
+        *ticks = *work;
+        if *work > budget || stop.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err(());
+        }
+    }
+    let k = vars.len();
+    let need = 1usize << (k - 1);
+    *work += 1;
+    if clauses.len() < need {
+        return Ok(None);
+    }
+    *work += (clauses.len() % 1024) as u64 * k as u64; // the rest is charged inside the scan
+    // the clause with negatives on an odd number of the variables
+    // forbids the pattern with an odd number of trues: group by parity
+    let mut by_parity: [Vec<u32>; 2] = [Vec::new(), Vec::new()];
+    let mut seen: [HashMap<u64, ()>; 2] = [HashMap::new(), HashMap::new()];
+    for (ni, &ci) in clauses.iter().enumerate() {
+        if ni % 1024 == 1023 {
+            // a group may hold any number of duplicate clauses
+            *work += 1024 * k as u64;
+            *ticks = *work;
+            if *work > budget || stop.load(std::sync::atomic::Ordering::Relaxed) {
+                return Err(());
+            }
+        }
+        let c = f.clause(ci as usize);
+        let mut pattern: u64 = 0;
+        let mut negatives = 0usize;
+        for &l in c {
+            let pos = vars.binary_search(&l.abs()).unwrap();
+            if l < 0 {
+                negatives += 1;
+                pattern |= 1 << pos;
+            }
+        }
+        let parity = negatives & 1;
+        if seen[parity].insert(pattern, ()).is_none() {
+            by_parity[parity].push(ci);
+        }
+    }
+    for parity in 0..2 {
+        if by_parity[parity].len() == need {
+            // these clauses forbid every pattern with `parity` trues
+            return Ok(Some(Xor { vars: vars.to_vec(), clauses: by_parity[parity].clone(), parity: 1 - parity as u32 }));
+        }
+    }
+    Ok(None)
+}
+
 /// The XOR constraints of the formula: groups of clauses over one variable
-/// set that are exactly the sign patterns of one parity.
-fn extract(f: &Formula, work: &mut u64, budget: u64, ticks: &mut u64, stop: &std::sync::atomic::AtomicBool) -> Vec<Xor> {
+/// set that are exactly the sign patterns of one parity. With `sub` (the
+/// parity engine's reading under the option gausssubsumed), also the
+/// groups that lack some of those clauses when a shorter clause of the
+/// formula stands for each missing one (`subsumed`); that part works
+/// within `budget - reserve`, so that it never spends what the caller
+/// still needs.
+fn extract(f: &Formula, work: &mut u64, budget: u64, ticks: &mut u64, stop: &std::sync::atomic::AtomicBool, sub: Option<(&mut Subsumed, u64)>) -> Vec<Xor> {
     let mut groups: HashMap<Vec<i32>, Vec<u32>> = HashMap::new();
+    // (option gausssubsumed: the unit clauses, for the second part; the
+    // list grows with the formula and asks the memory guard, src/room.rs)
+    let mut units: Vec<i32> = Vec::new();
+    let mut units_whole = true;
     for i in 0..f.len() {
         if i % 4096 == 0 {
             *ticks = *work; // published for a signal during the pass
@@ -74,6 +155,13 @@ fn extract(f: &Formula, work: &mut u64, budget: u64, ticks: &mut u64, stop: &std
         let c = f.clause(i);
         *work += c.len() as u64 + 1;
         if c.len() < 2 || c.len() > MAX_K {
+            if sub.is_some() && c.len() == 1 && units_whole {
+                if units.len() < units.capacity() || crate::room::try_make_room(&mut units, 1) {
+                    units.push(c[0]);
+                } else {
+                    units_whole = false;
+                }
+            }
             continue;
         }
         let mut key: Vec<i32> = c.iter().map(|l| l.abs()).collect();
@@ -85,61 +173,229 @@ fn extract(f: &Formula, work: &mut u64, budget: u64, ticks: &mut u64, stop: &std
         groups.entry(key).or_default().push(i as u32);
     }
     let mut out = Vec::new();
-    // groups in the order of their first clause: the same input charges
-    // the same work whatever the hash seed, so a tick limit is deterministic
-    let mut ordered: Vec<(Vec<i32>, Vec<u32>)> = groups.into_iter().collect();
-    ordered.sort_unstable_by_key(|(_, clauses)| clauses[0]);
-    for (gi, (vars, clauses)) in ordered.into_iter().enumerate() {
-        if gi % 1024 == 0 {
-            *ticks = *work;
-            if *work > budget || stop.load(std::sync::atomic::Ordering::Relaxed) {
-                return Vec::new();
+    let Some((stats, reserve)) = sub else {
+        // groups in the order of their first clause: the same input charges
+        // the same work whatever the hash seed, so a tick limit is deterministic
+        let mut ordered: Vec<(Vec<i32>, Vec<u32>)> = groups.into_iter().collect();
+        ordered.sort_unstable_by_key(|(_, clauses)| clauses[0]);
+        for (gi, (vars, clauses)) in ordered.into_iter().enumerate() {
+            match strict(f, gi, &vars, &clauses, work, budget, ticks, stop) {
+                Err(()) => return Vec::new(),
+                Ok(Some(x)) => out.push(x),
+                Ok(None) => {}
             }
         }
+        return out;
+    };
+    // the same reading in the same order, with the groups left in their
+    // table: the second part looks the shorter clauses up there, so it
+    // needs no table of its own
+    let mut ordered: Vec<(&Vec<i32>, &Vec<u32>)> = groups.iter().collect();
+    ordered.sort_unstable_by_key(|(_, clauses)| clauses[0]);
+    let mut is_xor: Vec<bool> = vec![false; ordered.len()];
+    for (gi, (vars, clauses)) in ordered.iter().enumerate() {
+        match strict(f, gi, vars, clauses, work, budget, ticks, stop) {
+            Err(()) => return Vec::new(),
+            Ok(Some(x)) => {
+                is_xor[gi] = true;
+                out.push(x);
+            }
+            Ok(None) => {}
+        }
+    }
+    *ticks = *work;
+    if *work > budget || stop.load(std::sync::atomic::Ordering::Relaxed) {
+        // (the caller sees the same and drops the reading, as without the option)
+        return out;
+    }
+    let before = *work;
+    stats.cut = if !units_whole {
+        // (the list of the unit clauses found no room: without it a group
+        // could be read wrongly as lacking a clause, never the other way,
+        // but the part is left out whole)
+        "no-room"
+    } else {
+        match subsumed(f, &groups, &ordered, &is_xor, &mut units, &mut out, work, budget.saturating_sub(reserve), ticks, stop, stats) {
+            Ok(()) => "",
+            Err(why) => why,
+        }
+    };
+    stats.work = *work - before;
+    *ticks = *work;
+    out
+}
+
+/// Parity constraints with a subsumed clause (bead SAT-playground-d96.31.9,
+/// option gausssubsumed). `x xor y xor z = 0` is four clauses; when one of
+/// them, say `(x y -z)`, is not in the formula but `(x y)` is, the formula
+/// still implies the constraint: every model of `(x y)` satisfies
+/// `(x y -z)`. The reading above wants all four and reads nothing.
+///
+/// Here: a group over k >= 3 variables that is no constraint yet and holds
+/// at least half of the 2^(k-1) clauses of one parity is a candidate. Each
+/// missing clause of that parity is looked for among the shorter clauses of
+/// the formula over a part of the group's variables (a unit clause, or a
+/// clause filed under a subset of the variable set): a clause D subsumes
+/// the missing clause C when every literal of D is in C. When every
+/// missing clause is subsumed the group is a constraint, with the clauses
+/// it has as its clause list. Nothing is added to the formula and nothing
+/// is written to a proof here: the parity engine's proof derives a
+/// constraint from the formula by unit propagation (src/gaussproof.rs),
+/// and a shorter clause propagates wherever the clause it subsumes would.
+///
+/// The work is paid before it is done, against `limit`; a piece the limit
+/// does not cover ends this part and keeps what was read ("limit"). The
+/// shorter clauses are looked up in the reading's own table of the groups
+/// by variable set (`groups`), so this part makes no table of its own but
+/// the sorted list of the unit clauses (`units`, collected by the reading);
+/// a formula without a candidate pays for the walk over its groups alone.
+/// Every payment goes onto the solver's clock at once (`ticks`), so a run
+/// that a signal ends inside this part reports the work it did (review
+/// round 1: it was published at the part's end only); and a long list of
+/// clauses is paid 1,024 at a time, so that a termination request does not
+/// wait for the whole of it.
+#[allow(clippy::too_many_arguments)]
+fn subsumed(
+    f: &Formula,
+    groups: &HashMap<Vec<i32>, Vec<u32>>,
+    ordered: &[(&Vec<i32>, &Vec<u32>)],
+    is_xor: &[bool],
+    units: &mut Vec<i32>,
+    out: &mut Vec<Xor>,
+    work: &mut u64,
+    limit: u64,
+    ticks: &mut u64,
+    stop: &std::sync::atomic::AtomicBool,
+    stats: &mut Subsumed,
+) -> Result<(), &'static str> {
+    let mut pay = |n: u64| -> Result<(), &'static str> {
+        if stop.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err("stopped");
+        }
+        match work.checked_add(n) {
+            Some(w) if w <= limit => {
+                *work = w;
+                *ticks = w;
+                Ok(())
+            }
+            _ => Err("limit"),
+        }
+    };
+    // the walk over the groups is one piece
+    pay(ordered.len() as u64 / 8 + 1)?;
+    let mut ready = false;
+    for (gi, &(vars, clauses)) in ordered.iter().enumerate() {
         let k = vars.len();
         let need = 1usize << (k - 1);
-        *work += 1;
-        if clauses.len() < need {
+        if k < 3 || is_xor[gi] || clauses.len() < need / 2 {
             continue;
         }
-        *work += (clauses.len() % 1024) as u64 * k as u64; // the rest is charged inside the scan
-        // the clause with negatives on an odd number of the variables
-        // forbids the pattern with an odd number of trues: group by parity
-        let mut by_parity: [Vec<u32>; 2] = [Vec::new(), Vec::new()];
-        let mut seen: [HashMap<u64, ()>; 2] = [HashMap::new(), HashMap::new()];
-        for (ni, &ci) in clauses.iter().enumerate() {
-            if ni % 1024 == 1023 {
-                // a group may hold any number of duplicate clauses
-                *work += 1024 * k as u64;
-                *ticks = *work;
-                if *work > budget || stop.load(std::sync::atomic::Ordering::Relaxed) {
-                    return Vec::new();
+        // the sign patterns the group has, by parity (bit j of a pattern:
+        // the literal of vars[j] is negative)
+        let mut have = [[0u64; 4]; 2];
+        let mut count = [0usize; 2];
+        let mut firsts: [Vec<u32>; 2] = [Vec::new(), Vec::new()];
+        // (a group may hold any number of copies of a clause)
+        for piece in clauses.chunks(1024) {
+            pay(piece.len() as u64 * k as u64 / 2 + 2)?;
+            for &ci in piece {
+                let mut pattern = 0usize;
+                for &l in f.clause(ci as usize) {
+                    if l < 0 {
+                        pattern |= 1 << vars.binary_search(&l.abs()).unwrap();
+                    }
                 }
-            }
-            let c = f.clause(ci as usize);
-            let mut pattern: u64 = 0;
-            let mut negatives = 0usize;
-            for &l in c {
-                let pos = vars.binary_search(&l.abs()).unwrap();
-                if l < 0 {
-                    negatives += 1;
-                    pattern |= 1 << pos;
+                let parity = pattern.count_ones() as usize & 1;
+                if have[parity][pattern >> 6] >> (pattern & 63) & 1 == 0 {
+                    have[parity][pattern >> 6] |= 1 << (pattern & 63);
+                    count[parity] += 1;
+                    firsts[parity].push(ci);
                 }
-            }
-            let parity = negatives & 1;
-            if seen[parity].insert(pattern, ()).is_none() {
-                by_parity[parity].push(ci);
             }
         }
         for parity in 0..2 {
-            if by_parity[parity].len() == need {
-                // these clauses forbid every pattern with `parity` trues
-                out.push(Xor { vars: vars.clone(), clauses: by_parity[parity].clone(), parity: 1 - parity as u32 });
+            if count[parity] < need / 2 || count[parity] >= need {
+                continue;
+            }
+            stats.candidates += 1;
+            if !ready {
+                // the unit clauses, sorted, for the look-up of a literal
+                let n = units.len() as u64;
+                pay(n * (64 - n.leading_zeros() as u64 + 1) / 8 + 1)?;
+                units.sort_unstable();
+                ready = true;
+            }
+            // the patterns of this parity that some shorter clause covers:
+            // a clause over the positions `fixed` with the signs `value`
+            // subsumes every pattern that has those signs there
+            let mut covered = [0u64; 4];
+            let mut left = need - count[parity];
+            let cover = |fixed: usize, value: usize, covered: &mut [u64; 4], left: &mut usize| {
+                let free = !fixed & ((1 << k) - 1);
+                // every subset of the free positions
+                let mut s = free;
+                loop {
+                    let pattern = value | s;
+                    if pattern.count_ones() as usize & 1 == parity && have[parity][pattern >> 6] >> (pattern & 63) & 1 == 0 && covered[pattern >> 6] >> (pattern & 63) & 1 == 0 {
+                        covered[pattern >> 6] |= 1 << (pattern & 63);
+                        *left -= 1;
+                    }
+                    if s == 0 {
+                        break;
+                    }
+                    s = (s - 1) & free;
+                }
+            };
+            pay(k as u64 * (2 + (1u64 << k) / 16))?;
+            for (j, &v) in vars.iter().enumerate() {
+                // a unit clause (v) subsumes the clauses that hold v, a unit
+                // clause (-v) those that hold -v
+                if units.binary_search(&v).is_ok() {
+                    cover(1 << j, 0, &mut covered, &mut left);
+                }
+                if units.binary_search(&-v).is_ok() {
+                    cover(1 << j, 1 << j, &mut covered, &mut left);
+                }
+            }
+            let mut part: Vec<i32> = Vec::with_capacity(k);
+            let mut mask = 3usize;
+            while left > 0 && mask < (1 << k) - 1 {
+                if mask.count_ones() >= 2 {
+                    pay(2)?;
+                    part.clear();
+                    part.extend((0..k).filter(|&j| mask >> j & 1 == 1).map(|j| vars[j]));
+                    if let Some(shorter) = groups.get(part.as_slice()) {
+                        let width = mask.count_ones() as u64;
+                        'shorter: for piece in shorter.chunks(1024) {
+                            pay(piece.len() as u64 * (width + 1 + (1u64 << (k as u64 - width)) / 8))?;
+                            for &ci in piece {
+                                let mut value = 0usize;
+                                for &l in f.clause(ci as usize) {
+                                    if l < 0 {
+                                        value |= 1 << vars.binary_search(&l.abs()).unwrap();
+                                    }
+                                }
+                                cover(mask, value, &mut covered, &mut left);
+                                if left == 0 {
+                                    break 'shorter;
+                                }
+                            }
+                        }
+                    }
+                }
+                mask += 1;
+            }
+            if left == 0 {
+                // every clause of this parity is in the formula or subsumed
+                // by a shorter clause of it: the constraint holds
+                stats.read += 1;
+                stats.clauses += (need - count[parity]) as u64;
+                out.push(Xor { vars: vars.clone(), clauses: std::mem::take(&mut firsts[parity]), parity: 1 - parity as u32 });
                 break;
             }
         }
     }
-    out
+    Ok(())
 }
 
 /// The XOR constraints of the formula for the parity engine
@@ -147,14 +403,20 @@ fn extract(f: &Formula, work: &mut u64, budget: u64, ticks: &mut u64, stop: &std
 /// per variable whether it occurs in a clause outside those XORs (a
 /// variable that does not is the engine's to drop once it has pivoted on
 /// it: the XOR clauses themselves still fix it).
-pub fn xors(f: &Formula, budget: u64, ticks: &mut u64, stop: &std::sync::atomic::AtomicBool) -> (Vec<(Vec<i32>, u32)>, Vec<bool>) {
+pub fn xors(f: &Formula, budget: u64, ticks: &mut u64, stop: &std::sync::atomic::AtomicBool, subsumed: bool) -> (Vec<(Vec<i32>, u32)>, Vec<bool>, Option<Subsumed>) {
     // as closed_systems counts: `work` is the absolute tick count
     let mut work = *ticks;
-    let xors = extract(f, &mut work, budget, ticks, stop);
+    // (option gausssubsumed: the constraints with a subsumed clause are
+    // read within what the budget leaves after the scan below, which costs
+    // at most a unit a literal and a clause)
+    let mut stats = Subsumed::default();
+    let reserve = f.lits.len() as u64 + f.len() as u64;
+    let xors = extract(f, &mut work, budget, ticks, stop, if subsumed { Some((&mut stats, reserve)) } else { None });
+    let stats = if subsumed { Some(stats) } else { None };
     *ticks = work;
     if xors.len() < 2 || work > budget || stop.load(std::sync::atomic::Ordering::Relaxed) {
         // nothing for the engine, or the budget is spent: no second scan
-        return (Vec::new(), Vec::new());
+        return (Vec::new(), Vec::new(), stats);
     }
     let mut in_xor: Vec<bool> = vec![false; f.len()];
     for x in &xors {
@@ -167,7 +429,7 @@ pub fn xors(f: &Formula, budget: u64, ticks: &mut u64, stop: &std::sync::atomic:
         if i % 4096 == 0 {
             *ticks = work;
             if work > budget || stop.load(std::sync::atomic::Ordering::Relaxed) {
-                return (Vec::new(), Vec::new());
+                return (Vec::new(), Vec::new(), stats);
             }
         }
         if in_xor[i] || f.taut[i] {
@@ -180,7 +442,7 @@ pub fn xors(f: &Formula, budget: u64, ticks: &mut u64, stop: &std::sync::atomic:
         }
     }
     *ticks = work;
-    (xors.into_iter().map(|x| (x.vars, x.parity)).collect(), mixed)
+    (xors.into_iter().map(|x| (x.vars, x.parity)).collect(), mixed, stats)
 }
 
 struct Prop<'a> {
@@ -795,7 +1057,12 @@ fn flips(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, stop:
 /// Step one: closed XOR systems as graphs (the module text).
 fn closed_systems(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, stop: &std::sync::atomic::AtomicBool) {
     let mut work = *ticks;
-    let xors = extract(f, &mut work, budget, ticks, stop);
+    // (the constraints as the formula writes them, every clause there: a
+    // constraint that a shorter clause holds up, option gausssubsumed, is
+    // of no use here. A system is closed when its variables occur in its
+    // own clauses only, and the shorter clause is a clause outside them;
+    // and the flip of a cycle has to map every clause onto a clause.)
+    let xors = extract(f, &mut work, budget, ticks, stop, None);
     *ticks = work;
     if xors.is_empty() || work > budget {
         return;
@@ -1036,4 +1303,117 @@ fn closed_systems(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u
         p.propagated,
         if derived.refuted { ", refuted" } else { "" }
     ));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::AtomicBool;
+
+    fn formula(clauses: &[Vec<i32>]) -> Formula {
+        let mut lits: Vec<i32> = Vec::new();
+        let mut max = 0;
+        for c in clauses {
+            for &l in c {
+                lits.push(l);
+                max = max.max(l.abs());
+            }
+            lits.push(0);
+        }
+        crate::structure::build_formula(&lits, max)
+    }
+
+    fn xor_clauses(vars: &[i32], parity: u32) -> Vec<Vec<i32>> {
+        let k = vars.len();
+        (0..1u32 << k).filter(|p| p.count_ones() % 2 != parity).map(|p| (0..k).map(|i| if p >> i & 1 == 1 { -vars[i] } else { vars[i] }).collect()).collect()
+    }
+
+    #[test]
+    fn a_constraint_with_a_subsumed_clause_is_read_for_the_engine_only() {
+        // x1 xor x2 xor x3 = 0 with (x1 x2 -x3) taken out and (x1 x2) there;
+        // x2 xor x3 xor x4 = 1 whole
+        let mut cl: Vec<Vec<i32>> = vec![vec![-1, -2, -3], vec![-1, 2, 3], vec![1, -2, 3], vec![1, 2]];
+        cl.extend(xor_clauses(&[2, 3, 4], 1));
+        let f = formula(&cl);
+        let stop = AtomicBool::new(false);
+        let mut ticks = 0u64;
+        let (xors_off, _, none) = xors(&f, u64::MAX, &mut ticks, &stop, false);
+        // (one constraint is nothing for the engine)
+        assert!(xors_off.is_empty() && none.is_none());
+        let strict_work = ticks;
+        let mut ticks = 0u64;
+        let (xors_on, mixed, stats) = xors(&f, u64::MAX, &mut ticks, &stop, true);
+        let stats = stats.unwrap();
+        assert_eq!(xors_on, vec![(vec![2, 3, 4], 1), (vec![1, 2, 3], 0)]);
+        assert_eq!((stats.candidates, stats.read, stats.clauses, stats.cut), (1, 1, 1, ""));
+        // the shorter clause is a clause outside the constraints: its
+        // variables are mixed, x3 and x4 are not
+        assert_eq!(&mixed[1..], &[true, true, false, false]);
+        assert!(stats.work > 0 && ticks > strict_work);
+        // the parity pass's reading takes the constraints as written
+        let mut work = 0u64;
+        let mut t = 0u64;
+        assert_eq!(extract(&f, &mut work, u64::MAX, &mut t, &stop, None).len(), 1);
+    }
+
+    #[test]
+    fn the_second_part_never_passes_what_the_budget_leaves_and_never_takes_a_constraint_away() {
+        // 30 constraints of three variables in a chain, every other one
+        // weakened: at every budget the reading with the option holds at
+        // least the constraints of the reading without it, and its work
+        // stays inside the budget less the scan that follows
+        let mut cl: Vec<Vec<i32>> = Vec::new();
+        for i in 0..30 {
+            let vars = [2 * i + 1, 2 * i + 2, 2 * i + 3];
+            let mut x = xor_clauses(&vars, (i % 2) as u32);
+            if i % 2 == 0 {
+                let c = x.remove((i as usize) % 4);
+                x.push(c[..2].to_vec());
+            }
+            cl.extend(x);
+        }
+        let f = formula(&cl);
+        let stop = AtomicBool::new(false);
+        let reserve = f.lits.len() as u64 + f.len() as u64;
+        let mut whole = 0u64;
+        let (all, _, stats) = xors(&f, u64::MAX, &mut whole, &stop, true);
+        assert_eq!((all.len(), stats.unwrap().read), (30, 15));
+        let (mut cut, mut read) = (0, 0);
+        for budget in 0..whole + reserve + 50 {
+            let mut t_off = 0u64;
+            let (off, _, _) = xors(&f, budget, &mut t_off, &stop, false);
+            let mut t_on = 0u64;
+            let (on, _, stats) = xors(&f, budget, &mut t_on, &stop, true);
+            let stats = stats.unwrap();
+            assert!(on.len() >= off.len(), "budget {}: {} with the option, {} without", budget, on.len(), off.len());
+            if stats.read == 0 {
+                assert_eq!(t_on, t_off + stats.work, "budget {}: the option's own work", budget);
+            } else {
+                // (the scan after it passes over the clauses of the new
+                // constraints)
+                assert!(t_on <= t_off + stats.work, "budget {}", budget);
+            }
+            if stats.work > 0 {
+                // the option's part worked: it ended where the scan after
+                // it still fits (the reading itself looks at its budget
+                // only now and then, and can end past it without the option)
+                assert!(t_on <= budget, "budget {}: {} ticks", budget, t_on);
+            }
+            if !off.is_empty() {
+                assert_eq!(on.len(), off.len() + stats.read as usize, "budget {}", budget);
+                if stats.cut == "limit" {
+                    cut += 1;
+                } else {
+                    assert_eq!((stats.cut, stats.read), ("", 15), "budget {}", budget);
+                    read += 1;
+                }
+            }
+        }
+        assert!(cut >= 1 && read >= 1, "{} budgets cut the part, {} covered it", cut, read);
+        // a termination request: the part does nothing
+        let stop = AtomicBool::new(true);
+        let mut t = 0u64;
+        let (none, _, _) = xors(&f, u64::MAX, &mut t, &stop, true);
+        assert!(none.is_empty());
+    }
 }
