@@ -17842,6 +17842,109 @@ Measured December 11–12, 2026 on the Xeon Gold 6154 host, two jobs at
 raw results and worked pigeonhole example are in
 `log/symdyn-2026-12-11/`. Bead `SAT-playground-1p7`.
 
+## Giving the earlier timeouts 5,000 seconds
+
+How many formulas left unsolved at 1,800 seconds does the default solve
+within the competition's 5,000 seconds? The rerun returned **53 answers
+on 180 distinct formulas**. The checkers confirmed 52. One proof check
+ran out of time.
+
+**Example.** Take `(a ∨ b) (a ∨ ¬b) (¬a ∨ b)`.
+
+1. Decide `a = 0`. The first two clauses force opposite values of `b`.
+   A time limit here leaves the formula unsolved.
+2. Backtrack and try `a = 1`. The last clause forces `b = 1`. This is
+   a model. If the solver reaches it at 4,900 s it counts. At 5,030 s
+   it goes on the list for a rerun on a quiet host.
+3. Check the answer separately. For SAT, test the model against every
+   input clause. For UNSAT, replay the proof. Time spent checking
+   does not count against solver time.
+
+**Measurement.**
+
+1. Take the 183 track entries left unsolved in the earlier run with
+   both new steps on. One coloring formula occurs in three tracks and
+   one knight's tour formula in two. Run each distinct input once.
+2. Use the December 11 default at seed 0. Allow 5,500 s of wall time
+   so answers just beyond 5,000 s are visible. Keep the cutoff at
+   5,000 s. The earlier run used 32 jobs. This one used 24, with other
+   work on separate cores on the same Xeon Gold 6154 host. The limit
+   was 16,000 MiB per solver. No run needed a memory retry.
+3. Match the 2023 and 2024 entries to the main-track results by the
+   original competition hash in the suite manifest. Use the earliest
+   track's family for each distinct input in the combined totals.
+
+| Solver time on the rerun | SAT | UNSAT | Checks passed | Checks unfinished |
+|---|---:|---:|---:|---:|
+| Through 1,800 s | 2 | 6 | 8 | 0 |
+| Over 1,800 through 5,000 s | 25 | 20 | 44 | 1 |
+| Over 5,000 through 5,500 s | 1 | 1 | 2 | 0 |
+
+The other 125 inputs timed out at 5,500 s. Only 45 answers fell in the
+extra time up to 5,000 s. Eight came within the old limit on this run.
+The host load and build differed, so the entire change cannot be
+attributed to the longer limit.
+
+The solver reported UNSAT on `goldcrest-or-16` in 2,651.232 s. The proof
+checker timed out. The reported answer counts in the benchmark and
+remains unverified. Both late answers passed their checks. Rerun
+`rbsat-v1150c84314gyes10` (SAT, 5,030.309 s) and `gm16spctrc` (UNSAT,
+5,217.693 s) on a quiet host. Neither counts in the 53.
+
+**Selected families.** The first two answer columns count results by
+5,000 s. The last shows how many of those took over 1,800 s.
+
+| Family | Inputs | SAT | UNSAT | In the extra time |
+|---|---:|---:|---:|---:|
+| Scheduling | 18 | 1 | 0 | 1 |
+| Argumentation | 15 | 2 | 2 | 4 |
+| Social golfer | 13 | 1 | 0 | 1 |
+| Profitable robust production | 10 | 0 | 0 | 0 |
+| Independent set | 9 | 0 | 0 | 0 |
+| Oddball | 8 | 5 | 0 | 5 |
+| Lockchart | 7 | 2 | 2 | 4 |
+| Pyramid | 6 | 5 | 0 | 5 |
+| Satcoin | 5 | 0 | 5 | 2 |
+| Hash table safety | 4 | 0 | 4 | 2 |
+
+**Competition comparison.** Each row uses that year's entries, including
+repeats across years. The reference is that year's Kissat. The best single
+solver is the one with the most answers on this subset. The last column
+counts an entry if any main-track solver answered it.
+
+| Track | Entries | Our SAT | Our UNSAT | Reference | Best single solver | Any solver |
+|---|---:|---:|---:|---:|---|---:|
+| 2023 | 67 | 1 | 16 | 21 | SBVA-sbva_cadical, 26 | 45 |
+| 2024 | 60 | 6 | 6 | 14 | AMSAT, 21 | 28 |
+| 2025 | 56 | 21 | 4 | — | — | — |
+
+The three rows give 54 answers because the knight's tour model counts
+in both 2024 and 2025. Every input we answered in the first two rows
+was solved by at least one competition solver. They also solved 28
+entries we missed in 2023 and 16 in 2024. These comparisons use different
+machines and a subset selected for being hard for our solver. They
+cannot rank solvers on a full track.
+
+For example, the default still missed all ten production formulas.
+At least one competition solver answered nine. Changing the search
+schedule on this family is worth testing. A timeout alone cannot
+establish that a new solver method is needed.
+
+The three tables in `benchmarks/rl/` are `long5000_2026-12-13.tsv`
+(183 entries, sum `counted_for_unique_totals` for the distinct count,
+`quiet_rerun` marks the late answers), `long5000_families_2026-12-13.tsv`
+(59 families) and `long5000_solvers_2026-12-13.tsv` (42 main-track
+solvers in 2023 and 14 in 2024). Competition fields are `NA` in 2025.
+A missing competition time in the first two tracks means the table
+records no answer within the limit.
+
+The input list came from `clock_2026-12-10.tsv`, arm `both`. The rerun
+used `13-j79-planeson-snapshot` (`b42d51f4`). Local records are in
+`log/abtest-long5000-2026-12-13-02-39-22/default/results.tsv` and
+`log/long-2026-12-11/` (`run.sh`, `analyse.py`, `tables.py`). The
+competition tables came from `tools/track_report.py` with `fetch`.
+December 13, 2026. Bead `SAT-playground-d96.33`.
+
 ## Theory engines: cutting planes over recovered cardinality constraints, a survey of the unsolved families, and input enumeration (2026-12-09; epic `SAT-playground-d96.31`)
 
 **The question.** The owner, on 2026-12-09, after the measurements of "Count
