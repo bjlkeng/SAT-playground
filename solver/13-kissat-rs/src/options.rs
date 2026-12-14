@@ -319,14 +319,13 @@ kissat_options! {
     (gauss, 1, 0, 1, "parity engine: XOR reasoning inside search"),
     (gausseffort, 0, 0, 100_000, "parity engine work cap (per mille of search ticks, 0 none)"),
     (gausslimit, 256, 1, 100_000, "parity engine matrix size cap (M bits)"),
-    // Not in kissat (bead SAT-playground-d96.31.9, the owner's "1. Yes" of
-    // 2026-12-11; off by default): the engine's reading also takes a parity
+    // Not in kissat. Since 2026-12-14 the engine also reads a parity
     // constraint that lacks some of its clauses when a shorter clause of
     // the formula subsumes each missing one (x xor y xor z = 0 with
     // (x y -z) missing and (x y) there). src/structparity.rs, `subsumed`.
     // It acts only with gauss on, and only on the engine's reading: the
     // parity pass reads the constraints as the formula writes them
-    (gausssubsumed, 0, 0, 1, "parity engine: read a constraint with a clause that a shorter clause subsumes"),
+    (gausssubsumed, 1, 0, 1, "parity engine: read a constraint with a clause that a shorter clause subsumes"),
     (gausswindow, 65536, 1, i32::MAX, "parity engine yield check window (K ticks of its work)"),
     (gaussyield, 20, 0, 1_000_000, "parity engine minimum yield (propagations per M ticks, 0 none)"),
     // Not in kissat (2026-11-23, bead SAT-playground-d96.14.9; an
@@ -369,6 +368,8 @@ kissat_options! {
     (minimizeticks, 1, 0, 1, "count ticks in minimize and shrink"),
     (modeinit, 1000, 10, 100_000_000, "initial focused conflicts limit"),
     (modeint, 1000, 10, 100_000_000, "focused conflicts interval"),
+    // Not in kissat. Value 2 measures the cost without applying the prediction.
+    (modeselect, 0, 0, 2, "choose search mode from input (1 apply, 2 report only)"),
     (otfs, 1, 0, 1, "on-the-fly strengthening"),
     (phase, 1, 0, 1, "initial decision phase"),
     (phasesaving, 1, 0, 1, "enable phase saving"),
@@ -517,14 +518,13 @@ kissat_options! {
     (structenumdelay, 100, 0, 100_000, "the enumeration starts after this share of its cost in search work (%)"),
     (structenumreadticks, 20_000, 0, i32::MAX, "structure pass: work limit of reading the circuit (K)"),
     (structenumticks, 8_000_000, 0, i32::MAX, "work limit of the enumeration (K)"),
-    // Not in kissat (bead SAT-playground-d96.31.8, the owner's "1. Yes" of
-    // 2026-12-11; off by default): the enumeration's reading also takes a
+    // Not in kissat. Since 2026-12-14 the enumeration also reads a
     // gate over 7 to 16 variables that is written as a relation, one clause
     // of all its variables for every value combination that is no row of
     // its table (src/structenum.rs, `look`). It acts only with structenum
     // on. A formula without such a group pays for a count of its clause
     // lengths and is read as without the option
-    (structenumwide, 0, 0, 1, "structure pass: the input enumeration reads gates over 7 to 16 variables"),
+    (structenumwide, 1, 0, 1, "structure pass: the input enumeration reads gates over 7 to 16 variables"),
     (structkara, 1, 0, 1, "structure pass: a Karatsuba side for the arithmetic pass"),
     // the matching pass (bead SAT-playground-d96.24, 2026-12-06,
     // src/structmatch.rs): every clause whose literals all have a "not both"
@@ -609,6 +609,15 @@ kissat_options! {
     (structsortticks, 2_000_000, 0, i32::MAX, "structure pass: sorter work limit (K)"),
     (structsym, 1, 0, 1, "structure pass: symmetry fixing"),
     (structsymext, 0, 0, 1, "structure pass: external symmetry tool"),
+    // Not in kissat (bead SAT-playground-d96.31.10; src/structsym.rs, `Lex`):
+    // the symmetry pass's lex-leader mode. The unit fixings come first; where
+    // the next fixing would derive a longer clause, or nothing transports
+    // while matrices are left, the pass writes one lex-leader chain per pair
+    // of neighbouring rows instead, proved by VeriPB's dominance rule, and
+    // ends. Off by default: the owner's call. structsymlexvars is the most
+    // variables its one order may cover
+    (structsymlex, 0, 0, 1, "structure pass: symmetry, lex-leader chains between neighbouring rows"),
+    (structsymlexvars, 1024, 2, 4_096, "structure pass: symmetry, most variables of the lex-leader order"),
     (structticks, 1_000_000, 0, i32::MAX, "structure pass work limit (K)"),
     // the weighing-puzzle pass (bead SAT-playground-d96.7, 2026-11-30,
     // src/structweigh.rs): the `oddball` formulas read back as the puzzle
@@ -1121,8 +1130,10 @@ mod tests {
         // structenumbits, structenumdelay, structenumreadticks,
         // structenumticks (2026-12-09, bead d96.31.6), and structenumwide
         // (2026-12-12, bead d96.31.8), and gausssubsumed (2026-12-12, bead
-        // d96.31.9)
-        assert_eq!(OPTION_TABLE.len(), 158 + 119);
+        // d96.31.9), and structsymlex, structsymlexvars (2026-12-13, bead
+        // d96.31.10)
+        // modeselect (2026-12-14, bead d96.32.1)
+        assert_eq!(OPTION_TABLE.len(), 158 + 122);
     }
 
     #[test]
@@ -1203,6 +1214,13 @@ mod tests {
             (1, 34, 100, 20_000, 8_000_000)
         );
         assert_eq!(options.cuts, 0);
+    }
+
+    #[test]
+    fn wide_gates_and_subsumed_parity_clauses_are_on_by_default() {
+        let options = Options::default();
+        assert_eq!((options.structenumwide, options.gausssubsumed), (1, 1));
+        assert_eq!(options.structsymlex, 0);
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! Gates over more than six variables in the input enumeration (bead
-//! SAT-playground-d96.31.8, src/structenum.rs, `--structenumwide`, off by
-//! default).
+//! SAT-playground-d96.31.8, src/structenum.rs, `--structenumwide`, on by
+//! default since 2026-12-14).
 //!
 //! A gate with several inputs and several outputs can be written as a
 //! relation: over the gate's k variables, one clause of k literals for
@@ -493,20 +493,16 @@ fn short_of_memory_the_run_goes_on() {
 }
 
 #[test]
-fn the_option_is_off_by_default() {
-    // with the binary's defaults (the enumeration is on) there is no line
-    // of the look, and the run is the run that is given the 0
+fn wide_gate_recovery_is_on_by_default() {
     let fx = Fixture::new("wide-default");
     let (vars, cl, _) = circuit(4, 3, 3, 0x9c3, 11, false);
     let cnf = fx.path("circuit.cnf");
     write_cnf(&cnf, vars, &cl);
     let shipped = common::run_shipped(&cnf, &[], &[]);
     let zero = common::run_shipped(&cnf, &["--structenumwide=0"], &[]);
-    common::assert_same_trajectory(&shipped, &zero, "no option against the 0");
-    assert!(statuses(&shipped.stdout, "structenumwide").is_empty());
+    assert!(statuses(&zero.stdout, "structenumwide").is_empty());
     assert_eq!(shipped.status, "SATISFIABLE");
-    // and given the 1, the look's line is there and the answer holds
     let on = common::run_shipped(&cnf, &["--structenumwide=1"], &[]);
-    assert_eq!(on.status, "SATISFIABLE");
-    assert!(!statuses(&on.stdout, "structenumwide").is_empty());
+    common::assert_same_trajectory(&shipped, &on, "no option against the 1");
+    assert!(!statuses(&shipped.stdout, "structenumwide").is_empty());
 }

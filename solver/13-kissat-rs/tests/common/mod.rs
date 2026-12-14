@@ -75,7 +75,9 @@ pub fn php(n: usize, path: &Path) {
 /// satisfiable cell of about 56 k conflicts with two eliminate and five
 /// probe rounds under the stock solver.
 pub fn random_3sat(vars: usize, ratio: f64, seed: u64, path: &Path) {
-    let mut rng = seed.wrapping_mul(2862933555777941757).wrapping_add(3037000493);
+    let mut rng = seed
+        .wrapping_mul(2862933555777941757)
+        .wrapping_add(3037000493);
     let mut next = || {
         rng = rng
             .wrapping_mul(6364136223846793005)
@@ -139,7 +141,10 @@ pub struct Run {
 
 impl Run {
     pub fn work(&self) -> u64 {
-        *self.workclock.get("work").expect("work= on the workclock line")
+        *self
+            .workclock
+            .get("work")
+            .expect("work= on the workclock line")
     }
 }
 
@@ -182,7 +187,31 @@ pub const SOLVER_ENV_VARS: &[&str] = &[
 /// formulas are pigeonhole, which the symmetry pass settles at once, so
 /// every test of the search runs through `run`/`run_with_proof` with these;
 /// `run_shipped` is for tests of the shipped defaults.
-pub const STOCK_PATH: &[&str] = &["--structsym=0", "--structparity=0", "--structcount=0", "--structarith=0", "--structsort=0", "--structdiv=0", "--structdd=0", "--gauss=0", "--card=0", "--structpoints=0", "--freewalk=0", "--ctlsplit=0", "--structarithunfuse=0", "--structkara=0", "--factorsize=5", "--factoreffort=50", "--structpair=0", "--carddemand=0", "--structmatch=0", "--structplanes=0", "--structenum=0"];
+pub const STOCK_PATH: &[&str] = &[
+    "--structsym=0",
+    "--structparity=0",
+    "--structcount=0",
+    "--structarith=0",
+    "--structsort=0",
+    "--structdiv=0",
+    "--structdd=0",
+    "--gauss=0",
+    "--card=0",
+    "--structpoints=0",
+    "--freewalk=0",
+    "--ctlsplit=0",
+    "--structarithunfuse=0",
+    "--structkara=0",
+    "--factorsize=5",
+    "--factoreffort=50",
+    "--structpair=0",
+    "--carddemand=0",
+    "--structmatch=0",
+    "--structplanes=0",
+    "--structenum=0",
+    "--structenumwide=0",
+    "--gausssubsumed=0",
+];
 
 pub fn run(cnf: &Path, options: &[&str], env: &[(&str, &str)]) -> Run {
     let mut all: Vec<&str> = STOCK_PATH.to_vec();

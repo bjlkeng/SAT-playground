@@ -172,13 +172,17 @@ arithmetic pass, `structarithunfuse` and `structkara`, since
 2026-12-05 the pairing pass `structpair` (`src/structpair.rs`), and since
 2026-12-06 the count engine's read of counts as rows, `carddemand`
 (`src/card.rs`; it acts only with `card` on, and the list still names its 0,
-because tests and tools turn `card` back on alone on top of the list):
-the stock kissat path is
+because tests and tools turn `card` back on alone on top of the list).
+Since 2026-12-07 the matching pass is on, since 2026-12-11 cutting planes
+and circuit enumeration, and since 2026-12-14 wide gates and subsumed XOR
+clauses. Disable both extensions explicitly when testing the original
+circuit or parity engine on its own. The stock kissat path is
 `--structsym=0 --structparity=0 --structcount=0 --structarith=0
 --structsort=0 --structdiv=0 --structdd=0 --gauss=0 --card=0
 --structpoints=0 --freewalk=0 --ctlsplit=0 --structarithunfuse=0
 --structkara=0 --factorsize=5 --factoreffort=50 --structpair=0
---carddemand=0 --structmatch=0 --structplanes=0 --structenum=0`, which
+--carddemand=0 --structmatch=0 --structplanes=0 --structenum=0
+--structenumwide=0 --gausssubsumed=0`, which
 `tools/parity.py`
 adds unless told `--structure` and the test helpers' `run`/`run_with_proof`
 add always
@@ -615,7 +619,7 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   `preimage_80r` formulas with `--structenum=1 --structenumdelay=0`.
 - **Gates over more than six variables in the input enumeration
   (`src/structenum.rs`: `look`, `Wide::touch`, `eval_wide`; option
-  `structenumwide`, off by default; bead `SAT-playground-d96.31.8`).** A
+  `structenumwide`, on by default since 2026-12-14; bead `SAT-playground-d96.31.8`).** A
   gate with several outputs written as a relation is, over its k variables,
   one clause of k literals for every value combination that is no row of
   its table. (1) *Off means off*: with the option at 0, or the enumeration
@@ -660,7 +664,7 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   with before it was built; its look is the solver's, its cut is an
   estimate (it has no rule for agreeing rows).
 - **Parity constraints with a subsumed clause (`src/structparity.rs`:
-  `subsumed`; option `gausssubsumed`, off by default; bead
+  `subsumed`; option `gausssubsumed`, on by default since 2026-12-14; bead
   `SAT-playground-d96.31.9`).** `x xor y xor z = 0` is four clauses; with
   `(x y -z)` missing and `(x y)` in the formula the constraint still holds.
   (1) *For the parity engine's reading only* (`xors`). The parity pass
@@ -695,6 +699,63 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   `two-trees-511v` of the 2024 track with `--gausssubsumed=1` (76
   constraints read, a model with no conflict), and
   `log/readers-2026-12-11/same.py` on a frozen build.
+- **The symmetry pass's lex-leader mode (`src/structsym.rs`: `Lex`, `lex_point`,
+  `chain_of`, `proof_block_bytes`; options `structsymlex`, off by default, and
+  `structsymlexvars`; bead `SAT-playground-d96.31.10`).** A lex-leader chain for two
+  interchangeable rows says that the assignment, read in a fixed order of the variables, is
+  not larger than its copy with the two rows exchanged; it is written as clauses with helper
+  variables ("equal so far") and proved by VeriPB's dominance rule, as the point step's chains
+  are. (1) *Off means off*: with the option at 0 the pass is the pass as it was, with no line
+  and no work. (2) *Unit fixings first*: the mode takes over at its point, where the next
+  fixing would derive a clause of two or more literals or nothing transports while matrices
+  are left. It is tried once. When it writes chains the pass ends, because a later fixing's
+  redundance step would have to map the chains and an exchange of rows does not. Where it
+  writes nothing (`declined`, `limit`, `no-room`) the pass goes on as without it: what the
+  mode charged stays on the clock, and the pass's limits and the stage's base limit (tick
+  counts to stop at; the XOR reading behind the pass has the stage's) move on by as much,
+  never past the run's tick limit (`Lex::give_back`, and the stage after the pass; Codex
+  review rounds 3 and 4: under a tight limit the pass had derived less, and the XOR reading
+  had read nothing). So the search is the one without the mode and the work is higher by the
+  mode's own, exactly (`a_declined_matrix_leaves_the_pass_as_it_was`,
+  `the_xor_reading_keeps_its_allowance_after_a_decline`). (3) *Why the
+  dominance step holds*: `load_order` moves every constraint derived so far into the core, and
+  the dom step's witness, the whole exchange of two rows, has to map every core constraint
+  onto one the checker can derive. Before the point the pass derives units only (and the
+  parity pass before it units only), and an exchange maps a unit onto a unit (`swap_map` lets
+  an assigned entry go only to an entry of the same value). **If the point is ever moved after
+  a fixing of two or more literals, the exchange has to map that clause too.** (4) *One order
+  for every matrix taken*: the matrix with the most rows first, each row-major (rows by the
+  variable of their first entry, columns by the variable of the first row's entry, one column
+  a variable), a variable placed once, at most `structsymlexvars` variables (4,096 at the
+  most); a matrix in which a variable stands in two rows (`status=declined where=shared`),
+  with no unassigned column (`where=assigned`) or with more rows than the cap leaves room for
+  (`where=large`) is not taken (`where=` names the last matrix turned down). **Every chain is built from the
+  order once it is final** (Codex review round 1): a later matrix may place variables an
+  earlier one's exchanges move, and the dom step needs a term for every variable of the loaded
+  order its witness moves, or the checker cannot close the step. The chains are the point
+  step's (`structpoints::add_chains_as`, the order named `rowlex<n>`): the moved variables the
+  order covers, in its order, up to the last whose image has not come before it, and the
+  witness is the whole exchange. (5) *Work and memory*: the selection is reserved before it
+  runs (16 a matrix entry), the chains with their proof as one piece
+  (`structpoints::chain_cost`); the selection's tables and then the proof block's peak
+  (`proof_block_bytes`: the powers of two, their negations, the order's definition line and
+  the longest dom line while they grow by doubling, the chain clauses) are asked of `room`
+  first (Codex review round 1: a large order with a proof had died where the run without the
+  mode answered). A refusal ends the mode (`status=limit` or `no-room`) and the pass goes on:
+  `room::ask` raises the stop flag of the guard it runs in, so each of the mode's questions
+  runs in a guard of its own (`room::pass`), which lowers the flag again, and the mode starts
+  only with the flag down (Codex review round 4: a "no" had ended the pass's fixing and the
+  passes behind it; `a_question_the_mode_is_refused_ends_the_mode_alone`).
+  (6) *Its line*, whenever the option is on and the stage ran its passes: `c structsymlex
+  status=... fixings= matrices= rows= vars= chains= clauses= helpers= work=`, with `work` the
+  ticks the mode itself charged; statuses `none` (the point was never reached), `added`,
+  `declined where=...`, `limit`, `no-room`, and `skipped where=points|refuted-before|structsym-off`.
+  (7) Without a proof file the powers of two and the coefficient maps are not built (they
+  serve the proof lines alone), and the memory question does not count them; with one it
+  does (Codex review round 2: without a proof they were built and not asked for). After any
+  change: `cargo test --test structsymlex` (once without `--release` too; it holds the sweeps
+  under real memory limits a megabyte apart, with a proof file and without one), and
+  bphp_p23_h22 of the 2024 track with `--structsymlex=1` through `tools/proof_gate.py`.
 - **A guess is allowed only where a verification follows it** (the
   pairing of entries refinement cannot tell apart, the rows a second
   anchor sorts). A guessed matrix that fails is retried once with the

@@ -701,6 +701,8 @@ fn new_sub(solver: &Solver) -> Box<Solver> {
         // since 2026-12-11) are steps of the main run's stage
         ("structplanes", 0),
         ("structenum", 0),
+        ("structenumwide", 0),
+        ("gausssubsumed", 0),
         ("structweigh", 0),
         ("structarith", 0),
         ("structsort", 0),

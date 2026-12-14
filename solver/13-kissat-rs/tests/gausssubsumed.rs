@@ -1,6 +1,6 @@
 //! Parity constraints with a subsumed clause (bead SAT-playground-d96.31.9,
-//! src/structparity.rs `subsumed`, option `--gausssubsumed`, off by
-//! default).
+//! src/structparity.rs `subsumed`, option `--gausssubsumed`, on by
+//! default since 2026-12-14).
 //!
 //! `x xor y xor z = 0` is four clauses. When one of them, `(x y -z)`, is not
 //! in the formula and `(x y)` is, the formula still implies the constraint:
@@ -464,11 +464,13 @@ fn the_option_off_is_the_run_before() {
     let alone = run(&cnf, &["--gausssubsumed=1"], &[]);
     common::assert_same_trajectory(&none, &alone, "the option without the engine");
     assert!(line(&alone.stdout).is_none());
-    // and with the binary's defaults the 0 is the default
+    // The shipped search must agree with explicitly enabling the extension.
     let shipped = common::run_shipped(&cnf, &[], &[]);
     let shipped_zero = common::run_shipped(&cnf, &["--gausssubsumed=0"], &[]);
-    common::assert_same_trajectory(&shipped, &shipped_zero, "the defaults against the 0");
-    assert!(line(&shipped.stdout).is_none());
+    let shipped_one = common::run_shipped(&cnf, &["--gausssubsumed=1"], &[]);
+    common::assert_same_trajectory(&shipped, &shipped_one, "the defaults against the 1");
+    assert!(line(&shipped_zero.stdout).is_none());
+    assert!(line(&shipped.stdout).is_some());
 }
 
 #[test]

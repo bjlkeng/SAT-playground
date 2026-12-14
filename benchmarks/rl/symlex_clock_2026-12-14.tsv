@@ -1,0 +1,139 @@
+comparison	year	formula	seed	arm	build	core	limit	result	seconds	conflicts	work	mode_report	check
+screen	2023	a552a058e6376a36b1f1b2724f228364-IBM_FV_2004_rule_batch_1_31_1_SAT_dat.k40.debugged	0	off	13-j78		1800	UNSATISFIABLE	316.717	2704224	9801716955		ok
+screen	2023	a552a058e6376a36b1f1b2724f228364-IBM_FV_2004_rule_batch_1_31_1_SAT_dat.k40.debugged	0	on	13-j95		1800	UNSATISFIABLE	284.1	2576437	9340307501	status=added fixings=0 matrices=2 rows=19 vars=61 chains=17 clauses=128 helpers=37 work=6708	ok
+screen	2023	a98d77ba9d3fbe8b7c55cbf75b2b43a8-TableModel_output_6_3_8.bul_.dimacs	0	off	13-j78		1800	TIMEOUT	1800.011	18400382	48857424394		skip
+screen	2023	a98d77ba9d3fbe8b7c55cbf75b2b43a8-TableModel_output_6_3_8.bul_.dimacs	0	on	13-j95		1800	TIMEOUT	1800.0	21673618	52707237008	status=added fixings=5 matrices=1 rows=3 vars=51 chains=2 clauses=98 helpers=32 work=5043	skip
+screen	2023	f57aba96bfed8f8a8b860eba1a8f1ea5-TableModel_output_6_4_6.bul_.dimacs	0	off	13-j78		1800	TIMEOUT	1800.011	20558250	49008041516		skip
+screen	2023	f57aba96bfed8f8a8b860eba1a8f1ea5-TableModel_output_6_4_6.bul_.dimacs	0	on	13-j95		1800	TIMEOUT	1800.0	20170926	49227191421	status=added fixings=5 matrices=1 rows=4 vars=92 chains=3 clauses=201 helpers=66 work=12342	skip
+screen	2023	7dc81d3cb9066f8bc06ceffbca237572-TableModel_output_7_3_9.bul_.dimacs	0	off	13-j78		1800	SATISFIABLE	265.078	0	7994389690		ok
+screen	2023	7dc81d3cb9066f8bc06ceffbca237572-TableModel_output_7_3_9.bul_.dimacs	0	on	13-j95		1800	SATISFIABLE	252.4	0	7234821221	status=added fixings=6 matrices=1 rows=3 vars=60 chains=2 clauses=116 helpers=38 work=6270	ok
+screen	2023	71cf538aa0751d27f144de9c8d82e458-TableModel_output_8_3_10.bul_.dimacs	0	off	13-j78		1800	SATISFIABLE	46.312	0	2034642446		ok
+screen	2023	71cf538aa0751d27f144de9c8d82e458-TableModel_output_8_3_10.bul_.dimacs	0	on	13-j95		1800	SATISFIABLE	37.2	0	1419297065	status=added fixings=7 matrices=1 rows=3 vars=69 chains=2 clauses=134 helpers=44 work=7593	ok
+screen	2023	70ce0cff914efdc48f2a8fe86b5c68c6-TableModel_output_8_4_7.bul_.dimacs	0	off	13-j78		1800	SATISFIABLE	37.051	0	1819430983		ok
+screen	2023	70ce0cff914efdc48f2a8fe86b5c68c6-TableModel_output_8_4_7.bul_.dimacs	0	on	13-j95		1800	SATISFIABLE	31.0	0	1520144828	status=added fixings=7 matrices=1 rows=4 vars=124 chains=3 clauses=273 helpers=90 work=18824	ok
+screen	2023	af5838e83024d2dee3942be8d8e35fec-TableModel_output_8_4_8.bul_.dimacs	0	off	13-j78		1800	TIMEOUT	1800.020	22373901	46538930180		skip
+screen	2023	af5838e83024d2dee3942be8d8e35fec-TableModel_output_8_4_8.bul_.dimacs	0	on	13-j95		1800	TIMEOUT	1800.1	19857907	45255751181	status=added fixings=7 matrices=1 rows=4 vars=124 chains=3 clauses=273 helpers=90 work=18824	skip
+screen	2023	7d58f2f0c79cbcad0496ced184ba0680-TableSymModel_output_6_3_8.bul_.dimacs	0	off	13-j78		1800	TIMEOUT	1800.014	16741289	48037040373		skip
+screen	2023	7d58f2f0c79cbcad0496ced184ba0680-TableSymModel_output_6_3_8.bul_.dimacs	0	on	13-j95		1800	TIMEOUT	1800.1	18832250	52501610227	status=added fixings=7 matrices=1 rows=3 vars=51 chains=2 clauses=98 helpers=32 work=5043	skip
+screen	2023	f26f199564d6ffac7e700c2e66470ec0-TableSymModel_output_6_4_6.bul_.dimacs	0	off	13-j78		1800	TIMEOUT	1800.014	18589474	53154471326		skip
+screen	2023	f26f199564d6ffac7e700c2e66470ec0-TableSymModel_output_6_4_6.bul_.dimacs	0	on	13-j95		1800	TIMEOUT	1800.1	18083566	51705515457	status=added fixings=8 matrices=1 rows=4 vars=92 chains=3 clauses=201 helpers=66 work=12342	skip
+screen	2023	a09a2d7397732447bdcc9651973767b7-TableSymModel_output_6_5_6.bul_.dimacs	0	off	13-j78		1800	TIMEOUT	1800.012	20626825	56615108020		skip
+screen	2023	a09a2d7397732447bdcc9651973767b7-TableSymModel_output_6_5_6.bul_.dimacs	0	on	13-j95		1800	TIMEOUT	1800.0	21151905	57062862114	status=added fixings=9 matrices=1 rows=5 vars=145 chains=4 clauses=340 helpers=112 work=25419	skip
+screen	2023	00b46ace235e3915a439c77a231a5657-TableSymModel_output_7_3_9.bul_.dimacs	0	off	13-j78		1800	SATISFIABLE	81.789	0	3003951498		ok
+screen	2023	00b46ace235e3915a439c77a231a5657-TableSymModel_output_7_3_9.bul_.dimacs	0	on	13-j95		1800	SATISFIABLE	80.2	0	2984704560	status=added fixings=8 matrices=1 rows=3 vars=60 chains=2 clauses=116 helpers=38 work=6270	ok
+screen	2023	428da12ab8f5f68ae261e6468c2fef73-TableSymModel_output_8_3_10.bul_.dimacs	0	off	13-j78		1800	SATISFIABLE	64.349	0	3116933824		ok
+screen	2023	428da12ab8f5f68ae261e6468c2fef73-TableSymModel_output_8_3_10.bul_.dimacs	0	on	13-j95		1800	SATISFIABLE	52.6	0	3115904638	status=added fixings=9 matrices=1 rows=3 vars=69 chains=2 clauses=134 helpers=44 work=7593	ok
+screen	2023	036b541db9d0839b0591d408ff4f77ae-aes_decry_2_rounds.debugged	0	off	13-j78		1800	UNSATISFIABLE	158.797	1306237	6822367980		checker-timeout
+screen	2023	036b541db9d0839b0591d408ff4f77ae-aes_decry_2_rounds.debugged	0	on	13-j95		1800	UNSATISFIABLE	161.9	1491815	7126245758	status=added fixings=2 matrices=3 rows=23 vars=289 chains=20 clauses=1730 helpers=570 work=134637	checker-timeout
+screen	2023	d8fa4265b93d0931ba6484e3cc0d7ab1-brent_13_0.1	0	off	13-j78		1800	UNSATISFIABLE	388.081	2302403	22524321681		ok
+screen	2023	d8fa4265b93d0931ba6484e3cc0d7ab1-brent_13_0.1	0	on	13-j95		1800	UNSATISFIABLE	300.9	2071739	19607608033	status=added fixings=0 matrices=3 rows=18 vars=1020 chains=15 clauses=2520 helpers=835 work=803321	ok
+screen	2023	f08b3567642ea029452fff2c1d10c132-brent_15_0.25	0	off	13-j78		1800	TIMEOUT	1800.016	18512148	67350758998		skip
+screen	2023	f08b3567642ea029452fff2c1d10c132-brent_15_0.25	0	on	13-j95		1800	TIMEOUT	1800.1	18065668	65781707257	status=added fixings=0 matrices=1 rows=6 vars=390 chains=5 clauses=965 helpers=320 work=135216	skip
+screen	2023	82fe0a5b2467d6e5299c315da8b16ec5-brent_51_0.07	0	off	13-j78		1800	SATISFIABLE	22.902	232137	556802855		ok
+screen	2023	82fe0a5b2467d6e5299c315da8b16ec5-brent_51_0.07	0	on	13-j95		1800	SATISFIABLE	22.0	260756	639193529	status=added fixings=0 matrices=3 rows=18 vars=1020 chains=15 clauses=2520 helpers=835 work=829891	ok
+screen	2023	c9f7ca549a6773bea4628e2c66f597c6-brent_51_0.17	0	off	13-j78		1800	SATISFIABLE	11.756	81122	323228686		ok
+screen	2023	c9f7ca549a6773bea4628e2c66f597c6-brent_51_0.17	0	on	13-j95		1800	SATISFIABLE	9.0	82370	332943224	status=added fixings=0 matrices=3 rows=18 vars=1020 chains=15 clauses=2520 helpers=835 work=823319	ok
+screen	2023	6e9cae5108bd423666c73aaace197769-brent_51_0.28	0	off	13-j78		1800	SATISFIABLE	66.506	1164245	1655245758		ok
+screen	2023	6e9cae5108bd423666c73aaace197769-brent_51_0.28	0	on	13-j95		1800	SATISFIABLE	36.6	738671	1126380633	status=added fixings=0 matrices=3 rows=19 vars=299 chains=16 clauses=3295 helpers=1093 work=221376	ok
+screen	2023	96e01064ac3b644143278c21859e201f-brent_51_0.29	0	off	13-j78		1800	SATISFIABLE	15.521	237008	443303646		ok
+screen	2023	96e01064ac3b644143278c21859e201f-brent_51_0.29	0	on	13-j95		1800	SATISFIABLE	64.3	1389433	1921906442	status=added fixings=0 matrices=4 rows=21 vars=743 chains=17 clauses=1766 helpers=583 work=426148	ok
+screen	2023	d89718e39ff99638c2882b47988120cd-brent_63_0.1	0	off	13-j78		1800	SATISFIABLE	5.688	7085	206026382		ok
+screen	2023	d89718e39ff99638c2882b47988120cd-brent_63_0.1	0	on	13-j95		1800	SATISFIABLE	6.1	11776	231098673	status=added fixings=0 matrices=3 rows=18 vars=1020 chains=15 clauses=2520 helpers=835 work=820499	ok
+screen	2023	8ade10da9731ce31d103c1687ff40a3d-brent_63_0.15	0	off	13-j78		1800	SATISFIABLE	5.673	4861	189269762		ok
+screen	2023	8ade10da9731ce31d103c1687ff40a3d-brent_63_0.15	0	on	13-j95		1800	SATISFIABLE	9.9	69408	371503043	status=added fixings=0 matrices=4 rows=24 vars=1020 chains=20 clauses=2510 helpers=830 work=827017	ok
+screen	2023	fab0db1ab0dd5baa3215aab51ab69355-brent_63_0.2	0	off	13-j78		1800	SATISFIABLE	4.769	6820	234980451		ok
+screen	2023	fab0db1ab0dd5baa3215aab51ab69355-brent_63_0.2	0	on	13-j95		1800	SATISFIABLE	4.4	8719	237916179	status=added fixings=0 matrices=4 rows=24 vars=1020 chains=20 clauses=2510 helpers=830 work=813220	ok
+screen	2023	f0895a5904fb97278b7b54733ee1dabb-brent_63_0.22	0	off	13-j78		1800	SATISFIABLE	11.857	86560	345018270		ok
+screen	2023	f0895a5904fb97278b7b54733ee1dabb-brent_63_0.22	0	on	13-j95		1800	SATISFIABLE	5.3	15023	220621913	status=added fixings=0 matrices=3 rows=18 vars=1020 chains=15 clauses=2520 helpers=835 work=805062	ok
+screen	2023	8403d03df1ce64af3bf7581449d320fb-brent_63_0.26	0	off	13-j78		1800	SATISFIABLE	20.574	242319	563127932		ok
+screen	2023	8403d03df1ce64af3bf7581449d320fb-brent_63_0.26	0	on	13-j95		1800	SATISFIABLE	16.8	236640	542936919	status=added fixings=0 matrices=3 rows=20 vars=335 chains=17 clauses=3611 helpers=1198 work=263695	ok
+screen	2023	eca3692344e30ae83a49158b5baf3372-brent_65_0.1	0	off	13-j78		1800	SATISFIABLE	6.145	6913	227335936		ok
+screen	2023	eca3692344e30ae83a49158b5baf3372-brent_65_0.1	0	on	13-j95		1800	SATISFIABLE	10.5	76540	374358578	status=added fixings=0 matrices=3 rows=18 vars=1020 chains=15 clauses=2520 helpers=835 work=821975	ok
+screen	2023	18babbd2835b8a37c6299f8b0301c7c9-brent_67_0.05	0	off	13-j78		1800	SATISFIABLE	6.057	4469	220706998		ok
+screen	2023	18babbd2835b8a37c6299f8b0301c7c9-brent_67_0.05	0	on	13-j95		1800	SATISFIABLE	5.4	4385	222702190	status=added fixings=0 matrices=3 rows=18 vars=1020 chains=15 clauses=2520 helpers=835 work=848328	ok
+screen	2023	4fd2e4e6ecb4fe8d3f9e1fda81633469-brent_69_0.05	0	off	13-j78		1800	SATISFIABLE	7.159	7612	249308814		ok
+screen	2023	4fd2e4e6ecb4fe8d3f9e1fda81633469-brent_69_0.05	0	on	13-j95		1800	SATISFIABLE	8.3	14005	300737771	status=added fixings=0 matrices=3 rows=18 vars=1020 chains=15 clauses=2520 helpers=835 work=838376	ok
+screen	2023	1932e1e8f0c78372759909e45a19ecc7-brent_69_0.3	0	off	13-j78		1800	SATISFIABLE	7.920	41303	262380038		ok
+screen	2023	1932e1e8f0c78372759909e45a19ecc7-brent_69_0.3	0	on	13-j95		1800	SATISFIABLE	7.7	63525	282847666	status=added fixings=0 matrices=3 rows=16 vars=740 chains=13 clauses=1759 helpers=582 work=423744	ok
+screen	2023	c115ebeec47bb82fa7f9850a632ec94a-brent_71_0.25	0	off	13-j78		1800	SATISFIABLE	12.420	77718	368857063		ok
+screen	2023	c115ebeec47bb82fa7f9850a632ec94a-brent_71_0.25	0	on	13-j95		1800	SATISFIABLE	38.7	608316	1111401953	status=added fixings=0 matrices=3 rows=18 vars=1020 chains=15 clauses=2520 helpers=835 work=805002	ok
+screen	2023	911cbc796d15eb316d36c82c90fd7d11-c499_gr_2pin_w6.shuffled	0	off	13-j78		1800	SATISFIABLE	4.163	8208	171321065		ok
+screen	2023	911cbc796d15eb316d36c82c90fd7d11-c499_gr_2pin_w6.shuffled	0	on	13-j95		1800	SATISFIABLE	3.9	8272	171210360	status=added fixings=0 matrices=2 rows=8 vars=60 chains=6 clauses=123 helpers=39 work=6463	ok
+screen	2023	44b249f51321a2bf38f730534b781bec-c880_gr_rcs_w7.shuffled	0	off	13-j78		1800	SATISFIABLE	2.616	0	121337401		ok
+screen	2023	44b249f51321a2bf38f730534b781bec-c880_gr_rcs_w7.shuffled	0	on	13-j95		1800	SATISFIABLE	1.8	0	82530155	status=added fixings=7 matrices=5 rows=22 vars=1022 chains=17 clauses=2132 helpers=705 work=740899	ok
+screen	2023	571a2f223784fb92a53b4cc8cc8b569e-clqcolor-08-06-07.shuffled-as.sat05-1257	0	off	13-j78		1800	UNSATISFIABLE	1.213	556	76549389		ok
+screen	2023	571a2f223784fb92a53b4cc8cc8b569e-clqcolor-08-06-07.shuffled-as.sat05-1257	0	on	13-j95		1800	UNSATISFIABLE	1.2	1014	76660687	status=added fixings=8 matrices=1 rows=5 vars=40 chains=4 clauses=88 helpers=28 work=5251	ok
+screen	2023	00a981f385cd209d41e1efa1f5f29bac-ibm-2004-03-k70	0	off	13-j78		1800	SATISFIABLE	13.599	33031	487975177		ok
+screen	2023	00a981f385cd209d41e1efa1f5f29bac-ibm-2004-03-k70	0	on	13-j95		1800	SATISFIABLE	12.9	35436	487679679	status=added fixings=0 matrices=2 rows=9 vars=26 chains=7 clauses=46 helpers=13 work=2033	ok
+screen	2023	4380f8ed143d97a65f8888b2feeddb80-intervals477	0	off	13-j78		1800	UNSATISFIABLE	0.822	0	52428208		ok
+screen	2023	4380f8ed143d97a65f8888b2feeddb80-intervals477	0	on	13-j95		1800	UNSATISFIABLE	0.7	0	47615364	status=added fixings=0 matrices=1 rows=3 vars=36 chains=2 clauses=68 helpers=22 work=10155	ok
+screen	2023	3f4174289e971950c290f27892169bc5-intervals607	0	off	13-j78		1800	UNSATISFIABLE	0.829	0	50366364		ok
+screen	2023	3f4174289e971950c290f27892169bc5-intervals607	0	on	13-j95		1800	UNSATISFIABLE	0.8	0	47112206	status=added fixings=0 matrices=1 rows=4 vars=16 chains=3 clauses=30 helpers=9 work=1205	ok
+screen	2023	f090d0d6eaff3b92c817f5db6fa47544-intervals718	0	off	13-j78		1800	UNSATISFIABLE	0.958	0	58436982		ok
+screen	2023	f090d0d6eaff3b92c817f5db6fa47544-intervals718	0	on	13-j95		1800	UNSATISFIABLE	0.8	0	53826684	status=added fixings=1 matrices=2 rows=6 vars=18 chains=4 clauses=28 helpers=8 work=1325	ok
+screen	2023	e46bdd62b3789b64f7fbb3bd6c99484e-intervals727	0	off	13-j78		1800	UNSATISFIABLE	0.772	0	49531767		ok
+screen	2023	e46bdd62b3789b64f7fbb3bd6c99484e-intervals727	0	on	13-j95		1800	UNSATISFIABLE	0.7	0	46727120	status=added fixings=0 matrices=1 rows=4 vars=8 chains=3 clauses=12 helpers=3 work=488	ok
+screen	2023	52be8740aab896317320cd44a5d2af2f-intervals753	0	off	13-j78		1800	UNSATISFIABLE	0.924	0	59411431		ok
+screen	2023	52be8740aab896317320cd44a5d2af2f-intervals753	0	on	13-j95		1800	UNSATISFIABLE	0.8	0	51112882	status=added fixings=0 matrices=1 rows=3 vars=75 chains=2 clauses=146 helpers=48 work=25367	ok
+screen	2023	262009b8df6350761c7dfc8761f0af79-intervals788	0	off	13-j78		1800	UNSATISFIABLE	0.780	0	49729088		ok
+screen	2023	262009b8df6350761c7dfc8761f0af79-intervals788	0	on	13-j95		1800	UNSATISFIABLE	0.7	0	46593392	status=added fixings=0 matrices=1 rows=4 vars=20 chains=3 clauses=39 helpers=12 work=1654	ok
+screen	2023	211938776d92f11870a687abd11d55a4-iso-icl004.shuffled-as.sat05-3238	0	off	13-j78		1800	UNSATISFIABLE	0.242	0	9641938		ok
+screen	2023	211938776d92f11870a687abd11d55a4-iso-icl004.shuffled-as.sat05-3238	0	on	13-j95		1800	UNSATISFIABLE	0.3	0	9643685	status=added fixings=0 matrices=1 rows=7 vars=21 chains=6 clauses=42 helpers=12 work=1747	ok
+screen	2023	eaf2f0803dd2045f1b189ee834ef0c8f-rphp_p8_r250	0	off	13-j78		1800	UNSATISFIABLE	39.773	0	2308383326		ok
+screen	2023	eaf2f0803dd2045f1b189ee834ef0c8f-rphp_p8_r250	0	on	13-j95		1800	UNSATISFIABLE	18.0	0	1936840312	status=added fixings=13 matrices=2 rows=245 vars=1024 chains=243 clauses=3039 helpers=932 work=1016491	ok
+screen	2023	d17aa530bbd09452b0f32daf4ab9c8f0-tph8	0	off	13-j78		1800	UNSATISFIABLE	12.365	620786	586000288		ok
+screen	2023	d17aa530bbd09452b0f32daf4ab9c8f0-tph8	0	on	13-j95		1800	UNSATISFIABLE	2.0	87187	86863158	status=added fixings=1 matrices=1 rows=7 vars=119 chains=6 clauses=294 helpers=96 work=19359	ok
+screen	2024	ddc0720fa5a91d9cc0dc726644ab9e9f-6s167-opt	0	off	13-j78		1800	UNSATISFIABLE	1.708	27654	79646009		ok
+screen	2024	ddc0720fa5a91d9cc0dc726644ab9e9f-6s167-opt	0	on	13-j95		1800	UNSATISFIABLE	1.6	19809	76816513	status=added fixings=0 matrices=1 rows=3 vars=6 chains=2 clauses=8 helpers=2 work=348	ok
+screen	2024	a552a058e6376a36b1f1b2724f228364-IBM_FV_2004_rule_batch_1_31_1_SAT_dat.k40.debugged	0	off	13-j78		1800	UNSATISFIABLE	313.509	2704224	9801716955		ok
+screen	2024	a552a058e6376a36b1f1b2724f228364-IBM_FV_2004_rule_batch_1_31_1_SAT_dat.k40.debugged	0	on	13-j95		1800	UNSATISFIABLE	285.2	2576437	9340307501	status=added fixings=0 matrices=2 rows=19 vars=61 chains=17 clauses=128 helpers=37 work=6708	ok
+screen	2024	ca14adcb9296a7b31d7815c2ed16d0f1-ITC2021_Early_3.xml	0	off	13-j78		1800	SATISFIABLE	6.547	1195	267162282		ok
+screen	2024	ca14adcb9296a7b31d7815c2ed16d0f1-ITC2021_Early_3.xml	0	on	13-j95		1800	SATISFIABLE	6.1	3447	273328858	status=added fixings=0 matrices=4 rows=12 vars=180 chains=8 clauses=344 helpers=112 work=32025	ok
+screen	2024	fa5c6d6736a42650656c5bc018413254-bphp_p23_h22.sanitized	0	off	13-j78		1800	TIMEOUT	1800.014	75270629	80779639183		skip
+screen	2024	fa5c6d6736a42650656c5bc018413254-bphp_p23_h22.sanitized	0	on	13-j95		1800	UNSATISFIABLE	0.4	301	47645916	status=added fixings=0 matrices=1 rows=22 vars=110 chains=21 clauses=273 helpers=84 work=20401	ok
+screen	2024	f746dae2050dd4aa48bcd53e8bd897b4-ex065_25	0	off	13-j78		1800	SATISFIABLE	458.394	3391817	13279938219		ok
+screen	2024	f746dae2050dd4aa48bcd53e8bd897b4-ex065_25	0	on	13-j95		1800	SATISFIABLE	750.3	5816867	22260466387	status=added fixings=0 matrices=1 rows=28 vars=1008 chains=27 clauses=2862 helpers=945 work=867916	ok
+screen	2024	0a27eb7c16c1e69ff4d087d217ac89cb-noL-11-0.sanitized	0	off	13-j78		1800	SATISFIABLE	1066.920	17234168	32494019658		ok
+screen	2024	0a27eb7c16c1e69ff4d087d217ac89cb-noL-11-0.sanitized	0	on	13-j95		1800	TIMEOUT	1800.1	26283670	53024798791	status=added fixings=1 matrices=1 rows=2 vars=726 chains=1 clauses=1087 helpers=362 work=309140	skip
+screen	2024	74f145bb935650f5c982d7eec6967945-pcmax-scheduling-m43-38782-385402-SAT.sanitized	0	off	13-j78		1800	TIMEOUT	1800.024	18208336	42448193008		skip
+screen	2024	74f145bb935650f5c982d7eec6967945-pcmax-scheduling-m43-38782-385402-SAT.sanitized	0	on	13-j95		1800	TIMEOUT	1800.1	18565957	44911613359	status=added fixings=0 matrices=1 rows=4 vars=132 chains=3 clauses=291 helpers=96 work=20806	skip
+screen	2024	44fd38bd0c5fc7336be468161dee4eda-post-cbmc-aes-ee-r3-noholes	0	off	13-j78		1800	UNSATISFIABLE	654.603	4174208	23458211174		ok
+screen	2024	44fd38bd0c5fc7336be468161dee4eda-post-cbmc-aes-ee-r3-noholes	0	on	13-j95		1800	UNSATISFIABLE	474.0	3452410	20762109843	status=added fixings=0 matrices=1 rows=4 vars=1024 chains=3 clauses=2298 helpers=765 work=879490	ok
+screen	2024	29e61b1317804fb897e84237613d42bb-worker_30_60_25_0.9	0	off	13-j78		1800	UNSATISFIABLE	0.489	0	35997748		ok
+screen	2024	29e61b1317804fb897e84237613d42bb-worker_30_60_25_0.9	0	on	13-j95		1800	UNSATISFIABLE	0.5	0	34562659	status=added fixings=0 matrices=1 rows=7 vars=28 chains=6 clauses=60 helpers=18 work=2592	ok
+screen	2025	35ec95b9b2398fb522db178855016ae0-MVRoundRobin_n14_d10_v2	0	off	13-j78		1800	UNSATISFIABLE	3.988	0	330130910		ok
+screen	2025	35ec95b9b2398fb522db178855016ae0-MVRoundRobin_n14_d10_v2	0	on	13-j95		1800	UNSATISFIABLE	1.8	0	184609467	status=added fixings=0 matrices=1 rows=10 vars=1020 chains=9 clauses=2736 helpers=909 work=863981	ok
+screen	2025	c05d4d3ecd06a2e3942fea09159dd27b-MVRoundRobin_n16_d10_v2	0	off	13-j78		1800	UNSATISFIABLE	5.552	0	468236359		ok
+screen	2025	c05d4d3ecd06a2e3942fea09159dd27b-MVRoundRobin_n16_d10_v2	0	on	13-j95		1800	UNSATISFIABLE	2.5	0	254395467	status=added fixings=0 matrices=1 rows=10 vars=1020 chains=9 clauses=2736 helpers=909 work=884629	ok
+screen	2025	3a1f1b4b9a521737cc760017fe9d8b43-MVRoundRobin_n16_d10_v3	0	off	13-j78		1800	UNSATISFIABLE	13.094	0	1056724329		ok
+screen	2025	3a1f1b4b9a521737cc760017fe9d8b43-MVRoundRobin_n16_d10_v3	0	on	13-j95		1800	UNSATISFIABLE	5.4	0	480625288	status=added fixings=2 matrices=1 rows=9 vars=1017 chains=8 clauses=2696 helpers=896 work=905285	ok
+screen	2025	908433870bee8ba2c86f266d0b002fdb-MVRoundRobin_n20_d10_v2	0	off	13-j78		1800	UNSATISFIABLE	14.738	0	1062486493		ok
+screen	2025	908433870bee8ba2c86f266d0b002fdb-MVRoundRobin_n20_d10_v2	0	on	13-j95		1800	UNSATISFIABLE	5.6	0	588252135	status=added fixings=0 matrices=1 rows=10 vars=1020 chains=9 clauses=2736 helpers=909 work=934469	ok
+screen	2025	753ca299a6ab46e28ece1aefa38f4947-oski15a01b01s_opt	0	off	13-j78		1800	UNSATISFIABLE	952.758	9881204	24451760553		ok
+screen	2025	753ca299a6ab46e28ece1aefa38f4947-oski15a01b01s_opt	0	on	13-j95		1800	UNSATISFIABLE	654.7	4380479	12868628395	status=added fixings=0 matrices=1 rows=8 vars=48 chains=7 clauses=112 helpers=35 work=5255	ok
+screen	2025	3c129545f090ef08b6ef89a2903ff83e-oski15a01b09s_opt	0	off	13-j78		1800	UNSATISFIABLE	743.124	6948346	18500808193		ok
+screen	2025	3c129545f090ef08b6ef89a2903ff83e-oski15a01b09s_opt	0	on	13-j95		1800	UNSATISFIABLE	588.5	4420373	12524373355	status=added fixings=0 matrices=1 rows=11 vars=66 chains=10 clauses=160 helpers=50 work=8226	ok
+screen	2025	5314fd6ccb53b6f6af49a594ea68a273-oski15a01b15s_opt	0	off	13-j78		1800	UNSATISFIABLE	685.472	5699300	16623674415		ok
+screen	2025	5314fd6ccb53b6f6af49a594ea68a273-oski15a01b15s_opt	0	on	13-j95		1800	UNSATISFIABLE	644.7	5116226	15049046866	status=added fixings=0 matrices=1 rows=9 vars=54 chains=8 clauses=128 helpers=40 work=6304	ok
+screen	2025	d839601ab519549e507de27b868fa48b-oski15a01b19s_opt	0	off	13-j78		1800	UNSATISFIABLE	983.147	10464372	24829994539		ok
+screen	2025	d839601ab519549e507de27b868fa48b-oski15a01b19s_opt	0	on	13-j95		1800	UNSATISFIABLE	565.1	4439709	12156393388	status=added fixings=0 matrices=1 rows=10 vars=60 chains=9 clauses=144 helpers=45 work=7054	ok
+screen	2025	28eeb2beac7005a9afa98e4d3aaca621-oski15a01b40s_opt	0	off	13-j78		1800	UNSATISFIABLE	597.699	4544390	12993886508		ok
+screen	2025	28eeb2beac7005a9afa98e4d3aaca621-oski15a01b40s_opt	0	on	13-j95		1800	UNSATISFIABLE	668.3	5986368	16597265374	status=added fixings=0 matrices=1 rows=6 vars=36 chains=5 clauses=80 helpers=25 work=3620	ok
+screen	2025	f626408ec204fd8e1a7924d0e59672e9-oski15a01b41s_opt	0	off	13-j78		1800	UNSATISFIABLE	1339.333	15680578	36729070493		ok
+screen	2025	f626408ec204fd8e1a7924d0e59672e9-oski15a01b41s_opt	0	on	13-j95		1800	UNSATISFIABLE	614.2	4486873	13165139427	status=added fixings=0 matrices=1 rows=8 vars=48 chains=7 clauses=112 helpers=35 work=5255	ok
+screen	2025	d5928883c1e1f70764a31a83aa419eaf-oski15a01b42s_opt	0	off	13-j78		1800	UNSATISFIABLE	701.836	5330681	15636039389		ok
+screen	2025	d5928883c1e1f70764a31a83aa419eaf-oski15a01b42s_opt	0	on	13-j95		1800	UNSATISFIABLE	731.0	5706851	17109275676	status=added fixings=0 matrices=1 rows=6 vars=36 chains=5 clauses=80 helpers=25 work=3620	ok
+screen	2025	2c8eb0402be32cf281e23f00d5a16259-oski15a01b45s_opt	0	off	13-j78		1800	UNSATISFIABLE	1043.885	10317953	25188074322		ok
+screen	2025	2c8eb0402be32cf281e23f00d5a16259-oski15a01b45s_opt	0	on	13-j95		1800	UNSATISFIABLE	930.8	8054604	21784183192	status=added fixings=0 matrices=1 rows=8 vars=48 chains=7 clauses=112 helpers=35 work=5255	ok
+paired	2024	fa5c6d6736a42650656c5bc018413254-bphp_p23_h22.sanitized	0	off	13-j96	12	1800	TIMEOUT	1800.0	74385956	79499217904		skip
+paired	2024	fa5c6d6736a42650656c5bc018413254-bphp_p23_h22.sanitized	0	on	13-j96	13	1800	UNSATISFIABLE	0.4	301	47645916	status=added fixings=0 matrices=1 rows=22 vars=110 chains=21 clauses=273 helpers=84 work=20401	ok
+paired	2024	0a27eb7c16c1e69ff4d087d217ac89cb-noL-11-0.sanitized	0	off	13-j96	31	1800	SATISFIABLE	918.1	17234168	32494019658		ok
+paired	2024	0a27eb7c16c1e69ff4d087d217ac89cb-noL-11-0.sanitized	0	on	13-j96	30	1800	TIMEOUT	1800.0	29864099	62066873644	status=added fixings=1 matrices=1 rows=2 vars=726 chains=1 clauses=1087 helpers=362 work=309140	skip
+paired	2024	fa5c6d6736a42650656c5bc018413254-bphp_p23_h22.sanitized	1	off	13-j96	28	1800	TIMEOUT	1800.1	75974461	78764342567		skip
+paired	2024	fa5c6d6736a42650656c5bc018413254-bphp_p23_h22.sanitized	1	on	13-j96	29	1800	UNSATISFIABLE	0.4	301	47645916	status=added fixings=0 matrices=1 rows=22 vars=110 chains=21 clauses=273 helpers=84 work=20401	ok
+paired	2024	0a27eb7c16c1e69ff4d087d217ac89cb-noL-11-0.sanitized	1	off	13-j96	11	1800	TIMEOUT	1800.1	29377136	61457155530		skip
+paired	2024	0a27eb7c16c1e69ff4d087d217ac89cb-noL-11-0.sanitized	1	on	13-j96	10	1800	TIMEOUT	1800.1	29250379	60838667766	status=added fixings=1 matrices=1 rows=2 vars=726 chains=1 clauses=1087 helpers=362 work=309140	skip
+paired	2024	fa5c6d6736a42650656c5bc018413254-bphp_p23_h22.sanitized	2	off	13-j96	8	1800	TIMEOUT	1800.0	75608751	79430390563		skip
+paired	2024	fa5c6d6736a42650656c5bc018413254-bphp_p23_h22.sanitized	2	on	13-j96	9	1800	UNSATISFIABLE	0.4	301	47645916	status=added fixings=0 matrices=1 rows=22 vars=110 chains=21 clauses=273 helpers=84 work=20401	ok
+paired	2024	0a27eb7c16c1e69ff4d087d217ac89cb-noL-11-0.sanitized	2	off	13-j96	27	1800	SATISFIABLE	1690.2	28688715	58186397517		ok
+paired	2024	0a27eb7c16c1e69ff4d087d217ac89cb-noL-11-0.sanitized	2	on	13-j96	26	1800	TIMEOUT	1800.0	30002289	62166209043	status=added fixings=1 matrices=1 rows=2 vars=726 chains=1 clauses=1087 helpers=362 work=309140	skip

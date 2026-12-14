@@ -51,6 +51,7 @@ pub mod literal;
 pub mod lucky;
 pub mod minimize;
 pub mod mode;
+mod modeselect;
 pub mod options;
 pub mod parse;
 pub mod phases;

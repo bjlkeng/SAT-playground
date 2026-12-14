@@ -279,7 +279,14 @@ impl Writer {
     /// Satsuma 1.4 defines its dense order. The order is named `lex<n>` and
     /// defines no constraint of the database.
     pub fn def_lex_order(&mut self, n: usize, pow2: &[String]) -> std::io::Result<String> {
-        let name = format!("lex{}", n);
+        self.def_lex_order_named(&format!("lex{}", n), n, pow2)
+    }
+
+    /// `def_lex_order` under a name of the caller's (the symmetry pass's lex-leader mode,
+    /// bead SAT-playground-d96.31.10, names its order `rowlex<n>`, so that it can never be
+    /// defined twice under the point step's name).
+    pub fn def_lex_order_named(&mut self, name: &str, n: usize, pow2: &[String]) -> std::io::Result<String> {
+        let name = name.to_string();
         let mut s = format!("def_order {}\nvars\nleft", name);
         for i in 1..=n {
             s.push_str(&format!(" u{}", i));

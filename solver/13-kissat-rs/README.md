@@ -18115,6 +18115,100 @@ changed. Local records are in `log/modes-2026-12-11/` (`run1.txt`,
 `log/abtest-modes2-2026-12-13-14-28-37/`. December 11–14, 2026.
 Bead `SAT-playground-d96.32`.
 
+### Predicting a schedule from the input (2026-12-14)
+
+Can we choose a schedule for a formula without running all three first?
+The rule below uses the DIMACS header and a sample of the original clauses.
+It can switch to focused or stable search for the whole run. **It stays
+off by default.**
+
+**Example.** Consider `(a ∨ b) (¬a ∨ b ∨ ¬c) (¬d)`.
+
+1. The widths are 2, 3 and 1. One third of the clauses are binary.
+   Three of the six literals are positive. Both successive widths differ.
+2. In parts per thousand, those three features are 333, 500 and 1,000.
+   A training example with 340, 490 and 980 differs by 7 + 10 + 20 = 37
+   on these features. Add the differences on the other ten features.
+3. Use the nearest retained example within distance 200. Keep alternating
+   if there is none or if equally close examples recommend opposite modes.
+   This tiny input illustrates the calculation. The solver actually leaves
+   any input shorter than the required sample alone.
+
+**How the rule was set.**
+
+1. Group repeated input identifiers across years. Use the earliest entry
+   for each of the 1,146 distinct formulas. Within each family, sort by
+   a fixed hash of the identifier and distribute the inputs over five
+   groups in rotation. Reserve group zero (230 inputs) for validation.
+   No result from that group enters a vote or parameter choice. The
+   earlier family results were known, so this is a retrospective test.
+2. Count the first 32,768 signed literals and clause terminators together.
+   Ignore the incomplete final clause, if any. Record the bit length of
+   the variable count, the clause count divided by clauses plus variables,
+   the fraction of terminators among complete clauses' words, fractions
+   of widths 1, 2, 3 and at least 9, fractions with all positive, all
+   negative, at most one positive and at most one negative literal, the
+   positive literal fraction and the frequency of width changes. Sum
+   absolute differences, weighting a one-bit size difference by 25.
+   The solver sees neither the file name nor the family.
+3. Use the saved seed 0 runs. For each pure mode, a gained answer gives
+   four votes and a lost answer costs four. On two answers taking at least
+   30 s each, a more than twofold work improvement or slowdown gives or
+   costs one vote. Keep a candidate mode only with at least two favorable
+   inputs nearby and no lost answer there. A center needs a unique positive
+   winning score. Score each rule on one development group at a time after
+   fitting on the other three. Of eight rules the winner gained seven and
+   lost one. Another tied on net answers but used more penalized work.
+4. Fit that rule on all 916 development inputs and freeze its 17 centers.
+   For each validation input look up the previously recorded result of
+   the predicted schedule. This replay excludes the cost of classification.
+
+| Seed 0 replay | Inputs | Switched | Default answers | Predicted answers | Gained | Lost | Checks passed, default → predicted |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Fitting data | 916 | 88 | 771 | 782 | 11 | 0 | 733 → 743 |
+| Validation | 230 | 24 | 195 | 196 | 2 | 1 | 181 → 182 |
+
+Of the 24 validation changes, 17 chose stable and seven focused. Stable
+found checked models on `PRP_100_350` (624 s) and `oddball_52_5_tto_zp`
+(157 s). It lost `oddball_56_5_tto_zp`, a checked model at 1,010 s under
+the default. The two oddball inputs were only 12 and 14 units from their
+respective nearest centers. Similar clause statistics can hide opposite
+preferences. In both columns 14 refutations had unfinished checks.
+
+Validation wall PAR-2 fell from 759.6 to 739.6 s per input. Work PAR-2
+rose by 1.16%. Each timeout costs twice the time limit or twice the work
+reached at the limit, respectively. The older runs had different machine
+loads. One net answer and conflicting cost measures do not justify a
+new default.
+
+**Compiled test.** The solver borrows the existing input buffer once
+before simplification. It charges 32,989 ticks for the sample and the
+17 comparisons. It skips a missing or short buffer, over 50 million
+clauses, insufficient remaining work, an explicit pure mode, incremental
+solving or an active policy. Report-only mode charges the same cost and
+keeps the default schedule. On two tests with seven pigeons in six holes,
+the ordinary schedule switched after ten conflicts. Each selected mode
+matched the search counters of its forced run. Report-only matched the
+alternating run.
+
+The fresh comparison uses seed 2 with the new structural defaults,
+1,800 s per run. Compare the default, report-only and applied predictions
+on the 24 changed validation inputs, then the other 206. Report the
+88 changed training inputs separately. The harness records seed index
+zero. Verify the effective seed of 2 in the solver's own option lines
+and match the observed feature vectors against the saved ones.
+
+**Reproduction.** Run `python3 tools/mode_selector.py` with `extract`,
+then `fit --out solver/13-kissat-rs/src/mode_centers.rs` and
+`evaluate --out benchmarks/rl/mode_replay_2026-12-14.tsv`. Only
+`extract` needs the three suites. Saved inputs are
+`benchmarks/rl/mode_features_2026-12-14.tsv` and the stage 1 table above.
+The rule is in `src/modeselect.rs`. Option `--modeselect` takes 0 (off),
+1 (apply) or 2 (report only). The fresh runs use `13-j98-modeselect-snapshot`
+(`e9f6ed87`). Local records are in `log/progress-2026-12-14/`
+(`model-lock.sha256`, `evaluate.log`, `campaign.sh`, `choose.log`).
+Bead `SAT-playground-d96.32.1`.
+
 ## Theory engines: cutting planes over recovered cardinality constraints, a survey of the unsolved families, and input enumeration (2026-12-09; epic `SAT-playground-d96.31`)
 
 **The question.** The owner, on 2026-12-09, after the measurements of "Count
@@ -18469,11 +18563,11 @@ with `--structenum=1`, seed 0, 1,800 s, no proof file): 20 of 20 solved, in
 5 to 266 s (183 s in the middle; with the enumeration at once 5 to 136 s),
 every model checked.
 
-**Not read yet:** gates over more than six variables. The random-gate
+**The original limit was six variables per gate.** The random-gate
 circuits of 2024 write a 6-input, 6-output gate as 4,032 clauses of 12
 literals; the step answers "no gates" there (one unsolved line, and sixteen
 solved formulas it could answer faster). Since 2026-12-12 an option reads them
-(`structenumwide`, off by default): "Gates over more than six variables in
+(`structenumwide`, on by default since 2026-12-14). See "Gates over more than six variables in
 the input enumeration", below.
 
 ### 5. The search where the steps find nothing
@@ -18953,7 +19047,7 @@ sections 1, 2, 5 and 6); tables
 (with the 20 lines at the default delay); the survey in
 `log/theories-2026-12-09/`.
 
-## Gates over more than six variables in the input enumeration (2026-12-12; bead `SAT-playground-d96.31.8`; `--structenumwide`, off by default)
+## Gates over more than six variables in the input enumeration (2026-12-12; bead `SAT-playground-d96.31.8`; `--structenumwide`, on by default since 2026-12-14)
 
 **The question.** The input enumeration (above, "Theory engines", part 4)
 answers a formula that is a circuit with few free inputs by evaluating the
@@ -19225,19 +19319,18 @@ with the option at all three.
   work and by what the reading no longer does on the groups' clauses:
   between 7.6M ticks less and 1.1M more in the clock run, the search equal.
 
-**Names.** Option `structenumwide` (0 or 1, default 0; it acts only with
+**Names.** Option `structenumwide` (0 or 1, default 0 in this experiment and 1 since 2026-12-14, active only with
 `structenum` on). Code: `src/structenum.rs` (`look`, `Wide::touch`,
 `wide_cost`, `eval_wide`), the call in `src/structure.rs`. Tests:
 `tests/structenumwide.rs`, the module's unit tests. Tool:
 `tools/wide-gates`. Frozen builds: `13-j80-readers-snapshot` (`4c11e957`,
 the census) and `13-j82-readers-snapshot` (`4d75a17a`, everything else; the
 same code for this extension). Both builds also hold the day's other reader
-option, `gausssubsumed`, which is off unless it is named and is committed on
-its own. Scripts and outputs:
+option, `gausssubsumed`, which was off in both frozen builds unless named. Scripts and outputs:
 `log/readers-2026-12-11/`. Rules: `CONVENTIONS.md`, "Gates over more than
 six variables in the input enumeration".
 
-## Parity constraints with a clause subsumed by a shorter one (2026-12-12/13; bead `SAT-playground-d96.31.9`; `--gausssubsumed`, off by default)
+## Parity constraints with a clause subsumed by a shorter one (2026-12-12/13; bead `SAT-playground-d96.31.9`; `--gausssubsumed`, on by default since 2026-12-14)
 
 **The question.** The parity engine (the Gaussian elimination over XOR
 constraints in the search, "The parity engine") reads an XOR constraint over
@@ -19361,7 +19454,7 @@ compared.
 - Only the parity engine takes these constraints; the parity pass before the
   search still reads the constraints as written.
 
-**Not on by default; the owner's call.** The 2026 holdout was not looked at.
+**Enabled by default on 2026-12-14.** The 2026 holdout was not looked at.
 
 Rule: **a census made with one build does not list the formulas of the next
 build: when a review changes what a reading takes, run the census again
@@ -19369,7 +19462,7 @@ before the clock run is read** (the first build's census missed 8 formulas
 that the final build reads; on these 8 nothing changed, but three of them
 have a model and could have).
 
-**Names.** Option `gausssubsumed` (0 or 1, default 0; it acts only with
+**Names.** Option `gausssubsumed` (0 or 1, default 0 in this experiment and 1 since 2026-12-14, active only with
 `gauss` on). Code: `src/structparity.rs` (`subsumed`), the call in
 `src/structure.rs`. Tests: `tests/gausssubsumed.rs`, the module's unit
 tests. Frozen builds: `13-j80-readers-snapshot` (the first census),
@@ -19381,6 +19474,132 @@ outputs: `log/readers-2026-12-11/` (`census.py`, `census.tsv`,
 (the final build's reading, the first build's beside it),
 `benchmarks/rl/gausssubsumed_clock_2026-12-12.tsv`. Rules: `CONVENTIONS.md`,
 "The structure pass", the item "Parity constraints with a subsumed clause".
+
+## Lexicographic ordering of interchangeable rows (2026-12-13/14)
+
+Can we avoid searching the same assignments in several orders? The
+optional symmetry pass adds clauses that keep one order of verified
+interchangeable rows. It runs before search. It adds no rule for copying
+clauses learned during search.
+
+**Example.** Take `(a ∨ b) (¬a ∨ ¬b) (c ∨ d) (¬c ∨ ¬d)`. Swapping rows
+`(a,b)` and `(c,d)` preserves the formula. Compare the bits from left to
+right, with zero first.
+
+1. Require `a ≤ c` with `(¬a ∨ c)`. This removes rows `10,01` and keeps
+   their exchange `01,10`.
+2. If `a = c`, require `b ≤ d` too. A new variable `e` records whether
+   the first bits are equal. Encode that equivalence and add
+   `(¬e ∨ ¬b ∨ d)`. Both equal-row models remain.
+3. On a longer row, repeat the comparison while the preceding bits agree.
+   These are lex-leader clauses. They can remove models. The proof has
+   to show that every removed assignment has a smaller symmetric copy.
+
+**What ran.**
+
+1. Scan 1,169 track entries for the point where the symmetry pass has
+   finished deriving units and would next derive a longer clause or stop
+   with interchangeable rows left. The one input that exhausted
+   16,000 MiB, `17.normalised`, completed its scan with 30,000 MiB.
+2. Recheck the 151 candidates with the final implementation. Reject 88
+   where a variable occurs in two rows. On the remaining 63, build one
+   variable order, then compare neighboring rows. Once clauses are added,
+   stop this pass. A later row swap need not preserve these clauses.
+   The proof checker verifies each exchange using the dominance rule,
+   which permits removing an assignment in favor of a better one.
+3. Time those 63 at seed 0 for 1,800 s each. The comparison reuses earlier
+   default runs with both newly promoted extensions still off. Different
+   builds and loads (32 jobs for the old default and three for the option)
+   make this a screen. The final build retained the same 63 candidates.
+4. Rerun the two changes of answer with the same final build on adjacent
+   cores of one socket for each pair. Use seeds 0, 1 and 2 and a limit of
+   1,800 s per run. Check each answer on the core that produced it.
+
+| Initial screen | Models | Refutations | Answers | Checks passed | Timed out in search |
+|---|---:|---:|---:|---:|---:|
+| Previous default | 25 | 29 | 54 | 53 | 9 |
+| With row ordering | 24 | 30 | 54 | 53 | 9 |
+
+Both answered 53 formulas and neither answered eight. Neither proof
+check for `aes_decry_2_rounds.debugged` finished. No answers contradicted
+each other. On shared answers the geometric mean of the work ratio
+(with ordering divided by without) was 0.905. It was 0.753 on 29
+refutations and 1.131 on 24 models. An ordering can help rule out whole
+sets of assignments and still make the first model harder to find.
+
+**Matched confirmation.** Each entry below gives seeds 0, 1 and 2 in
+that order. All five answers passed their checks. A dash is a timeout.
+
+| Input | Without ordering (s) | With ordering (s) |
+|---|---|---|
+| `bphp_p23_h22` | — / — / — | 0.4 / 0.4 / 0.4, all UNSAT |
+| `noL-11-0` | 918.1 / — / 1,690.2, both SAT | — / — / — |
+
+On the first input the solver compared 21 adjacent pairs among 22 rows,
+adding 273 clauses. It refuted the formula after 301 conflicts every
+time. On the second it compared two rows over 726 variables and added
+1,087 clauses. The run without ordering found two models in three tries,
+the ordered runs none. With just these two selected inputs, the gain on
+one and the loss on the other give no estimate of an overall benefit.
+**Keep the option off by default.**
+
+With this option off, the solver matched the previous build on the
+100 medium inputs under a work limit and on nine stock tests. All 15
+dedicated tests passed in debug and release builds, including proof,
+work and memory tests. The ordering covers at most 1,024 variables by
+default. Proof construction and selection both check available memory
+before allocating. If ordering is declined, the existing passes retain
+their work allowances up to the run's own limit.
+
+**Records.** The option is `--structsymlex=1` with `--structsymlexvars`
+as its variable limit. Code and tests are in `src/structsym.rs`,
+`src/structpoints.rs`, `src/structproof.rs`, `src/structure.rs` and
+`tests/structsymlex.rs`. Local logs are in `log/symlex-2026-12-13/`
+(`census_a.tsv`, `census_c96.tsv`, `screen_j95.tsv`, `off-j96/check.txt`)
+and `log/progress-2026-12-14/` (`retry17.tsv`, `lex.sh`, `lex-*.tsv`,
+`lexreport.py`). The Xeon Gold 6154 host used `13-j78` and `13-j95`
+(`e1c5cef6`) for the screen and `13-j96` (`9df890f9`) for confirmation.
+The tables in `benchmarks/rl/` are `symlex_census_2026-12-13.tsv` and
+`symlex_clock_2026-12-14.tsv`. The latter distinguishes the screen
+from the three matched comparisons. Bead `SAT-playground-d96.31.10`.
+
+## Enabling wide gates and subsumed XOR clauses together (2026-12-14)
+
+Do the gains on the affected formulas survive across all three tracks
+when the two extensions are on together? Both are now on by default at
+the owner's request. The earlier measurements above used each separately.
+
+1. A gate with three inputs and four outputs has eight allowed rows in
+   a table of 128. The 120 clauses excluding every other row each mention
+   seven variables. The earlier six-variable limit missed the gate. The
+   new default can read it and compute all four outputs for an input.
+2. If `(x ∨ y)` occurs, adding `¬z` to it gives a clause already implied
+   by the formula. The parity engine can use that implication to complete
+   the four clauses for `x xor y xor z = 0`. The other three clauses still
+   need justification. This changes which equations the search can use.
+3. Set only those two defaults. Explicitly disable both in the stock
+   comparison against C, in helper solvers and in incremental solving.
+   The symmetry ordering and the schedule selector remain off.
+4. Compare the same binary three ways on the Xeon Gold 6154 host. Run
+   the old settings twice to measure timing variation and the new defaults
+   once. Use seed 0, 1,800 s, 16,000 MiB and one 30,000 MiB retry on a
+   memory failure. The 388 eligible entries of 2023, 381 of 2024 and
+   400 of 2025 give 1,169 paired comparisons. Exclude the 2026 holdout.
+
+The changed defaults matched the previous binary with both options
+enabled on **100 of 100** formulas at a two-billion-tick work limit.
+The stock comparison matched on **9 of 9**. The checks compared counters,
+models, proofs and work, ignoring only the changed option announcements.
+These checks verify which settings run. The overall performance result
+requires the full timed comparison, including lost answers and unfinished
+proof checks.
+
+**Records.** The old settings are `--structenumwide=0 --gausssubsumed=0`.
+The wiring checks use `13-j96-symlexfinal-snapshot` (`9df890f9`) and
+`13-j97-readerson-snapshot` (`a59da8a5`). The timed comparison uses
+`13-j98-modeselect-snapshot` (`e9f6ed87`) for all three runs.
+Scripts and logs are in `log/progress-2026-12-14/` (`wiring.sh`,
+`wiring.log`, `campaign.sh`, `readers.log`). Bead `SAT-playground-d96.31.16`.
 
 ## Count notes: does handing them over help, where do they arise, and a start from a rough solution (2026-12-08/09; bead `SAT-playground-d96.29`; measured, no solver code)
 

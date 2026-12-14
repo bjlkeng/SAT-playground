@@ -1558,10 +1558,332 @@ fn shrink(m: &Matrix, w: &mut Work) -> Option<Matrix> {
     None
 }
 
+
+/// The lex-leader mode (option `structsymlex`, off by default; bead
+/// SAT-playground-d96.31.10): its settings, and what it did, for its status
+/// line (`c structsymlex ...`, printed by src/structure.rs).
+///
+/// In plain terms. Write 23 pigeons' holes as 5-bit numbers (bphp_p23_h22 of
+/// the 2024 track): any two pigeons can be exchanged, and the fixing can only
+/// carry a clause "pigeons i and j are not both in hole h" onto the lower row,
+/// "pigeon i is not in hole h", five literals that settle nothing. The mode
+/// says instead, for every two neighbouring rows, that the first row's number
+/// is not larger than the second's (a lex-leader chain: compare bit by bit,
+/// and while they agree go on). Of all the renamings of a model the one with
+/// the rows sorted passes every chain, so a model survives whenever there is
+/// one; and 23 numbers that are all different and sorted do not fit into
+/// 0..21, which the search then sees at once.
+///
+/// When. The unit fixings come first, as without the mode: while some clause
+/// of a matrix transports to a single literal, the pass fixes it. The mode
+/// takes over at its point: the next fixing would derive a clause of two or
+/// more literals, or nothing transports while matrices are left. It writes the
+/// chains for the matrices then in the pool and the pass ends (a later fixing's
+/// redundance step would have to map the chains, and it cannot). Where it can
+/// order no matrix it writes nothing and the pass goes on as without it; it
+/// tries once.
+///
+/// The order. One order over every matrix it takes: the matrix with the most
+/// rows first, each matrix row-major (its rows by the variable of their first
+/// entry, its columns by the variable of the first row's entry, one column per
+/// variable), a variable placed once; at most `cap` variables in all, whole
+/// rows of the first columns when a matrix does not fit. A matrix with an entry
+/// two rows share, or an assigned entry in a column it keeps, is not taken.
+/// Per pair of neighbouring rows one chain, as the point step writes it
+/// (src/structpoints.rs): the moved variables the order covers, in its order,
+/// up to the last whose image has not come before it; the dom step's witness
+/// is the whole exchange of the two rows, which the pass verified on the
+/// formula with every unit derived so far (the unit clauses, moved to the core
+/// when the order is loaded, map onto themselves, as `swap_map` checks).
+pub struct Lex {
+    pub on: bool,
+    /// The most variables the order may cover, over all the matrices taken.
+    pub cap: usize,
+    /// Set once the mode's point was reached (it is reached at most once).
+    pub reached: bool,
+    /// none (the point was not reached), added, declined, limit, no-room.
+    pub status: &'static str,
+    /// Why nothing was added (`declined`, `limit`, `no-room`).
+    pub why: &'static str,
+    /// The pass's fixings (all units) before the point.
+    pub fixings: usize,
+    pub matrices: usize,
+    pub rows: usize,
+    pub vars: usize,
+    pub chains: usize,
+    pub clauses: usize,
+    pub helpers: usize,
+    /// The ticks the mode itself charged (its selection, and the chains with
+    /// their proof).
+    pub work: u64,
+    /// The tick count nothing may pass (the run's tick limit; `u64::MAX`
+    /// without one): where the mode writes nothing, the pass's limits move on
+    /// by the mode's own work, but never past this.
+    pub hard: u64,
+}
+
+impl Lex {
+    pub fn new(on: bool, cap: usize) -> Lex {
+        Lex { on, cap, reached: false, status: "none", why: "", fixings: 0, matrices: 0, rows: 0, vars: 0, chains: 0, clauses: 0, helpers: 0, work: 0, hard: u64::MAX }
+    }
+
+    /// The mode wrote nothing after it had worked: what it charged stays on
+    /// the clock, and the pass's limits (tick counts to stop at) move on by as
+    /// much, so the pass goes on with the allowance it would have had without
+    /// the mode (Codex review round 3: under a tight limit it had derived less,
+    /// and the search was another).
+    fn give_back(&mut self, w: &mut Work, start: u64) {
+        let spent = w.work.saturating_sub(start);
+        self.work += spent;
+        w.budget = w.budget.saturating_add(spent).min(self.hard.max(w.budget));
+        w.base = w.base.saturating_add(spent).min(self.hard.max(w.base));
+        w.more = w.more.saturating_add(spent).min(self.hard.max(w.more));
+    }
+}
+
+/// The chain of one exchange (a literal map, both polarities) under the order
+/// (`pos`: variable to place): the moved variables the order covers, in its
+/// order, each with its image; the steps up to the last one whose image's
+/// variable has not come before it (an image right after its variable is a
+/// step of its own, the point step's rule); the witness is the whole exchange.
+/// None when the exchange moves no variable of the order.
+fn chain_of(map: &HashMap<i32, i32>, pos: &HashMap<u32, u32>) -> Option<crate::structpoints::Chain> {
+    let mut witness: Vec<(i32, i32)> = map.iter().filter(|(&f, _)| f > 0).map(|(&f, &t)| (f, t)).collect();
+    witness.sort_unstable();
+    let mut lines: Vec<(u32, i32, i32)> = witness.iter().filter_map(|&(v, t)| pos.get(&(v as u32)).map(|&p| (p, v, t))).collect();
+    if lines.is_empty() {
+        return None;
+    }
+    lines.sort_unstable();
+    let mut seen: HashSet<u32> = HashSet::with_capacity(lines.len());
+    let mut last_new = 0;
+    for (k, &(_, v, t)) in lines.iter().enumerate() {
+        if !seen.contains(&t.unsigned_abs()) {
+            last_new = k;
+        }
+        seen.insert(v as u32);
+    }
+    let sigma: Vec<(i32, i32)> = lines.iter().map(|&(_, v, t)| (v, t)).collect();
+    let steps = sigma[..=last_new].to_vec();
+    Some(crate::structpoints::Chain { steps, sigma, witness: Some(witness) })
+}
+
+/// The most memory the chains and their proof take at once, asked of `room`
+/// before the block is written (Codex review round 1: a large order with a
+/// proof ran out of memory where the run without the mode did not). The
+/// powers of two 2^0 .. 2^(n-1) have about 0.1506 n^2 + n digits in all
+/// (`digits`); `structpoints::add_chains_as` holds them, their negations in a
+/// second table, and a map from variables to them; the order's definition is
+/// one line with every power twice, and the longest dom line holds a term a
+/// moved variable of its chain, coefficient and literal, and the witness; a
+/// line grows by doubling, so it may take twice its length while it is
+/// written. Then the chain clauses, three a step, and their places in F'.
+/// Without a proof neither the powers nor the maps are built.
+fn proof_block_bytes(chs: &[crate::structpoints::Chain], nord: usize, proof: bool) -> u64 {
+    let n = nord as u64;
+    let digits = n * n * 1506 / 10_000 + 2 * n;
+    let steps: u64 = chs.iter().map(|c| c.steps.len() as u64).sum();
+    let clauses = 3 * steps * (24 + 16) + 8 * steps;
+    if !proof {
+        return clauses + 64 * n;
+    }
+    let per_term = n * 3 / 10 + 24; // the largest coefficient's digits and a literal
+    let line = chs.iter().map(|c| 2 * c.sigma.len() as u64 * per_term + 24 * c.witness.as_ref().map_or(c.sigma.len(), |w| w.len()) as u64 + 64).max().unwrap_or(0);
+    let tables = 2 * digits + 3 * 48 * n; // the powers, their negations, the maps
+    let definition = 2 * (2 * digits + 32 * n);
+    tables + definition + 2 * line + clauses
+}
+
+/// The mode's point (see `Lex`): lex-leader chains for the matrices of the
+/// pool in place of the next fixing. Returns true when chains were added.
+fn lex_point(w: &mut Work, pool: &[Matrix], derived: &mut Derived, lex: &mut Lex, stopped: &std::sync::atomic::AtomicBool) -> bool {
+    let start = w.work;
+    if w.over() {
+        lex.status = "limit";
+        lex.why = "start";
+        return false;
+    }
+    // the mode's questions about memory are its own: a "no" ends the mode,
+    // not the pass it is part of. `room::ask` raises the stop flag of the
+    // guard it runs in, so each question gets a guard of its own, which
+    // lowers the flag again unless a real stop came meanwhile (the flag is
+    // down when the mode starts: `over` above). Codex review round 4: a "no"
+    // had stopped the symmetry pass's fixing and the passes behind it
+    let flag: &std::sync::atomic::AtomicBool = w.stop;
+    let ask = |bytes: u64| -> bool {
+        let _guard = crate::room::pass(crate::room::Step::Structure, flag, stopped);
+        crate::room::ask(bytes).is_ok()
+    };
+    // the selection reads every entry of the pool's matrices a few times and
+    // builds each exchange of neighbouring rows once (through row 0: two
+    // maps of a row pair each and their composition), about a dozen steps
+    // an entry: reserved before, charged in one piece
+    let entries: u64 = pool.iter().map(|m| (m.rows.len() * m.rows[0].len()) as u64).sum();
+    let select = 16 * entries + pool.len() as u64 + 1;
+    // its tables: the seen sets (a few words an entry), the exchanges (a map
+    // of four entries a column for each pair of neighbouring rows, about a
+    // hundred bytes an entry), the chains (two pairs a moved entry) and the
+    // places in the order (a few words a variable of the cap)
+    let bytes = 160 * entries + 48 * lex.cap as u64;
+    if !w.fits(select) {
+        lex.status = "limit";
+        lex.why = "selection";
+        return false;
+    }
+    if !ask(bytes) {
+        lex.status = "no-room";
+        lex.why = "selection";
+        return false;
+    }
+    w.work += select;
+    let mut idxs: Vec<usize> = (0..pool.len()).collect();
+    idxs.sort_by_key(|&i| (std::cmp::Reverse(pool[i].rows.len()), i));
+    let mut pos: HashMap<u32, u32> = HashMap::new();
+    let mut order: Vec<i32> = Vec::new();
+    let mut chs: Vec<crate::structpoints::Chain> = Vec::new();
+    // the matrices taken: their rows and the exchanges of neighbouring rows
+    let mut taken: Vec<(usize, Vec<HashMap<i32, i32>>)> = Vec::new();
+    let mut why: &'static str = "";
+    for &mi in &idxs {
+        let m = &pool[mi];
+        let r = m.rows.len();
+        if r < 2 || m.rows[0].is_empty() {
+            why = "small";
+            continue;
+        }
+        // one column per variable of the first row (a row may hold x and not
+        // x in two columns; the exchange maps both alike), unassigned
+        let mut first_seen: HashSet<u32> = HashSet::new();
+        let mut cols: Vec<usize> = Vec::new();
+        for (k, &l) in m.rows[0].iter().enumerate() {
+            let v = l.unsigned_abs();
+            if w.value[v as usize] == 0 && first_seen.insert(v) {
+                cols.push(k);
+            }
+        }
+        if cols.is_empty() {
+            why = "assigned";
+            continue;
+        }
+        // every variable of those columns in one row only, once, unassigned
+        let mut all: HashSet<u32> = HashSet::with_capacity(r * cols.len());
+        let ok = m.rows.iter().all(|row| cols.iter().all(|&k| {
+            let v = row[k].unsigned_abs();
+            w.value[v as usize] == 0 && all.insert(v)
+        }));
+        if !ok {
+            why = "shared";
+            continue;
+        }
+        cols.sort_unstable_by_key(|&k| m.rows[0][k].unsigned_abs());
+        let mut rorder: Vec<usize> = (0..r).collect();
+        rorder.sort_unstable_by_key(|&i| m.rows[i][cols[0]].unsigned_abs());
+        // the columns the order can still take, whole rows of them: the
+        // first `depth` columns, as many as the cap leaves room for (a
+        // variable an earlier matrix placed takes no new room)
+        let mut depth = 0usize;
+        let mut room_left = lex.cap.saturating_sub(order.len());
+        for &k in &cols {
+            let fresh = m.rows.iter().filter(|row| !pos.contains_key(&row[k].unsigned_abs())).count();
+            if fresh > room_left {
+                break;
+            }
+            room_left -= fresh;
+            depth += 1;
+        }
+        if depth == 0 {
+            why = "large";
+            continue;
+        }
+        let mut maps: Vec<HashMap<i32, i32>> = Vec::with_capacity(r - 1);
+        for p in 0..r - 1 {
+            match row_exchange(m, rorder[p], rorder[p + 1], &w.value) {
+                Some(map) => maps.push(map),
+                None => break,
+            }
+        }
+        if maps.len() != r - 1 {
+            why = "exchange";
+            continue;
+        }
+        for &i in &rorder {
+            for &k in &cols[..depth] {
+                let v = m.rows[i][k].unsigned_abs();
+                if !pos.contains_key(&v) {
+                    pos.insert(v, order.len() as u32);
+                    order.push(v as i32);
+                }
+            }
+        }
+        taken.push((r, maps));
+    }
+    // the chains only once the order is final: a later matrix may place
+    // variables that an earlier matrix's exchanges move (its columns past the
+    // cap), and every chain's dom step needs a term for every variable of the
+    // loaded order its witness moves, or the checker cannot close the step
+    // (Codex review round 1)
+    for (r, maps) in &taken {
+        let before = chs.len();
+        for map in maps {
+            if let Some(ch) = chain_of(map, &pos) {
+                chs.push(ch);
+            }
+        }
+        if chs.len() > before {
+            lex.matrices += 1;
+            lex.rows += r;
+        }
+    }
+    if chs.is_empty() {
+        lex.status = "declined";
+        lex.why = if why.is_empty() { "none" } else { why };
+        lex.give_back(w, start);
+        return false;
+    }
+    // the chains and their proof are written in one piece (a proof cut half
+    // way would leave the order loaded): the powers of two and the block are
+    // reserved first, as the point step does
+    let nord = order.len();
+    let build = nord as u64 * (nord as u64 / 9 + 3);
+    let cost = crate::structpoints::chain_cost(&chs, nord, derived.proof.is_some());
+    if !w.fits(build.saturating_add(cost)) {
+        lex.status = "limit";
+        lex.why = "chains";
+        lex.matrices = 0;
+        lex.rows = 0;
+        lex.give_back(w, start);
+        return false;
+    }
+    if !ask(proof_block_bytes(&chs, nord, derived.proof.is_some())) {
+        lex.status = "no-room";
+        lex.why = "chains";
+        lex.matrices = 0;
+        lex.rows = 0;
+        lex.give_back(w, start);
+        return false;
+    }
+    // the powers of two serve the proof lines alone (Codex review round 2:
+    // without a proof they were built and not asked for)
+    let pow2 = if derived.proof.is_some() { crate::structpoints::pow2_table(nord) } else { Vec::new() };
+    w.work += build;
+    let name = format!("rowlex{}", nord);
+    let (nch, nkept, nhelp) = crate::structpoints::add_chains_as(Some(&name), &order, &chs, &pow2, derived);
+    w.work += cost;
+    lex.status = "added";
+    lex.vars = nord;
+    lex.chains = nch;
+    lex.clauses = nkept;
+    lex.helpers = nhelp;
+    lex.work += w.work - start;
+    let _ = w.over(); // publishes the work
+    true
+}
+
 /// `ticks` is the solver's tick counter: the pass's work is added to it as
 /// it happens, `budget` is the tick count it may reach, and `more` the
-/// one it may reach once a matrix has been verified.
-pub fn run(f: &Formula, derived: &mut Derived, budget: u64, more: u64, ticks: &mut u64, stop: &std::sync::atomic::AtomicBool) {
+/// one it may reach once a matrix has been verified. `lex` is the lex-leader
+/// mode (off: the pass as it was).
+pub fn run(f: &Formula, derived: &mut Derived, budget: u64, more: u64, ticks: &mut u64, stop: &std::sync::atomic::AtomicBool, lex: &mut Lex, stopped: &std::sync::atomic::AtomicBool) {
     let mut w = Work::new(f, budget, more, ticks as *mut u64, stop);
     // the units an earlier pass derived come first (they are logged already;
     // what they propagate is logged here), so every symmetry this pass
@@ -1647,9 +1969,26 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, more: u64, ticks: &m
             }
         }
         let Some((mi, clause, t)) = choice else {
+            // the lex-leader mode's point: matrices left and nothing to fix
+            if lex.on && !lex.reached && !w.over() {
+                lex.reached = true;
+                lex.fixings = fixed;
+                if lex_point(&mut w, &pool, derived, lex, stopped) {
+                    break;
+                }
+            }
             pool.clear();
             continue; // nothing to fix through these matrices: detect again, once
         };
+        if lex.on && !lex.reached && t.len() > 1 {
+            // the lex-leader mode's point: the next fixing derives a clause
+            // of two or more literals
+            lex.reached = true;
+            lex.fixings = fixed;
+            if lex_point(&mut w, &pool, derived, lex, stopped) {
+                break;
+            }
+        }
         let pos = positions(&pool[mi], nl);
         let before = w.work;
         let ok = fix_transport(&mut w, &pool[mi], &pos, &clause, &t, derived);
@@ -1695,6 +2034,19 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, more: u64, ticks: &m
             if fixed == 1 { "" } else { "s" },
             w.trail.len().saturating_sub(fixed),
             if derived.refuted { ", refuted" } else { "" }
+        ));
+    }
+    if lex.status == "added" {
+        derived.notes.push(format!(
+            "symmetry: lex-leader chains for {} matri{} ({} rows, {} variables in the order): {} chains, {} clauses ({} helper variables), work {}K",
+            lex.matrices,
+            if lex.matrices == 1 { "x" } else { "ces" },
+            lex.rows,
+            lex.vars,
+            lex.chains,
+            lex.clauses,
+            lex.helpers,
+            lex.work / 1000
         ));
     }
 }

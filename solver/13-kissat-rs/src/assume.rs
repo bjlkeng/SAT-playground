@@ -620,9 +620,9 @@ pub fn inccnf_options(solver: &mut Solver) {
     let mut turned_off: Vec<&str> = Vec::new();
     for name in [
         "structsym", "structsymext", "structpoints", "structparity", "structcount", "structcsp", "structdd", "structnum", "structpair", "structmatch", "structweigh",
-        "structplanes", "structenum", "cuts",
+        "structplanes", "structenum", "structenumwide", "gausssubsumed", "cuts",
         "structarith", "structsort", "structdiv", "gauss", "card", "freewalk", "freeread", "ctlfirst", "ctlsplit",
-        "rolecount", "guide", "roleread",
+        "rolecount", "guide", "roleread", "modeselect",
     ] {
         if crate::internal::get_option(solver, name) != 0 {
             crate::internal::set_option(solver, name, 0);

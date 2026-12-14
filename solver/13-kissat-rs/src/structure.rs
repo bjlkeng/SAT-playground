@@ -680,8 +680,48 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         if solver.options.structparity != 0 && !derived.refuted && !pointed {
             crate::structparity::run(&formula, &mut derived, budget, &mut solver.statistics.ticks, stop_ref);
         }
+        // the symmetry pass's lex-leader mode (bead SAT-playground-d96.31.10,
+        // `structsymlex`, off by default): its line says what it did whenever
+        // the option is on and the stage ran its passes
+        let mut lex = crate::structsym::Lex::new(solver.options.structsymlex != 0, solver.options.structsymlexvars.max(2) as usize);
+        lex.hard = cap(u64::MAX, solver);
+        let refuted_before = derived.refuted;
         if solver.options.structsym != 0 && !derived.refuted && !pointed {
-            crate::structsym::run(&formula, &mut derived, budget, more, &mut solver.statistics.ticks, stop_ref);
+            // SAFETY: the flag outlives the pass and is only read through it
+            let stopped_ref: &std::sync::atomic::AtomicBool = unsafe { &*(&solver.termination.stopped as *const std::sync::atomic::AtomicBool) };
+            crate::structsym::run(&formula, &mut derived, budget, more, &mut solver.statistics.ticks, stop_ref, &mut lex, stopped_ref);
+        }
+        if lex.on && lex.status != "added" && lex.work > 0 {
+            // the mode worked and wrote nothing: the stage's base limits (tick
+            // counts to stop at) move on by its work, as the symmetry pass's
+            // own did, so the XOR reading below has the allowance it would
+            // have had without the mode (Codex review round 4)
+            // (`more`, the symmetry pass's larger limit, is read by no pass
+            // behind it)
+            budget = budget.saturating_add(lex.work).min(lex.hard.max(budget));
+        }
+        if lex.on {
+            if solver.options.structsym == 0 {
+                println!("c structsymlex status=skipped where=structsym-off");
+            } else if pointed {
+                println!("c structsymlex status=skipped where=points");
+            } else if refuted_before {
+                println!("c structsymlex status=skipped where=refuted-before");
+            } else {
+                println!(
+                    "c structsymlex status={}{} fixings={} matrices={} rows={} vars={} chains={} clauses={} helpers={} work={}",
+                    lex.status,
+                    if lex.why.is_empty() { String::new() } else { format!(" where={}", lex.why) },
+                    lex.fixings,
+                    lex.matrices,
+                    lex.rows,
+                    lex.vars,
+                    lex.chains,
+                    lex.clauses,
+                    lex.helpers,
+                    lex.work
+                );
+            }
         }
         if solver.options.structarith != 0 && !derived.refuted {
             // the linear arithmetic pass (src/structarith.rs), with a limit

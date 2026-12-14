@@ -114,7 +114,7 @@ impl Points {
 }
 
 /// Decimal strings of 2^0 .. 2^(n-1).
-fn pow2_table(n: usize) -> Vec<String> {
+pub(crate) fn pow2_table(n: usize) -> Vec<String> {
     let mut out = Vec::with_capacity(n);
     let mut limbs: Vec<u32> = vec![1]; // base 10^9, least significant first
     for _ in 0..n {
@@ -406,10 +406,15 @@ fn verify_flip(w: &mut Work, lits: &[i32]) -> bool {
 }
 
 /// One chain: the steps (variable x, literal y = sigma(x)) and the swap as
-/// a map from the variables of its lines to literals, in the order.
-struct Chain {
-    steps: Vec<(i32, i32)>,
-    sigma: Vec<(i32, i32)>,
+/// a map from the variables of its lines to literals, in the order. The
+/// symmetry pass's lex-leader mode (src/structsym.rs, `lex_point`) writes its
+/// chains here too: its swap may move variables the order does not cover
+/// (columns past its limit), so its witness, the whole swap, is `witness`;
+/// None means `sigma`, as for the point step.
+pub(crate) struct Chain {
+    pub(crate) steps: Vec<(i32, i32)>,
+    pub(crate) sigma: Vec<(i32, i32)>,
+    pub(crate) witness: Option<Vec<(i32, i32)>>,
 }
 
 fn chains(p: &Points) -> (Vec<i32>, Vec<Chain>) {
@@ -455,18 +460,18 @@ fn chains(p: &Points) -> (Vec<i32>, Vec<Chain>) {
             seen[usize::from(i == b) * n + c] = true;
         }
         let steps: Vec<(i32, i32)> = sigma[..=last_new].to_vec();
-        out.push(Chain { steps, sigma });
+        out.push(Chain { steps, sigma, witness: None });
     }
     if p.flip {
         let sigma: Vec<(i32, i32)> = order.iter().map(|&v| (v, -v)).collect();
-        out.push(Chain { steps: vec![sigma[0]], sigma });
+        out.push(Chain { steps: vec![sigma[0]], sigma, witness: None });
     }
     (order, out)
 }
 
 /// The work of writing the chains, as `add_chains` does it: computed before
 /// it runs, so the block is written only when all of it fits the limit.
-fn chain_cost(chs: &[Chain], nord: usize, proof: bool) -> u64 {
+pub(crate) fn chain_cost(chs: &[Chain], nord: usize, proof: bool) -> u64 {
     let digits = (nord / 9 + 2) as u64; // about the words of one coefficient
     let mut cost = 0u64;
     if proof {
@@ -475,6 +480,7 @@ fn chain_cost(chs: &[Chain], nord: usize, proof: bool) -> u64 {
     for ch in chs {
         if proof {
             cost += 2 * ch.sigma.len() as u64 * (digits + 2); // the dom line
+            cost += 2 * ch.witness.as_ref().map_or(0, |w| w.len()) as u64; // a witness of its own
         }
         for (i, &(x, y)) in ch.steps.iter().enumerate() {
             cost += 4; // the chain clause
@@ -493,15 +499,34 @@ fn chain_cost(chs: &[Chain], nord: usize, proof: bool) -> u64 {
 /// Add the chains to F', each clause with its proof step when there is a
 /// proof. The caller charges `chain_cost`. Returns (chains, clauses,
 /// helper variables).
-fn add_chains(order: &[i32], chs: &[Chain], pow2: &[String], derived: &mut Derived) -> (usize, usize, usize) {
+pub(crate) fn add_chains(order: &[i32], chs: &[Chain], pow2: &[String], derived: &mut Derived) -> (usize, usize, usize) {
+    add_chains_as(None, order, chs, pow2, derived)
+}
+
+/// `add_chains` with the order under the given name (None: the point step's
+/// `lex<n>`).
+pub(crate) fn add_chains_as(name: Option<&str>, order: &[i32], chs: &[Chain], pow2: &[String], derived: &mut Derived) -> (usize, usize, usize) {
     let nord = order.len();
-    let k_of: HashMap<i32, &str> = order.iter().enumerate().map(|(i, &v)| (v, pow2[nord - 1 - i].as_str())).collect();
-    let neg_k: HashMap<i32, String> = order.iter().enumerate().map(|(i, &v)| (v, format!("-{}", pow2[nord - 1 - i]))).collect();
+    // the coefficients serve the proof lines alone: without a proof they are
+    // not built (`pow2` may then be empty; Codex review round 2 of the
+    // symmetry pass's lex-leader mode, which asks for room without them)
+    let (k_of, neg_k): (HashMap<i32, &str>, HashMap<i32, String>) = if derived.proof.is_some() {
+        (
+            order.iter().enumerate().map(|(i, &v)| (v, pow2[nord - 1 - i].as_str())).collect(),
+            order.iter().enumerate().map(|(i, &v)| (v, format!("-{}", pow2[nord - 1 - i]))).collect(),
+        )
+    } else {
+        (HashMap::new(), HashMap::new())
+    };
     let first_fresh = derived.last_var;
     let mut next_var = derived.last_var;
     let mut kept = 0usize;
     if let Some(w) = derived.proof.as_mut() {
-        if let Ok(name) = w.def_lex_order(nord, pow2) {
+        let defined = match name {
+            Some(n) => w.def_lex_order_named(n, nord, pow2),
+            None => w.def_lex_order(nord, pow2),
+        };
+        if let Ok(name) = defined {
             let _ = w.load_order(&name, Some(order));
         }
     }
@@ -514,7 +539,7 @@ fn add_chains(order: &[i32], chs: &[Chain], pow2: &[String], derived: &mut Deriv
                 terms.push((k_of[&v], y));
                 terms.push((neg_k[&v].as_str(), v));
             }
-            p_id = w.dom(&terms, &ch.sigma).unwrap_or(0);
+            p_id = w.dom(&terms, ch.witness.as_deref().unwrap_or(&ch.sigma)).unwrap_or(0);
         }
         let mut prev: Option<i32> = None;
         let mut drop: Vec<u64> = Vec::new();

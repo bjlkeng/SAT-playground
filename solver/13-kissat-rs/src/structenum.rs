@@ -1,5 +1,5 @@
 //! Not in kissat. The input-enumeration step (bead SAT-playground-d96.31.6,
-//! option `structenum`, off by default): a formula that is a circuit with
+//! option `structenum`, on by default): a formula that is a circuit with
 //! few free inputs is answered by trying every input value, 64 at a time.
 //!
 //! Some formulas are a circuit: every variable but k "inputs" is the output
@@ -46,7 +46,7 @@
 //! most twice the cheaper of the two.
 //!
 //! Gates over more than six variables (bead SAT-playground-d96.31.8, option
-//! `structenumwide`, off by default). A gate with several inputs and several
+//! `structenumwide`, on by default). A gate with several inputs and several
 //! outputs can be written as a relation: over the gate's k variables, one
 //! clause of k literals for every value combination that is not a row of
 //! its table (6 inputs and 6 outputs: 4,032 clauses of 12 literals). No

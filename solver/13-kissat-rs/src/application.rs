@@ -1178,6 +1178,8 @@ fn run_application(solver: &mut Solver, args: &[String], cancel_alarm_ptr: &mut 
         close_proof(solver, &mut app);
         return 1;
     }
+    // Not in kissat. Read the original clause buffer before any pass rewrites it.
+    crate::modeselect::select(solver, app.max_var);
     {
         // not in kissat: the structure pass, with the files the artifacts may not alias
         // (the role file of the count by role among them: an input of this run)

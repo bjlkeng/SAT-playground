@@ -92,7 +92,7 @@ work is **solver 13** and the RL scheduler on top of it.
   (`structsym` and `structparity` are on by default since 2026-10-10,
   `structcount` since 2026-10-13, `gauss` since 2026-10-18, `structarith`
   since 2026-10-20, `structsort` since 2026-10-27, `structdiv` since
-  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
+  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11, wide gates `structenumwide` and subsumed XOR clauses `gausssubsumed` since 2026-12-14; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
   engine"), as do the test helpers. **One kissat option has a default
   that is not kissat's: since 2026-12-06 `factoreffort` is 0 (kissat: 50),
   so variable addition runs in its first round only, on clauses of kissat's
@@ -101,9 +101,10 @@ work is **solver 13** and the RL scheduler on top of it.
   12-06 and stays in the lists for the builds of those days,
   `--structarithunfuse=0 --structkara=0`, `--structpair=0` since
   2026-12-05, `--carddemand=0` since 2026-12-06, `--structmatch=0`
-  since 2026-12-07, and `--structplanes=0 --structenum=0` since
-  2026-12-11); a new stock option list has to name all nine (search
-  the tools for `--factorsize=5`).
+  since 2026-12-07, `--structplanes=0 --structenum=0` since 2026-12-11,
+  and `--structenumwide=0 --gausssubsumed=0` since 2026-12-14). Keep
+  those options in every stock list, including tests that turn one parent
+  option back on. Search the tools for `--factorsize=5`.
 - **Netlist recovery (epic `SAT-playground-skz`, 2026-10-19)** — the next
   line after the structure pass and the parity engine: recover gates,
   adder cells, words and arithmetic blocks from the CNF and feed them to
@@ -1238,7 +1239,7 @@ work is **solver 13** and the RL scheduler on top of it.
   *Gates over more than six variables in the enumeration* (2026-12-12; bead
   `d96.31.8`, the owner's "1. Yes" of 2026-12-11 to the reader extensions;
   solver README, "Gates over more than six variables in the input
-  enumeration"; option `structenumwide`, **off by default**). The
+  enumeration"; option `structenumwide`, **on by default since 2026-12-14**). The
   enumeration's reading also takes a gate with several outputs that is
   written as a relation: over its k variables, 7 to 16, one clause of k
   literals for every value combination that is no row of its table (6
@@ -1267,10 +1268,10 @@ work is **solver 13** and the RL scheduler on top of it.
   cut's own table** (CONVENTIONS, "Gates over more than six variables");
   **a comparison run with two new options on cannot tell their shares apart
   where one of them reads something: give each option an arm of its own**.
-  Not on by default: the owner's call. The 2026 holdout was not looked at.
+  The 2026 holdout was not looked at.
   *Parity constraints with a clause subsumed by a shorter one* (2026-12-12/13;
   bead `d96.31.9`; solver README, the section of that name; option
-  `gausssubsumed`, **off by default**). The parity engine's reading also
+  `gausssubsumed`, **on by default since 2026-12-14**). The parity engine's reading also
   takes an XOR constraint one of whose clauses is missing when a shorter
   clause of the formula lies inside the missing one (`x xor y xor z = 0`
   with `(x y)` in place of `(x y -z)`); the parity pass before the search
@@ -1288,8 +1289,31 @@ work is **solver 13** and the RL scheduler on top of it.
   agent stopped on its model's usage limit before the commit; the
   orchestrator ran the gates again and the 8 formulas the final build reads
   that the clock run lacked. Rule: **when a review changes what a reading
-  takes, run its census again before the clock run is read**. Not on by
-  default: the owner's call. The 2026 holdout was not looked at.
+  takes, run its census again before the clock run is read**. The 2026
+  holdout was not looked at. Both extensions are enabled by the owner’s
+  decision on 2026-12-14. The combined three-track comparison is recorded
+  under `d96.31.16`, separate from the two earlier experiments.
+  *Lexicographic ordering of interchangeable rows* (2026-12-14, `d96.31.10`).
+  The optional static symmetry pass compares neighboring rows so the first
+  differing bit of the earlier row must be zero. It added clauses on 63
+  of 1,169 entries. In three matched pairs per input it refuted
+  `bphp_p23_h22` in 0.4 s at all three seeds where the old default timed
+  out. On `noL-11-0` it found no model where the old default found two.
+  All five answers passed their checks. Leave `--structsymlex` off.
+  See the solver README under the same heading.
+  *Choosing a search mode from the input* (2026-12-14, `d96.32.1`, solver
+  README "Predicting a schedule from the input"). Focused mode favors
+  variables in recent conflicts. Stable mode uses longer-term activity
+  scores. The default still alternates. The optional classifier uses the
+  header and a prefix of the original clauses. `--modeselect=1` applies
+  the prediction, `--modeselect=2` only reports it and charges its work.
+  The 916 development and 230 validation formulas are distinct across
+  years. In the seed 0 replay on validation it switched 24 schedules and
+  gained two answers while losing one. Wall PAR-2 fell 2.6% and work PAR-2
+  rose 1.2%. Keep the fresh seed 2 comparison separate from that replay,
+  and the 88 training inputs it switches separate from validation. Use
+  `tools/mode_selector.py` to reproduce the rule. The 2026 holdout stays
+  excluded. Dynamic symmetry and polynomial linearization are parked.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode
