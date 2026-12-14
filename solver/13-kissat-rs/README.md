@@ -17945,6 +17945,137 @@ used `13-j79-planeson-snapshot` (`b42d51f4`). Local records are in
 competition tables came from `tools/track_report.py` with `fetch`.
 December 13, 2026. Bead `SAT-playground-d96.33`.
 
+## Choosing between focused and stable search
+
+Does a formula that benefits from a search mode at one seed still benefit
+at another? Can one schedule improve on the default across formulas?
+On the 108 selected formulas the best fixed schedule gave **70 answers
+against 69**. Which formulas it answered changed substantially.
+
+**Example.** Take `(¬a ∨ b) (¬a ∨ ¬b) (a ∨ c)`.
+
+1. Decide `a = 1`. The first two clauses force opposite values of `b`.
+   Resolving them on `b` gives the learned clause `(¬a)`.
+2. Start again and decide `b = 1` first. The second clause forces
+   `a = 0` and the third forces `c = 1`. This is a model.
+3. With a limit just after the first propagation, the first run still
+   has a conflict to analyze. The second has answered. Either mode can
+   choose either variable. The example shows why decision order matters.
+
+Focused mode takes variables from a queue that gives priority to recent
+conflicts. Stable mode ranks variables by activity scores and can reuse
+values from a long partial assignment. They also differ in when they
+restart, meaning they backtrack to resume search with learned clauses.
+The default alternates between them. It gives stable mode as much
+search work as the preceding focused interval used. The unit of work
+is a tick, the solver's estimate of operations.
+
+**What was measured.**
+
+1. At seed 0, compare both pure modes with the earlier default on 1,169
+   entries from the 2023–2025 tracks. The default gave 986 answers,
+   focused alone 849 and stable alone 965. The default used 32 jobs
+   in an earlier run. The two pure modes used 24. Some formulas occur
+   in multiple tracks.
+2. Select every input where stable alone and the default differed in
+   whether they answered, plus every input that focused alone answered
+   and the default missed. This leaves out 143 track entries where
+   only focused mode missed. After removing repeats, stable gained 40
+   inputs and lost 61. Focused gained 19. Both gained the same 12 of
+   those inputs, giving 40 + 61 + 19 − 12 = 108 distinct inputs.
+3. At seed 1, run all six schedules on all 108 inputs with the same
+   experimental build. Each run had 1,800 seconds. The two new schedules
+   allow stable mode three or twenty times the work of the preceding
+   focused interval. The names 75% and 95% describe the intended shares
+   of work over a pair of intervals. The actual shares can differ if
+   a run ends partway through an interval. The SAT configuration also
+   uses saved target values in focused mode and raises the base interval
+   between focused restarts from 1 to 50 conflicts.
+4. Match each final row to its input, options and work counter. The
+   harness recorded its initial seed of 0. The solver's own option
+   lines confirm that the later seed of 1 took effect in all 648 runs.
+
+**Results at seed 1.** Each gain or loss is relative to the default on
+the same input. PAR-2 is mean wall time in seconds, charging 3,600 s for
+each timeout. Lower is better. The answer columns include reported
+refutations whose proof checks ran out of time.
+
+| Schedule | SAT | UNSAT | Total | Gains | Losses | Checks passed | Checks unfinished | PAR-2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Default | 18 | 51 | 69 | — | — | 55 | 14 | 1,907.7 |
+| Focused only | 10 | 56 | 66 | 10 | 13 | 52 | 14 | 1,931.8 |
+| Stable only | 23 | 15 | 38 | 16 | 47 | 32 | 6 | 2,658.1 |
+| 75% stable | 26 | 44 | 70 | 15 | 14 | 59 | 11 | 1,877.6 |
+| 95% stable | 27 | 25 | 52 | 15 | 32 | 44 | 8 | 2,342.7 |
+| SAT configuration | 25 | 27 | 52 | 13 | 30 | 47 | 5 | 2,303.6 |
+
+Across 648 runs there were 301 solver timeouts. The checkers confirmed
+all 129 models and 160 of 218 refutations. The other 58 proof checks
+timed out. No check returned an invalid answer. No two runs disagreed
+on SAT versus UNSAT, including across the two stages. At least one
+schedule answered 105 inputs at seed 1. At least one answer passed its
+check on 91 of them.
+
+Increasing the stable share to 75% gained eight models and lost seven
+refutations in total. The 15 gains and 14 losses give no clear advantage.
+Moving to 95% gained only one more model over 75% and lost 19 more
+refutations. These comparisons use one fresh seed on selected inputs.
+
+**Did the same choices work again?** These four groups are disjoint.
+Each count is the number of answers at seed 1.
+
+| Which schedules answered at seed 0 | Inputs | Default | Focused | Stable |
+|---|---:|---:|---:|---:|
+| Default, possibly focused, but stable missed | 61 | 55 | 49 | 11 |
+| Only stable | 28 | 5 | 0 | 15 |
+| Only focused | 7 | 0 | 7 | 0 |
+| Both pure modes, default missed | 12 | 9 | 10 | 12 |
+
+Of the 40 where stable had gained, it answered 27 again and the default
+answered 14. Among the seven where only focused had answered, it answered
+all seven again. All five other schedules missed all seven. Six of those
+seven proofs passed. The remaining proof check timed out.
+
+As a retrospective calculation, keep the default when it answered at
+seed 0. Otherwise choose the pure mode that answered. Choosing stable
+for the 12 ties gives 55 + 15 + 7 + 12 = 89 answers at seed 1, of which
+73 passed their checks. Choosing focused for the ties gives 87 answers,
+72 checked. These counts use the earlier outcomes of the **same inputs**.
+Every selected input already had a reported answer at seed 0. This
+calculation shows how often the preference repeated. It gives no way
+to choose a mode on a new formula.
+
+**Families and next test.** On six selected production planning formulas,
+stable alone found five models and the default found none. On six
+mutilated chessboards, focused alone gave six checked refutations and
+the default gave three. On the two selected 2025 timetable formulas,
+95% stable found both models, stable alone found one and the default
+found neither. Only two of that family's twelve inputs were selected.
+The separate 2023 school timetabling input timed out under all six
+schedules. Keep the default. The next question is whether features
+available before or early in search predict the choice on formulas
+excluded from developing the rule.
+
+**Data.** The two tables in `benchmarks/rl/` are
+`modes_stage1_2026-12-11.tsv` and `modes_stage2_2026-12-13.tsv`.
+The stage 1 default came from `clock_2026-12-10.tsv`, arm `both`.
+The `stage1_class` labels `stable+`, `stable-` and `focus+` mark gains
+and losses against the default. Split comma-separated labels for group
+comparisons and count each row once for overall totals. A dash in a
+stage 1 time column of the second table means no answer. The `work`
+columns include an allowance for variable elimination.
+
+The Xeon Gold 6154 host ran 24 jobs at 16,000 MiB each in stage 2.
+The pure modes in stage 1 used `13-j79-planeson-snapshot` (`b42d51f4`).
+Stage 2 used `13-j91-modes-snapshot` (`bbcfde89`). With its new options
+off it matched the default on all 100 formulas checked under work limits.
+Options were `--stable=0`, `--stable=2`, `--modestable=3000`,
+`--modestable=20000` and `--target=2 --restartint=50`. No solver default
+changed. Local records are in `log/modes-2026-12-11/` (`run1.txt`,
+`run2.txt`, `same.txt`, `analyse1.py`, `analyse2.py`, `verify2.py`) and
+`log/abtest-modes2-2026-12-13-14-28-37/`. December 11–14, 2026.
+Bead `SAT-playground-d96.32`.
+
 ## Theory engines: cutting planes over recovered cardinality constraints, a survey of the unsolved families, and input enumeration (2026-12-09; epic `SAT-playground-d96.31`)
 
 **The question.** The owner, on 2026-12-09, after the measurements of "Count
