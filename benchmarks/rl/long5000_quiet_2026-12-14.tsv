@@ -1,0 +1,3 @@
+year	formula	seed	limit_s	cutoff_s	original_result	quiet_result	original_check	quiet_check	original_s	quiet_s	saved_s	original_conflicts	quiet_conflicts	original_work	quiet_work
+2023	38833d6a1ff6a56ef22bd2dc1e3fdde7-rbsat-v1150c84314gyes10	0	5500	5000	SATISFIABLE	SATISFIABLE	ok	ok	5030.309	4301.557	728.752	53252356	53252356	186575989681	186575989681
+2025	3ec81fcaac5a1da8a6ca4da0b9d8eb02-gm16spctrc	0	5500	5000	UNSATISFIABLE	UNSATISFIABLE	ok	ok	5217.693	4117.034	1100.659	15665722	15665722	166551211239	166551211239

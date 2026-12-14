@@ -17887,9 +17887,8 @@ attributed to the longer limit.
 
 The solver reported UNSAT on `goldcrest-or-16` in 2,651.232 s. The proof
 checker timed out. The reported answer counts in the benchmark and
-remains unverified. Both late answers passed their checks. Rerun
-`rbsat-v1150c84314gyes10` (SAT, 5,030.309 s) and `gm16spctrc` (UNSAT,
-5,217.693 s) on a quiet host. Neither counts in the 53.
+remains unverified. Both late answers passed their checks. Neither
+counts in the 53. The quiet reruns below report them separately.
 
 **Selected families.** The first two answer columns count results by
 5,000 s. The last shows how many of those took over 1,800 s.
@@ -17944,6 +17943,46 @@ used `13-j79-planeson-snapshot` (`b42d51f4`). Local records are in
 `log/long-2026-12-11/` (`run.sh`, `analyse.py`, `tables.py`). The
 competition tables came from `tools/track_report.py` with `fetch`.
 December 13, 2026. Bead `SAT-playground-d96.33`.
+
+### The two late answers on a quiet host (2026-12-14)
+
+Would the same solver reach the two late answers within 5,000 seconds
+with fewer jobs sharing the machine?
+
+1. Take the example above. Trying `a = 0` produces one conflict over
+   `b`. Trying `a = 1` then forces `b = 1` and gives a model.
+2. Suppose the same steps take 5,030 s in one run and 4,302 s in
+   another. Both runs have one conflict. Only the second meets the cutoff.
+3. Rerun just the two late inputs on the same Xeon Gold 6154 host.
+   Reduce the job count from 24 to two, one per socket on cores 0 and
+   18. Keep the default binary, seed 0, 5,500 s limit and 16,000 MiB
+   per solver. Compare the answers, checks, elapsed time and work.
+   Work is the solver's estimate of the number of operations.
+
+**Both answers came within 5,000 s on the quiet host.** The model
+checker accepted both SAT models. The proof checker accepted both
+UNSAT proofs.
+
+| Formula | Answer | 24 jobs (s) | 2 jobs (s) | Seconds saved | Conflicts in each run | Work in each run |
+|---|---|---:|---:|---:|---:|---:|
+| `rbsat-v1150c84314gyes10` | SAT | 5,030.309 | 4,301.557 | 728.752 | 53,252,356 | 186,575,989,681 |
+| `gm16spctrc` | UNSAT | 5,217.693 | 4,117.034 | 1,100.659 | 15,665,722 | 166,551,211,239 |
+
+All 18 fields in the solver's work report matched within each pair,
+including decisions and propagations. As in the example, the elapsed
+time changed enough to cross the cutoff with no decrease in measured
+work. The difference is consistent with lower host load. One pair per
+formula cannot establish the cause. We selected these two because they
+finished late, so this gives no estimate for the 125 timeouts.
+
+The original result stays **53 answers on 180 inputs, 52 checked**.
+The earlier proof check for `goldcrest-or-16` timed out. That answer
+remains unverified.
+
+See `benchmarks/rl/long5000_quiet_2026-12-14.tsv`. Local records are
+in `log/abtest-long5000quiet-2026-12-14-06-46-24/default/` and
+`log/long-2026-12-11/` (`quiet.sh`, `quiet.txt`, `verify_quiet.py`).
+Default binary `b42d51f4`. Bead `SAT-playground-d96.33`.
 
 ## Choosing between focused and stable search
 
