@@ -18051,6 +18051,37 @@ December 16, 2026, two Xeon Gold 6154 cores, 16,000 MiB per process.
 Logs in `log/module-trail-2026-12-16/`. Tools `tools/module_trail.py`
 and `tools/module_trace.rs`. Beads `SAT-playground-d96.35` through `.40`.
 
+### Does earlier binary probing pay?
+
+Why did the bit-vector circuit's missed units disappear by 10,000
+conflicts? [Tracking each variable](../../plan/early-binary-probing.md)
+showed that the solver had fixed all 622 and 618 by 9,337 conflicts.
+
+1. Consider `(a ∨ b) ∧ (¬a ∨ c) ∧ (b ∨ ¬c) ∧ (¬b ∨ d)`.
+   Probing `¬d` alone forces `¬b`, then `a` and `c`, a conflict.
+   But trying `a` first sets `c`, `b` and `d` temporarily. The first
+   binary probing pass skips `d` and later undoes all four assignments.
+2. Replay the trials on two fresh seeds. Of 614 common units, 282
+   were set temporarily like `d`. The other 332 were still open beyond
+   the last trial. Every schedule fixed zero of them before search.
+3. Compare at equal work on seeds 2 and 3. Work includes preprocessing.
+
+| Schedule | Fixed by 685 million work units | By 850 million | Work to 10,000 conflicts, millions |
+|---|---:|---:|---:|
+| Default | 382 / 382 | 614 / 614 | 713.98 / 697.18 |
+| Second preprocessing call | 498 / 502 | 614 / 614 | 713.14 / 705.50 |
+| 25% more probing | 458 / 458 | 614 / 614 | 712.17 / 701.74 |
+| Four times the budget | 614 / 614 | 614 / 614 | 723.60 / 712.80 |
+
+The two modest changes cost more work on one seed and less on the other.
+Reversing the initial sign order also missed all 614 in preprocessing.
+No run answered the circuit. All eight models and eight proofs on the
+solved controls passed. Keep the default. No large benchmark run.
+
+December 16, 2026, two Xeon Gold 6154 cores, 16,000 MiB per process.
+Logs in `log/d96-40/`. Tools `tools/backbone_pilot.py` and
+`tools/backbone_trace.rs`. Bead `SAT-playground-d96.40`.
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit

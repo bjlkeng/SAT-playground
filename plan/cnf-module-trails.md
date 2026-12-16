@@ -159,6 +159,11 @@ First track the lifetime of the earlier variables across substitutions.
 Test an earlier second call or a small increase in the effort limit.
 Stop if ordinary simplification catches up at lower cost.
 
+The [binary probing follow-up](early-binary-probing.md) tracked all 622
+and 618 literals to permanent assignments by 9,337 conflicts. Earlier
+probing fixed more at the first round during search on fresh seeds, with
+mixed effects on the work to 10,000 conflicts.
+
 ### One resolution step on the split multiplier
 
 Use the pattern from the first example. Select two three-literal clauses
