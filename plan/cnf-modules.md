@@ -10,6 +10,11 @@ that waits for an entire candidate model. On three hard formulas, unit
 propagation through the original clauses alone rejected every candidate in
 the replay. The opportunities for earlier propagation varied widely.
 
+**Follow-up.** The [measurement during ordinary search](cnf-module-trails.md)
+found that many missed literals stayed open across hundreds of decisions.
+On the bit-vector circuit binary clauses already proved over 600 missed
+units at each of two seeds. Test the timing of binary probing first.
+
 ## One example for both questions
 
 Let the inputs be `x,y`, the private variables `h,k`, and the outputs

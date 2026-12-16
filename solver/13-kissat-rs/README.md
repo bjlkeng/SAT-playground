@@ -18010,14 +18010,46 @@ review](../../plan/cnf-modules.md) measured both. The solver is unchanged.
 
 After about 1,000 conflicts the split multiplier still had a possible
 11% clause reduction. On 124 of 128 sampled blocks some partial assignment
-forced a literal that clausal propagation missed. How often the actual
-search reaches such assignments remains unmeasured. None of the short
-trials decided an original formula. Measure short implied clauses before
-considering a separate abstraction mode.
+forced a literal that clausal propagation missed. None of the short
+trials decided an original formula.
 
 December 16, 2026, one Xeon Gold 6154 core, 16,000 MiB. Logs in
 `log/cnf-modules-2026-12-16/`, tables in `benchmarks/rl/module_*_2026-12-16.tsv`.
 Tools `tools/module_census.py` and `tools/module_probe.py`. Bead `SAT-playground-d96.34`.
+
+### Do the missed propagations occur in search?
+
+Do these clauses apply when the solver is about to decide? The
+[search measurements](../../plan/cnf-module-trails.md) found two cases
+where simpler rules deserve a test.
+
+1. On the split multiplier the solver reached `x = 0, y = 1` with
+   `(¬h ∨ x ∨ z) ∧ (h ∨ ¬y ∨ z)`. Neither clause was unit. Combining them
+   on the opposite signs of `h` gives `x ∨ ¬y ∨ z`, which forces `z = 1`.
+   It chose `z = 0` and hit a conflict before the next decision.
+2. Record up to 1,024 decisions after 1,000 and 10,000 conflicts on
+   six large 2025 training formulas. Repeat two formulas with a second
+   seed. At each decision test the consequences of every recovered block
+   with up to eight visible variables. All eight recorded runs matched
+   the ordinary solver's work, decisions, conflicts and proof files.
+
+| Maximum clause length | Extra propagation in 16,384 states | Next decision forced | Chose opposite |
+|---|---:|---:|---:|
+| Three | 9,094 | 38 | 1 |
+| Eight | 10,716 | 74 | 6 |
+
+On the multiplier one resolution step as above covered 1,537 of the
+1,569 states with extra propagation from short clauses. On the bit-vector
+circuit, binary clauses proved 622 and 618 missed units at the first
+checkpoint. Setting them and propagating at the root assigned 3,357 and
+3,337 variables. The later scan found no such units. Test whether the
+existing binary probing pass can find them earlier at low cost. One
+missed propagation can persist for hundreds of decisions. These counts
+do not measure a speedup. The solver and defaults are unchanged.
+
+December 16, 2026, two Xeon Gold 6154 cores, 16,000 MiB per process.
+Logs in `log/module-trail-2026-12-16/`. Tools `tools/module_trail.py`
+and `tools/module_trace.rs`. Beads `SAT-playground-d96.35` through `.40`.
 
 ## Choosing between focused and stable search
 

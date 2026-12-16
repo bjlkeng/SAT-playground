@@ -62,7 +62,12 @@ def blocks(n, clauses, width):
             continue
         near = set()
         for i in ids:
-            near.update(map(abs, clauses[i]))
+            # A long learned clause can have tens of thousands of literals.
+            # Stop inside it too, since we visit it once per variable.
+            for l in clauses[i]:
+                near.add(abs(l))
+                if len(near) > width + MAX_PRIVATE:
+                    break
             if len(near) > width + MAX_PRIVATE:
                 break
         else:
