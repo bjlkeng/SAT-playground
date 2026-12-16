@@ -19658,6 +19658,17 @@ The tables in `benchmarks/rl/` are `symlex_census_2026-12-13.tsv` and
 `symlex_clock_2026-12-14.tsv`. The latter distinguishes the screen
 from the three matched comparisons. Bead `SAT-playground-d96.31.10`.
 
+**Full comparison in progress, December 16.** What does the ordering
+cost on the entire suite, including formulas where it adds no clauses?
+Run the current defaults twice and then enable only row ordering, with
+all three runs interleaved by input. Both extensions below stay on and
+the search schedule alternates. The smoke test verified all three
+models on `c880_gr_rcs_w7.shuffled` and all three refutations on
+`iso-icl004.shuffled-as.sat05-3238`. Ordering added 2,132 and 42 clauses
+respectively. These six checks are separate from the 3,507 timed runs
+on the 2023–2025 tracks. See `log/progress-2026-12-14/symlexyears.log`
+and bead `SAT-playground-d96.31.17`.
+
 ## Enabling wide gates and subsumed XOR clauses together (2026-12-14)
 
 Do the gains on the affected formulas survive across all three tracks
@@ -19686,15 +19697,127 @@ enabled on **100 of 100** formulas at a two-billion-tick work limit.
 The stock comparison matched on **9 of 9**. The checks compared counters,
 models, proofs and work, ignoring only the changed option announcements.
 These checks verify which settings run. The overall performance result
-requires the full timed comparison, including lost answers and unfinished
-proof checks.
+comes from the timed runs below.
+
+**December 14–16 result.** The current defaults gained **five checked
+models** and kept every answer of the first control. Keep both extensions
+enabled. Some individual searches took substantially longer.
+
+Each pair below gives reported answers and completed checks, in that
+order. Gains and losses compare the current defaults with the first
+control. Repeated entries across years count in each track.
+
+| Track | Entries | Old | Old repeated | Current | Gained | Lost |
+|---|---:|---:|---:|---:|---:|---:|
+| 2023 | 388 | 322 / 299 | 321 / 299 | 324 / 301 | 2 | 0 |
+| 2024 | 381 | 323 / 310 | 323 / 310 | 326 / 313 | 3 | 0 |
+| 2025 | 400 | 345 / 328 | 345 / 328 | 345 / 328 | 0 | 0 |
+| **All entries** | **1,169** | **990 / 937** | **989 / 937** | **995 / 942** | **5** | **0** |
+| Earliest entry per formula | 1,146 | 970 / 917 | 969 / 917 | 975 / 922 | 5 | 0 |
+
+**Why the five models appeared.** Both controls timed out in every
+case. The times include the entire solver run. Checking ran separately.
+
+1. On the 150-gate circuit in 2024, each gate has six inputs and six
+   outputs. Its 64 input assignments determine 64 of the 4,096 possible
+   rows. The other 4,032 rows per gate account for 604,800 clauses.
+   Recovering the gates let the solver enumerate assignments to 29
+   circuit inputs. Enumeration found a model in 6.1 s within a run
+   of 154.0 s.
+2. On `two-trees-511v` in 2024, the shorter clauses in the XOR example
+   allowed 76 additional parity equations. Combining equations by
+   Gaussian elimination fixed 120 variables. The solver found a model
+   in 0.516 s without a conflict.
+3. On the 2023 ContextModel inputs `6_5_6` and `6_3_8`, the solver
+   recovered 168 and 128 extra equations. The parity engine propagated
+   nothing. While attached it protected its variables from elimination.
+   The changed searches found models in 139.5 and 197.5 s. On `002`
+   in 2024, 128 additional equations changed the search and the solver
+   found a model in 1,173.3 s. The engine recorded 18 propagations.
+   These three gains are less direct evidence for the equations than
+   the 120 fixed variables on `two-trees-511v`.
+
+**Cost.** Wall PAR-2 charges twice the 1,800 s limit for each timeout.
+Work PAR-2 doubles the measured work at timeout. Work counts solver
+operations, including an allowance for variable elimination. Each
+triple is the mean per entry for old, repeat and current, in order.
+Ratios compare current with old. Below one is better.
+
+| Track | Wall PAR-2 (s) | Work PAR-2 (billions of ticks) | Wall ratio | Work ratio |
+|---|---:|---:|---:|---:|
+| 2023 | 797.17 / 801.48 / 781.16 | 19.632 / 19.684 / 19.250 | 0.9799 | 0.9805 |
+| 2024 | 763.04 / 762.42 / 732.88 | 22.536 / 22.521 / 21.477 | 0.9605 | 0.9530 |
+| 2025 | 689.65 / 690.53 / 690.89 | 18.404 / 18.350 / 18.336 | 1.0018 | 0.9963 |
+| **All entries** | **749.25 / 750.79 / 734.54** | **20.158 / 20.152 / 19.663** | **0.9804** | **0.9754** |
+
+For example, the 150-gate circuit saved 3,600 − 154 = 3,446 penalized
+seconds. The five gains saved 16,335 of the 17,206 seconds saved
+overall. On the 990 shared answers total time fell 0.38% and total work
+fell 0.74%. Conflicts, decisions and propagations matched on 970 of
+those 990. The two controls matched all three counters and work on
+all 989 answers they shared. Repeating the control raised wall PAR-2
+by 0.20% and lowered work PAR-2 by 0.03%.
+
+**Where the search changed.** The two old runs made the same number
+of conflicts in each example below. Times are in seconds. Each answer
+passed its check except for Grain, where all three proof checks timed out.
+
+| Formula | Old | Repeat | Current | Conflicts, old → current |
+|---|---:|---:|---:|---:|
+| 2023 ContextModel `7_3_9` | 50.7 | 51.1 | 449.9 | 376,124 → 2,641,067 |
+| 2023 Grain, 105 known bits | 604.3 | 596.3 | 815.9 | 5,175,154 → 6,208,068 |
+| 2023 `instance_n6_i6_pp_ci_ce` | 10.8 | 10.7 | 8.9 | 76,703 → 59,475 |
+| 2024 `1-ZC-512-K-60` | 242.7 | 242.0 | 518.1 | 1,274,588 → 2,887,972 |
+| 2024 `StConn_8_32` | 503.1 | 502.7 | 16.9 | 14,035,058 → 467,815 |
+| 2024 circuit with 96 gates | 1,250.1 | 1,245.6 | 115.2 | 5,467,891 → 1,793,843 |
+| 2025 circuit with 64 gates | 94.9 | 94.3 | 7.7 | 1,381,874 → 14,314 |
+| 2025 circuit with 800 gates | 6.4 | 6.4 | 10.0 | 166,659 → 230,955 |
+
+On ContextModel `7_3_9` and `1-ZC-512-K-60` the additional equations
+led to no parity propagations. As on the two faster ContextModel
+inputs, the search changed. On Grain the parity engine itself spent
+52.6 billion ticks of 85.1 billion. On `StConn_8_32`, 360 additional
+equations let it propagate 150,103 times. On the 96- and 64-gate
+circuits, enumerating the inputs found both models.
+
+**Timing variation.** The 2025 settings answered exactly the same
+345 formulas. On `5.normalised` the three runs took 59.8, 443.0 and
+421.8 s with zero conflicts and exactly 136,063,147 units of work each.
+This one entry accounts for 362 of the 495 extra penalized seconds
+against the first control in 2025. On `satcoin-genesis-UNSAT-18400`
+in 2023 the times were 1,603, 1,357 and 1,360 s, all at 73,571
+conflicts. The controls alone show variation of this size.
+
+The only answer lost by the repeat was `grs-48-160` in 2023. Old and
+current reported UNSAT in 1,762.5 and 1,767.8 s with matching search
+counters. Neither proof check finished. The repeat reached the 1,800 s
+limit. Thus the sixth answer over the repeat adds no checked result.
+
+**Checks and limits.** Of 3,507 final records, none contradicted another
+answer or failed verification. In old, repeat and current order, the
+checkers accepted 425, 425 and 430 models and 512 proofs each. They ran
+out of time on 52, 51 and 52 proofs. One model per setting also went
+unchecked. On `17.normalised` all three runs exhausted 16,000 MiB and
+reported SAT on their only retries at 30,000 MiB, in 237.9, 210.5 and
+244.6 s. Each model check reached its 600 s limit. Only the retry
+enters the score. Solver timeouts numbered 179, 180 and 174.
+
+The job used 24 physical cores. Other tests used separate cores during
+part of the comparison. This measures one seed with both changes enabled
+together. The overall gain does not guarantee a speedup on any particular
+formula or at another seed.
 
 **Records.** The old settings are `--structenumwide=0 --gausssubsumed=0`.
 The wiring checks use `13-j96-symlexfinal-snapshot` (`9df890f9`) and
 `13-j97-readerson-snapshot` (`a59da8a5`). The timed comparison uses
 `13-j98-modeselect-snapshot` (`e9f6ed87`) for all three runs.
 Scripts and logs are in `log/progress-2026-12-14/` (`wiring.sh`,
-`wiring.log`, `campaign.sh`, `readers.log`). Bead `SAT-playground-d96.31.16`.
+`wiring.log`, `campaign.sh`, `readers.log`). The three `readers14-YYYY.path`
+files point to the original batches. The table is
+`benchmarks/rl/readers_2026-12-14.tsv`. Rebuild it with
+`python3 -B log/progress-2026-12-14/summary.py readers --out benchmarks/rl/readers_2026-12-14.tsv`.
+The local `verify_tracks.py` checks each row against the retained solver
+output. Bead `SAT-playground-d96.31.16`.
 
 ## Count notes: does handing them over help, where do they arise, and a start from a rough solution (2026-12-08/09; bead `SAT-playground-d96.29`; measured, no solver code)
 

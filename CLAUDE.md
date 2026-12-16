@@ -1291,8 +1291,15 @@ work is **solver 13** and the RL scheduler on top of it.
   that the clock run lacked. Rule: **when a review changes what a reading
   takes, run its census again before the clock run is read**. The 2026
   holdout was not looked at. Both extensions are enabled by the owner’s
-  decision on 2026-12-14. The combined three-track comparison is recorded
-  under `d96.31.16`, separate from the two earlier experiments.
+  decision on 2026-12-14. The combined comparison (`d96.31.16`, finished
+  December 16) gave 995 answers on 1,169 entries at seed 0. The old
+  settings gave 990 and 989 on two runs. Five extra models passed their
+  checks, with no lost answers. Wall PAR-2 fell 1.96% and work PAR-2
+  fell 2.46% against the first control. Of 995 answers, 942 were
+  checked. The other 52 proofs and the model on `17.normalised` reached
+  checker limits. On 2025 alone all three runs answered the same 345
+  formulas. See the solver README, “Enabling wide gates and subsumed
+  XOR clauses together”, and `benchmarks/rl/readers_2026-12-14.tsv`.
   *Lexicographic ordering of interchangeable rows* (2026-12-14, `d96.31.10`).
   The optional static symmetry pass compares neighboring rows so the first
   differing bit of the earlier row must be zero. It added clauses on 63
@@ -1300,7 +1307,8 @@ work is **solver 13** and the RL scheduler on top of it.
   `bphp_p23_h22` in 0.4 s at all three seeds where the old default timed
   out. On `noL-11-0` it found no model where the old default found two.
   All five answers passed their checks. Leave `--structsymlex` off.
-  See the solver README under the same heading.
+  The full three-track comparison against the current defaults started
+  December 16 (`d96.31.17`). See the solver README under the same heading.
   *Choosing a search mode from the input* (2026-12-14, `d96.32.1`, solver
   README "Predicting a schedule from the input"). Focused mode favors
   variables in recent conflicts. Stable mode uses longer-term activity
