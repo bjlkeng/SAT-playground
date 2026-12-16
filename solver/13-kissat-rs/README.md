@@ -18191,12 +18191,101 @@ the ordinary schedule switched after ten conflicts. Each selected mode
 matched the search counters of its forced run. Report-only matched the
 alternating run.
 
-The fresh comparison uses seed 2 with the new structural defaults,
-1,800 s per run. Compare the default, report-only and applied predictions
-on the 24 changed validation inputs, then the other 206. Report the
-88 changed training inputs separately. The harness records seed index
-zero. Verify the effective seed of 2 in the solver's own option lines
-and match the observed feature vectors against the saved ones.
+**Fresh runs, December 14–15.** Does the rule help on formulas excluded
+from fitting when the solver actually makes the choice? At seed 2 the
+default and the rule each answered **197 of 230 validation formulas**.
+The rule gained one checked model and lost one. Keep the default
+alternation between focused search, which favors recent conflicts,
+and stable search, which uses longer-term activity scores.
+
+1. Run the same frozen binary three times per formula with wide gates
+   and subsumed XOR clauses enabled. First use the default. Then compute
+   and report the prediction while keeping the default search. Finally
+   apply the prediction. Interleave these three runs by formula.
+2. Test the 24 validation formulas where the rule changes the schedule,
+   then the 206 where it keeps alternating. Separately test the 88
+   development formulas where it changes the schedule. The other 828
+   development formulas were not run at this seed.
+3. Compare all 954 records with the saved solver output. The harness
+   recorded seed index 0 and the solver printed seed 2 throughout.
+   All choices and all reported feature vectors matched the frozen rule
+   and input samples. Of the 206 unchanged inputs, 38 skipped the sample
+   at zero cost. The other 168 and all 112 changed inputs cost 32,989
+   ticks each when classified. A tick is a unit of counted solver work.
+
+**Example.** Suppose the nearest example in the calculation above
+recommends stable search. Reporting the choice still lets the solver
+alternate. Applying it keeps the solver in stable mode. At a limit of
+1,800 s, wall PAR-2 charges a timeout 3,600 s. On `PRP_100_350`, both
+alternating runs timed out. Stable search found a checked model in
+771 s, saving 2,829 penalized seconds against the default. On
+`oddball_52_5_tto_zp`, the same choice lost a checked model at 466 s
+and cost 3,134 penalized seconds. The two changes alone cost 305 s
+despite the tie in answers. On this oddball input the seed 0 replay
+had favored stable search. Both the seed and the structural defaults
+differ between the replay and the fresh test.
+
+Each entry below gives answers followed by completed checks. The two
+right columns are ratios of applied to default PAR-2. Each timeout costs
+twice the time limit for wall time and twice the work reached at that
+limit for work. A ratio below one favors the rule. A repeated formula
+counts once, under its earliest year.
+
+| Seed 2 sample | Inputs | Default | Report only | Applied | Gained | Lost | Wall ratio | Work ratio |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Validation 2023 | 85 | 75 / 66 | 76 / 67 | 76 / 69 | 1 | 0 | 0.973 | 1.031 |
+| Validation 2024 | 75 | 61 / 59 | 61 / 59 | 61 / 59 | 0 | 0 | 0.993 | 1.002 |
+| Validation 2025 | 70 | 61 / 57 | 61 / 57 | 60 / 56 | 0 | 1 | 1.053 | 1.108 |
+| **All validation** | **230** | **197 / 182** | **198 / 183** | **197 / 184** | **1** | **1** | **1.003** | **1.038** |
+| Of these, changed | 24 | 21 / 20 | 21 / 20 | 21 / 20 | 1 | 1 | 1.044 | 1.526 |
+| Of these, unchanged | 206 | 176 / 162 | 177 / 163 | 176 / 164 | 0 | 0 | 0.999 | 1.002 |
+| Development 2023, changed | 48 | 40 / 40 | 40 / 40 | 46 / 45 | 6 | 0 | 0.498 | 0.584 |
+| Development 2024, changed | 21 | 20 / 20 | 20 / 20 | 20 / 20 | 0 | 0 | 1.056 | 1.058 |
+| Development 2025, changed | 19 | 14 / 14 | 14 / 14 | 16 / 16 | 3 | 1 | 0.649 | 1.346 |
+| **Changed development only** | **88** | **74 / 74** | **74 / 74** | **82 / 81** | **9** | **1** | **0.634** | **0.910** |
+
+**Validation costs and checks.** In the same three-column order, mean
+wall PAR-2 was 720.23, 712.49 and 722.38 s. Mean work PAR-2 was 18.37,
+18.42 and 19.08 billion ticks. Each setting gave 90 checked models.
+Proof checks finished on 92, 93 and 94
+refutations and timed out on 15, 15 and 13. The solvers timed out on
+33, 32 and 33 inputs. Three comparisons explain why the totals differ.
+
+1. Of the 17 stable choices, the two in the example changed which
+   formulas were answered. Among the seven focused choices all seven
+   answers were retained, but on `stb_588_138.apx_2_DS-ST` the default
+   and report-only runs each made 978,513 conflicts in about 46 s.
+   Focused search made 20,749,086 conflicts in 1,487 s. All three models
+   passed. The seed 0 replay also showed a slowdown, from 15 to 1,601 s.
+   A nearby training example can recommend an expensive search.
+2. On the 197 answers shared by default and report-only, conflicts,
+   decisions and propagations matched exactly. The only extra work was
+   the sample and comparisons. Total time rose 0.19% on these answers.
+   Report-only alone refuted `hash_table_find_safety_size_23` at 1,732 s.
+   The checker timed out. The rule skipped this input at zero cost, so
+   this extra answer near the limit cannot be credited to a prediction.
+3. On all 176 shared answers in the unchanged group, applying the rule
+   also matched the three default search counters. Two more proof checks
+   finished, on `grs-192-48` and `hash_table_find_safety_size_15`.
+   The solver already returned both answers under the default.
+
+**Development only.** Of these 88 selected inputs, 58 chose stable and
+30 focused. Stable gained five checked PRP models (`100_150`, `100_250`,
+`100_300`, `100_450` and `200_100`) and three checked oddball models
+(`54`, `57` and `80` in the `5_tto_zp` series). It lost oddball `53`,
+where both alternating runs found a model in about 660 s. Focused
+search refuted `SGI_30_70_27_50_3-dir.shuffled-as.sat03-169` at
+1,656 s. Its proof check timed out. The three settings gave 38, 38 and
+45 checked models, 36 checked proofs each and 14, 14 and 6 solver
+timeouts. These formulas helped fit the rule. The eight extra answers
+on this selected subset do not predict a gain on unseen inputs.
+
+The runs used two Xeon Gold 6154 CPUs, four physical cores for the
+first 24 formulas and eight thereafter. The separate structural
+comparison used 24 other cores. Each run had 16,000 MiB and 1,800 s.
+There were no memory retries, failed checks or contradictory answers
+in the 954 records. Unfinished proof checks count only as reported
+answers. This is one fresh seed on previously studied families.
 
 **Reproduction.** Run `python3 tools/mode_selector.py` with `extract`,
 then `fit --out solver/13-kissat-rs/src/mode_centers.rs` and
@@ -18207,6 +18296,12 @@ The rule is in `src/modeselect.rs`. Option `--modeselect` takes 0 (off),
 1 (apply) or 2 (report only). The fresh runs use `13-j98-modeselect-snapshot`
 (`e9f6ed87`). Local records are in `log/progress-2026-12-14/`
 (`model-lock.sha256`, `evaluate.log`, `campaign.sh`, `choose.log`).
+The three `choose14-{switch,keep,train}.path` files point to the raw
+runs. The table `benchmarks/rl/mode_fresh_2026-12-14.tsv` is the output
+of `python3 -B log/progress-2026-12-14/summary.py choose --out benchmarks/rl/mode_fresh_2026-12-14.tsv`.
+Its groups `switch` and `keep` together give validation. Use `train`
+separately. Each row records the effective seed and the frozen prediction,
+including when the setting ignores it.
 Bead `SAT-playground-d96.32.1`.
 
 ## Theory engines: cutting planes over recovered cardinality constraints, a survey of the unsolved families, and input enumeration (2026-12-09; epic `SAT-playground-d96.31`)

@@ -1310,8 +1310,13 @@ work is **solver 13** and the RL scheduler on top of it.
   The 916 development and 230 validation formulas are distinct across
   years. In the seed 0 replay on validation it switched 24 schedules and
   gained two answers while losing one. Wall PAR-2 fell 2.6% and work PAR-2
-  rose 1.2%. Keep the fresh seed 2 comparison separate from that replay,
-  and the 88 training inputs it switches separate from validation. Use
+  rose 1.2%. At fresh seed 2 (December 15), both the default and the
+  rule answered 197 of 230 validation formulas. Stable search gained a
+  PRP model and lost an oddball model. Wall PAR-2 rose 0.3% and work
+  PAR-2 rose 3.8%. The two extra completed checks (184 against 182)
+  were on unchanged searches. The 88 switched development formulas
+  gave 82 answers against 74 and helped fit the rule. Keep the selector
+  off. See `benchmarks/rl/mode_fresh_2026-12-14.tsv`. Use
   `tools/mode_selector.py` to reproduce the rule. The 2026 holdout stays
   excluded. Dynamic symmetry and polynomial linearization are parked.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
