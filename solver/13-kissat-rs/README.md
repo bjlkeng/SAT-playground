@@ -17984,6 +17984,41 @@ in `log/abtest-long5000quiet-2026-12-14-06-46-24/default/` and
 `log/long-2026-12-11/` (`quiet.sh`, `quiet.txt`, `verify_quiet.py`).
 Default binary `b42d51f4`. Bead `SAT-playground-d96.33`.
 
+## Solving small parts of a CNF separately
+
+Can a block of clauses give earlier propagations, or can the solver omit
+it until a candidate model needs checking? The [study and literature
+review](../../plan/cnf-modules.md) measured both. The solver is unchanged.
+
+1. Let `h = x XOR y`, `k = h XOR y`, `z = k` and `w = h XOR x`. Only
+   this block uses `h,k`. Projecting them out means keeping exactly the
+   combinations of `x,y,z,w` that extend to them. This gives `z = x` and
+   `w = y`, four binary clauses in place of 14. Setting `x` now forces `z`.
+2. Omit the block and require `x ≠ z` outside it. The candidate
+   `x = 1, z = 0` fails the block. Add `¬x ∨ z` and the opposite mismatch
+   gives `x ∨ ¬z`. The proof checker accepted the resulting refutation.
+3. Look for blocks directly in 14 selected hard 2025 training formulas.
+   Keep every shared variable visible. Check what unit propagation on the
+   full input misses, then try omitting the blocks on three formulas.
+
+| Test | Result |
+|---|---|
+| Two to eight private variables, up to eight visible | 94,000 blocks on seven formulas, 14,959 with multiple outputs |
+| Exact projection, keeping only smaller replacements | 242,164 fewer of 4,615,171 clauses after root propagation |
+| Replacing every block | 99,835 more clauses |
+| Candidate models with absent variables left open | All 11 in the replay failed by unit propagation on the full input |
+
+After about 1,000 conflicts the split multiplier still had a possible
+11% clause reduction. On 124 of 128 sampled blocks some partial assignment
+forced a literal that clausal propagation missed. How often the actual
+search reaches such assignments remains unmeasured. None of the short
+trials decided an original formula. Measure short implied clauses before
+considering a separate abstraction mode.
+
+December 16, 2026, one Xeon Gold 6154 core, 16,000 MiB. Logs in
+`log/cnf-modules-2026-12-16/`, tables in `benchmarks/rl/module_*_2026-12-16.tsv`.
+Tools `tools/module_census.py` and `tools/module_probe.py`. Bead `SAT-playground-d96.34`.
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit

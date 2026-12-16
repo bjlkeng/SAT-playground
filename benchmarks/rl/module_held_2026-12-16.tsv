@@ -1,0 +1,4 @@
+formula	width	residual	blocks	private	removed	replacement	bdd_nodes	smaller	saved	total_free	nontrivial	single_output	multi_output	tested	missed_conflict	missed_unit	conflicts	unmatched_deletes	extra_binary	extra_long
+9ea8deb8313d93e60743638909f37d6c-Circuit_multiplier29	8	21621	13	43	346	237	362	12	131	0	13	0	1	13	0	12	1000	0	0	0
+e207ba2df64495327f715e08155a220f-fermat-834855329100173267	8	30741	170	537	4186	3968	4813	113	835	5	165	12	63	128	54	118	1000	0	12	0
+3ec81fcaac5a1da8a6ca4da0b9d8eb02-gm16spctrc	8	307342	2781	10232	76218	42287	91656	2781	33931	0	2781	1585	3	128	0	124	1002	0	0	0
