@@ -241,6 +241,10 @@ timings were collected at different times on a shared host.
 
 ## Decision
 
+The [wider experiment](upfront-wide.md) on December 17 gave 79
+answers against 80 in 84 pairs. Keep the released default unchanged.
+The following was the decision after the initial pilot.
+
 Keep upfront insertion as a candidate for a wider test when resources
 permit. Keep it disabled in the released solver. The effect on
 gm28sparrc held on four seeds. The opposite result on gm16sparrc

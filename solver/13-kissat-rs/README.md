@@ -18235,6 +18235,49 @@ per process. Logs in `log/upfront-2026-12-16/`,
 [primary data](../../benchmarks/rl/upfront_clauses_2026-12-16.tsv),
 driver `tools/upfront_clauses.py`. Bead `SAT-playground-d96.42`.
 
+### Adding all short module clauses on more training formulas
+
+Would the pilot's saving hold beyond one multiplier? The
+[wider experiment](../../plan/upfront-wide.md) compared the same
+private executable with and without the additions.
+
+1. Use all 42 training formulas meeting size, search and work limits
+   from an earlier default run. Use two fresh seeds. Run eight harder
+   inputs separately at one seed. Check all answers and additions.
+2. Derive all eligible three-literal clauses after preprocessing and
+   keep the parents. For example, at `y = 1` the two additions
+   `x ∨ ¬y ∨ z` and `x ∨ ¬y ∨ ¬z` force `x` once `z` is assigned.
+   With `z` open, the binary clause `x ∨ ¬y` would force `x` sooner.
+3. Compare answers first. Work PAR-2 charges twice the work limit
+   for an unfinished run. CPU seconds cover shared answers only.
+
+| Main sample | Answers | CPU seconds | Work PAR-2, billion ticks |
+|---|---:|---:|---:|
+| Control | 80 / 84 | 837.37 | 45.567 |
+| All upfront | 79 / 84 | 762.52 | 45.908 |
+
+Two inputs, gm28sparrc and `2013113162201nw`, saved 87.24 CPU seconds
+of the net 74.85. On the 36 new formulas upfront insertion took 6.2%
+less CPU time on shared answers. It lost one model. On the eight
+harder inputs it gained one model on jkkk.
+
+We selected four inputs for four more seeds each. On the three
+sat03-nw inputs insertion solved 11 of 12 against 8, though it used
+25.5% more CPU time on the eight common answers. On jkkk only the
+control found a model on the new seeds. The earlier gain on jkkk
+and loss on `544707209399nw` both reversed at a later seed. These
+repeats are separate from the table. Keep the default unchanged.
+
+The three sat03-nw inputs have 160 binary clauses as in the example.
+All 320 directions of implication were missing with the three-literal
+additions. Half the binaries follow directly from complementary
+three-literal clauses held after preprocessing. This is a propagation
+check. The cost and benefit of adding the binaries are open.
+
+December 17, 2026. [Measurements](../../benchmarks/rl/upfront_wide_2026-12-17.tsv),
+[tools](../../tools/upfront_wide.py). Bead `SAT-playground-d96.43`.
+Binary clauses in `SAT-playground-d96.44`.
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit

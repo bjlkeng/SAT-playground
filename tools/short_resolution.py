@@ -75,8 +75,19 @@ def stage(copy):
     return patch
 
 
-def build(*, extended_history=False):
+def build(*, extended_history=False, wide=False):
     patch = stage(COPY)
+    if wide:
+        # Only the wider experiment uses a higher bound. Refuse a list
+        # that cannot fit in full before attaching the first watch.
+        patch('short_resolution', 'const MAX_ADD: usize = 4096;', 'const MAX_ADD: usize = 65_536;')
+        patch('short_resolution', '    cost.scored = scored;', """    cost.scored = scored;
+    if selected.len() > s.short.cap {
+        return Err("capacity");
+    }
+    if s.short.add && cost.left < 20 * selected.len() as u64 {
+        return Err("budget");
+    }""")
     if extended_history:
         patch('short_resolution', 's.short.sampling + charge > 8_000_000',
               's.short.sampling + charge > 48_000_000')
@@ -106,7 +117,7 @@ def parameters(text, label):
     return {key: int(v) if v.isdigit() else v for key, v in (item.split('=') for item in fields)}
 
 
-def check_insertions(path, proof, text):
+def check_insertions(path, proof, text, *, timeout=240):
     """Check the actual proof through the new clauses, even on UNKNOWN."""
     start = parameters(text, 'sr-start')
     lines = [list(map(int, row.split()[2:])) for row in text.splitlines() if row.startswith('c sr-add ')]
@@ -137,7 +148,7 @@ def check_insertions(path, proof, text):
         pbp = Path(str(proof) + '.pbp')
         derived = Path(str(proof) + '.derived.cnf')
         if pbp.is_file():
-            verdict, cnf = proof_gate.veripb_stage(path, pbp, derived, proof_gate.find_veripb(), 240, tmp)
+            verdict, cnf = proof_gate.veripb_stage(path, pbp, derived, proof_gate.find_veripb(), timeout, tmp)
             if verdict or not cnf:
                 raise ValueError(('bad structure proof', verdict))
         elif derived.exists():
@@ -147,14 +158,15 @@ def check_insertions(path, proof, text):
             with proof_gate.open_cnf(path) as src, cnf.open('wb') as dst:
                 shutil.copyfileobj(src, dst)
         result = subprocess.run([proof_gate.find_drat_trim(), cnf, cut, '-f'], text=True,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=240)
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
         (proof.parent / 'forward.log').write_text(result.stdout)
         # drat-trim returns 1 for a verified prefix without an empty clause.
         if result.returncode not in (0, 1) or 's DERIVATION' not in result.stdout.splitlines():
             raise ValueError((proof, result.stdout[-400:]))
 
 
-def execute(exe, path, directory, mode, limit, options, at=1000, cap=512):
+def execute(exe, path, directory, mode, limit, options, at=1000, cap=512, *, check_timeout=240,
+            check_refutation=proof_gate.check_unsat):
     directory.mkdir(exist_ok=True, parents=True)
     env = {k: v for k, v in live_set.child_env().items() if not k.startswith('SHORT_')}
     if mode != 'stock':
@@ -170,12 +182,14 @@ def execute(exe, path, directory, mode, limit, options, at=1000, cap=512):
     pending = directory / 'unchecked'
     pending.write_text(r.stdout + r.stderr)
     start = time.monotonic()
-    text = validate(path, directory, limit, r.returncode)
+    text = validate(path, directory, limit, r.returncode, check_timeout=check_timeout,
+                    check_refutation=check_refutation)
     (directory / 'elapsed').write_text(f'{elapsed:.6f} {time.monotonic()-start:.6f}\n')
     return text
 
 
-def validate(path, directory, limit, code):
+def validate(path, directory, limit, code, *, check_timeout=240,
+            check_refutation=proof_gate.check_unsat):
     from backbone_pilot import check_sat
     pending = directory / 'unchecked'
     text = pending.read_text()
@@ -187,7 +201,7 @@ def validate(path, directory, limit, code):
     if answer == 'SATISFIABLE':
         check_sat(path, text)
     elif answer == 'UNSATISFIABLE':
-        if (check := proof_gate.check_unsat(path, proof, 240)) != 'ok':
+        if (check := check_refutation(path, proof, check_timeout)) != 'ok':
             raise ValueError((directory, check))
     elif not limit or stats['work'] < limit:
         raise ValueError(('early stop', stats))
@@ -195,7 +209,7 @@ def validate(path, directory, limit, code):
     for line in text.splitlines():
         if line.startswith(('c sr-start ', 'c sr-end ')):
             print(line, flush=True)
-    check_insertions(path, proof, text)
+    check_insertions(path, proof, text, timeout=check_timeout)
     pending.replace(directory / 'out')
     return text
 
