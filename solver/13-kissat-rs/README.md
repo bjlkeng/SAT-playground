@@ -18118,6 +18118,42 @@ Logs in `log/d96-36/`, [data](../../benchmarks/rl/short_resolution_2026-12-16.ts
 tools `tools/short_resolution.py` and `tools/short_resolution.rs`.
 Bead `SAT-playground-d96.36`.
 
+### Do recent false pairs predict missed propagations?
+
+On the split multiplier, can a short history improve the choice of 512
+implied clauses? The [ranking comparison](../../plan/clause-ranking.md)
+used the same candidates as the earlier pilot.
+
+1. For `x ∨ ¬y ∨ z`, an earlier sample with `x = 0, y = 1` adds one
+   to the score even if `z` is true. Later the clause propagates only
+   if two literals are false and the third is open.
+2. Keep the last 64 samples taken every 16 decisions before selection
+   at 1,000 conflicts. Prefer higher scores. Break ties with the earlier
+   rule, which prefers a current false literal and high queue priority.
+3. Replay on the next 1,024 decisions of each of four fresh seeds.
+   Count a useful clause once per seed if it would have propagated.
+
+| Selection | Useful clauses | Forced next decision | Opposite value |
+|---|---:|---:|---:|
+| Earlier rule | 60 | 15 | 3 |
+| False pairs with earlier rule for ties | 46 | 4 | 1 |
+| False pairs with random ties | 18.78 | 2.02 | 0.33 |
+| Uniform sampling | 19.88 | 4.62 | 0.94 |
+
+The earlier rule won against the new rule on useful clauses on all four
+seeds. All 15 of its forced next decisions came on one seed. Only four
+of 84 useful candidates had scored above zero. The 64 samples saw only
+two to four distinct conflict counts per seed. History and ranking cost
+7 to 9 ms of CPU time beyond 50 to 53 ms for candidate generation and
+the earlier ranking. Stop this ranking. No solver or default change.
+
+December 16, 2026, two Xeon Gold 6154 cores, 16,000 MiB per process.
+Five searches with recording, including the original seed, matched
+the ordinary solver in work and proof files. Logs in `log/d96-41/`,
+[data](../../benchmarks/rl/clause_ranking_2026-12-16.tsv), tools
+`tools/clause_ranking.py` and `tools/clause_ranking.rs`.
+Bead `SAT-playground-d96.41`.
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit

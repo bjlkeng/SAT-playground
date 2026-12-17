@@ -179,6 +179,11 @@ later decisions and other seeds. A selector should find more otherwise
 missed propagations than the uniform sample before spending a large
 benchmark budget. The broader experiment remains separate.
 
+The [ranking follow-up](clause-ranking.md) found that the earlier rule
+picked more useful clauses than the pair score on each of four fresh
+seeds. Of 46 useful clauses picked by the pair rule, 42 had score zero
+and were selected by the earlier rule breaking ties.
+
 ## Cost and correctness checks
 
 - The charge for generation is a deterministic estimate. It counts

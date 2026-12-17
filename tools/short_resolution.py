@@ -18,13 +18,14 @@ LOG = ROOT / 'log/d96-36'
 COPY = LOG / 'private'
 
 
-def build():
-    src = COPY / 'src'
+def stage(copy):
+    """Prepare the private solver and return the checked source patcher."""
+    src = copy / 'src'
     shutil.copytree(SOLVER / 'src', src, dirs_exist_ok=True)
-    shutil.copytree(SOLVER / 'tests/fixtures', COPY / 'tests/fixtures', dirs_exist_ok=True)
+    shutil.copytree(SOLVER / 'tests/fixtures', copy / 'tests/fixtures', dirs_exist_ok=True)
     for f in ('Cargo.toml', 'Cargo.lock', 'tools/rl/policy_net.py', 'tools/policy_log.py'):
-        (COPY / f).parent.mkdir(exist_ok=True, parents=True)
-        shutil.copy(SOLVER / f, COPY / f)
+        (copy / f).parent.mkdir(exist_ok=True, parents=True)
+        shutil.copy(SOLVER / f, copy / f)
     shutil.copy(ROOT / 'tools/short_resolution.rs', src)
 
     def patch(module, old, new):
@@ -69,6 +70,11 @@ def build():
              'record(ref_, solver.statistics.decisions, Some(other))')]:
         patch('propsearch', anchor,
               'if solver.short.watches(ref_) { solver.short.' + event + '; }\n                ' + anchor)
+    return patch
+
+
+def build():
+    stage(COPY)
     subprocess.run(['cargo', 'build', '--offline', '--locked', '--release', '-j1'],
                    cwd=COPY, check=True,
                    env=dict(os.environ, RUSTFLAGS='', CARGO_TARGET_DIR=str(COPY / 'target')))
