@@ -159,6 +159,11 @@ First track the lifetime of the earlier variables across substitutions.
 Test an earlier second call or a small increase in the effort limit.
 Stop if ordinary simplification catches up at lower cost.
 
+The [binary probing follow-up](early-binary-probing.md) tracked all 622
+and 618 literals to permanent assignments by 9,337 conflicts. Earlier
+probing fixed more at the first round during search on fresh seeds, with
+mixed effects on the work to 10,000 conflicts.
+
 ### One resolution step on the split multiplier
 
 Use the pattern from the first example. Select two three-literal clauses
@@ -185,6 +190,11 @@ Keep the original clauses and verify any additions in the running proof.
 Then compare ordinary search, detection alone and detection plus clauses
 under equal work limits on fresh seeds. Keep a separate abstraction mode
 and wider decision diagrams as lower priorities.
+
+The [short resolution pilot](short-resolution.md) has now checked the
+insertions in live search. Queue priority ranked the motivating clause
+1,089th, below the limit of 512. Modules cut generation time. Neither
+method answered the split multiplier in the pilot.
 
 ## Checks and reproduction
 

@@ -18051,6 +18051,234 @@ December 16, 2026, two Xeon Gold 6154 cores, 16,000 MiB per process.
 Logs in `log/module-trail-2026-12-16/`. Tools `tools/module_trail.py`
 and `tools/module_trace.rs`. Beads `SAT-playground-d96.35` through `.40`.
 
+### Does earlier binary probing pay?
+
+Why did the bit-vector circuit's missed units disappear by 10,000
+conflicts? [Tracking each variable](../../plan/early-binary-probing.md)
+showed that the solver had fixed all 622 and 618 by 9,337 conflicts.
+
+1. Consider `(a ∨ b) ∧ (¬a ∨ c) ∧ (b ∨ ¬c) ∧ (¬b ∨ d)`.
+   Probing `¬d` alone forces `¬b`, then `a` and `c`, a conflict.
+   But trying `a` first sets `c`, `b` and `d` temporarily. The first
+   binary probing pass skips `d` and later undoes all four assignments.
+2. Replay the trials on two fresh seeds. Of 614 common units, 282
+   were set temporarily like `d`. The other 332 were still open beyond
+   the last trial. Every schedule fixed zero of them before search.
+3. Compare at equal work on seeds 2 and 3. Work includes preprocessing.
+
+| Schedule | Fixed by 685 million work units | By 850 million | Work to 10,000 conflicts, millions |
+|---|---:|---:|---:|
+| Default | 382 / 382 | 614 / 614 | 713.98 / 697.18 |
+| Second preprocessing call | 498 / 502 | 614 / 614 | 713.14 / 705.50 |
+| 25% more probing | 458 / 458 | 614 / 614 | 712.17 / 701.74 |
+| Four times the budget | 614 / 614 | 614 / 614 | 723.60 / 712.80 |
+
+The two modest changes cost more work on one seed and less on the other.
+Reversing the initial sign order also missed all 614 in preprocessing.
+No run answered the circuit. All eight models and eight proofs on the
+solved controls passed. Keep the default. No large benchmark run.
+
+December 16, 2026, two Xeon Gold 6154 cores, 16,000 MiB per process.
+Logs in `log/d96-40/`. Tools `tools/backbone_pilot.py` and
+`tools/backbone_trace.rs`. Bead `SAT-playground-d96.40`.
+
+### Can modules pick useful short clauses?
+
+Could a small block identify an implied clause before the solver makes
+a wrong decision? The [pilot](../../plan/short-resolution.md) compared
+the same rule with and without finding blocks.
+
+1. Combine `¬h ∨ x ∨ z` and `h ∨ ¬y ∨ z` on `h` to get `x ∨ ¬y ∨ z`.
+   With `x = 0` and `y = 1`, the new clause forces `z`. The two parents
+   alone need a decision. The earlier trace chose `z = 0`.
+2. Once after 1,000 conflicts, keep both parents and add up to 512 new
+   clauses. Prefer two variables near the front of the decision queue.
+   The motivating clause came 1,089th. Just six of the 512 would have
+   supplied a missed propagation on the original trace. In a live run
+   171 supplied reasons, including alternative reasons for assignments.
+3. On two fresh seeds count the next 1,024 decisions. Each pair gives
+   seeds 2 and 3 on the split multiplier.
+
+| Rule | Generation and insertion, CPU ms | Assignments from additions | Search propagation work, millions |
+|---|---:|---:|---:|
+| Default | 0 | 0 | 30.663 / 23.864 |
+| Private pivot in a module | 51 / 50 | 6,733 / 7,636 | 30.627 / 23.122 |
+| Any pivot | 206 / 210 | 1,185 / 1,272 | 30.654 / 22.629 |
+
+Modules found more frequently used clauses at lower cost. The savings
+in this window did not cover the estimated generation charges. No run
+answered this multiplier at 600 million work units. On a related
+multiplier at one seed, modules took 7.2% more total work than the
+default, unrestricted resolution 2.2% less. All 6,823 additions, six
+UNSAT proofs and three models checked. Keep the default. Test a better
+ranking before a large run.
+
+December 16, 2026, two Xeon Gold 6154 cores, 16,000 MiB per process.
+Logs in `log/d96-36/`, [data](../../benchmarks/rl/short_resolution_2026-12-16.tsv),
+tools `tools/short_resolution.py` and `tools/short_resolution.rs`.
+Bead `SAT-playground-d96.36`.
+
+### Do recent false pairs predict missed propagations?
+
+On the split multiplier, can a short history improve the choice of 512
+implied clauses? The [ranking comparison](../../plan/clause-ranking.md)
+used the same candidates as the earlier pilot.
+
+1. For `x ∨ ¬y ∨ z`, an earlier sample with `x = 0, y = 1` adds one
+   to the score even if `z` is true. Later the clause propagates only
+   if two literals are false and the third is open.
+2. Keep the last 64 samples taken every 16 decisions before selection
+   at 1,000 conflicts. Prefer higher scores. Break ties with the earlier
+   rule, which prefers a current false literal and high queue priority.
+3. Replay on the next 1,024 decisions of each of four fresh seeds.
+   Count a useful clause once per seed if it would have propagated.
+
+| Selection | Useful clauses | Forced next decision | Opposite value |
+|---|---:|---:|---:|
+| Earlier rule | 60 | 15 | 3 |
+| False pairs with earlier rule for ties | 46 | 4 | 1 |
+| False pairs with random ties | 18.78 | 2.02 | 0.33 |
+| Uniform sampling | 19.88 | 4.62 | 0.94 |
+
+The earlier rule won against the new rule on useful clauses on all four
+seeds. All 15 of its forced next decisions came on one seed. Only four
+of 84 useful candidates had scored above zero. The 64 samples saw only
+two to four distinct conflict counts per seed. History and ranking cost
+7 to 9 ms of CPU time beyond 50 to 53 ms for candidate generation and
+the earlier ranking. Stop this ranking. No solver or default change.
+
+December 16, 2026, two Xeon Gold 6154 cores, 16,000 MiB per process.
+Five searches with recording, including the original seed, matched
+the ordinary solver in work and proof files. Logs in `log/d96-41/`,
+[data](../../benchmarks/rl/clause_ranking_2026-12-16.tsv), tools
+`tools/clause_ranking.py` and `tools/clause_ranking.rs`.
+Bead `SAT-playground-d96.41`.
+
+### Does adding the ranked clauses make search faster?
+
+The [live insertion pilot](../../plan/live-clause-ranking.md) tested
+whether the extra propagations save time once they change the search.
+
+1. Resolve `¬h ∨ x ∨ z` and `h ∨ ¬y ∨ z` on a variable private to
+   a small module. Add `x ∨ ¬y ∨ z` and keep the two parents. Later,
+   `x = 0, y = 1` forces `z = 1` even when `h` is open.
+2. At the first decision after 1,000 conflicts add up to 512 such
+   clauses. Rank them by the decision queue or by how often two literals
+   were recently false, breaking ties by the queue. Compare to the
+   default, an instrumented control and detection alone.
+3. Use fresh seeds 8 and 9 on six training formulas. Include the cost of
+   finding and writing the clauses. Check models and proofs separately.
+
+Every configuration answered the same ten of twelve cases. Here are
+the totals for those ten.
+
+| Configuration | CPU seconds | Elapsed seconds | Million ticks of work |
+|---|---:|---:|---:|
+| Default | 137.94 | 138.72 | 3,902.6 |
+| Instrumented control | 137.55 | 138.48 | 3,902.6 |
+| Detection only | 139.66 | 140.56 | 3,971.4 |
+| Queue ranking | 142.65 | 143.70 | 4,059.4 |
+| Recent false pairs | 143.12 | 144.52 | 4,052.2 |
+
+On gm28sparrc the same added clause forced variable 28 true after three
+decisions at each seed. The pair rule's clauses propagated 1,419 times
+in each of the two 1,024 decision windows. It saved 7.05 seconds on
+one seed and lost 9.90 on the other. On gm16spctrc it forced 8,486
+and 13,028 assignments. Neither seed solved it at 800 million ticks.
+The sampling limit prevented insertion on three other cases. Both
+rankings cost time overall. Keep them out of the solver and skip a
+large benchmark.
+
+December 16, 2026. All 30 models, 20 UNSAT proofs and 4,450 insertions
+checked in the [60 primary runs](../../benchmarks/rl/live_ranking_2026-12-16.tsv).
+Logs in `log/d96-37/`, driver `tools/live_ranking.py`.
+Bead `SAT-playground-d96.37`.
+
+### All short module clauses before the first decision
+
+Would adding every eligible clause after preprocessing save more than
+waiting for 1,000 conflicts and keeping only 512? On six selected
+training formulas the [upfront experiment](../../plan/upfront-clauses.md)
+saved time on two formulas and answered the same ten of twelve cases.
+
+1. Add `x ∨ ¬y ∨ z` by resolving `¬h ∨ x ∨ z` and `h ∨ ¬y ∨ z` on a
+   private variable `h`. Keep the parents. At `x = 0, y = 1` the
+   new clause forces `z = 1` while `h` remains open.
+2. Apply this rule once after preprocessing, before any decision.
+   Verify that all new three-literal clauses fit. Test two fresh seeds
+   against the released solver and a control in the same private build.
+3. Count propagation work over the first 1,024 decisions and compare
+   the whole search including the cost of finding and adding clauses.
+
+| Configuration | Answers | CPU seconds on shared answers | Million ticks on shared answers |
+|---|---:|---:|---:|
+| Released solver | 10 / 12 | 167.50 | 4,138 |
+| Private control | 10 / 12 | 168.75 | 4,138 |
+| Upfront insertion | 10 / 12 | 115.09 | 3,383 |
+
+On gm28sparrc the 3,849 clauses forced 43,510 assignments in each
+initial window. Propagation in that window fell from 199 to 18 million
+ticks. The generation charge was 15 million. Total work fell 34% and
+42% on the two seeds. This one formula supplied 93% of the CPU time
+saved. On intel047 just 45 additions saved 10% and 12% of total work.
+On gm16spctrc initial propagation work fell 37%, yet all runs reached
+the larger limit of 1,600 million ticks without an answer.
+
+On [two earlier seeds](../../benchmarks/rl/upfront_followup_2026-12-16.tsv),
+gm28sparrc again used less work. The [comparison of insertion times](../../benchmarks/rl/upfront_timing_2026-12-16.tsv)
+also favored all clauses upfront over 512 upfront and over all clauses
+after 1,000 conflicts. The smaller gm16sparrc used 7.6% more work on
+both seeds. Keep the default unchanged pending a wider test.
+
+December 16, 2026. Two cores on a shared Xeon Gold 6154, 16,000 MiB
+per process. Logs in `log/upfront-2026-12-16/`,
+[primary data](../../benchmarks/rl/upfront_clauses_2026-12-16.tsv),
+driver `tools/upfront_clauses.py`. Bead `SAT-playground-d96.42`.
+
+### Adding all short module clauses on more training formulas
+
+Would the pilot's saving hold beyond one multiplier? The
+[wider experiment](../../plan/upfront-wide.md) compared the same
+private executable with and without the additions.
+
+1. Use all 42 training formulas meeting size, search and work limits
+   from an earlier default run. Use two fresh seeds. Run eight harder
+   inputs separately at one seed. Check all answers and additions.
+2. Derive all eligible three-literal clauses after preprocessing and
+   keep the parents. For example, at `y = 1` the two additions
+   `x ∨ ¬y ∨ z` and `x ∨ ¬y ∨ ¬z` force `x` once `z` is assigned.
+   With `z` open, the binary clause `x ∨ ¬y` would force `x` sooner.
+3. Compare answers first. Work PAR-2 charges twice the work limit
+   for an unfinished run. CPU seconds cover shared answers only.
+
+| Main sample | Answers | CPU seconds | Work PAR-2, billion ticks |
+|---|---:|---:|---:|
+| Control | 80 / 84 | 837.37 | 45.567 |
+| All upfront | 79 / 84 | 762.52 | 45.908 |
+
+Two inputs, gm28sparrc and `2013113162201nw`, saved 87.24 CPU seconds
+of the net 74.85. On the 36 new formulas upfront insertion took 6.2%
+less CPU time on shared answers. It lost one model. On the eight
+harder inputs it gained one model on jkkk.
+
+We selected four inputs for four more seeds each. On the three
+sat03-nw inputs insertion solved 11 of 12 against 8, though it used
+25.5% more CPU time on the eight common answers. On jkkk only the
+control found a model on the new seeds. The earlier gain on jkkk
+and loss on `544707209399nw` both reversed at a later seed. These
+repeats are separate from the table. Keep the default unchanged.
+
+The three sat03-nw inputs have 160 binary clauses as in the example.
+All 320 directions of implication were missing with the three-literal
+additions. Half the binaries follow directly from complementary
+three-literal clauses held after preprocessing. We ended the single-pass
+resolution experiments here and shelved the binary clause follow-up.
+The effect of adding those binaries on solving time remains untested.
+
+December 17, 2026. [Measurements](../../benchmarks/rl/upfront_wide_2026-12-17.tsv),
+[tools](../../tools/upfront_wide.py). Bead `SAT-playground-d96.43`.
+Binary clauses in `SAT-playground-d96.44`.
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit
