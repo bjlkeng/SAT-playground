@@ -19725,16 +19725,148 @@ The tables in `benchmarks/rl/` are `symlex_census_2026-12-13.tsv` and
 `symlex_clock_2026-12-14.tsv`. The latter distinguishes the screen
 from the three matched comparisons. Bead `SAT-playground-d96.31.10`.
 
-**Full comparison in progress, December 16.** What does the ordering
-cost on the entire suite, including formulas where it adds no clauses?
-Run the current defaults twice and then enable only row ordering, with
-all three runs interleaved by input. Both extensions below stay on and
-the search schedule alternates. The smoke test verified all three
-models on `c880_gr_rcs_w7.shuffled` and all three refutations on
-`iso-icl004.shuffled-as.sat05-3238`. Ordering added 2,132 and 42 clauses
-respectively. These six checks are separate from the 3,507 timed runs
-on the 2023–2025 tracks. See `log/progress-2026-12-14/symlexyears.log`
-and bead `SAT-playground-d96.31.17`.
+### Full comparison on the 2023–2025 tracks (December 16–17)
+
+Does ordering interchangeable rows help across the whole suite, including
+the cost of looking for rows? **Keep it off by default.** On the 63 entries
+where it added clauses, ordering saved time but exchanged one checked model
+for one checked refutation. Across all entries it returned fewer answers
+than either default run and gave no clear time advantage.
+
+1. In the two-row example above, deciding `a = 1` makes `(¬a ∨ c)` force
+   `c = 1`. The solver can skip the assignment `10,01` because `01,10`
+   is its symmetric copy. Fewer assignments can shorten a refutation.
+   For a satisfiable formula, the first model the search would have
+   found may be among the assignments removed.
+2. Check the settings on two small inputs. Ordering added 2,132 clauses
+   on `c880_gr_rcs_w7.shuffled` and 42 on `iso-icl004.shuffled-as.sat05-3238`.
+   All three models and all three proofs passed. Exclude these six runs
+   and the earlier selected runs from the comparison.
+3. For each eligible track entry, interleave the current default, the
+   identical default again and the same binary with only row ordering
+   enabled. Both extensions below stayed on and search still alternated.
+   Use seed 0, 1,800 seconds and 16,000 MiB per run, with one 30,000 MiB
+   retry after a memory failure. Run up to 32 solvers or checkers at once,
+   each on a separate physical core. Leave the 2026 holdout untouched.
+
+**Answers and completed checks.** Each pair gives reported answers then
+answers whose model or proof passed. The last two columns count formulas
+answered only with ordering (+) or only by the indicated control (−)
+in that pairwise comparison. A timeout is neither a model nor a refutation.
+
+| Track | Entries | Default | Repeat | Ordered | vs default | vs repeat |
+|---|---:|---:|---:|---:|---:|---:|
+| 2023 | 388 | 325 / 302 | 325 / 301 | 324 / 302 | +0 −1 | +0 −1 |
+| 2024 | 381 | 324 / 311 | 326 / 313 | 325 / 312 | +2 −1 | +1 −2 |
+| 2025 | 400 | 344 / 327 | 343 / 326 | 342 / 325 | +0 −2 | +0 −1 |
+| **All entries** | **1,169** | **993 / 940** | **994 / 940** | **991 / 939** | **+2 −4** | **+1 −4** |
+| Earliest entry per formula | 1,146 | 973 / 920 | 974 / 920 | 971 / 919 | +2 −4 | +1 −4 |
+
+All 3,507 records matched the original logs. There were no contradictory
+answers or rejected checks. For the three settings in table order,
+428 / 428 / 426 models and 512 / 512 / 513 proofs passed. Another
+52 / 53 / 51 proof checks reached the 3,600-second limit. Of those,
+23 / 24 / 22 were in 2023, 13 per setting in 2024 and 16 per setting
+in 2025. On `grs-48-160`
+only the repeat's check timed out. On `grs-160-48` only the ordered
+check timed out. Each formula had identical conflict and work counts
+across all three runs.
+
+The only memory failures were on `17.normalised` in 2025. All three
+retries reported SAT in 219.898 / 221.224 / 217.544 seconds. Each model
+check reached 600 seconds. Those three models remain unverified. Each
+retry replaces its first attempt in the table and in the costs below.
+
+**Where ordering acted.** The same 63 entries as in the earlier scan
+received 68,208 clauses in total. They represent 62 distinct formulas.
+All 88 declines reported that the selected columns failed the test for
+distinct, unassigned variables. The solver skipped row ordering after an
+earlier refutation (22 entries) or when it had already handled symmetries
+under renumbering points (6). On 131 entries over ten million clauses,
+the whole structure pass was off. Those runs printed no ordering report.
+
+| Track | Clauses added | Declined | No ordering reached | Skipped | No report |
+|---|---:|---:|---:|---:|---:|
+| 2023 | 42 | 20 | 277 | 10 | 39 |
+| 2024 | 9 | 34 | 295 | 7 | 36 |
+| 2025 | 12 | 34 | 287 | 11 | 56 |
+| **All entries** | **63** | **88** | **859** | **28** | **131** |
+
+On those 63 entries each setting reported 54 answers, of which 53 passed
+verification. The only unfinished check was the proof on
+`aes_decry_2_rounds.debugged` in each setting. Two outcomes changed.
+
+- On `bphp_p23_h22`, 273 clauses ordered 22 rows by comparing 21
+  neighboring pairs. Both controls timed out. Ordering gave a checked
+  refutation in 0.396 seconds after 301 conflicts.
+- On `noL-11-0`, the controls found checked models in 1,074.229 and
+  1,058.564 seconds, each after 17,234,168 conflicts. With 1,087 clauses
+  ordering two rows over 726 variables, the search reached 25,239,707
+  conflicts and timed out. This repeats the loss seen in the earlier
+  comparison at this seed.
+
+The other 1,106 entries received no ordering clauses. On all 936 that
+the first default and ordering both answered, conflicts, decisions and
+propagations matched. The 71 shared answers where ordering was declined
+accounted for all the additional measured work on these 936 entries.
+The total work increase on those 936 was 0.00085%.
+
+**Timing variation.** The two default runs matched work and all three
+search counters on all 992 shared answers. The repeat gained two answers
+in 2024 and lost one in 2025. Below are all five entries where the answer
+count varied without added clauses. Times are in seconds. A dash means
+the solver timed out. A dagger marks an unfinished proof check.
+The other answers passed. Each answer came within 82 seconds of the
+limit, consistent with timing variation.
+
+| Track | Formula | Default | Repeat | Ordered |
+|---|---|---:|---:|---:|
+| 2023 | `hash_table_find_safety_size_27` | 1,784† | 1,750† | — |
+| 2024 | `ER_400_20_7.apx_2_DC-ST` | — | 1,733 | 1,718 |
+| 2024 | `hcp_CP18_18` | — | 1,782 | — |
+| 2025 | `valves-gates-1-k617-unsat` | 1,741† | 1,748† | — |
+| 2025 | `rbsat-v945c61409g3` | 1,776 | — | — |
+
+**Cost.** Wall PAR-2 charges the solver's elapsed time for an answer
+and twice the limit (3,600 seconds) for a timeout. Work PAR-2 counts
+solver operations in ticks and doubles the measured work at timeout.
+Checking time is separate. Each triple gives means for default, repeat
+and ordered in that order. Ratios compare ordering with the first
+default. Lower is better.
+
+| Track | Wall PAR-2 (s) | Work PAR-2 (billions of ticks) | Wall ratio | Work ratio |
+|---|---:|---:|---:|---:|
+| 2023 | 780.04 / 779.36 / 783.18 | 18.927 / 18.936 / 19.033 | 1.00402 | 1.00559 |
+| 2024 | 744.83 / 736.20 / 737.67 | 21.826 / 21.423 / 21.307 | 0.99038 | 0.97625 |
+| 2025 | 702.48 / 706.58 / 707.71 | 17.943 / 18.121 / 18.050 | 1.00745 | 1.00596 |
+| **All entries** | **742.03 / 740.39 / 742.52** | **19.535 / 19.468 / 19.438** | **1.00067** | **0.99502** |
+
+Repeating the default reduced wall PAR-2 by 0.22% and work PAR-2 by
+0.35%. Ordering raised wall PAR-2 by 0.07% and reduced work PAR-2 by
+0.50% against the first default. Against the repeat it raised wall
+PAR-2 by 0.29% and reduced work PAR-2 by 0.15%.
+
+On the 63 entries with added clauses, ordering saved 2,615 penalized
+seconds (5.97%) against the first default and cut penalized work by
+10.72%. The eight `oski` inputs from 2025 accounted for 1,628 seconds
+saved, with six faster and two slower. All eight refutations passed in
+each setting. On `oski15a01b41s_opt`, conflicts fell from 15.68 million
+to 4.49 million and time from 1,390 to 620 seconds. On `ex065_25` in
+2024, conflicts rose from 3.39 million to 5.82 million and time from
+465 to 796 seconds. Both models passed.
+
+On the remaining entries, four changes of outcome against the first
+default cost 3,618 penalized seconds in total. The 936 shared answers
+saved 421 seconds. That left an overall cost of 581 extra seconds.
+A single seed cannot establish a general speedup or rule out regressions.
+
+**Records.** The [full table](../../benchmarks/rl/symlex_years_2026-12-16.tsv)
+lists each input, answer, check, retry flag and ordering decision.
+Filter `arm=lex` by `lex_status=added` or `declined` for the two input
+lists. The tested option was `--structsymlex=1` on the frozen
+`13-j98-modeselect-snapshot` build (`e9f6ed87`). Local records are in
+`log/progress-2026-12-14/` under `symlexyears.log`, `symlexyears14-*.path`,
+`symlex_summary.py` and `symlex-reconcile.py`. Bead `SAT-playground-d96.31.17`.
 
 ## Enabling wide gates and subsumed XOR clauses together (2026-12-14)
 

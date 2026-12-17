@@ -1307,8 +1307,14 @@ work is **solver 13** and the RL scheduler on top of it.
   `bphp_p23_h22` in 0.4 s at all three seeds where the old default timed
   out. On `noL-11-0` it found no model where the old default found two.
   All five answers passed their checks. Leave `--structsymlex` off.
-  The full three-track comparison against the current defaults started
-  December 16 (`d96.31.17`). See the solver README under the same heading.
+  In the full comparison on December 16–17 (`d96.31.17`), ordering
+  returned 991 answers with 939 checks passed on 1,169 entries. Two runs
+  of the current default gave 993 and 994 answers, with 940 checks passed
+  each. On the 63 entries with added clauses, all three settings answered
+  54 and verified 53. Ordering again gained `bphp_p23_h22` and lost
+  `noL-11-0`. Against the first default, wall PAR-2 rose 0.07% and work
+  PAR-2 fell 0.50%. Keep ordering off. See the solver README under the
+  same heading and `benchmarks/rl/symlex_years_2026-12-16.tsv`.
   *Choosing a search mode from the input* (2026-12-14, `d96.32.1`, solver
   README "Predicting a schedule from the input"). Focused mode favors
   variables in recent conflicts. Stable mode uses longer-term activity
