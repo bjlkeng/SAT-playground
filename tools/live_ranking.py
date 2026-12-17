@@ -62,6 +62,12 @@ def reproduce(earlier):
 
 def read(prefix, seed, arm):
     directory = LOG / f'{prefix}-{seed}-{arm}'
+    limit = remaining(prefix, seed) if arm == 'matched' else LIMITS[prefix] * 1_000_000
+    return read_run(prefix, seed, arm, directory, limit, cap=512)
+
+
+def read_run(prefix, seed, arm, directory, limit, cap):
+    """Read one validated run of the private short-clause experiment."""
     text = (directory / 'out').read_text()
     wall, check_wall = (directory / 'elapsed').read_text().split()
     proof = directory / 'proof'
@@ -71,13 +77,12 @@ def read(prefix, seed, arm):
     history = sr.parameters(text, 'sr-history')
     clock = sr.parameters(text, 'workclock')
     answer = stats['answer']
-    limit = remaining(prefix, seed) if arm == 'matched' else LIMITS[prefix] * 1_000_000
     if answer == 'UNKNOWN' and clock['work'] < limit:
         raise ValueError(('early stop', directory))
     if bool(start) != bool(end) or (not start and arm != 'stock' and clock['conflicts'] > 1000):
         raise ValueError(('missing checkpoint', directory))
     additions = sr.additions(text)
-    if len(additions) != start.get('added', 0) or len(additions) > 512:
+    if len(additions) != start.get('added', 0) or len(additions) > cap:
         raise ValueError(('insertion count', directory))
     if additions and 's DERIVATION' not in (directory / 'forward.log').read_text().splitlines():
         raise ValueError(('missing derivation', directory))
@@ -183,14 +188,14 @@ def compare(prefix, seed, diagnostics=False):
         yield row
 
 
-def summary(rows):
+def summary(rows, arms=ARMS):
     """Compare only the cases answered in every run when quoting ratios."""
     groups = {}
     for row in rows:
         groups.setdefault((row['formula'], row['seed']), {})[row['arm']] = row
     shared = [g for g in groups.values() if all(r['answer'] != 'UNKNOWN' for r in g.values())]
     print(len(shared), 'of', len(groups), 'formula/seed pairs answered by every arm')
-    for arm in ARMS:
+    for arm in arms:
         arm_rows = [g[arm] for g in groups.values()]
         solved = sum(r['answer'] != 'UNKNOWN' for r in arm_rows)
         active = sum(r['added'] > 0 for r in arm_rows)

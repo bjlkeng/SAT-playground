@@ -238,6 +238,10 @@ Do not use the small timing differences to choose between rankings.
 Before another insertion experiment, look for a way to reduce the
 subsequent search work consistently across seeds.
 
+The [upfront experiment](upfront-clauses.md) subsequently removed both
+the delay and the 512-clause selection limit. It compares the two
+choices separately on gm28sparrc at the same seeds.
+
 ## Reproduction
 
 Use the repository root with the 2025 competition inputs and the proof

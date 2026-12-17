@@ -18194,6 +18194,47 @@ checked in the [60 primary runs](../../benchmarks/rl/live_ranking_2026-12-16.tsv
 Logs in `log/d96-37/`, driver `tools/live_ranking.py`.
 Bead `SAT-playground-d96.37`.
 
+### All short module clauses before the first decision
+
+Would adding every eligible clause after preprocessing save more than
+waiting for 1,000 conflicts and keeping only 512? On six selected
+training formulas the [upfront experiment](../../plan/upfront-clauses.md)
+saved time on two formulas and answered the same ten of twelve cases.
+
+1. Add `x ∨ ¬y ∨ z` by resolving `¬h ∨ x ∨ z` and `h ∨ ¬y ∨ z` on a
+   private variable `h`. Keep the parents. At `x = 0, y = 1` the
+   new clause forces `z = 1` while `h` remains open.
+2. Apply this rule once after preprocessing, before any decision.
+   Verify that all new three-literal clauses fit. Test two fresh seeds
+   against the released solver and a control in the same private build.
+3. Count propagation work over the first 1,024 decisions and compare
+   the whole search including the cost of finding and adding clauses.
+
+| Configuration | Answers | CPU seconds on shared answers | Million ticks on shared answers |
+|---|---:|---:|---:|
+| Released solver | 10 / 12 | 167.50 | 4,138 |
+| Private control | 10 / 12 | 168.75 | 4,138 |
+| Upfront insertion | 10 / 12 | 115.09 | 3,383 |
+
+On gm28sparrc the 3,849 clauses forced 43,510 assignments in each
+initial window. Propagation in that window fell from 199 to 18 million
+ticks. The generation charge was 15 million. Total work fell 34% and
+42% on the two seeds. This one formula supplied 93% of the CPU time
+saved. On intel047 just 45 additions saved 10% and 12% of total work.
+On gm16spctrc initial propagation work fell 37%, yet all runs reached
+the larger limit of 1,600 million ticks without an answer.
+
+On [two earlier seeds](../../benchmarks/rl/upfront_followup_2026-12-16.tsv),
+gm28sparrc again used less work. The [comparison of insertion times](../../benchmarks/rl/upfront_timing_2026-12-16.tsv)
+also favored all clauses upfront over 512 upfront and over all clauses
+after 1,000 conflicts. The smaller gm16sparrc used 7.6% more work on
+both seeds. Keep the default unchanged pending a wider test.
+
+December 16, 2026. Two cores on a shared Xeon Gold 6154, 16,000 MiB
+per process. Logs in `log/upfront-2026-12-16/`,
+[primary data](../../benchmarks/rl/upfront_clauses_2026-12-16.tsv),
+driver `tools/upfront_clauses.py`. Bead `SAT-playground-d96.42`.
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit
