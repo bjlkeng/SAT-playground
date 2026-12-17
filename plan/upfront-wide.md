@@ -326,6 +326,19 @@ insertion. `subsumed` counts additions that contain a candidate binary
 clause, so a single binary could replace that longer clause. Several
 binaries can cover the same addition.
 
+## Decision after the wider test
+
+Stop the single-pass resolution experiments here. In the main
+comparison the solver found one fewer answer, and two inputs
+accounted for more than the net CPU time saved on common answers.
+Keep the solver defaults unchanged.
+
+The binary clause experiment is shelved too. The example above
+shows how a binary clause can force `x` with `z` still open. We measured
+that difference in propagation on saved formulas. We did not time
+insertion of either the directly derived binaries or the ones derived
+through intermediate clauses.
+
 ## Validation cost
 
 During the run, one REGRandom proof took over five minutes to check
@@ -425,4 +438,4 @@ uses an extra control with the scan charge subtracted from its limit.
 That allows exactly the same work for search. These checks never
 replace the controls at the original limit in the tables.
 
-December 17, 2026. SAT-playground-d96.43. Binary follow-up in SAT-playground-d96.44.
+December 17, 2026. SAT-playground-d96.43. Binary follow-up shelved in SAT-playground-d96.44.

@@ -18271,8 +18271,9 @@ repeats are separate from the table. Keep the default unchanged.
 The three sat03-nw inputs have 160 binary clauses as in the example.
 All 320 directions of implication were missing with the three-literal
 additions. Half the binaries follow directly from complementary
-three-literal clauses held after preprocessing. This is a propagation
-check. The cost and benefit of adding the binaries are open.
+three-literal clauses held after preprocessing. We ended the single-pass
+resolution experiments here and shelved the binary clause follow-up.
+The effect of adding those binaries on solving time remains untested.
 
 December 17, 2026. [Measurements](../../benchmarks/rl/upfront_wide_2026-12-17.tsv),
 [tools](../../tools/upfront_wide.py). Bead `SAT-playground-d96.43`.
