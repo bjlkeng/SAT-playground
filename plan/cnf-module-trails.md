@@ -191,6 +191,11 @@ Then compare ordinary search, detection alone and detection plus clauses
 under equal work limits on fresh seeds. Keep a separate abstraction mode
 and wider decision diagrams as lower priorities.
 
+The [short resolution pilot](short-resolution.md) has now checked the
+insertions in live search. Queue priority ranked the motivating clause
+1,089th, below the limit of 512. Modules cut generation time. Neither
+method answered the split multiplier in the pilot.
+
 ## Checks and reproduction
 
 All eight pairs matched, including the complete work counter lines.

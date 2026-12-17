@@ -18082,6 +18082,42 @@ December 16, 2026, two Xeon Gold 6154 cores, 16,000 MiB per process.
 Logs in `log/d96-40/`. Tools `tools/backbone_pilot.py` and
 `tools/backbone_trace.rs`. Bead `SAT-playground-d96.40`.
 
+### Can modules pick useful short clauses?
+
+Could a small block identify an implied clause before the solver makes
+a wrong decision? The [pilot](../../plan/short-resolution.md) compared
+the same rule with and without finding blocks.
+
+1. Combine `¬h ∨ x ∨ z` and `h ∨ ¬y ∨ z` on `h` to get `x ∨ ¬y ∨ z`.
+   With `x = 0` and `y = 1`, the new clause forces `z`. The two parents
+   alone need a decision. The earlier trace chose `z = 0`.
+2. Once after 1,000 conflicts, keep both parents and add up to 512 new
+   clauses. Prefer two variables near the front of the decision queue.
+   The motivating clause came 1,089th. Just six of the 512 would have
+   supplied a missed propagation on the original trace. In a live run
+   171 supplied reasons, including alternative reasons for assignments.
+3. On two fresh seeds count the next 1,024 decisions. Each pair gives
+   seeds 2 and 3 on the split multiplier.
+
+| Rule | Generation and insertion, CPU ms | Assignments from additions | Search propagation work, millions |
+|---|---:|---:|---:|
+| Default | 0 | 0 | 30.663 / 23.864 |
+| Private pivot in a module | 51 / 50 | 6,733 / 7,636 | 30.627 / 23.122 |
+| Any pivot | 206 / 210 | 1,185 / 1,272 | 30.654 / 22.629 |
+
+Modules found more frequently used clauses at lower cost. The savings
+in this window did not cover the estimated generation charges. No run
+answered this multiplier at 600 million work units. On a related
+multiplier at one seed, modules took 7.2% more total work than the
+default, unrestricted resolution 2.2% less. All 6,823 additions, six
+UNSAT proofs and three models checked. Keep the default. Test a better
+ranking before a large run.
+
+December 16, 2026, two Xeon Gold 6154 cores, 16,000 MiB per process.
+Logs in `log/d96-36/`, [data](../../benchmarks/rl/short_resolution_2026-12-16.tsv),
+tools `tools/short_resolution.py` and `tools/short_resolution.rs`.
+Bead `SAT-playground-d96.36`.
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit
