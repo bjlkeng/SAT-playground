@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 
 import live_set
 import proof_gate
@@ -27,6 +28,7 @@ def stage(copy):
         (copy / f).parent.mkdir(exist_ok=True, parents=True)
         shutil.copy(SOLVER / f, copy / f)
     shutil.copy(ROOT / 'tools/short_resolution.rs', src)
+    shutil.copy(ROOT / 'tools/clause_ranking.rs', src)
 
     def patch(module, old, new):
         path = src / (module + '.rs')
@@ -35,7 +37,7 @@ def stage(copy):
             raise ValueError((path, old, text.count(old)))
         path.write_text(text.replace(old, new))
 
-    patch('main', 'pub mod search;', 'pub mod search;\nmod short_resolution;')
+    patch('main', 'pub mod search;', 'pub mod search;\nmod short_resolution;\nmod clause_ranking;')
     patch('internal', 'pub struct Solver {',
           'pub struct Solver {\n    pub short: crate::short_resolution::Trial,')
     patch('room', '    Demand,\n}', '    Demand,\n    Short,\n}')
@@ -73,8 +75,11 @@ def stage(copy):
     return patch
 
 
-def build():
-    stage(COPY)
+def build(*, extended_history=False):
+    patch = stage(COPY)
+    if extended_history:
+        patch('short_resolution', 's.short.sampling + charge > 8_000_000',
+              's.short.sampling + charge > 48_000_000')
     subprocess.run(['cargo', 'build', '--offline', '--locked', '--release', '-j1'],
                    cwd=COPY, check=True,
                    env=dict(os.environ, RUSTFLAGS='', CARGO_TARGET_DIR=str(COPY / 'target')))
@@ -157,12 +162,17 @@ def execute(exe, path, directory, mode, limit, options, at=1000, cap=512):
     if limit:
         env['SAT_LIMIT_TICKS'] = str(limit)
     proof = directory / 'proof'
-    for filename in ('out', 'proof', 'proof.pbp', 'proof.derived.cnf', 'forward.log'):
+    for filename in ('out', 'elapsed', 'proof', 'proof.pbp', 'proof.derived.cnf', 'forward.log'):
         (directory / filename).unlink(missing_ok=True)
+    start = time.monotonic()
     r = subprocess.run([exe, *options, path, proof], text=True, capture_output=True, env=env, timeout=240)
+    elapsed = time.monotonic() - start
     pending = directory / 'unchecked'
     pending.write_text(r.stdout + r.stderr)
-    return validate(path, directory, limit, r.returncode)
+    start = time.monotonic()
+    text = validate(path, directory, limit, r.returncode)
+    (directory / 'elapsed').write_text(f'{elapsed:.6f} {time.monotonic()-start:.6f}\n')
+    return text
 
 
 def validate(path, directory, limit, code):
@@ -209,7 +219,7 @@ def selftest():
     base = [[-1, 2, 4, 6], [1, -3, 4], [1, 5], [-6], [2, 3, 4, *range(7, 23)],
             [-2, 23], [-2, -23], [3, 24], [3, -24]]
     exe = COPY / 'target/release/sat-solver'
-    for mode in ('block', 'global'):
+    for mode in ('block', 'global', 'pairs'):
         for name, extra in [('sat', []), ('unsat', [[-4, 25], [-4, -25]]),
                             ('exists', [[2, -3, 4]]), ('budget', []), ('memory', [])]:
             directory = LOG / f'test-{mode}-{name}'

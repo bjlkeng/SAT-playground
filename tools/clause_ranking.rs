@@ -1,4 +1,4 @@
-// Read-only pilot in a private build. See tools/clause_ranking.py.
+// Shared by the replay and live insertion pilots in private builds.
 use crate::resources::process_time;
 use std::cmp::Reverse;
 use std::io::{BufWriter, Write};
@@ -6,6 +6,10 @@ use std::path::PathBuf;
 
 const SAMPLES: usize = 64;
 const STRIDE: u64 = 16;
+
+pub fn due(conflicts: u64, decisions: u64) -> bool {
+    conflicts >= 500 && decisions % STRIDE == 0
+}
 
 #[derive(Default)]
 pub struct History {
@@ -24,19 +28,23 @@ fn pair(values: &[i8], [a, b, c]: [u32; 3]) -> bool {
 }
 
 impl History {
-    pub fn sample(&mut self, conflicts: u64, decisions: u64, values: &[i8], names: &[i32]) {
-        if conflicts < 500 || decisions % STRIDE != 0 {
-            return;
+    pub fn sample(&mut self, conflicts: u64, decisions: u64, values: &[i8], names: &[i32]) -> bool {
+        if !due(conflicts, decisions) {
+            return true;
         }
         let start = process_time();
         // Deleting learned clauses need not change a single variable.
         // Discard history only if the signed mapping actually changed.
-        assert_eq!(values.len(), 2 * names.len());
+        if values.len() != 2 * names.len() {
+            return false;
+        }
         if self.names != names {
             self.rows.clear();
             self.next = 0;
             let bytes = SAMPLES * values.len() + std::mem::size_of_val(names);
-            assert!(bytes <= 64 << 20 && crate::room::ask(bytes as u64).is_ok());
+            if bytes > 64 << 20 || crate::room::ask(bytes as u64).is_err() {
+                return false;
+            }
             self.names = names.to_vec();
             self.rows.reserve_exact(SAMPLES);
         }
@@ -51,8 +59,24 @@ impl History {
         }
         self.copies += 1;
         self.seconds += process_time() - start;
+        true
     }
 
+    pub fn retain_mapping(&mut self, names: &[i32]) -> usize {
+        if self.names != names {
+            self.rows.clear();
+        }
+        self.rows.len()
+    }
+
+    pub fn score(&self, clause: [u32; 3]) -> u8 {
+        self.rows
+            .iter()
+            .filter(|(_, _, values)| pair(values, clause))
+            .count() as u8
+    }
+
+    #[allow(dead_code)] // Only the replay driver writes out the samples.
     pub fn freeze(&self, clauses: &[[u32; 3]], names: &[i32]) {
         let start = process_time();
         assert!(!self.rows.is_empty() && self.names == names);
@@ -115,6 +139,18 @@ mod tests {
         assert!(pair(&[-1, 1, 1, -1, 0, 0], [0, 3, 4]));
         assert!(pair(&[-1, 1, 1, -1, 1, -1], [0, 3, 4]));
         assert!(!pair(&[-1, 1, -1, 1, 0, 0], [0, 3, 4]));
+    }
+
+    #[test]
+    fn only_samples_in_the_selection_mapping_can_score() {
+        let mut h = History::default();
+        let names = [7, 8, 9];
+        assert!(h.sample(502, 16, &[-1, 1, 1, -1, 0, 0], &names));
+        assert_eq!(h.retain_mapping(&names), 1);
+        assert_eq!(h.score([0, 3, 4]), 1);
+        assert_eq!(h.score([0, 2, 4]), 0);
+        assert_eq!(h.retain_mapping(&[7, -8, 9]), 0);
+        assert_eq!(h.score([0, 3, 4]), 0);
     }
 
     #[test]

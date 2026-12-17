@@ -12,7 +12,13 @@ const WINDOW: u64 = 1024;
 
 #[derive(Default)]
 pub struct Trial {
-    enabled: bool,
+    pub(crate) enabled: bool,
+    recent: bool,
+    history: crate::clause_ranking::History,
+    sampling: u64,
+    sample_us: u64,
+    copies: usize,
+    unavailable: Option<&'static str>,
     block: bool,
     add: bool,
     at: u64,
@@ -40,11 +46,12 @@ pub fn start(s: &mut Solver) {
     };
     assert!(matches!(
         mode.as_str(),
-        "plain" | "block" | "global" | "scan-block" | "scan-global"
+        "plain" | "block" | "global" | "scan-block" | "scan-global" | "pairs" | "scan-pairs"
     ));
     s.short.enabled = true;
-    s.short.block = mode.ends_with("block");
-    s.short.add = matches!(mode.as_str(), "block" | "global");
+    s.short.recent = mode.ends_with("pairs");
+    s.short.block = s.short.recent || mode.ends_with("block");
+    s.short.add = matches!(mode.as_str(), "block" | "global" | "pairs");
     s.short.at = std::env::var("SHORT_AT").map_or(1000, |n| n.parse().unwrap());
     s.short.cap = std::env::var("SHORT_CAP").map_or(512, |n| n.parse().unwrap());
     assert!((1..=MAX_ADD).contains(&s.short.cap));
@@ -63,6 +70,8 @@ struct Cost {
     distinct: usize,
     existing: usize,
     skipped: usize,
+    samples: usize,
+    scored: usize,
 }
 
 type Checked<T> = Result<T, &'static str>;
@@ -322,6 +331,7 @@ fn generate(s: &Solver, cost: &mut Cost) -> Checked<Vec<Triple>> {
     candidates.dedup();
     cost.distinct = candidates.len();
     let mut selected = Vec::new();
+    let mut scored = 0;
     let mut index = 0;
     for c in candidates {
         cost.charge(s, 4)?;
@@ -339,6 +349,14 @@ fn generate(s: &Solver, cost: &mut Cost) -> Checked<Vec<Triple>> {
             cost.skipped += 1;
             continue;
         }
+        // A zero score leaves the original queue order, including ties.
+        let score = if s.short.recent {
+            cost.charge(s, 3 * cost.samples as u64)?;
+            s.short.history.score(c)
+        } else {
+            0
+        };
+        scored += usize::from(score != 0);
         let mut stamps = c.map(|l| s.links[(l >> 1) as usize].stamp);
         stamps.sort_unstable();
         let state = c.iter().map(|&l| s.values[l as usize]).sum::<i8>();
@@ -346,10 +364,18 @@ fn generate(s: &Solver, cost: &mut Cost) -> Checked<Vec<Triple>> {
         // the decision queue. The last tie is by clause.
         push(
             &mut selected,
-            ((state, Reverse((stamps[1], stamps[2], stamps[0]))), c),
+            (
+                (
+                    Reverse(score),
+                    state,
+                    Reverse((stamps[1], stamps[2], stamps[0])),
+                ),
+                c,
+            ),
         )?;
     }
     cost.sort(s, &mut selected)?;
+    cost.scored = scored;
     Ok(selected
         .into_iter()
         .take(s.short.cap)
@@ -397,6 +423,44 @@ fn insert(s: &mut Solver, cost: &mut Cost, chosen: &mut [Triple]) -> Checked<()>
     Ok(())
 }
 
+// Copy both signs and compare the signed variable mapping. Estimate one
+// tick per 64 bytes read or written. Charge at each sample, even if the
+// search finishes before selection. Refuse the trial on a limit.
+fn sample(s: &mut Solver) {
+    if s.short.unavailable.is_some()
+        || !crate::clause_ranking::due(s.statistics.conflicts, s.statistics.decisions)
+    {
+        return;
+    }
+    let start = crate::resources::process_time();
+    let n = s.vars as u64;
+    let charge = (8 * n).div_ceil(64);
+    if n > MAX_VARS as u64 {
+        s.short.unavailable = Some("size");
+    } else if s.short.sampling + charge > 8_000_000
+        || (s.limited.ticks && charge > s.limits.ticks.saturating_sub(s.statistics.work_clock()))
+    {
+        s.short.unavailable = Some("budget");
+    } else if !room::enter(s, room::Step::Short, 6 * n + 8192) {
+        s.short.unavailable = Some("memory");
+    } else {
+        let ok = s.short.history.sample(
+            s.statistics.conflicts,
+            s.statistics.decisions,
+            &s.values[..2 * n as usize],
+            &s.export_,
+        );
+        if !ok || room::stopping(s) {
+            s.short.unavailable = Some("memory");
+        }
+        room::leave(s);
+        s.short.copies += 1;
+        s.short.sampling += charge;
+        s.statistics.ticks += charge;
+    }
+    s.short.sample_us += ((crate::resources::process_time() - start) * 1e6).round() as u64;
+}
+
 pub fn before_decision(s: &mut Solver) {
     if !s.short.enabled {
         return;
@@ -408,6 +472,9 @@ pub fn before_decision(s: &mut Solver) {
         return;
     }
     if s.statistics.conflicts < s.short.at {
+        if s.short.recent {
+            sample(s);
+        }
         return;
     }
     s.short.started = true;
@@ -425,7 +492,12 @@ pub fn before_decision(s: &mut Solver) {
     let start = crate::proof::flushed_bytes(s);
     let time = crate::resources::process_time();
     let mut count = 0;
-    let status = if s.short.cap == 0 {
+    if s.short.recent {
+        cost.samples = s.short.history.retain_mapping(&s.export_);
+    }
+    let status = if let Some(reason) = s.short.unavailable {
+        reason
+    } else if s.short.cap == 0 {
         "plain"
     } else if (s.vars as usize) > MAX_VARS || s.statistics.clauses() > 1_500_000 {
         "size"
@@ -439,6 +511,13 @@ pub fn before_decision(s: &mut Solver) {
         room::leave(s);
         result.err().unwrap_or("ok")
     };
+    if s.short.recent {
+        s.short.history = Default::default();
+        println!(
+            "c sr-history samples={} copies={} sampling={} sample_us={} scored={}",
+            cost.samples, s.short.copies, s.short.sampling, s.short.sample_us, cost.scored
+        );
+    }
     let micros = ((crate::resources::process_time() - time) * 1e6).round() as u64;
     let end = crate::proof::flushed_bytes(s);
     let t = &mut s.statistics;

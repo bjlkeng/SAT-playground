@@ -25,19 +25,14 @@ DRAWS = 1024
 
 def build():
     patch = sr.stage(COPY)
-    for name in ('clause_ranking', 'module_trace'):
-        shutil.copy(sr.ROOT / 'tools' / (name + '.rs'), COPY / 'src')
-    patch('main', 'mod short_resolution;', 'mod short_resolution;\nmod clause_ranking;\nmod module_trace;')
-    # Only the search on the input formula has short.enabled set.
-    patch('short_resolution', 'enabled: bool,', 'pub(crate) enabled: bool,')
+    shutil.copy(sr.ROOT / 'tools/module_trace.rs', COPY / 'src')
+    patch('main', 'mod short_resolution;', 'mod short_resolution;\nmod module_trace;')
     patch('module_trace', 'if s.trace_main {', 'if s.short.enabled {')
     patch('module_trace', '[1000, 10000]', '[1000]')
-    patch('short_resolution', 'pub struct Trial {',
-          'pub struct Trial {\n    history: crate::clause_ranking::History,')
     patch('short_resolution', 'if s.statistics.conflicts < s.short.at {',
           '''if s.statistics.conflicts < s.short.at {
-        s.short.history.sample(s.statistics.conflicts, s.statistics.decisions,
-                               &s.values[..2 * s.vars as usize], &s.export_);''')
+        assert!(s.short.history.sample(s.statistics.conflicts, s.statistics.decisions,
+                               &s.values[..2 * s.vars as usize], &s.export_));''')
     # Preserve the generation timer, including queue sorting. Save the
     # candidates before the first observed decision. Do not insert or charge.
     patch('short_resolution', 'let mut count = 0;', 'let mut count = 0; let mut frozen = Vec::new();')

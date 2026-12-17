@@ -147,6 +147,10 @@ other families. The repeated draws measure variation for a fixed search.
 The rankings have yet to demonstrate a reduction in solving time.
 Keep solver defaults unchanged and defer a broad benchmark.
 
+The [live insertion pilot](live-clause-ranking.md) subsequently tested
+both rankings on six training formulas. Each answered the same ten of
+twelve cases as the default. Both increased total CPU time on those ten.
+
 ## Checks
 
 The first implementation cleared the samples whenever the solver

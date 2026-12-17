@@ -18154,6 +18154,46 @@ the ordinary solver in work and proof files. Logs in `log/d96-41/`,
 `tools/clause_ranking.py` and `tools/clause_ranking.rs`.
 Bead `SAT-playground-d96.41`.
 
+### Does adding the ranked clauses make search faster?
+
+The [live insertion pilot](../../plan/live-clause-ranking.md) tested
+whether the extra propagations save time once they change the search.
+
+1. Resolve `¬h ∨ x ∨ z` and `h ∨ ¬y ∨ z` on a variable private to
+   a small module. Add `x ∨ ¬y ∨ z` and keep the two parents. Later,
+   `x = 0, y = 1` forces `z = 1` even when `h` is open.
+2. At the first decision after 1,000 conflicts add up to 512 such
+   clauses. Rank them by the decision queue or by how often two literals
+   were recently false, breaking ties by the queue. Compare to the
+   default, an instrumented control and detection alone.
+3. Use fresh seeds 8 and 9 on six training formulas. Include the cost of
+   finding and writing the clauses. Check models and proofs separately.
+
+Every configuration answered the same ten of twelve cases. Here are
+the totals for those ten.
+
+| Configuration | CPU seconds | Elapsed seconds | Million ticks of work |
+|---|---:|---:|---:|
+| Default | 137.94 | 138.72 | 3,902.6 |
+| Instrumented control | 137.55 | 138.48 | 3,902.6 |
+| Detection only | 139.66 | 140.56 | 3,971.4 |
+| Queue ranking | 142.65 | 143.70 | 4,059.4 |
+| Recent false pairs | 143.12 | 144.52 | 4,052.2 |
+
+On gm28sparrc the same added clause forced variable 28 true after three
+decisions at each seed. The pair rule's clauses propagated 1,419 times
+in each of the two 1,024 decision windows. It saved 7.05 seconds on
+one seed and lost 9.90 on the other. On gm16spctrc it forced 8,486
+and 13,028 assignments. Neither seed solved it at 800 million ticks.
+The sampling limit prevented insertion on three other cases. Both
+rankings cost time overall. Keep them out of the solver and skip a
+large benchmark.
+
+December 16, 2026. All 30 models, 20 UNSAT proofs and 4,450 insertions
+checked in the [60 primary runs](../../benchmarks/rl/live_ranking_2026-12-16.tsv).
+Logs in `log/d96-37/`, driver `tools/live_ranking.py`.
+Bead `SAT-playground-d96.37`.
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit
