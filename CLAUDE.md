@@ -1333,6 +1333,44 @@ work is **solver 13** and the RL scheduler on top of it.
   off. See `benchmarks/rl/mode_fresh_2026-12-14.tsv`. Use
   `tools/mode_selector.py` to reproduce the rule. The 2026 holdout stays
   excluded. Dynamic symmetry and polynomial linearization are parked.
+- **Parts of a formula: modules, abstraction and cores (beads `SAT-playground-d96.34`
+  to `d96.45`, 2026-12-16/17)** — the owner's line for the second of two
+  hypotheses about the formulas still unsolved (2026-12-17): "some of them
+  need higher order theories", which is what the theory engines are for, and
+  "some of them probably just need better search or better techniques",
+  which is this line. **Read every result here for what it says about the
+  unsolved formulas, and say which hypothesis it bears on.** (1) *Modules of
+  at most 16 variables* (`d96.34` to `d96.43`; solver README, "Solving small
+  parts of a CNF separately"; `plan/cnf-modules.md` and seven more reports):
+  hiding them and refining gave candidates that unit propagation over the
+  original clauses refuted at once; adding their short implied clauses
+  propagates in over half of the sampled search states and solves 79 runs
+  against 80. The owner ended that work on 2026-12-17; wider cones
+  (`d96.39`) are parked, "may come back". (2) *How much of a formula a refutation uses*
+  (`d96.45`; `tools/core_measure.py`, `plan/core-measure.md`, README "How
+  much of a formula does a refutation use?"): the unsatisfiable core that
+  drat-trim marks while it checks a proof (`-c`), on the 42 training
+  formulas of 2025 refuted in 120 s or more. Of the 35 with a core, **13
+  need 0.8% to 20.8% of the input clauses, and that core solved alone takes
+  0.12 of the work** (pyramid 7, sudoku 2, `g2-t`, `spg`, `brocard`,
+  `at-least-two`); the other 22 need 35% to 99.5% and gain nothing. Every
+  input clause over the core's variables takes 0.17 of the work, so hiding
+  whole variables gets most of it, and three seeds find 50% to 94% the same
+  core. It could reach three unsolved formulas of 2025 (two sudoku, one
+  `g2-t`); the six unsolved pyramid formulas have models. Nothing built;
+  `d96.38` waits on the owner's choice of a next measurement (does a search
+  point at its core early). Rules: **a core is what a proof needs, not what
+  a search needs** (the core of `nla-digbench`, 98.5% of the clauses, was
+  not refuted in ten times the work; the clauses left out are the ones
+  variable elimination uses), so hide variables with all their clauses,
+  never single clauses; **in a measurement tool every answer that enters a
+  comparison goes through the proof gate, and what a run printed is judged
+  before how it ended** (ten review rounds found one ordering of "an answer,
+  then a hang or a memory death" after another until the status became one
+  table-tested function); **a tool with resumable records writes them whole
+  or not at all, ties a verdict to one proof and a run to the file it
+  read**; a full formula's work differs by up to 2.9 times between three
+  seeds on `oski`, so a ratio near 1 over three seeds is not a difference.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

@@ -482,6 +482,7 @@ def gate_core(directory, parent, parent_origin, out, cfg, wall, keep_cnf=True):
     finally:
         shutil.rmtree(work, ignore_errors=True)
     row.pop('formula', None)
+    row['wall'] = wall
     save(record, row)                         # the verdict first: a stop here leaves a checked run, not an unchecked one
     for p in (proof, pbp, derived):
         p.unlink(missing_ok=True)
@@ -536,6 +537,7 @@ def check(proof, pbp, derived, parent, work, cfg, wall):
     return row
 
 
+FIRST_WALLS = dict(core=7200, compare=3600)           # the checks' time limits in the first run of the sample
 VERIFIED = ('ok', 'pass-refuted')
 UNFINISHED = ('checker-timeout', 'checker-memory')     # neither confirmed nor rejected
 
@@ -543,7 +545,15 @@ UNFINISHED = ('checker-timeout', 'checker-memory')     # neither confirmed nor r
 def answered(directory, cnf, origin, seed, cfg, out=None, wall=None):
     """A run and, for an UNSATISFIABLE answer, its proof check. Every formula
     given here has no model, so an answer SATISFIABLE is a contradiction.
-    Returns the run's record and the gate's (None without an answer)."""
+    Returns the run's record and the gate's (None without an answer).
+
+    A check that ran out of time is made again when this start gives it more
+    time than it had: the run is made again for its proof, and checked."""
+    wall = wall or cfg.compare_wall
+    old = load(directory / 'gate.json')
+    if (old and old.get('verdict') == 'checker-timeout'
+            and wall > old.get('wall', FIRST_WALLS['core' if out is not None else 'compare'])):
+        (directory / 'gate.json').unlink()
     row = solve(directory, cnf, seed, cfg)
     if wrong(row):
         raise CorrectnessError(f'{directory.name}: {row["status"]} (answer {row["answer"]}, exit {row["exit"]})')
@@ -554,8 +564,7 @@ def answered(directory, cnf, origin, seed, cfg, out=None, wall=None):
     if row.get('split'):
         # the control split's proofs are not checked by any run we have
         raise CorrectnessError(f'{directory.name}: an answer of the control split cannot be checked')
-    gate = gate_core(directory, cnf, origin, out or directory / 'core', cfg,
-                     wall or cfg.compare_wall, keep_cnf=out is not None)
+    gate = gate_core(directory, cnf, origin, out or directory / 'core', cfg, wall, keep_cnf=out is not None)
     if gate['verdict'] not in VERIFIED + UNFINISHED:
         raise CorrectnessError(f'{directory.name}: {gate["verdict"]}')
     return row, gate
@@ -694,18 +703,20 @@ def busy(cfg):
     return found
 
 
-def run(jobs, cores, only, skip=(), resume=False):
+def run(jobs, cores, only, skip=(), resume=False, check_wall=None, compare_wall=None):
     """Two starts never share a formula: a formula's folder is claimed by the
     first worker that takes it, and a claim is only ever cleared by --resume,
     which is refused while another start, or a solver or checker of one, is
     alive."""
     cfg = Settings()
+    cfg.check_wall, cfg.compare_wall = check_wall or cfg.check_wall, compare_wall or cfg.compare_wall
     if resume and busy(cfg):
         raise SystemExit(f'--resume while another start is at work (process {busy(cfg)[0]})')
     if not cfg.solver.is_file():
         raise SystemExit(f'no frozen solver at {cfg.solver}')
     digest = hashlib.sha256(cfg.solver.read_bytes()).hexdigest()
-    print(f'solver {cfg.solver} sha256 {digest} limit {cfg.limit} ticks', flush=True)
+    print(f'solver {cfg.solver} sha256 {digest} limit {cfg.limit} ticks, checks {cfg.check_wall} s '
+          f'(a core) and {cfg.compare_wall} s (a comparison run)', flush=True)
     rows = sample()
     if only:
         rows = [r for r in rows if any(r['stem'].startswith(p) for p in only)]
@@ -862,6 +873,8 @@ def formula_row(r, cfg):
         row[f'core{k}_derived'] = g['core_derived'] if ok else ''
         row[f'core{k}_vars'] = g['core_vars'] if ok else ''
     g = gates[1] if gates[1] and gates[1].get('verdict') == 'ok' else {}
+    # the time limit of the check the core came from: 7,200 s in the first run, more in a later one
+    row['core_check_limit'] = (gates[1] or {}).get('wall', FIRST_WALLS['core']) if gates[1] else ''
     row['derived'] = g.get('derived', '')
     row['lemmas'] = g.get('drat_lemmas', '')
     row['core_lemmas'] = g.get('drat_core_lemmas', '')
@@ -901,8 +914,12 @@ def report():
                                      core_input=g.get('core_input', '') if g else '',
                                      second_try_mb=x.get('mem_mb', '') if x.get('first_try') else '',
                                      differs_from_first_run='yes' if x.get('earlier') else ''))
+    at_work = busy(cfg)
+    if at_work:
+        # a start is rewriting records: what is read now is a state in between
+        print(f'a start of this tool is at work (process {at_work[0]}): the tables are not written')
     for path, data in ((TABLE, rows), (RUNS, runs_out)):
-        if data:
+        if data and not at_work:
             with path.open('w') as f:
                 w = csv.DictWriter(f, fieldnames=data[0].keys(), delimiter='\t', lineterminator='\n')
                 w.writeheader()
@@ -1033,6 +1050,16 @@ def selftest():
         assert row['input'] == digest(toy / 'input.cnf')
         stamp = (where / 'run.json').stat().st_mtime_ns
         assert answered(where, toy / 'input.cnf', None, 0, fake)[0] == row and (where / 'run.json').stat().st_mtime_ns == stamp
+        # a check that ran out of time is made again only when it gets more time
+        longer = toy / 'longer'
+        shutil.copytree(where, longer)
+        save(longer / 'gate.json', dict(verdict='checker-timeout'))        # a record of the first run: 7,200 s
+        stamp = (longer / 'run.json').stat().st_mtime_ns
+        _, g = answered(longer, toy / 'input.cnf', None, 0, fake, out=longer / 'c', wall=7200)
+        assert g['verdict'] == 'checker-timeout' and (longer / 'run.json').stat().st_mtime_ns == stamp
+        row3, g = answered(longer, toy / 'input.cnf', None, 0, fake, out=longer / 'c', wall=7201)
+        assert g['verdict'] == 'ok' and g['wall'] == 7201 and 'earlier' not in row3, (row3, g)
+        assert (longer / 'run.json').stat().st_mtime_ns != stamp and (longer / 'c.cnf').is_file()
         # the verdict belongs to one proof: when the run's record is lost and
         # the run is made again, the old verdict does not cover the new proof
         kept = toy / 'kept'
@@ -1341,6 +1368,9 @@ def main():
                    help='clear the claims, errors and verdicts an earlier start left; refused while another start is at work')
     r.add_argument('--skip', nargs='*', default=[],
                    help='formulas another start of the tool is working on: two starts must not share a formula')
+    r.add_argument('--check-wall', type=int, help='seconds for a proof check that a core is taken from (7200); '
+                   'with --resume, a check that ran out of a shorter time is made again')
+    r.add_argument('--compare-wall', type=int, help='seconds for the proof check of a comparison run (3600)')
     sub.add_parser('report')
     a = ap.parse_args()
     if a.command == 'selftest':
@@ -1348,7 +1378,7 @@ def main():
     elif a.command == 'select':
         select()
     elif a.command == 'run':
-        sys.exit(run(a.jobs, live_set.parse_cores(a.cores), a.only, a.skip, a.resume))
+        sys.exit(run(a.jobs, live_set.parse_cores(a.cores), a.only, a.skip, a.resume, a.check_wall, a.compare_wall))
     elif a.command == 'report':
         sys.exit(report())
 

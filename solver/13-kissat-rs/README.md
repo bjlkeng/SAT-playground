@@ -18279,6 +18279,116 @@ December 17, 2026. [Measurements](../../benchmarks/rl/upfront_wide_2026-12-17.ts
 [tools](../../tools/upfront_wide.py). Bead `SAT-playground-d96.43`.
 Binary clauses in `SAT-playground-d96.44`.
 
+### How much of a formula does a refutation use?
+
+The blocks above had at most 16 variables. Hiding a part of a formula
+can only pay where the answer needs a small part. Do our slow
+refutations have large parts their proof never touches? **On 13 of 35
+they do: the proof uses 1% to 21% of the input clauses, and that part
+solved alone takes 0.12 of the work. On the other 22 it uses 35% to
+99.5%, and nothing is gained.** The [full report](../../plan/core-measure.md)
+has every formula.
+
+**Example.** An unsatisfiable core is a subset of a formula's clauses
+that is unsatisfiable by itself. Take
+
+```
+C1 (a ∨ b)    C2 (a ∨ ¬b)    C3 (¬a ∨ c)    C4 (¬a ∨ ¬c)
+C5 (¬c ∨ x)   C6 (¬x ∨ y)    C7 (¬y ∨ z)
+```
+
+1. Decide `a = 0`. C1 forces `b = 1` and C2 is falsified. Conflict
+   analysis gives the learned clause `(a)`.
+2. With `a = 1`, C3 forces `c = 1` and C4 is falsified. The formula is
+   refuted. On the way `c = 1` also forced `x`, `y` and `z` through C5
+   to C7.
+3. The proof is `(a)`, then the empty clause. The proof checker
+   drat-trim replays it backwards and marks the input clauses each step
+   needs: C3 and C4, then C1 and C2. C5 to C7 are never marked.
+4. The core is C1 to C4: four of seven clauses, two forced assignments
+   in place of five.
+
+**Measurement.**
+
+1. Take the 42 training formulas of 2025 that the default refuted by
+   search in 120 seconds or more on 2026-12-15. The list was fixed
+   before any core was looked at.
+2. Solve each at seed 0 with a proof and take the core from the
+   checker. Solve the core alone and take its core, twice more.
+3. Write a third formula: every input clause over the core's variables.
+   It is what hiding whole variables could reach.
+4. Run the full formula, the core and that restricted formula at seeds
+   0, 1 and 2 under one limit of 80 billion ticks, the solver's count
+   of its own operations. Every answer goes through the proof gate.
+
+**Results.** Thirty-five formulas have a core. For seven the checker
+did not finish the full proof in 7,200 seconds.
+
+| | Small core | Middle | Nearly all |
+|---|---|---|---|
+| Formulas | 13 | 10 | 12 |
+| Core, share of input clauses | 0.8% to 20.8% | 35.3% to 72.9% | 91.6% to 99.5% |
+| After two more rounds | 0.3% to 13.6% | 14.7% to 67.2% | 91.4% to 99.3% |
+| Work, core alone / full | 0.12 (0.05 to 0.87) | 0.83 (0.34 to 1.51) | 0.85 (0.69 to 1.12) |
+| Core alone under half the work | 12 of 13 | 2 of 10 | 0 of 11 |
+| Work, restricted formula / full | 0.17 (0.04 to 0.92) | 1.00 (0.75 to 1.54) | 1.03 (0.75 to 1.28) |
+| Families | pyramid 7, sudoku 2, `g2-t`, `spg`, `brocard`, `at-least-two` | `grs` 3, pyramid, colouring, `manthey`, `goldcrest`, `gensys`, `et-tc`, `shuffling` | `oski` 8, `itc99` 2, hardware model checking steps 2 |
+
+Work ratios are geometric means over the formulas of a group, each
+formula's over its three seeds. The groups are cut at a core of 25% and
+80%, drawn after the table was seen; no formula lies near either cut.
+
+In the example the three clauses outside the core cost three forced
+assignments. In `g2-T49` the core is 111,000 of 14.5 million clauses.
+
+1. **Two savings.** On `g2-T49`, `spg` and six pyramid formulas the
+   core alone needs 0.03 to 0.31 of the conflicts. On the two sudoku
+   formulas the conflicts halve and each costs a sixth of the work.
+2. **Hiding whole variables gets most of it**: 0.17 of the work against
+   0.12, under half on the same 12 formulas.
+3. **Three seeds find nearly the same core.** On 12 of the 13 formulas
+   50% to 94% of the core is in all three seeds' cores.
+4. **Most of what the search learned was not needed**: the checked
+   proof of `g2-T49` uses 0.4% of the clauses the solver added to it.
+5. **A core is what a proof needs, not what a search needs.** The core
+   of `nla-digbench` is 98.5% of its 19.3 million clauses, and alone it
+   was not refuted in ten times the full formula's work at any of three
+   seeds. The 287,000 clauses the proof does not use are ones variable
+   elimination does use. The restricted formula there takes 1.02.
+
+**The formulas still unsolved.** Of the 55 formulas of 2025 unsolved at
+1,800 seconds, the small-core families hold nine. Six are pyramid
+formulas with a model, which a refutation's core does not speak for.
+Two are sudoku formulas of unknown answer, whose refuted siblings have a
+core of 4% and take a tenth of the work alone. One is a `g2-t` formula
+refuted in 1,938 seconds. So this could reach three unsolved formulas of
+2025, and it does not show that it does: a core is known only after a
+proof. The tracks of 2023 and 2024 were not looked at.
+
+**Caveats.** The ratios are what a search would gain if it were handed
+the needed part; no method here finds it. Refutations only. The sample
+is formulas we already solve. The solver reads a core file as a new
+formula, and its structure stage derives other clauses there. A full
+formula's work differs by up to 1.6 times between seeds in the
+small-core group and up to 2.9 times on `oski`, so only the small-core
+ratios are a difference.
+
+**Checks.** 356 solver runs; 353 answered UNSATISFIABLE. The proof gate
+confirmed 337 of those answers and did not finish 16 within its time
+limit. Three runs reached the work limit, all on the core of
+`nla-digbench`. No run answered SATISFIABLE and no proof was rejected.
+
+No solver source or default changed. The next step proposed is to
+measure whether a search points at its core early; bead
+`SAT-playground-d96.38` waits on the owner's choice.
+
+December 17, 2026. [Report](../../plan/core-measure.md),
+[one row a formula](../../benchmarks/rl/core_measure_2026-12-17.tsv),
+[one row a run](../../benchmarks/rl/core_runs_2026-12-17.tsv),
+[the sample](../../benchmarks/rl/core_sample_2026-12-17.tsv),
+[tool](../../tools/core_measure.py). Frozen build `e9f6ed87`, records in
+`log/core-2026-12-17/`. Bead `SAT-playground-d96.45`.
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit
