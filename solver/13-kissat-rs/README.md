@@ -18283,10 +18283,10 @@ Binary clauses in `SAT-playground-d96.44`.
 
 The blocks above had at most 16 variables. Hiding a part of a formula
 can only pay where the answer needs a small part. Do our slow
-refutations have large parts their proof never touches? **On 13 of 35
+refutations have large parts their proof never touches? **On 13 of 40
 they do: the proof uses 1% to 21% of the input clauses, and that part
-solved alone takes 0.12 of the work. On the other 22 it uses 35% to
-99.5%, and nothing is gained.** The [full report](../../plan/core-measure.md)
+solved alone takes 0.12 of the work. On the other 27 it uses 35% to
+99.5%, and little or nothing is gained (0.83 and 0.89 of the work).** The [full report](../../plan/core-measure.md)
 has every formula.
 
 **Example.** An unsatisfiable core is a subset of a formula's clauses
@@ -18321,18 +18321,22 @@ C5 (¬c ∨ x)   C6 (¬x ∨ y)    C7 (¬y ∨ z)
    0, 1 and 2 under one limit of 80 billion ticks, the solver's count
    of its own operations. Every answer goes through the proof gate.
 
-**Results.** Thirty-five formulas have a core. For seven the checker
-did not finish the full proof in 7,200 seconds.
+**Results.** Forty formulas have a core. The first run gave 35; for
+seven the checker did not finish the full proof in 7,200 seconds. A
+second run gave those seven 40,000 seconds: five got a core, none of
+them small (`SAT_dat` 44%, `goldcrest-and-14` 65%, `grs-256-64` 67%,
+`x-epic` 93%, `cfi-rigid` 98.5%), and `bivium` and `ncc` still have
+none. The other 35 rows are the first run's, unchanged.
 
 | | Small core | Middle | Nearly all |
 |---|---|---|---|
-| Formulas | 13 | 10 | 12 |
+| Formulas | 13 | 13 | 14 |
 | Core, share of input clauses | 0.8% to 20.8% | 35.3% to 72.9% | 91.6% to 99.5% |
 | After two more rounds | 0.3% to 13.6% | 14.7% to 67.2% | 91.4% to 99.3% |
-| Work, core alone / full | 0.12 (0.05 to 0.87) | 0.83 (0.34 to 1.51) | 0.85 (0.69 to 1.12) |
-| Core alone under half the work | 12 of 13 | 2 of 10 | 0 of 11 |
-| Work, restricted formula / full | 0.17 (0.04 to 0.92) | 1.00 (0.75 to 1.54) | 1.03 (0.75 to 1.28) |
-| Families | pyramid 7, sudoku 2, `g2-t`, `spg`, `brocard`, `at-least-two` | `grs` 3, pyramid, colouring, `manthey`, `goldcrest`, `gensys`, `et-tc`, `shuffling` | `oski` 8, `itc99` 2, hardware model checking steps 2 |
+| Work, core alone / full | 0.12 (0.05 to 0.87) | 0.83 (0.34 to 1.51) | 0.89 (0.69 to 1.36) |
+| Core alone under half the work | 12 of 13 | 2 of 13 | 0 of 13 |
+| Work, restricted formula / full | 0.17 (0.04 to 0.92) | 0.97 (0.65 to 1.54) | 1.03 (0.75 to 1.28) |
+| Families | pyramid 7, sudoku 2, `g2-t`, `spg`, `brocard`, `at-least-two` | `grs` 4, `goldcrest` 2, pyramid, colouring, `manthey`, `gensys`, `et-tc`, `shuffling`, `SAT_dat` | `oski` 8, `itc99` 2, hardware model checking steps 3, `cfi-rigid` |
 
 Work ratios are geometric means over the formulas of a group, each
 formula's over its three seeds. The groups are cut at a core of 25% and
@@ -18370,19 +18374,20 @@ the needed part; no method here finds it. Refutations only. The sample
 is formulas we already solve. The solver reads a core file as a new
 formula, and its structure stage derives other clauses there. A full
 formula's work differs by up to 1.6 times between seeds in the
-small-core group and up to 2.9 times on `oski`, so only the small-core
-ratios are a difference.
+small-core group and up to 2.9 times on `oski`, so a ratio near 1 is not
+resolved. Outside the small-core group two formulas are cheaper at every
+seed, by about a third: `SAT_dat` and `goldcrest-and-14`.
 
-**Checks.** 356 solver runs; 353 answered UNSATISFIABLE. The proof gate
-confirmed 337 of those answers and did not finish 16 within its time
-limit. Three runs reached the work limit, all on the core of
+**Checks.** 401 solver runs in the table (the second run added 45 and
+made seven again); 398 answered UNSATISFIABLE. The proof gate confirmed 354 of those answers and did
+not finish 44 within its time limit. Three runs reached the work limit, all on the core of
 `nla-digbench`. No run answered SATISFIABLE and no proof was rejected.
 
 No solver source or default changed. The next step proposed is to
 measure whether a search points at its core early; bead
 `SAT-playground-d96.38` waits on the owner's choice.
 
-December 17, 2026. [Report](../../plan/core-measure.md),
+December 17 to 19, 2026. [Report](../../plan/core-measure.md),
 [one row a formula](../../benchmarks/rl/core_measure_2026-12-17.tsv),
 [one row a run](../../benchmarks/rl/core_runs_2026-12-17.tsv),
 [the sample](../../benchmarks/rl/core_sample_2026-12-17.tsv),

@@ -1334,7 +1334,7 @@ work is **solver 13** and the RL scheduler on top of it.
   `tools/mode_selector.py` to reproduce the rule. The 2026 holdout stays
   excluded. Dynamic symmetry and polynomial linearization are parked.
 - **Parts of a formula: modules, abstraction and cores (beads `SAT-playground-d96.34`
-  to `d96.45`, 2026-12-16/17)** — the owner's line for the second of two
+  to `d96.45`, 2026-12-16 to 19)** — the owner's line for the second of two
   hypotheses about the formulas still unsolved (2026-12-17): "some of them
   need higher order theories", which is what the theory engines are for, and
   "some of them probably just need better search or better techniques",
@@ -1350,10 +1350,11 @@ work is **solver 13** and the RL scheduler on top of it.
   (`d96.45`; `tools/core_measure.py`, `plan/core-measure.md`, README "How
   much of a formula does a refutation use?"): the unsatisfiable core that
   drat-trim marks while it checks a proof (`-c`), on the 42 training
-  formulas of 2025 refuted in 120 s or more. Of the 35 with a core, **13
-  need 0.8% to 20.8% of the input clauses, and that core solved alone takes
-  0.12 of the work** (pyramid 7, sudoku 2, `g2-t`, `spg`, `brocard`,
-  `at-least-two`); the other 22 need 35% to 99.5% and gain nothing. Every
+  formulas of 2025 refuted in 120 s or more. Of the 40 with a core (35 in
+  the first run, five more with 40,000 s for the check; `ncc` and `bivium`
+  have none), **13 need 0.8% to 20.8% of the input clauses, and that core
+  solved alone takes 0.12 of the work** (pyramid 7, sudoku 2, `g2-t`, `spg`,
+  `brocard`, `at-least-two`); the other 27 need 35% to 99.5% and gain nothing. Every
   input clause over the core's variables takes 0.17 of the work, so hiding
   whole variables gets most of it, and three seeds find 50% to 94% the same
   core. It could reach three unsolved formulas of 2025 (two sudoku, one

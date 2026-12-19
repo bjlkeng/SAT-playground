@@ -7,11 +7,13 @@ answer needs a small part. The module experiments before this one
 variables and found no gain. They never measured whether our slow
 formulas have large parts a refutation does not touch. This does.
 
-**Result.** On 13 of 35 slow refutations the checked proof uses 1% to
+**Result.** On 13 of 40 slow refutations the checked proof uses 1% to
 21% of the input clauses, and that part solved alone takes 0.12 of the
 full formula's work (geometric mean; 12 of the 13 under half). On the
-other 22 the proof uses 35% to 99.5% and the part alone is not cheaper
-in any way that would carry a build. Which formulas are which goes by
+other 27 the proof uses 35% to 99.5% and the part alone is not cheaper
+in any way that would carry a build. (The first run gave a core for 35
+formulas. A second run with a longer proof check added five, none of
+them with a small core.) Which formulas are which goes by
 family: the puzzle and unrolled formulas of the first group, the
 hardware and algebraic formulas of the second.
 
@@ -91,25 +93,25 @@ checker and gets clauses 1 to 4.
 
 ## Results
 
-Thirty-five formulas have a core. For seven the checker did not finish
-the full proof in 7,200 seconds. A second run gives those seven 40,000
-seconds; it started when the first ended and is reported apart. The
-tables here are the first run's as it ended at 19:06 (column
-`core_check_limit` is 7200 in every row). The second run makes the
-seven formulas' records again, so `report` writes no table while it is
-at work.
+Forty formulas have a core. In the first run 35 did; for seven the
+checker did not finish the full proof in 7,200 seconds. A second run
+gave those seven 40,000 seconds and five of them got a core ("The
+second run" below; column `core_check_limit` is 40000 in their rows and
+7200 in the other 35, which are the first run's rows unchanged). The
+group table holds all 40. The per-formula table and the sections after
+it are of the first run's 35.
 
 | | Small core | Middle | Nearly all |
 |---|---|---|---|
-| Formulas | 13 | 10 | 12 |
+| Formulas | 13 | 13 | 14 |
 | Core, share of input clauses | 0.8% to 20.8%, median 4.9% | 35.3% to 72.9%, median 61.6% | 91.6% to 99.5%, median 93.8% |
 | After two more rounds | 0.3% to 13.6% | 14.7% to 67.2% | 91.4% to 99.3% |
-| Work, core alone / full | 0.12 (0.05 to 0.87) | 0.83 (0.34 to 1.51) | 0.85 (0.69 to 1.12), 11 formulas |
-| Core alone under half the work | 12 of 13 | 2 of 10 | 0 of 11 |
-| Work, restricted formula / full | 0.17 (0.04 to 0.92) | 1.00 (0.75 to 1.54) | 1.03 (0.75 to 1.28) |
-| Restricted formula under half | 12 of 13 | 0 of 10 | 0 of 12 |
-| Clauses of the proof that the check uses | 0.4% to 69% | 33% to 75% | 19% to 85% |
-| Families | pyramid 7, sudoku 2, `g2-t`, `spg`, `brocard`, `at-least-two` | `grs` 3, pyramid, colouring, `manthey`, `goldcrest`, `gensys`, `et-tc`, `shuffling` | `oski` 8, `itc99` 2, hardware model checking steps 2 |
+| Work, core alone / full | 0.12 (0.05 to 0.87) | 0.83 (0.34 to 1.51) | 0.89 (0.69 to 1.36), 13 formulas |
+| Core alone under half the work | 12 of 13 | 2 of 13 | 0 of 13 |
+| Work, restricted formula / full | 0.17 (0.04 to 0.92) | 0.97 (0.65 to 1.54) | 1.03 (0.75 to 1.28) |
+| Restricted formula under half | 12 of 13 | 0 of 13 | 0 of 14 |
+| Clauses of the proof that the check uses | 0.4% to 69% | 23% to 75% | 19% to 85% |
+| Families | pyramid 7, sudoku 2, `g2-t`, `spg`, `brocard`, `at-least-two` | `grs` 4, `goldcrest` 2, pyramid, colouring, `manthey`, `gensys`, `et-tc`, `shuffling`, `SAT_dat` | `oski` 8, `itc99` 2, hardware model checking steps 3, `cfi-rigid` |
 
 The groups are cut at a core of 25% and of 80%. The cut was drawn after
 the table was seen; nothing lies between 20.8% and 35.3%, or between
@@ -207,7 +209,8 @@ the three others cost three forced assignments. In `g2-T49` the core is
    them variable elimination removes 37% of the variables where it
    removed 26%, and the search that follows does not finish.
 2. `1-ET-256-K-65`, core 67%, takes 1.5 times the work alone.
-3. In the "nearly all" group the core alone is at 0.85 and the
+3. In the "nearly all" group the core alone is at 0.85 (the first run's
+   11 formulas; 0.89 over 13 with the second run's two) and the
    restricted formula at 1.03. The eight `oski` formulas make most of
    the first number (0.69 to 1.12 each). The full `oski` formula's own
    work differs by 1.3 to 2.9 times between its three seeds, so those
@@ -230,7 +233,7 @@ unsolved at 1,800 seconds. The sample's families hold 13 of them.
 | `g2-t` | 1 | Refuted in 1,938 s | `g2-T49`: core 0.8%, 0.06 of the work |
 | `et-tc` | 2 | Answer unknown | Core 67%, 1.5 times the work alone |
 | colouring | 1 | Has a model | Core 51%, the same work |
-| `ncc` | 1 | Refuted in 2,431 s | No core yet (the checker's time) |
+| `ncc` | 1 | Refuted in 2,431 s | No core: the checker did not finish in 40,000 s |
 
 The other 42 unsolved formulas of 2025 are in families with no slow
 refutation in the sample: oddball 8, argumentation 7, lockchart 7,
@@ -243,6 +246,50 @@ stronger theory", this gives three formulas of 2025 where it could
 hold: two sudoku and one `g2-t`. It does not show that it holds: their
 cores are not known, and a solver does not know a core before it has a
 proof. The tracks of 2023 and 2024 were not looked at.
+
+## The second run
+
+Did the seven formulas without a core hide a small one? **No: five got
+a core with 40,000 seconds for the check, and none is small.**
+
+In the example, drat-trim marks C1 to C4 as it replays the proof
+backwards. On these seven formulas that replay did not end in 7,200
+seconds, so no clause was marked. The second run repeats the same
+steps for them with 40,000 seconds for a check that a core is taken
+from (3,600 seconds for a comparison run, as before).
+
+| Formula | Family | Input clauses | Core | After two more rounds | Core alone / full | Restricted / full | Group |
+|---|---|---:|---:|---:|---:|---:|---|
+| `SAT_dat.k100-24_1_rule_2` | `sat-dat` | 6,356,692 | 43.7% | 17.1% | 0.69 | 0.65 | middle |
+| `goldcrest-and-14` | `goldcrest` | 2,148,797 | 65.1% | 48.1% | 0.70 | 0.83 | middle |
+| `grs-256-64` | `grs` | 958,750 | 67.1% | 66.4% | 1.16 | 1.25 | middle |
+| `x-epic_a19-p16_step` | hardware model checking step | 4,317,588 | 93.1% | 92.9% | 1.36 | 1.07 | nearly all |
+| `cfi-rigid-s2-0064-04-or_2` | `cfi-rigid` | 15,027,328 | 98.5% | not finished | 0.95 | 1.00 | nearly all |
+| `bivium-39-200` | `crypto-cipher` | 5,505 | no core | | | | |
+| `ncc_none_21015_5_3_3_0_0_11` | `ncc` | 5,959,122 | no core | | | | |
+
+1. `SAT_dat` and `goldcrest-and-14` show a modest gain that holds at
+   every seed. On `SAT_dat` the core alone takes 0.67 to 0.71 of the
+   full formula's work at the three seeds and the restricted formula
+   0.64 to 0.66, while the three full runs are within 1.07 of each
+   other. On `goldcrest-and-14` the core alone takes 0.66 to 0.73. A
+   third of the work is far from the tenth of the small-core group.
+2. `ncc` is the one family here with an unsolved formula of 2025
+   (refuted in 2,431 s). It has no core, so the measurement stays silent
+   on it.
+3. The other 35 rows of the table file are the first run's, field for
+   field.
+4. The restricted formula of `cfi-rigid` is the formula itself (every
+   variable is in the core), so its ratio of 1.00 is the same run made
+   twice.
+5. Most checks of the comparison runs on these five did not finish in
+   their 3,600 seconds: 33 of their 50 runs. The ratios above are over
+   all answers. Over answers with a passed check each core ratio has
+   one seed left and differs for `x-epic` (1.70), `cfi-rigid` (0.84)
+   and `grs-256-64` (1.05); the columns ending in `_checked` have them.
+   The 40,000 seconds went to the chain of checks at seed 0 only, so
+   none of the five has a core at seeds 1 and 2 and the column
+   `cores_common` is empty for them.
 
 ## Caveats
 
@@ -264,21 +311,27 @@ proof. The tracks of 2023 and 2024 were not looked at.
    work differs between its three seeds by up to 1.6 times in the
    small-core group and up to 2.9 times on `oski`. The small-core
    ratios, 0.05 to 0.3, are well outside that.
-7. **Seven formulas have no core** because the checker did not finish
-   in 7,200 seconds: `cfi-rigid`, `bivium`, `ncc`, `SAT_dat`,
-   `goldcrest-and-14`, `x-epic`, `grs-256-64`.
+7. **Two formulas have no core.** The checker did not finish the full
+   proof of `bivium` or of `ncc` in 40,000 seconds either.
 
 ## Checks
 
-The run made 356 solver runs. 353 answered UNSATISFIABLE: the proof
-gate confirmed 337 of those answers and did not finish 16 within its
-time limit. Three runs reached the work limit.
+The run table holds 401 solver runs (the first run's held 356). The
+second run added 45 and made the seven formulas' full runs at seed 0
+again for their proofs; those seven rows replace the first run's, with
+the same work. 398 of the 401 answered UNSATISFIABLE: the proof gate
+confirmed 354 of those answers and did not finish 44 within its time
+limit (first run: 353, 337 and 16). Three runs reached the work limit.
+The column `differs_from_first_run` is about one run made twice inside
+the tool, not about the two measurement runs; it is empty in every row.
 
 No run answered SATISFIABLE, no proof was rejected, and no run stopped
 without an answer before its limit. The three runs at the work limit are
-`nla-digbench`'s core alone. The unfinished checks are of comparison
-runs (3,600 seconds each) on `goldcrest-and-11`, `VexRiscv` and
-`grs-160-48`, and the seven full proofs above. Ratios over checked
+`nla-digbench`'s core alone. The unfinished checks are the full proofs
+of `bivium` and `ncc`, one core of `cfi-rigid`, and comparison runs
+(3,600 seconds each) on `goldcrest-and-11`, `goldcrest-and-14`,
+`VexRiscv`, `x-epic`, `grs-160-48`, `grs-256-64`, `SAT_dat` and
+`cfi-rigid`. Ratios over checked
 answers only are in the table file; in the small-core group they equal
 the ratios over all answers, since every check there passed.
 
@@ -310,6 +363,9 @@ waited on this.
 python3 tools/core_measure.py selftest
 python3 tools/core_measure.py select        # benchmarks/rl/core_sample_2026-12-17.tsv
 python3 tools/core_measure.py run --jobs 32 --cores 0-15,18-33
+# the second run: the seven formulas without a core, 40,000 s for the check
+python3 tools/core_measure.py run --resume --jobs 7 --cores 0-6 --check-wall 40000 \
+  --only 0ed8c0643867 99718c1729a8 9d7caee59e9d b27017cae233 c0bd86bd7ca2 fcc4c4522c54 fe851239cedd
 python3 tools/core_measure.py report        # the two tables below
 ```
 
@@ -327,11 +383,17 @@ the structure stage derived.
 The solver is the release build of commit `2ec299b` (sha256
 `e9f6ed87…`), frozen as `log/core-2026-12-17/sat-solver`. Intel Xeon
 Gold 6154, 32 processes each on its own core, 16,000 MiB a solver run,
-32,000 MiB a checker. The run took from 10:05 to 19:06 on 2026-12-17.
+32,000 MiB a checker. The first run took from 10:05 to 19:06 on
+2026-12-17; the second, seven processes on cores 0 to 6, from 19:07 that
+day to 04:57 on 2026-12-19.
 Local records are in `log/core-2026-12-17/`. The 2026 holdout was not
 read. No solver source or default changed.
 
 The tool went through ten rounds of Codex review before the run's
 records were read: the first found that comparison runs' proofs were
 removed unchecked, and the run was started again with every answer
-checked. Bead `SAT-playground-d96.45`.
+checked. The write-up of the second run was not reviewed by Codex: the
+reviewer declined three times, naming its policy on cipher-derived
+benchmarks (`bivium` is one of the 42 formulas). A fresh agent checked
+every number against the two tables instead and its findings are in.
+Bead `SAT-playground-d96.45`.
