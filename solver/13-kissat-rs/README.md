@@ -18394,6 +18394,127 @@ December 17 to 19, 2026. [Report](../../plan/core-measure.md),
 [tool](../../tools/core_measure.py). Frozen build `e9f6ed87`, records in
 `log/core-2026-12-17/`. Bead `SAT-playground-d96.45`.
 
+## Blind spots: the formulas we leave unsolved, beside the competition's solvers (2026-12-17 to 19; bead `SAT-playground-dhs`; measured, no solver code)
+
+Which formulas of the 2023, 2024 and 2025 main tracks does our default
+leave unsolved, which of them do other solvers answer, and what do those
+solvers do that we do not? **104 formulas are hard for us and sequential
+competition solvers answer 40 of them. Where a cause could be pinned down
+it was a default of kissat's or of ours that costs the formula, not a
+technique we lack. One new method came out of the reading and settles
+five formulas.** The [full report](../../plan/blind-spots.md) has the
+steps, every table and the caveats.
+
+**Example.** Shrinking replaces the literals of one decision level in a
+learned clause by one literal that implies them all. Take C1 `(¬x ∨ a)`,
+C2 `(¬x ∨ b)`, C3 `(¬a ∨ ¬b ∨ ¬y ∨ c)`, C4 `(¬a ∨ ¬b ∨ ¬y ∨ ¬c)`.
+
+1. Decide `x`. C1 forces `a` and C2 forces `b`.
+2. Decide `y`. C3 forces `c` and C4 is falsified.
+3. Conflict analysis resolves C4 with C3 on `c`: the learned clause is
+   `(¬a ∨ ¬b ∨ ¬y)`.
+4. Shrinking: `a` and `b` are of one level and both follow from `x`, so
+   the clause becomes `(¬x ∨ ¬y)`.
+5. The shrunken clause is shorter and says less. If `a` and `b` become
+   true by other clauses while `x` is false, the first clause forces `¬y`
+   and the second forces nothing.
+
+**Measurement.**
+
+1. The list: every formula with no answer at 1,800 s in both default runs
+   of 2026-12-16, looked up in every result table of ours from before
+   this work. 171 formulas; 67 are answered by a default in some other
+   run; the hard set is the other 104 (16 answered only with a switch set,
+   88 never).
+2. The competition's per-solver tables of 2023 and 2024, and its solvers
+   of all three years run here: for each hard formula a solver answered,
+   its three fastest solvers (7,500 s); six 2025 solvers on the hard
+   formulas of 2025, which has no public table (5,000 s); two 2025 solvers
+   on the 52 older formulas nobody answered in their year.
+3. Where the tables pointed at a cause: eight releases of kissat as
+   shipped, and our frozen default with one switch changed. A formula with
+   a model counts at two seeds of three, beside the default at those seeds.
+
+**Results.**
+
+| Hard formulas | Number | Answered by a sequential competition solver |
+|---|---:|---:|
+| 2023 and 2024, answered in their year | 32 | 32 here too (29 within 5,000 s) |
+| 2023 and 2024, not answered in their year | 52 | 3, by a 2025 solver |
+| 2025 | 20 | 5, by one of six 2025 solvers |
+
+| Cause | Formulas | As shipped | With the one change |
+|---|---|---|---|
+| Learned-clause shrinking (`--shrink=0`) | `15pipe_q0_k`, `grs-32-256`, `grs-48-256` | no answer in 2,500 to 5,500 s (three seeds on the first, seed 0 on the others) | refuted at 3 of 3, 2 of 2 and 1 of 2 seeds, in 1,947 to 4,285 s |
+| One round of variable addition, our setting (`--factorsize=5 --factoreffort=50` is kissat's) | `oddball_67`, `oddball_69`, `FmlaImplyChain_3_7_7`: three formulas an earlier default answered | models at 0 of 3 and 1 of 3 seeds; no refutation | models at 3 of 3 and 2 of 3 seeds; refuted in 1,134 s |
+| Variable elimination (`--eliminate=0`) | `6g_6color_366_050_04` | 0 of 5 seeds; eight kissat releases 0 of 24 runs | 3 of 5 seeds; the C kissat 3 of 3 |
+
+1. **Shrinking.** Kissat 1.0.3 has none and refutes `15pipe_q0_k` in 704
+   s; the releases of 2021 to 3.1.0 give no answer in 2,000 s; the
+   releases of 2024 to 4.0.4 refute it in focused mode only, and 4.0.4
+   needs 2,527 s with shrinking and 1,399 s without. Thirteen other
+   single switches of ours do nothing. Shrinking off refutes none of 32
+   other hard formulas without a model, and on the 400 formulas of 2025 it
+   loses (686 solved runs against 691, 2026-12-02).
+2. **Variable addition.** The three formulas are not in the hard set: a
+   default of November, which still had kissat's setting, answered each.
+   On `oddball_67` the setting alone is the cause: our passes off or our
+   engines off change nothing. The setting still
+   buys what it was chosen for on 2026-12-06 (the `mp1-Nb7` models, twelve
+   `oski` proofs the checker finishes).
+3. **Elimination.** Off, it finds 4 of 37 other models of the list at one seed,
+   all of them models that another seed or stable mode also finds: no
+   reach beyond the one formula is shown.
+4. **A cardinality constraint over separate components.** The graphs of
+   the five hard `1-ET` independent-set formulas fall into 9 and 10
+   components of at most 126 vertices, tied together by one cardinality
+   constraint. Our solver finds each component's largest independent set
+   in 0 to 12 s; the sums, 50 and 100, are the published optima and decide
+   all five (four have no model, `K-96` has one, checked against the
+   file). With the bounds appended our cutting-planes pass refutes two of
+   the four; the other two run into its work limit.
+5. **Options of ours that are off** answer more: row ordering refutes
+   `bphp_p23_h22`; a changed search mode finds eight of the hard models;
+   the weighing-puzzle pass builds the weighing models in 6 to 8 s.
+6. **Not confirmed.** Random decision bursts on `Nb44T6` (one seed of
+   three; kissat loses the formula at release 3.1.0 and the cause is not
+   found). "Our steps cost the 2025 models plain kissat finds": of five
+   such models at seed 0, three are found by the default at fresh seeds (6
+   of 6 runs), so seed 0 was luck; the other two are the weighing puzzles
+   of the row above. The
+   SBVA preprocessor by itself (its output does not help our solver on
+   `pcmax-m35`). `sudoku-N30-16`, which kissat 4.0.2 refutes in 3,500 s
+   and 4.0.4 not in 5,000 s, with no single cause.
+
+**The 60 nobody answers.** Argumentation 11, scheduling 9, social golfer
+7, independent set 6, 27 more. The literature's candidates, none run
+here: cube-and-conquer for the small combinatorial formulas; detecting
+at-most-one constraints written with auxiliary variables, for the
+chessboard formulas; a bandit over two decision heuristics (the 2025
+winner answers 4 of the 20 hard formulas of 2025 where plain kissat 4.0.2
+answers 2; whether the bandit is the cause was not tested).
+
+**Caveats.** One run a solver and formula in the verification. Another
+solver's refutation was not proof-checked here, and the component bounds
+have no proof. The hard set is picked on our failures at seed 0, so a
+changed search looks better on it; the two reach screens and the fresh
+seeds are the control. The one-switch tests cover fourteen formulas. The
+first versions of the list missed default runs recorded in other tables
+and called sixteen more formulas hard (120 at first); the competition
+solvers' runs were planned from the first one (39, 28 and 53 formulas)
+and are reported for the corrected set.
+
+No solver source or default changed. The 2026 holdout was not read.
+
+December 17 to 19, 2026. [Report](../../plan/blind-spots.md);
+tables `benchmarks/rl/blindspots_unsolved_2026-12-17.tsv`,
+`blindspots_formulas_2026-12-17.tsv`, `blindspots_runs_2026-12-17.tsv`,
+`blindspots_probes_2026-12-17.tsv`, `blindspots_indset_2026-12-17.tsv`,
+`blindspots_sbva_2026-12-17.tsv`. Scripts, raw rows and the two research
+reports are in `log/blindspots-2026-12-17/` (not in the repository). Our
+solver in every test: the frozen default build `e9f6ed87`. Bead
+`SAT-playground-dhs`.
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit

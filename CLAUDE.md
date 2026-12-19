@@ -1372,6 +1372,59 @@ work is **solver 13** and the RL scheduler on top of it.
   or not at all, ties a verdict to one proof and a run to the file it
   read**; a full formula's work differs by up to 2.9 times between three
   seeds on `oski`, so a ratio near 1 over three seeds is not a difference.
+- **Blind spots: the formulas we leave unsolved, beside the competition's
+  solvers (bead `SAT-playground-dhs`, 2026-12-17 to 19; measured, no solver
+  code)** — the owner: list what we leave unsolved, cross-reference the
+  competition, run its solvers here, say what they and the literature do
+  that we do not (`plan/blind-spots.md`; solver README, "Blind spots"). 171
+  formulas of the three tracks have no answer at 1,800 s in both default
+  runs of 2026-12-16; 67 are answered by a default in some other run; **the
+  hard set is 104** (`benchmarks/rl/blindspots_unsolved_2026-12-17.tsv`).
+  Sequential competition solvers answer 40 of them: 32 in their own year
+  (all 32 answered here too), 5 of the 20 of 2025 by one of six 2025
+  solvers run here (2025 has no public per-formula table), 3 older ones by
+  a 2025 solver. **Where a cause was pinned down it was a default, not a
+  missing technique.** (1) Learned-clause shrinking: `--shrink=0` refutes
+  `15pipe_q0_k` at 3 of 3 seeds (1,947 to 2,325 s), `grs-32-256` at 2 of 2
+  and `grs-48-256` at 1 of 2, where the default gives no answer (three
+  seeds on the first, seed 0 on the others); kissat 1.0.3 has no
+  shrinking and refutes the first in 704 s, the releases of 2021 to 3.1.0
+  do not in 2,000 s. It refutes none of 32 other hard formulas and loses
+  on 2025 overall (686 v 691). (2) One round of variable addition, our
+  setting of 2026-12-06, costs three formulas that a default of November
+  answered: `oddball_67` (0 of 3 seeds; 3 of 3 with `--factorsize=5
+  --factoreffort=50`), `oddball_69` and `FmlaImplyChain_3_7_7`; it still buys the `mp1-Nb7` models and twelve
+  `oski` proofs the checker finishes. (3) Variable elimination hides the
+  model of `6g_6color_366_050_04`: `--eliminate=0` finds it at 3 of 5
+  seeds and on the C kissat at 3 of 3, no kissat release finds it with
+  elimination on (0 of 24). (4) New: the five hard `1-ET` independent-set
+  formulas are one cardinality constraint over 9 or 10 separate components;
+  our solver bounds each component in seconds and the sums decide all five
+  (`benchmarks/rl/blindspots_indset_2026-12-17.tsv`; no proof written, not
+  built). (5) Options of ours that are off answer more: `structsymlex`
+  (`bphp_p23_h22`), the search mode (eight models), `structweigh` (the
+  weighing models in 6 to 8 s). 60 of the 104 have no answer from
+  anyone. Rules: **a set picked for failing at seed 0 makes every changed
+  search look better: run the default at fresh seeds beside each arm**
+  (three of five "our steps cost this model" findings were luck; one
+  screen's 4 of 37 too); **"never answered" has to be read off every result
+  table, not the recent ones** (the first lists called sixteen formulas
+  hard that an older default run had answered, some in tables that record
+  an answer as `SAT`, a model time or a count; the reviewing agent found
+  them in two passes; `log/blindspots-2026-12-17/unsolved.py` has the
+  scan); **when solvers of one base answer a formula and another base
+  does not, scan the base's releases before testing features** (the release
+  boundary named shrinking; switching off five steps that newer kissat
+  dropped found nothing); **a refutation found once near the limit is not
+  a lead** (`--randec=0` on `Nb44T6`: 1 of 3 seeds); **a preprocessor's
+  gain belongs to the pair** (SBVA's output did not help our solver where
+  its own solver gains); the competition's shipped kissat binaries take no
+  options, so build the release for a switch test; wrapper packages write
+  proofs into their working folder (46 GB here); the Codex reviewer can
+  decline a change that names cipher-derived benchmarks (three times on
+  2026-12-19), and then a fresh agent checks the numbers and the commit
+  says so. Scripts and the two research reports are in
+  `log/blindspots-2026-12-17/` (not in the repository).
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

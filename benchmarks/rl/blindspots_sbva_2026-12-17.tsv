@@ -1,0 +1,22 @@
+hash	name	arm	answer	seconds	model_against_file
+9e85aad5707405fb349c6c5548040cf4	pcmax-scheduling-m35-32274-371389-SAT.sa	hkis-plain	TIMEOUT	1200.0	
+9e85aad5707405fb349c6c5548040cf4	pcmax-scheduling-m35-32274-371389-SAT.sa	ours-plain	TIMEOUT	1200.0	
+9e85aad5707405fb349c6c5548040cf4	pcmax-scheduling-m35-32274-371389-SAT.sa	ours-struct	TIMEOUT	1200.0	
+9e85aad5707405fb349c6c5548040cf4	pcmax-scheduling-m35-32274-371389-SAT.sa	hkis-bva	SATISFIABLE	62.5	ok
+9e85aad5707405fb349c6c5548040cf4	pcmax-scheduling-m35-32274-371389-SAT.sa	ours-bva	TIMEOUT	1200.0	
+9e85aad5707405fb349c6c5548040cf4	pcmax-scheduling-m35-32274-371389-SAT.sa	ours-bva-nofac	TIMEOUT	1200.0	
+9e85aad5707405fb349c6c5548040cf4	pcmax-scheduling-m35-32274-371389-SAT.sa	kissat404-bva	TIMEOUT	1200.0	
+1e3c3e8d349759b8b482a6f2721762c4	apn-sbox5-cut3-symmbreak.cnf.xz	hkis-plain	TIMEOUT	1200.0	
+1e3c3e8d349759b8b482a6f2721762c4	apn-sbox5-cut3-symmbreak.cnf.xz	ours-plain	TIMEOUT	1200.0	
+1e3c3e8d349759b8b482a6f2721762c4	apn-sbox5-cut3-symmbreak.cnf.xz	ours-struct	TIMEOUT	1200.0	
+1e3c3e8d349759b8b482a6f2721762c4	apn-sbox5-cut3-symmbreak.cnf.xz	hkis-bva	TIMEOUT	1200.0	
+1e3c3e8d349759b8b482a6f2721762c4	apn-sbox5-cut3-symmbreak.cnf.xz	ours-bva	TIMEOUT	1200.0	
+1e3c3e8d349759b8b482a6f2721762c4	apn-sbox5-cut3-symmbreak.cnf.xz	ours-bva-nofac	TIMEOUT	1200.0	
+1e3c3e8d349759b8b482a6f2721762c4	apn-sbox5-cut3-symmbreak.cnf.xz	kissat404-bva	TIMEOUT	1200.0	
+5b5dfab02ce5c12a50be3bc7d7cc42c7	pcmax-scheduling-m15-2352-13561-SAT.sani	hkis-plain	TIMEOUT	1200.0	
+5b5dfab02ce5c12a50be3bc7d7cc42c7	pcmax-scheduling-m15-2352-13561-SAT.sani	ours-plain	TIMEOUT	1200.0	
+5b5dfab02ce5c12a50be3bc7d7cc42c7	pcmax-scheduling-m15-2352-13561-SAT.sani	ours-struct	TIMEOUT	1200.0	
+5b5dfab02ce5c12a50be3bc7d7cc42c7	pcmax-scheduling-m15-2352-13561-SAT.sani	hkis-bva	TIMEOUT	1200.0	
+5b5dfab02ce5c12a50be3bc7d7cc42c7	pcmax-scheduling-m15-2352-13561-SAT.sani	ours-bva	TIMEOUT	1200.0	
+5b5dfab02ce5c12a50be3bc7d7cc42c7	pcmax-scheduling-m15-2352-13561-SAT.sani	ours-bva-nofac	TIMEOUT	1200.0	
+5b5dfab02ce5c12a50be3bc7d7cc42c7	pcmax-scheduling-m15-2352-13561-SAT.sani	kissat404-bva	TIMEOUT	1200.0	
