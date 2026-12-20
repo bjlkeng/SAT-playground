@@ -99,7 +99,7 @@ impl Derived {
 
 pub fn enabled(solver: &Solver) -> bool {
     let o = &solver.options;
-    o.card != 0 || o.cuts != 0 || o.structplanes != 0 || o.structenum != 0 || o.structsym != 0 || o.structpoints != 0 || o.structsymext != 0 || o.structparity != 0 || o.structcount != 0 || o.structcsp != 0 || o.gauss != 0 || o.structarith != 0 || o.structsort != 0 || o.structdiv != 0 || o.structdd != 0 || o.structnum != 0 || o.structpair != 0 || o.structmatch != 0 || o.structweigh != 0 || o.freeread != 0 || o.freewalk != 0 || crate::roles::wants_reading(solver)
+    o.card != 0 || o.cuts != 0 || o.structplanes != 0 || o.structparts != 0 || o.structenum != 0 || o.structsym != 0 || o.structpoints != 0 || o.structsymext != 0 || o.structparity != 0 || o.structcount != 0 || o.structcsp != 0 || o.gauss != 0 || o.structarith != 0 || o.structsort != 0 || o.structdiv != 0 || o.structdd != 0 || o.structnum != 0 || o.structpair != 0 || o.structmatch != 0 || o.structweigh != 0 || o.freeread != 0 || o.freewalk != 0 || crate::roles::wants_reading(solver)
 }
 
 /// The free-choice reading runs (for its report, for the walk, or for the
@@ -403,6 +403,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             if solver.options.structmatch != 0 {
                 println!("c structmatch status=no-room where=buffer");
             }
+            if solver.options.structparts != 0 {
+                println!("c structparts status=no-room where=buffer");
+            }
             if solver.options.freeread != 0 {
                 println!("c freeread status=no-room");
             }
@@ -416,6 +419,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             }
             if solver.options.structmatch != 0 {
                 println!("c structmatch status=overflow structclauses={}", solver.options.structclauses);
+            }
+            if solver.options.structparts != 0 {
+                println!("c structparts status=overflow structclauses={}", solver.options.structclauses);
             }
             if solver.options.structweigh != 0 {
                 println!("c structweigh status=overflow structweighclauses={}", solver.options.structweighclauses);
@@ -450,6 +456,10 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         if solver.options.structmatch != 0 {
             // the matching pass (src/structmatch.rs), a pass of the stage too
             println!("c structmatch status=overflow structclauses={}", solver.options.structclauses);
+        }
+        if solver.options.structparts != 0 {
+            // the parts pass (src/structparts.rs), a pass of the stage too
+            println!("c structparts status=overflow structclauses={}", solver.options.structclauses);
         }
         let start = solver.statistics.ticks;
         // the weighing-puzzle pass (src/structweigh.rs) first: it needs no
@@ -592,6 +602,10 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             // the matching pass (src/structmatch.rs) too
             println!("c structmatch status={}", if why_unread == "no-room" { "no-room where=stage" } else { "off where=no-proof-file" });
         }
+        if solver.options.structparts != 0 {
+            // the parts pass (src/structparts.rs) too
+            println!("c structparts status={}", if why_unread == "no-room" { "no-room where=stage" } else { "off where=no-proof-file" });
+        }
         if weighed {
             skip_reading(solver);
         } else {
@@ -632,6 +646,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         }
         if solver.options.structmatch != 0 {
             println!("c structmatch status=skipped where=model-built");
+        }
+        if solver.options.structparts != 0 {
+            println!("c structparts status=skipped where=model-built");
         }
     }
     // the passes' work counts in the work clock and against the tick limit:
@@ -897,7 +914,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             crate::structnum::run(&formula, &mut derived, own, &mut solver.statistics.ticks, stop_ref);
         }
         let mut planes_model = false;
-        if (solver.options.card != 0 || solver.options.cuts != 0 || solver.options.structplanes != 0) && !derived.refuted {
+        // which pass's helper found the model, for the lines of the steps skipped
+        let mut model_by = "the cutting-planes pass";
+        if (solver.options.card != 0 || solver.options.cuts != 0 || solver.options.structplanes != 0 || solver.options.structparts != 0) && !derived.refuted {
             // the count and alldifferent engine's constraints (src/card.rs), last,
             // within a limit of their own from where the passes stopped: the limits
             // above are tick counts to stop at, so reading first would use them up
@@ -905,8 +924,16 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             let own = cap((solver.options.cardreadticks as u64).saturating_mul(1000), solver);
             let mut reading = crate::cardread::read(&formula, own, &mut solver.statistics.ticks, stop_ref);
             let t1 = solver.statistics.ticks;
-            let own = cap((solver.options.cardreadticks as u64).saturating_mul(1000), solver);
-            let grids = crate::gridread::read(&formula, own, &mut solver.statistics.ticks, stop_ref);
+            // (the parts pass alone, bead SAT-playground-dhs.1, uses the
+            // counts and not the grids: with no other user the grid reader
+            // does not run)
+            let parts_alone = solver.options.card == 0 && solver.options.cuts == 0 && solver.options.structplanes == 0;
+            let grids = if parts_alone {
+                Vec::new()
+            } else {
+                let own = cap((solver.options.cardreadticks as u64).saturating_mul(1000), solver);
+                crate::gridread::read(&formula, own, &mut solver.statistics.ticks, stop_ref)
+            };
             let t2 = solver.statistics.ticks;
             read_check(&formula, &reading, &grids, solver.structure.clauses, &all, &sidecars);
             solver.card.s.counts_found = reading.found.len() as u64;
@@ -935,6 +962,45 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
                     }
                 }
             }
+            // the parts pass (src/structparts.rs, bead SAT-playground-dhs.1):
+            // a recovered cardinality constraint over literals whose other
+            // clauses fall into separate parts, each part asked alone. Behind
+            // the cutting-planes pass, with a limit of its own taken here and
+            // a guard of its own; it derives nothing unless it refutes, and a
+            // model it builds is answered the way that pass's model is
+            if solver.options.structparts != 0 {
+                if derived.refuted {
+                    println!("c structparts status=skipped where=refuted-before");
+                } else if planes_model {
+                    println!("c structparts status=skipped where=model-built");
+                } else if stop_ref.load(std::sync::atomic::Ordering::Relaxed) {
+                    println!("c structparts status={} where=start", if pass.short() { "no-room" } else { "stopped" });
+                } else {
+                    let guard = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
+                    // where the count reader's own limit cut its reading
+                    // short, the pass reads once more with a limit of its
+                    // own; the first reading stays the engines', untouched
+                    let mut again: Option<crate::cardread::Reading> = None;
+                    let before = solver.statistics.ticks;
+                    if !reading.finished && solver.options.structpartsreadticks != 0 {
+                        let own = cap((solver.options.structpartsreadticks as u64).saturating_mul(1000), solver);
+                        again = Some(crate::cardread::read(&formula, own, &mut solver.statistics.ticks, stop_ref));
+                    }
+                    let read_again = solver.statistics.ticks - before;
+                    // the count reader's own work is the pass's when the pass
+                    // is its only user (its line says so, for the same-search
+                    // check: `readers`)
+                    let readers = if parts_alone { t1 - t0 } else { 0 };
+                    let own = cap((solver.options.structpartsticks as u64).saturating_mul(1000), solver);
+                    let model = crate::structparts::run(&formula, again.as_mut().unwrap_or(&mut reading), &mut derived, (readers, read_again), own, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
+                    drop(guard);
+                    if let Some(model) = model {
+                        solver.freewalk.model = Some(model);
+                        planes_model = true;
+                        model_by = "the parts pass";
+                    }
+                }
+            }
             // the cutting-planes engine holds the same constraints (src/cuts.rs)
             if solver.options.cuts != 0 && !derived.refuted && !planes_model {
                 crate::cuts::take(solver, &reading, &grids);
@@ -951,12 +1017,16 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             solver.card.s.count_read_ticks = t1 - t0;
             solver.card.s.grid_read_ticks = t2 - t1;
             solver.card.s.build_ticks = solver.statistics.ticks - t2;
+        } else if solver.options.structparts != 0 {
+            // the parts pass's line, whenever the option is on: here an
+            // earlier pass refuted the formula and the readers did not run
+            println!("c structparts status=skipped where=refuted-before");
         }
         if reading_on(solver) {
             if planes_model {
                 // (as after the weighing-puzzle pass: a model is there)
                 if solver.options.freeread != 0 {
-                    println!("c freeread status=skipped (the cutting-planes pass found a model)");
+                    println!("c freeread status=skipped ({} found a model)", model_by);
                 }
                 if solver.options.freewalk != 0 {
                     crate::freewalk::unread(solver, "skipped");

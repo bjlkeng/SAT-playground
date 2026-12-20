@@ -1359,8 +1359,9 @@ work is **solver 13** and the RL scheduler on top of it.
   whole variables gets most of it, and three seeds find 50% to 94% the same
   core. It could reach three unsolved formulas of 2025 (two sudoku, one
   `g2-t`); the six unsolved pyramid formulas have models. Nothing built;
-  `d96.38` waits on the owner's choice of a next measurement (does a search
-  point at its core early). Rules: **a core is what a proof needs, not what
+  the owner paused `d96.38` on 2026-12-19 ("Let's pause for now"; the next
+  measurement it would have been: does a search point at its core early).
+  Rules: **a core is what a proof needs, not what
   a search needs** (the core of `nla-digbench`, 98.5% of the clauses, was
   not refuted in ten times the work; the clauses left out are the ones
   variable elimination uses), so hide variables with all their clauses,
@@ -1424,7 +1425,72 @@ work is **solver 13** and the RL scheduler on top of it.
   decline a change that names cipher-derived benchmarks (three times on
   2026-12-19), and then a fresh agent checks the numbers and the commit
   says so. Scripts and the two research reports are in
-  `log/blindspots-2026-12-17/` (not in the repository).
+  `log/blindspots-2026-12-17/` (not in the repository). **The owner's
+  answers of 2026-12-19**: build a pass for one cardinality constraint over
+  separate components, run it on every formula it affects and report its
+  cost where it does nothing (the next paragraph); shrinking: "Leave it";
+  one round of variable addition: "Leave it"; "Test the bandit across all
+  23-25", recording what it does so that it can be built and improved
+  (bead `SAT-playground-dhs.2`, the 2025 winner in three arms on the 1,146
+  formulas, `log/bandit-2026-12-19/`, running); the abstraction line
+  (`d96.38`): paused.
+- **The parts pass: a cardinality constraint over separate parts (bead
+  `SAT-playground-dhs.1`, 2026-12-19; option `structparts`,
+  `src/structparts.rs`, off by default)** — the owner after the
+  blind-spots study: "Implement a pass. Run on all instances that it
+  affects. Also report the overhead for non-affected instances (should be
+  almost zero)." (solver README, "The parts pass"; CONVENTIONS, "The parts
+  pass", binding). Where a recovered cardinality constraint ("at least
+  `need` of these literals") stands over literals whose other clauses fall
+  into two or more parts that share no variable, a helper solver is asked
+  about each part alone how many of its counted literals can be true at
+  most; when the numbers add up to less than `need` the formula is refuted,
+  with the helper's runs in the stage's VeriPB proof, and when the count can
+  be met the parts' models are put together and checked against every
+  clause. On the clock beside the default (seed 0, 1,800 s, the 15 formulas with the shape): **15 solved against 10**, every answer of both arms through its check (25 of 25); the five gained are the hard `1-ET` formulas of the blind-spots study (four refuted, the model of `K-96` built; 8 to 33 s a run), and six more of the generator go from 108 to 891 s down to 8 to 13 s. On the 1,146 formulas of the three tracks
+  (`benchmarks/rl/structparts_census_2026-12-19.tsv`) the shape is on 15
+  and 12 are answered: eleven independent-set formulas of one generator
+  (`1-ET`, `1-TC`) and `sgen1-unsat-97-100.cnf.mis-72`. Of the 1,016
+  formulas where the stage runs it does no work at all on 739; it reads the
+  constraints a second time on 169 where it answers nothing (where the
+  count reader's own limit cut its reading short; median 205M of the
+  reader's ticks, which run at 270M to 310M a second) and splits the formula
+  for one or two sets of counted literals on 137 (median 18M ticks). Under
+  the binary's defaults it runs on 243 of these 262, and the search is then
+  the one without it, with the work higher by the pass's own exactly (176
+  of 176 to 2,000 conflicts, 67 of 67 to the end of the stage), 0.25 s
+  longer in the middle and 3.9 s at the most. Not on by default, not
+  run on the 2026 holdout: the owner's call. Rules: **a split rule that
+  looks right on the target family is run on the three tracks before its
+  answers are believed** (the first rule, "a block of uncounted variables
+  that reaches every counted variable is the constraint's encoding", left
+  out all but a few hundred of the clauses of 30 timetable formulas; the
+  pass then searched the whole formula with a helper that has no
+  inprocessing, found 12 models because the values it fixed happened to
+  fit, and ran up to 74.5 s for nothing on 18; a block is now left out only with at most
+  n x n variables for n counted literals, and no part may hold more than
+  half of the clauses); **a model built by a pass on a family it was not
+  written for is read for how it was found before it is counted as a gain**;
+  **the count reader's limit of 100M ticks can end before a constraint is
+  read** (`1-ET-512-K-110` and `K-120`, 2.5 and 2.9 million clauses: the
+  index alone takes 83M and 93M), so the pass reads again with a limit of
+  its own (`structpartsreadticks`), and `Reading::finished` has to be false
+  whenever any kind of reading stopped early, at its share of the limit
+  too; **a list whose memory was asked for is reserved at that size**, or
+  it grows by doubling behind the smaller question (a counter's clauses:
+  32 MiB behind 18, a run ended by the allocator under a 47 MiB limit);
+  **the charge for a recovered constraint's proof is the reader's plan, 9
+  to several hundred times what is written** (beads `dhs.3`, `dhs.4`: an
+  exact count, and counter definitions of constant size). The Codex
+  reviewer reviewed this change in two of five runs and declined it in the
+  other three ("I can't review or improve the new SAT-solving algorithm
+  ..."; once on the very diff the next run reviewed); after the second
+  refusal a fresh agent reviewed the code without the author's reasoning,
+  in two rounds (about 13,400 random formulas against the plain solver,
+  3,279 refutations through the proof gate), another one took a third look
+  at the last changes (nothing significant), and a third checked the
+  write-up's numbers against the tables (20 findings, all corrected). `tools/feature_ablation.py` takes
+  `SAT_ABLATION_CORES=28,29,30` to run on named cores beside another run.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

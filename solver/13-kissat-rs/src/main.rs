@@ -87,6 +87,7 @@ pub mod freewalk;
 pub mod gauss;
 pub mod cuts;
 pub mod structenum;
+pub mod structparts;
 pub mod structplanes;
 pub mod gaussproof;
 pub mod structsym;

@@ -566,6 +566,24 @@ kissat_options! {
     (structpair, 1, 0, 1, "structure pass: pairs and an odd count"),
     (structpairticks, 100_000, 0, i32::MAX, "structure pass: pairing work limit (K)"),
     (structparity, 1, 0, 1, "structure pass: XOR systems"),
+    // Not in kissat (bead SAT-playground-dhs.1, the owner's request of
+    // 2026-12-19; src/structparts.rs): the parts pass, off by default. Where
+    // the formula is one recovered cardinality constraint ("at least need of
+    // these literals") over literals whose other clauses fall into two or
+    // more parts that share no variable, a helper solver is asked about each
+    // part alone how many of its counted literals can be true at most. When
+    // the answers add up to less than the constraint needs, the formula is
+    // refuted, with the helper's runs in the stage's VeriPB proof; when the
+    // parts' models can be put together into a model of the whole formula,
+    // that model is answered after a check against every clause. In every
+    // other case it derives nothing. structpartsticks is its own work limit;
+    // structpartsreadticks is the limit of a second reading of the
+    // constraints, made for this pass alone and only where the count
+    // reader's own limit (cardreadticks) ended its reading early (0: no
+    // second reading).
+    (structparts, 0, 0, 1, "structure pass: a cardinality constraint over separate parts, bounded part by part"),
+    (structpartsreadticks, 400_000, 0, i32::MAX, "structure pass: parts, work limit of its own reading of constraints (K)"),
+    (structpartsticks, 1_000_000, 0, i32::MAX, "structure pass: parts work limit (K)"),
     // Not in kissat (bead SAT-playground-d96.31.3; src/structplanes.rs): the
     // cutting-planes engine (src/cuts.rs) run in a helper solver before the
     // search, under a conflict limit and a work limit, its whole run written
@@ -1133,7 +1151,9 @@ mod tests {
         // d96.31.9), and structsymlex, structsymlexvars (2026-12-13, bead
         // d96.31.10)
         // modeselect (2026-12-14, bead d96.32.1)
-        assert_eq!(OPTION_TABLE.len(), 158 + 122);
+        // structparts, structpartsreadticks, structpartsticks (2026-12-19,
+        // bead dhs.1)
+        assert_eq!(OPTION_TABLE.len(), 158 + 125);
     }
 
     #[test]

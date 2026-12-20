@@ -578,6 +578,106 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   clause-database reduction, so they cannot see a fault that needs one**:
   on the build with the naming fault of (6) both fuzzers were clean and 4
   of 11 refuted variants had a proof VeriPB rejects.
+- **The parts pass (`src/structparts.rs`, `structparts`, off by default; bead
+  `SAT-playground-dhs.1`; README, "The parts pass").** One recovered
+  cardinality constraint ("at least `need` of these literals") over literals
+  whose other clauses fall into two or more parts that share no variable; a
+  helper solver is asked about each part alone how many of its counted
+  literals can be true at most. (1) *Its place*: in the readers' block of
+  the stage, behind the cutting-planes pass, with a limit of its own taken
+  when it starts (`structpartsticks`) and a guard of its own; skipped when
+  an earlier pass refuted the formula or built a model; its line `c
+  structparts status=...` whenever the option is on. (2) *What it may do to
+  the run*: hand over the empty clause, after every line of the proof was
+  written and the writer was flushed; or hand over a model through
+  `solver.freewalk.model`, after the model satisfied every clause of the
+  input. Nothing else: in every other case the search is the one without
+  the pass, with `ticks` and `work` higher by `readers + read_again +
+  ticks` of its line, exactly. (`readers` is the count reader's own work,
+  and is on the line only where the pass is the reader's only user: no
+  count engine, no cutting-planes engine or pass. The grid reader does not
+  run there.) (3) *Soundness does not depend on the split.* A part's
+  clauses are clauses of the formula, the counter's clauses define fresh
+  variables, and every counted literal is in exactly one part or in the
+  free list; so the parts' bounds and the free literals add up to a bound
+  on the constraint's sum, however the parts were chosen. Keep it so: a
+  change to `split` (which blocks are left out, the n * n rule) can only
+  change whether the numbers are small enough; a change that lets a
+  counted literal fall out of the parts and the free list, or into two
+  parts, makes a refutation wrong. Without a proof file the helper's word
+  is the answer, so this is not something the checker would catch. (4)
+  *A block is left out only when it has at most n * n variables* for n
+  counted literals, *and no part may hold more than half of the formula's
+  clauses*. Without the first rule a block that is most of the formula was
+  left out wherever it reached every counted variable (30 timetable
+  formulas: all but 268 to 436 of the clauses), the "parts" were those few
+  hundred clauses, and the last helper run was a plain search over the
+  whole formula with the parts' variables fixed: up to 74.5 s for nothing,
+  or a model because the fixed values happened to fit. Without the second,
+  a first question to a part that was 81% to 99% of the formula ran into
+  its limit after 32 to 40 s (five formulas). That last run is also cut at
+  `WHOLE_CONFLICTS`. (5) *The helper
+  runs with no inprocessing* and no other pass or engine, so that every
+  line of its captured proof is a clause unit propagation gives; a part is
+  loaded in its own variable numbers (1..p, the counter's variables after
+  them), and the lines are renamed for the proof. (6) *The counter and its
+  proof are one thing in two places*: `Counter::clauses` (C1 to C4) and
+  `write_bound` (D1, D2, the `pol` line of each clause, the `pbc` of the
+  unit, the bound). `tools/parts_toy_proof.py` is the checked reference
+  for both and for the split: a change goes into the tool too, and its
+  `selftest` has to pass (every toy through VeriPB, a false bound
+  rejected). (7) *The second reading*: where the count reader's own limit
+  cut its reading short (`Reading::finished` false) the stage reads once
+  more for this pass alone, under `structpartsreadticks`; the engines keep
+  the first reading untouched. It is made whenever the first is unfinished,
+  also where the first already holds what the pass needs (`1-ET-512-K-96`
+  and `K-102`, which are answered with `structpartsreadticks=0` too;
+  `K-110` and `K-120` are not): trying the first reading first would need a second
+  attempt wherever that fails. (8) *Work*: every scan and table is charged
+  before it is made, a part's question gets three quarters of what is left
+  (the last run over the whole formula gets what is left after its model
+  check, and at most `WHOLE_CONFLICTS` conflicts), a model check is set
+  aside before a helper is loaded, and the proof is charged
+  before its first line, with a proof file or without one, so the verdict
+  and the work do not depend on a proof being asked for. The parts' bounds
+  are counted term by term (`bound_cost`); the constraint's own proof is
+  charged at the reader's plan (`Reading::terms`), as the count engine and
+  the cutting-planes pass charge it. **That plan is an upper bound, about
+  9 times what a decision diagram's proof writes and several hundred times
+  an adder network's**, so a constraint over thousands of literals written
+  with adders can end as `no-budget-for-proof` after every question was
+  answered, and on the three 512-vertex refutations of the tracks 58% of
+  the pass's own work is that charge (bead `SAT-playground-dhs.3`: an
+  exact count before writing, for all three users). The proof of a part's bound is about J x m x m terms for m
+  counted literals and bound J - 1, since every counter variable's
+  definition names a prefix of the literals (a part of 1,526 literals with
+  bound 59: a file of 1.1 GB, which VeriPB checked in 34 minutes with 11
+  GB in the reviewing agent's run; bead `SAT-playground-dhs.4`). The stop
+  flag is looked at before the proof of the parts' bounds is begun and
+  while a part's bound is written (`write_bound`), not while the reader
+  writes the constraint's own proof, nor while the few `rup` lines of a
+  part without a model are written (each is complete, and the writer is
+  flushed before the empty clause is handed over) (in the same agent's runs a stop then took effect 0.3 to 2.3 s late
+  on `1-ET-512-K-102`); a stop inside a `pbc` block marks the writer as
+  failed, because the block is left open, and a stop outside one does not.
+  (9) *Memory*: `room::ask`
+  before every table whose size comes from the formula or from a part,
+  `room::helper` before every helper; no list grows past what was asked
+  for: the counter's clauses are reserved at their exact size after the
+  question (`add_counter`; review round 2b: they had grown to 32 MiB behind
+  a question of 18), and the lists of the split and of the parts, which
+  grow by doubling, are asked for at twice their final size; the helper's lines go into the proof one at a time
+  (`Writer::pbc_begin`, `pbc_rup`, `pbc_end`) and the ids are deleted in
+  pieces, so that neither is a buffer; a "no" ends the pass as `no-room`.
+  After any change: `cargo test --bin
+  sat-solver structparts`, `cargo test --test structparts` (once without
+  `--release` too; it holds the sweep under work limits and the sweep
+  under real memory limits a megabyte apart), `python3
+  tools/parts_toy_proof.py selftest`, the five `1-ET` formulas of the hard
+  set with `--structparts=1` (four proofs through `tools/proof_gate.py`,
+  the model of `K-96` through `tools/verify_sat.py`;
+  `log/parts-2026-12-19/targets.sh`), and `log/parts-2026-12-19/same.py`
+  on a frozen build.
 - **Input enumeration (`src/structenum.rs`, `structenum`, on by default
   since 2026-12-11, and the stock option lists give `--structenum=0`; beads
   `SAT-playground-d96.31.6` and `d96.31.15`).** With the cutting-planes

@@ -1,0 +1,31 @@
+formula	years	family	arm	seed	answer	seconds	conflicts	check	work	pass_status	pass_where	pass_questions	pass_read_again	pass_ticks
+24075575c3dbd9e9eae948dd2241b029-UR-15-10p0	2025	singletons	default	0	UNSATISFIABLE	238.626	715816	ok	6590880747					
+24075575c3dbd9e9eae948dd2241b029-UR-15-10p0	2025	singletons	default+structparts	0	UNSATISFIABLE	233.838	715816	ok	6838568722	open	whole	284	197298000	50389975
+26114429758a203d651f4df87c94de4c-sgen1-unsat-97-100.cnf.mis-72.debugged	2023	sgen	default	0	UNSATISFIABLE	3.562	1	ok	128412570					
+26114429758a203d651f4df87c94de4c-sgen1-unsat-97-100.cnf.mis-72.debugged	2023	sgen	default+structparts	0	UNSATISFIABLE	3.463	0	ok	128236447	refuted		72	0	2158398
+2bdfcf23ac1829912a408402a540972a-1-ET-256-K-65.sanitized	2025	et-tc	default	0	UNSATISFIABLE	183.211	2092124	ok	6936710591					
+2bdfcf23ac1829912a408402a540972a-1-ET-256-K-65.sanitized	2025	et-tc	default+structparts	0	UNSATISFIABLE	13.098	0	ok	471550909	refuted		38	0	42720352
+41f507717c7c4553d23cd0cd1fc40104-1-ET-512-K-120.sanitized	2025	et-tc	default	0	TIMEOUT	1800.029	10601717	skip	53079992644					
+41f507717c7c4553d23cd0cd1fc40104-1-ET-512-K-120.sanitized	2025	et-tc	default+structparts	0	UNSATISFIABLE	28.817	0	ok	2153828963	refuted		54	252904784	413023645
+46d75199933980fdb856f13e5b1817dd-1-TC-256-K-64.sanitized	2024	independent-set	default	0	UNSATISFIABLE	890.887	9736886	ok	33356205406					
+46d75199933980fdb856f13e5b1817dd-1-TC-256-K-64.sanitized	2024	independent-set	default+structparts	0	UNSATISFIABLE	7.998	0	ok	466018352	refuted		36	0	41779130
+4a8285a53f30b35016b0c85ea17ba155-1-TC-256-K-68.sanitized	2024	independent-set	default	0	UNSATISFIABLE	125.120	1386625	ok	4819641008					
+4a8285a53f30b35016b0c85ea17ba155-1-TC-256-K-68.sanitized	2024	independent-set	default+structparts	0	UNSATISFIABLE	8.427	0	ok	486100069	refuted		36	0	43636126
+6c52aca5b5fd284bf1940b84df90a367-1-TC-256-K-71.sanitized	2024	independent-set	default	0	UNSATISFIABLE	108.413	1001084	ok	4104145239					
+6c52aca5b5fd284bf1940b84df90a367-1-TC-256-K-71.sanitized	2024	independent-set	default+structparts	0	UNSATISFIABLE	8.726	0	ok	500540716	refuted		36	0	44971130
+87f093067622b91fa9dc0de149c8b92c-1-ET-512-K-102.sanitized	2025	et-tc	default	0	TIMEOUT	1800.031	8991481	skip	50302694549					
+87f093067622b91fa9dc0de149c8b92c-1-ET-512-K-102.sanitized	2025	et-tc	default+structparts	0	UNSATISFIABLE	30.496	0	ok	1796445097	refuted		54	209328528	376971079
+a6ed647f85f20be4aedd1e9ce31cbdcd-1-ET-256-K-55.sanitized	2024	independent-set	default	0	TIMEOUT	1800.016	16874311	skip	59135284227					
+a6ed647f85f20be4aedd1e9ce31cbdcd-1-ET-256-K-55.sanitized	2024	independent-set	default+structparts	0	UNSATISFIABLE	7.632	0	ok	424659614	refuted		38	0	37765542
+cccee4b0d4c70a5d5422663e2d8887da-1-ET-512-K-96.sanitized	2024	independent-set	default	0	TIMEOUT	1800.033	6275914	skip	45165064832					
+cccee4b0d4c70a5d5422663e2d8887da-1-ET-512-K-96.sanitized	2024	independent-set	default+structparts	0	SATISFIABLE	26.442	0	ok	1466707506	model		51	192372019	174702323
+cdd89d1b9259dcf26d4a53ba94041e93-sted2_0x0_n219-342	2025	sted	default	0	SATISFIABLE	1743.465	11364175	ok	66630296537					
+cdd89d1b9259dcf26d4a53ba94041e93-sted2_0x0_n219-342	2025	sted	default+structparts	0	SATISFIABLE	1764.985	11364175	ok	66793234101	open	whole-conflicts	79	114184596	48752968
+dd5fc8da5454a990a0e7999884158c64-1-ET-256-K-70.sanitized	2024	independent-set	default	0	UNSATISFIABLE	122.445	1084077	ok	4613216784					
+dd5fc8da5454a990a0e7999884158c64-1-ET-256-K-70.sanitized	2024	independent-set	default+structparts	0	UNSATISFIABLE	8.505	0	ok	497428609	refuted		38	0	45000632
+e85e793a66a2c9d390f40acf29a5346b-1-ET-512-K-110.sanitized	2024	independent-set	default	0	TIMEOUT	1800.025	8450118	skip	51082937772					
+e85e793a66a2c9d390f40acf29a5346b-1-ET-512-K-110.sanitized	2024	independent-set	default+structparts	0	UNSATISFIABLE	32.764	0	ok	1984290300	refuted		54	228798988	393372175
+f25a1df88f89c6bcbe2602fa7f6e816b-1-TC-256-K-63.sanitized	2025	et-tc	default	0	SATISFIABLE	114.416	1068752	ok	4321627368					
+f25a1df88f89c6bcbe2602fa7f6e816b-1-TC-256-K-63.sanitized	2025	et-tc	default+structparts	0	SATISFIABLE	7.779	0	ok	433520464	model		36	0	13547731
+f6f91f6a44c3953b788c026cbbaa4e91-arles_thres10_p20_r4514	2025	arles	default	0	UNSATISFIABLE	0.039	0	ok	2466375					
+f6f91f6a44c3953b788c026cbbaa4e91-arles_thres10_p20_r4514	2025	arles	default+structparts	0	UNSATISFIABLE	0.040	0	ok	2466375	skipped	refuted-before			

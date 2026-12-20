@@ -219,6 +219,47 @@ impl Writer {
         Ok(self.constraints)
     }
 
+    /// A `pbc` whose subproof is written line by line, with no buffer for
+    /// the whole of it (src/structparts.rs: the subproof is a helper
+    /// solver's whole run). `pbc_begin` writes the goal, whose negation
+    /// takes the next id; every `pbc_rup` is one `rup` clause of the
+    /// subproof (an empty one is the contradiction); `pbc_end` closes the
+    /// block and returns the id of the derived constraint. The ids and the
+    /// count of terms are those of `pbc`.
+    pub fn pbc_begin(&mut self, terms: &[(i64, i32)], rhs: i64) -> std::io::Result<()> {
+        let mut line = String::from("pbc");
+        for &(c, l) in terms {
+            line.push_str(&format!(" {} {}", c, lit_str(l)));
+        }
+        if let Err(e) = writeln!(self.out, "{} >= {} : subproof", line, rhs) {
+            self.failed = true;
+            return Err(e);
+        }
+        self.constraints += 1;
+        self.steps += 1;
+        self.written += 1 + terms.len() as u64;
+        Ok(())
+    }
+
+    pub fn pbc_rup(&mut self, clause: &[i32]) -> std::io::Result<()> {
+        if let Err(e) = writeln!(self.out, "    rup {} ;", clause_str(clause)) {
+            self.failed = true;
+            return Err(e);
+        }
+        self.constraints += 1;
+        self.written += clause.len() as u64 + 1;
+        Ok(())
+    }
+
+    pub fn pbc_end(&mut self) -> std::io::Result<u64> {
+        if let Err(e) = writeln!(self.out, "qed;") {
+            self.failed = true;
+            return Err(e);
+        }
+        self.constraints += 1;
+        Ok(self.constraints)
+    }
+
     /// The id the next constraint will get (the negation of a `pbc` goal
     /// takes it, then every subproof line the next ones).
     pub fn next_id(&self) -> u64 {

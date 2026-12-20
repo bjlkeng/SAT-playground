@@ -18515,6 +18515,348 @@ reports are in `log/blindspots-2026-12-17/` (not in the repository). Our
 solver in every test: the frozen default build `e9f6ed87`. Bead
 `SAT-playground-dhs`.
 
+## The parts pass: a cardinality constraint over separate parts, bounded part by part (2026-12-19; bead `SAT-playground-dhs.1`; `--structparts`, off by default)
+
+A cardinality constraint says "at least `need` of these literals are true".
+The blind-spots study (the section above) found five hard independent-set
+formulas that are one such constraint over a graph that falls into 9 or 10
+components (7 or 8 groups of clauses that share no variable, and 2 vertices
+in no edge), and decided all five by asking about each component alone and
+adding the answers up, with a script and without a proof. The owner asked for
+a pass: "Implement a pass. Run on all instances that it affects. Also report
+the overhead for non-affected instances (should be almost zero)."
+
+**Result. With the binary's defaults and the pass, the five hard formulas
+are answered in 8 to 33 s: four refutations whose proofs pass VeriPB and
+drat-trim, and one model that satisfies every clause. On the 1,146 formulas
+of the three tracks the pass answers 12. Of the 1,016 where the structure
+stage runs, it does no work at all on 739; on 262 it reads the cardinality
+constraints a second time or splits the formula, and the search is then
+the one without it, 0.25 s longer in the middle.**
+
+### What the pass does
+
+1. It takes the cardinality constraints the count reader recovers from the
+   clauses (`src/cardread.rs`): "at least `need` of n literals" with `need`
+   of 2 or more and n of 8 or more, the one over the most literals first,
+   and with it the constraint over the same literals negated when there is
+   one. "At least n - k of the negated literals" is "at most k of the
+   literals", so the two together are "between `need` and k".
+2. It splits the formula. The variables that are not counted are grouped
+   into blocks: two of them are in one block when they share a clause. A
+   block whose clauses reach every counted variable, and that has at most
+   n x n variables, is taken for the encoding of a constraint over all of
+   them (its auxiliary variables) and is left out. The clauses that are
+   left are grouped by shared variables, and a group that holds a counted
+   variable is a part. The pass goes on only with two or more parts, none
+   of which holds more than half of the formula's clauses.
+3. It asks a helper solver about each part alone: first for any model of
+   the part's clauses, then "is there a model with more of your counted
+   literals true than the best so far?", until the answer is no or the best
+   models of all parts together reach `need`. The question "at least J of
+   y1..ym" is put as a sequential counter: fresh variables s(i,j), "at
+   least j of the first i are true", with the clauses that define them, and
+   the unit clause s(m,J).
+4. When every part has answered "no more" and the parts' numbers, with
+   every counted literal that is in no clause of a part counted as true,
+   add up to less than `need`, the formula has no model. The proof goes into the
+   stage's VeriPB file (VeriPB checks proofs written as sums of linear
+   inequalities over 0/1 variables): each part's bound "at most u of your
+   literals" from the helper's own run, the constraint from the reader's
+   proof, and their sum, which says 0 >= a positive number.
+5. Otherwise it puts the parts' models together so that the count can be
+   between its two bounds, fixes every variable of the parts to those
+   values, lets one more helper run over the whole formula choose the rest
+   (the constraint's auxiliary variables, and the counted literals in no
+   clause of a part), and answers that model once it satisfies every
+   clause.
+
+In every other case the pass derives nothing, and the search is the one
+without it.
+
+A refutation does not depend on how the split came out: a part's clauses
+are clauses of the formula, so whatever they rule out the formula rules
+out, and leaving clauses out can only make a part's number larger. The
+split decides only whether the numbers are small enough.
+
+### A toy, by hand
+
+Three triangles, a "not both" clause for every edge, and "at least 4 of the
+nine", written as a decision diagram over auxiliary variables t1, t2, ...
+(the first test of `tests/structparts.rs` is this formula; the pass looks
+only at constraints over eight literals or more):
+
+    (-a v -b) (-a v -c) (-b v -c)       triangle 1
+    (-d v -e) (-d v -f) (-e v -f)       triangle 2
+    (-g v -h) (-g v -i) (-h v -i)       triangle 3
+    clauses over a..i and t1, t2, ...   "at least 4 of a, b, ..., i"
+
+| Step | What happens |
+|---|---|
+| read | the count reader returns "at least 4 of a, b, c, d, e, f, g, h, i" |
+| split | t1, t2, ... share clauses with each other and reach all nine letters, and there are fewer than 9 x 9 of them: one block, left out. What is left are the nine edge clauses, in three groups: {a, b, c}, {d, e, f}, {g, h, i} |
+| any model of each part | the helper answers with some model of each part's three clauses, for instance with no letter true |
+| part 1, more | a model with at least 1 of a, b, c true? Yes, one letter. With at least 2? No: every pair is an edge. So at most 1. |
+| parts 2 and 3 | the same: at most 1 of d, e, f, and at most 1 of g, h, i |
+| sum | 1 + 1 + 1 = 3 < 4: no model |
+
+The proof, as inequalities: "at most 1 of a, b, c" is -a + -b + -c >= 2
+(a literal with a minus is its negation, worth 1 when the literal is
+false), the same for the other two triangles, and the constraint is a + b
++ ... + i >= 4. Their sum has x + -x = 1 nine times on the left: 9 >= 10.
+
+Had the constraint asked for 3, the parts' best models (one letter of each
+triangle) would have reached it; the pass would have fixed those three
+letters true and the other six false, let the helper fill in t1, t2, ...,
+and answered that model.
+
+### Measurements
+
+No solver default changed. The 2026 holdout was not read.
+
+1. *The pass alone on every formula* (the stock path with the count engine
+   on, `--card=1`, which runs its two readers and its build; stopped before
+   the search; `log/parts-2026-12-19/census.py`,
+   `benchmarks/rl/structparts_census_2026-12-19.tsv`): the 1,146 formulas
+   of the 2023, 2024 and 2025 tracks. A model is checked against every
+   clause.
+2. *On the clock, beside the default* (`tools/feature_ablation.py`, seed 0,
+   1,800 s, 16 GB, the two arms of a formula side by side): the 15 formulas
+   on which the census found the shape, the binary's defaults against the
+   defaults with `--structparts=1`. Every answer goes through the checkers:
+   a model through `tools/verify_sat.py`, a refutation through VeriPB and
+   drat-trim.
+3. *The same search* (`log/parts-2026-12-19/same.py`): the 262 formulas
+   on which the census found work for the pass and no shape, the binary's
+   defaults with and without the option, the two runs one after the other
+   on one core. Under the defaults an earlier pass answers 19 of them first
+   (17 refuted, 2 models) and the pass does not run; it runs on the other
+   243. 193 of the 262 were compared to 2,000 conflicts. The other 69 are
+   the largest ones and those where the free-choice walk (it comes after
+   the stage) runs for minutes before the first conflict; they were
+   compared at the end of the stage, with the walk off in both runs.
+4. *Off means off* (`tools/as_baseline.py`): the build with no option
+   against the build before, on the 100 medium formulas under a work limit
+   and on the stock path.
+
+**The census.**
+
+| Outcome of the pass | Formulas |
+|---|---:|
+| the stage does not run: more than 10 million clauses (129), or the formula cannot be loaded under 16 GB (1) | 130 |
+| no constraint worth a look, and no work at all | 739 |
+| no constraint worth a look, after a second reading | 125 |
+| a constraint, and fewer than two parts | 132 |
+| a constraint, two parts, one of them more than half of the formula | 5 |
+| the shape, and no answer | 3 |
+| the shape, refuted | 10 |
+| the shape, a model | 2 |
+| all | 1,146 |
+
+**The twelve answers.** Eleven are independent-set formulas of one
+generator (`1-ET` and `1-TC`, 256 or 512 vertices, 7 or 8 parts with
+clauses and 2 vertices in no edge), one is `sgen1-unsat-97-100.cnf.mis-72`
+(24 parts of at most 10 clauses). Five of them have no answer from our
+default in any run, at up to 5,500 s; they are the five the blind-spots
+study named.
+
+On the clock, seed 0, 1,800 s: **15 of the 15 formulas with the shape
+solved with the pass, 10 without; every answer of both arms passed its
+check (25 of 25).**
+
+| Formula | Answer | Default | Default with the pass |
+|---|---|---:|---:|
+| `1-ET-256-K-55` | no model | no answer | 7.6 s |
+| `1-ET-512-K-96` | model | no answer | 26.4 s |
+| `1-ET-512-K-102` | no model | no answer | 30.5 s |
+| `1-ET-512-K-110` | no model | no answer | 32.8 s |
+| `1-ET-512-K-120` | no model | no answer | 28.8 s |
+| `1-TC-256-K-64` | no model | 890.9 s | 8.0 s |
+| `1-ET-256-K-65` | no model | 183.2 s | 13.1 s |
+| `1-TC-256-K-68` | no model | 125.1 s | 8.4 s |
+| `1-ET-256-K-70` | no model | 122.4 s | 8.5 s |
+| `1-TC-256-K-63` | model | 114.4 s | 7.8 s |
+| `1-TC-256-K-71` | no model | 108.4 s | 8.7 s |
+| `sgen1-unsat-97-100.cnf.mis-72` | no model | 3.6 s | 3.5 s |
+| `UR-15-10p0` (the shape, no answer from the pass) | no model | 238.6 s | 233.8 s |
+| `sted2_0x0_n219-342` (the same) | model | 1,743.5 s | 1,765.0 s |
+| `arles_thres10_p20_r4514` (refuted by an earlier pass in both arms) | no model | 0.0 s | 0.0 s |
+
+The times with the pass are whole runs, and the stage's other passes take
+most of them (the pairing pass alone runs to its limit of 100M ticks on the
+five hard formulas, `log/parts-2026-12-19/evidence.txt`). With only the
+count engine beside it (the census), a whole run with the pass takes 1.4 to
+5.4 s on the twelve.
+
+The parts of the 512-vertex graphs have up to 126 vertices and 1,170
+clauses; the helper needs 51 to 54 questions for all of them. Two other
+things cost more than the questions there: the second reading of the
+constraints (192M to 253M ticks), and the charge for the proof of the
+constraint itself. Stopped just before that charge (the pass given a limit
+of 300M ticks), the three refutations have done 160M to 169M ticks of
+their own; refuted, 377M to 413M. So the charge is 217M to 244M ticks, 58%
+of the pass's own work there (caveat 3; `evidence.txt`).
+
+**The three formulas with the shape and no answer.** On all three the
+parts' best models reach what the constraint needs, so adding up refutes
+nothing, and the pass tries to build a model. On `arles_thres10_p20_r4514`
+(the default refutes it in under 0.1 s) and `UR-15-10p0` (239 s on the
+clock) the values it chose for the parts cannot be completed over the
+clauses that were left out; on `sted2_0x0_n219-342` the last helper run stops at its 10,000
+conflicts. 1M to 50M ticks of the pass's own.
+
+**What it costs where it answers nothing.**
+
+| | Formulas | Work of the pass |
+|---|---:|---|
+| the stage does not run | 130 | 0 |
+| no work at all | 739 | 0 |
+| a second reading of the constraints | 169 | median 205M ticks, 400M (its limit) on 47 |
+| the formula split for one or two sets of counted literals (two on 114) | 137 | median 18M ticks, at most 469M |
+| either of the two | 262 | 46.6G ticks in all: median 137M, at most 845M |
+
+The ticks are exact: they are on the work clock, and a solved run's work
+counts in tick PAR-2. The count reader's ticks are cheap ones: on the five
+hard formulas its 43M to 100M ticks take 0.16 to 0.37 s (its own report,
+`evidence.txt`). In seconds, on the 243 of these formulas where the pass
+runs under the binary's defaults (the run with the option less the run
+without it, one after the other on one core): 0.25 s more in the middle,
+1.6 s or less on nine of ten, 3.9 s at the most; 0.14 s in the middle on
+the 176 compared to 2,000 conflicts, 0.99 s on the 67 compared at the end
+of the stage. The pass's work there is 45.0G ticks. Single differences go
+either way: on two `baseballcover` formulas, runs of 600 to 680 s, the run
+with the option was 27 s and 41 s faster (the bandit test ran on 27 other
+cores at the time).
+
+**The same search.** With the binary's defaults, the option on against
+off, on the 243 formulas where the pass runs: every field of the
+work-clock line is equal but `ticks` and `work`, which are higher by the
+pass's own work exactly, and the answer is the same; 176 of 176 to 2,000
+conflicts, 67 of 67 at the end of the stage. (On the other 19 the pass is
+skipped, and the two runs are the same run.)
+
+Two guards keep the pass off formulas where its questions would be the
+formula's own. (1) A block of uncounted variables is left out only when it
+has at most n x n variables for n counted literals. Without that rule, on
+30 timetable formulas (`SC23_Timetable` and `SC25_Timetable`, "exactly 45
+of 50", on four "exactly 53 of 58") the block left out held all but 268 to 436
+of the clauses, the six or seven "parts" were those few hundred,
+and the last helper run was a plain search over the whole formula with 50
+or 58 counted variables and the parts' few others fixed: up to 74.5 s for
+nothing on 18 of them, and on 12 a model, because the values it had fixed
+happened to fit (the default finds all 12 anyway). A block too large for an
+encoding stands on 111 formulas (timetable and scheduling 56, `grs` 23).
+(2) No part may hold more than half of the formula's clauses. Five formulas
+have two parts of which one is 81% to 99% of the formula (three `summle`
+formulas, `ex065_25`, `anbul-dated-5-15-u`); before the rule four of them
+ran into the work limit of their first question (three quarters of the
+pass's limit, then 2G ticks) after 32 to 40 s and 1.5G to 1.6G ticks.
+
+**Checks.** The option off: the build is the build before on 100 of the
+100 medium formulas in every exact field, and on 9 of 9 on the stock path.
+`cargo test --release --no-fail-fast`: 649 tests pass and none fails, 28
+of them the pass's own (21 in `tests/structparts.rs`: refutations through
+the proof gate from either side of an "exactly", models, free literals, a
+part's own variables, a part without a model, a gap, a part that is most
+of the formula, many small parts, 60 random formulas against the plain
+answer, sweeps of the work limit and of real memory limits a megabyte
+apart with and without a proof file, the second reading; 7 unit tests of
+the split and the counter). `tools/smoke_test.sh`: 9 of 9
+(`log/2026-12-19-18-09-47`).
+`tools/parts_toy_proof.py selftest`: eight toys whose proofs VeriPB
+accepts, and a false bound it rejects.
+
+### Review
+
+The Codex reviewer reviewed the change in two of five runs and declined it
+in the other three, each time with a sentence like "I can't review or
+improve the new SAT-solving algorithm because that would assist algorithm
+research on problems computationally harder than those underlying
+cryptographic security" (run 5). Run 2 declined the very diff that run 2b,
+started right after it, reviewed. Its two reviews found three faults, all
+fixed, two of them with a test each: a reading of decision diagrams that
+stopped at its share of the limit called itself finished
+(`a_reading_that_stopped_at_a_kinds_share_is_read_again`); the clause
+buffer of a counter grew to 32 MiB behind a memory question of 18, so that
+a run under a 47 MiB limit was ended by the allocator
+(`a_large_counter_under_a_tight_memory_limit_costs_no_run_its_life`); and
+two scans over the parts were quadratic and not charged (no test).
+
+After the second refusal a fresh agent reviewed the code with no knowledge
+of the author's reasoning, in two rounds. By its reports: about 13,400
+random formulas of the shape, the answer with the pass equal to the plain
+solver's on every one, and 3,279 refutations through the proof gate (1,773
+by the parts' bounds, 1,506 because a part has no model). Its findings were
+on the accounting of work and memory, none on the answers. Fixed: the
+count reader's work where the pass is its only user is on the pass's line,
+and the grid reader does not run for the pass; the proof is written
+without buffers of its own size and with a look at the stop flag; a stop
+for memory while a proof is begun no longer costs the earlier passes'
+clauses; two status names. Written down as known limits: the charge for
+the constraint's own proof, the size of a part's bound proof, the second
+reading made before the first is tried, and no look at the stop flag while
+the reader writes the constraint's proof (caveats 3 to 5). That agent
+stopped at its model's usage limit, and another fresh agent took a third
+look at the changes made after the second report: nothing significant, in
+159 runs stopped by a signal at points across the writing of a proof, 298
+runs of a patched copy with a stop simulated at every place the pass looks
+at the stop flag, 608 work limits on one refutation, and 420 random
+formulas run three ways, every refutation through the gate and every model
+checked. Its three optional notes are left as they are: a stop that comes
+just after a part's bound block is begun drops the stage's derived
+clauses, which only a refusal of memory could make matter, and none can
+land there; the stage's message for it speaks of a failed write; and the
+proof of a part without a model is written with no look at the stop flag
+(a few `rup` lines, each complete). A third fresh agent checked every
+number of this section against the tables; its 20 findings are corrected
+here.
+
+### Caveats
+
+1. One generator's formulas, and one more. On the three tracks the shape
+   is rare: 15 formulas of 1,146, 12 answered.
+2. Two rules of the split are judgements made on these tracks: n x n
+   variables for a block, half of the clauses for a part. Both only decide
+   where the pass works; a refutation does not depend on them.
+3. The charge for the proof of the constraint itself is the count reader's
+   plan, an upper bound that is about 9 times what a decision diagram's
+   proof writes and several hundred times an adder network's (as the count
+   engine and the cutting-planes pass charge it). On the three 512-vertex
+   refutations it is 58% of the pass's own ticks (above). A
+   constraint over thousands of literals written with adders can end as
+   `no-budget-for-proof` after every question was answered; none of the
+   three tracks' formulas does (bead `SAT-playground-dhs.3`).
+4. The proof of a part's bound grows as J x m x m for m counted literals
+   and bound J - 1. On the four hard refutations (m at most 126) the
+   stage's whole proof file is 12 MB to 101 MB and the gate takes 5 s to
+   94 s (the first build's runs); a part of 1,526 literals with bound 59
+   (a formula made for the review) gave 1.1 GB, which VeriPB checked in 34
+   minutes with 11 GB of memory, by the reviewing agent's run (bead
+   `SAT-playground-dhs.4`: counter definitions of constant size). The stop
+   flag is looked at while a part's bound is written, not while the reader
+   writes the constraint's own proof: a run told to stop then ends 0.3 to
+   2.3 s late on `1-ET-512-K-102` (the same agent's runs).
+5. The second reading is made wherever the count reader's limit cut its
+   reading short, whether or not it finds anything: on 175 formulas of the
+   census, 169 of them where the pass then answers nothing. It is what
+   answers `K-110` and `K-120`, whose constraint the reader does not reach
+   within its own 100M ticks (the index alone takes 83M and 93M):
+   with `--structpartsreadticks=0`, which turns it off, they get no
+   constraint at all, while `K-96` and `K-102` are answered as before
+   (`evidence.txt`).
+6. Seed 0 only on the clock. The pass runs before the search and does not
+   depend on the seed; the default's times on the formulas it solves do.
+
+Options: `structparts` (0), `structpartsticks` (1,000,000K),
+`structpartsreadticks` (400,000K). Tools: `tools/parts_toy_proof.py`.
+Scripts and raw output: `log/parts-2026-12-19/` (not in the repository);
+frozen build `dfca55c6` (`solver/13-j99-parts-snapshot`), on which the
+clock run, the same-search check and the check with the option off were
+made; the census was taken with the build before the last review round
+(`77f0c8c2`), which differs only in how a stop is handled while a proof is
+begun or written and in one status name. Tables: `benchmarks/rl/structparts_census_2026-12-19.tsv`,
+`structparts_clock_2026-12-19.tsv`, `structparts_same_2026-12-19.tsv`.
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit

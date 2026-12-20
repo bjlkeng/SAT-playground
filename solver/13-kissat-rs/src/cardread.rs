@@ -369,6 +369,11 @@ struct VSlot {
 #[derive(Clone, Default)]
 pub struct Reading {
     pub found: Vec<Found>,
+    /// Every kind of count was read to its end: the reading was not cut
+    /// short by its work limit, by a kind's share of it, by the stop flag
+    /// or by a refused table. (Read by the parts pass, src/structparts.rs,
+    /// which reads again with a limit of its own where this is false.)
+    pub finished: bool,
     plans: Vec<Plan>,
     line_counts: Vec<u64>,
     proved: Vec<u64>,
@@ -1655,6 +1660,9 @@ struct Reader<'a> {
     d_epoch: u32,
     /// A literal asserted as a diagram's root: no walk starts there.
     d_root: Vec<bool>,
+    /// The reading of diagrams stopped at its share of the limit with unit
+    /// clauses left that it had not looked at (`Reading::finished`).
+    d_starved: bool,
     /// A node of a diagram that gave a count.
     d_said: Vec<bool>,
     /// One proof statement per node, count and inputs: two counts share them.
@@ -1699,6 +1707,7 @@ impl<'a> Reader<'a> {
             d_known: Vec::new(),
             d_epoch: 0,
             d_root: Vec::new(),
+            d_starved: false,
             d_said: Vec::new(),
             d_rec_of: HashMap::new(),
             dn: Vec::new(),
@@ -5725,6 +5734,7 @@ impl Reader<'_> {
             self.ck.poll(i)?;
             if self.ix.uniq[i] && f.start[i + 1] - f.start[i] == 1 {
                 if *self.ck.ticks - start > share {
+                    self.d_starved = true;
                     return Some(());
                 }
                 let u = f.clause(i)[0];
@@ -5826,6 +5836,9 @@ pub fn read(f: &Formula, budget: u64, ticks: &mut u64, stop: &AtomicBool) -> Rea
             started.elapsed().as_millis()
         );
     }
+    // (the hook's line keeps `done` as it was; a reading of diagrams that
+    // stopped at its share has left roots unread, and is not finished)
+    r.rd.finished = done && !r.d_starved;
     r.rd
 }
 

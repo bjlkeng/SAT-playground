@@ -334,6 +334,16 @@ def preflight(args) -> None:
     """
     global CORES
     CORES = numa_balanced_cores(max(1, args.jobs))
+    # A run beside another run that holds the default cores (2026-12-19, bead SAT-playground-dhs.1):
+    # SAT_ABLATION_CORES=28,29,30,31 names the worker cores, one a job, in that order.
+    fixed = os.environ.get("SAT_ABLATION_CORES", "").strip()
+    if fixed:
+        try:
+            CORES = [int(c) for c in fixed.split(",")]
+        except ValueError:
+            sys.exit("SAT_ABLATION_CORES: a comma-separated list of cpu numbers")
+        if len(CORES) != max(1, args.jobs) or len(set(CORES)) != len(CORES) or not set(CORES) <= os.sched_getaffinity(0):
+            sys.exit(f"SAT_ABLATION_CORES must name --jobs ({args.jobs}) different cpus this process may use")
     # memory sanity: jobs x per-job cap must fit physical RAM or the OOM-killer reaps workers
     try:
         total_mb = next(int(l.split()[1]) for l in open("/proc/meminfo")
