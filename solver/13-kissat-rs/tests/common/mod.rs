@@ -211,6 +211,7 @@ pub const STOCK_PATH: &[&str] = &[
     "--structenum=0",
     "--structenumwide=0",
     "--gausssubsumed=0",
+    "--structparts=0",
 ];
 
 pub fn run(cnf: &Path, options: &[&str], env: &[(&str, &str)]) -> Run {

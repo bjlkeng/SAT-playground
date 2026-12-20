@@ -1,7 +1,8 @@
 //! The parts pass (bead SAT-playground-dhs.1, src/structparts.rs,
-//! `--structparts`, off by default): a recovered cardinality constraint over
-//! literals whose other clauses fall into separate parts, each part asked
-//! alone by a helper solver how many of its counted literals can be true.
+//! `--structparts`, on by default since 2026-12-20): a recovered cardinality
+//! constraint over literals whose other clauses fall into separate parts,
+//! each part asked alone by a helper solver how many of its counted literals
+//! can be true.
 //!
 //! What must hold: parts whose numbers add up to too few are refuted with a
 //! proof the gate accepts, from either side of an "exactly"; where the count
@@ -520,13 +521,31 @@ fn nothing_recovered_no_work() {
 }
 
 #[test]
-fn off_by_default() {
-    let fx = Fixture::new("parts-off");
+fn on_by_default() {
+    // On by default since 2026-12-20, the owner's call (bead dhs.5). With
+    // every default on, the pass has a line: on a formula this small the
+    // cutting-planes pass, which comes before it in the stage, may refute
+    // it first, and the pass then says so.
+    let fx = Fixture::new("parts-default");
     let (n, cl) = formula(&[triangle(1), triangle(4), triangle(7)], 9, 4, false);
     let cnf = fx.path("t.cnf");
     write_cnf(&cnf, n, &cl);
     let shipped = run_shipped(&cnf, &[], &[]);
-    assert!(!shipped.stdout.contains("structparts"), "a line of the pass with the binary's defaults");
+    assert_eq!(shipped.status, "UNSATISFIABLE");
+    let status = pass_status(&shipped.stdout);
+    assert!(status == "refuted" || pass_line(&shipped.stdout).contains("where=refuted-before"), "{}", pass_line(&shipped.stdout));
+    // with that pass off by name the parts pass refutes the formula, and no
+    // option is the option given: the same counters, work clock and line
+    let alone = run_shipped(&cnf, &["--structplanes=0"], &[]);
+    assert_eq!(pass_status(&alone.stdout), "refuted", "{}", pass_line(&alone.stdout));
+    let named = run_shipped(&cnf, &["--structplanes=0", ON], &[]);
+    common::assert_same_trajectory(&alone, &named, "no option against --structparts=1");
+    assert_eq!(pass_line(&alone.stdout), pass_line(&named.stdout));
+    // the 0 turns it off, and the stock path gives the 0
+    let zero = run_shipped(&cnf, &["--structplanes=0", "--structparts=0"], &[]);
+    assert!(!zero.stdout.contains("c structparts "), "a line of the pass with --structparts=0");
+    let stock = run(&cnf, &[], &[]);
+    assert!(!stock.stdout.contains("c structparts "), "a line of the pass on the stock path");
     // and on the stock path the option alone turns the stage on for it
     let with = run(&cnf, &[ON], &[]);
     assert_eq!(pass_status(&with.stdout), "refuted");

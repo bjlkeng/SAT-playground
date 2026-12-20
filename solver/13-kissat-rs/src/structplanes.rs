@@ -297,6 +297,7 @@ pub fn run(
         ("structenum", 0),
         ("structenumwide", 0),
         ("gausssubsumed", 0),
+        ("structparts", 0),
         ("gauss", 0),
         ("card", 0),
         ("freewalk", 0),

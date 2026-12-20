@@ -567,7 +567,12 @@ kissat_options! {
     (structpairticks, 100_000, 0, i32::MAX, "structure pass: pairing work limit (K)"),
     (structparity, 1, 0, 1, "structure pass: XOR systems"),
     // Not in kissat (bead SAT-playground-dhs.1, the owner's request of
-    // 2026-12-19; src/structparts.rs): the parts pass, off by default. Where
+    // 2026-12-19; src/structparts.rs): the parts pass, on by default since
+    // 2026-12-20, the owner's call (bead dhs.5) after its run on the clock
+    // beside the default (15 solved against 10 on the 15 formulas of its
+    // shape) and its census of the three tracks (where it answers nothing,
+    // the same search with the work higher by its own; 0.25 s in the
+    // middle where it runs). The stock path gives --structparts=0. Where
     // the formula is one recovered cardinality constraint ("at least need of
     // these literals") over literals whose other clauses fall into two or
     // more parts that share no variable, a helper solver is asked about each
@@ -581,7 +586,7 @@ kissat_options! {
     // constraints, made for this pass alone and only where the count
     // reader's own limit (cardreadticks) ended its reading early (0: no
     // second reading).
-    (structparts, 0, 0, 1, "structure pass: a cardinality constraint over separate parts, bounded part by part"),
+    (structparts, 1, 0, 1, "structure pass: a cardinality constraint over separate parts, bounded part by part"),
     (structpartsreadticks, 400_000, 0, i32::MAX, "structure pass: parts, work limit of its own reading of constraints (K)"),
     (structpartsticks, 1_000_000, 0, i32::MAX, "structure pass: parts work limit (K)"),
     // Not in kissat (bead SAT-playground-d96.31.3; src/structplanes.rs): the
@@ -1234,6 +1239,14 @@ mod tests {
             (1, 34, 100, 20_000, 8_000_000)
         );
         assert_eq!(options.cuts, 0);
+    }
+
+    #[test]
+    fn the_parts_pass_is_on_by_default() {
+        // 2026-12-20, the owner's call (bead SAT-playground-dhs.5), with the
+        // limits that were measured
+        let options = Options::default();
+        assert_eq!((options.structparts, options.structpartsreadticks, options.structpartsticks), (1, 400_000, 1_000_000));
     }
 
     #[test]

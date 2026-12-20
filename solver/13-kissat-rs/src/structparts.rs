@@ -1,5 +1,5 @@
 //! Not in kissat. The parts pass (bead SAT-playground-dhs.1, the owner's
-//! request of 2026-12-19; option `structparts`, off by default).
+//! request of 2026-12-19; option `structparts`, on by default since 2026-12-20).
 //!
 //! A cardinality constraint says "at least `need` of these literals are
 //! true". Some formulas are one such constraint over literals whose other

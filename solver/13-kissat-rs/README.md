@@ -150,6 +150,19 @@ stock path gives `--structplanes=0 --structenum=0`. Details: "Theory engines: cu
 over recovered cardinality constraints, a survey of the unsolved families,
 and input enumeration".
 
+**Since 2026-12-20 the parts pass is on by default** (`structparts`, beads
+`dhs.1` and `dhs.5`; the owner's call). Where a recovered cardinality
+constraint ("at least `need` of these literals") stands over literals whose
+other clauses fall into parts that share no variable, a helper solver bounds
+each part alone, and the bounds are added up. On the clock beside the
+default (seed 0, 1,800 s, the 15 formulas of its shape) it solved **15
+against 10**: the five hard independent-set formulas of the blind-spots
+study, which no default had answered, in 8 to 33 s, and six more of that
+generator in 8 to 13 s instead of 108 to 891 s. Where it answers nothing
+the search is the one without it, 0.25 s longer in the middle where it
+runs. The stock path gives `--structparts=0`. Details: "The parts pass" and,
+in it, "On by default since 2026-12-20".
+
 **Work clock (plan step A′, 2026-09-15).** The binary prints one extra
 line at every exit, after the `[ resources ]` section:
 
@@ -336,7 +349,7 @@ clock with both: 986 solved runs of 1,169 against 965, every gained run an answe
 every other formula keeps its search and pays the looking; "Theory engines", "On by default since
 2026-12-11" below). The stock kissat path is `--structsym=0 --structparity=0
 --structcount=0 --structarith=0 --structsort=0 --structdiv=0
---structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, since 2026-12-06 `--factoreffort=50` and `--carddemand=0`, since 2026-12-07 `--structmatch=0`, and since 2026-12-11 `--structplanes=0 --structenum=0`), which `tools/parity.py` passes unless
+--structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, since 2026-12-06 `--factoreffort=50` and `--carddemand=0`, since 2026-12-07 `--structmatch=0`, since 2026-12-11 `--structplanes=0 --structenum=0`, since 2026-12-14 `--structenumwide=0 --gausssubsumed=0`, and since 2026-12-20 `--structparts=0`), which `tools/parity.py` passes unless
 told `--structure`, and the test helpers' `run` too
 (`tests/common/mod.rs`, `STOCK_PATH`). A promoted configuration is
 exactly the measured one:
@@ -18515,7 +18528,7 @@ reports are in `log/blindspots-2026-12-17/` (not in the repository). Our
 solver in every test: the frozen default build `e9f6ed87`. Bead
 `SAT-playground-dhs`.
 
-## The parts pass: a cardinality constraint over separate parts, bounded part by part (2026-12-19; bead `SAT-playground-dhs.1`; `--structparts`, off by default)
+## The parts pass: a cardinality constraint over separate parts, bounded part by part (2026-12-19; bead `SAT-playground-dhs.1`; `--structparts`, on by default since 2026-12-20)
 
 A cardinality constraint says "at least `need` of these literals are true".
 The blind-spots study (the section above) found five hard independent-set
@@ -18847,7 +18860,7 @@ here.
 6. Seed 0 only on the clock. The pass runs before the search and does not
    depend on the seed; the default's times on the formulas it solves do.
 
-Options: `structparts` (0), `structpartsticks` (1,000,000K),
+Options: `structparts` (1 since 2026-12-20; 0 in everything measured above), `structpartsticks` (1,000,000K),
 `structpartsreadticks` (400,000K). Tools: `tools/parts_toy_proof.py`.
 Scripts and raw output: `log/parts-2026-12-19/` (not in the repository);
 frozen build `dfca55c6` (`solver/13-j99-parts-snapshot`), on which the
@@ -18856,6 +18869,104 @@ made; the census was taken with the build before the last review round
 (`77f0c8c2`), which differs only in how a stop is handled while a proof is
 begun or written and in one status name. Tables: `benchmarks/rl/structparts_census_2026-12-19.tsv`,
 `structparts_clock_2026-12-19.tsv`, `structparts_same_2026-12-19.tsv`.
+
+### On by default since 2026-12-20 (bead `SAT-playground-dhs.5`)
+
+The owner's answer of 2026-12-20 to the decision above: "1. On by default",
+the pass as built, with its second reading of the constraints. The pass is
+on with no option given, with the limits of the measured runs
+(`structpartsticks` 1,000,000K, `structpartsreadticks` 400,000K). What
+follows is a check of the wiring, not a new measurement: the measurement is
+the run on the clock and the census above, and the new default has to be
+the arm `default+structparts` of that run.
+
+What was done, in order:
+
+1. `structparts` 1 in `src/options.rs`.
+2. `--structparts=0` was added to every stock option list:
+   `tools/parity.py` (the list and its help text), the test helpers'
+   `STOCK_PATH`, the seventeen tools at the repository root that hold the
+   list, and the one test list that means "everything off" without
+   `STOCK_PATH` (`tests/room_steps.rs`); the selftest of
+   `tools/as_baseline.py`, which reads the list from `tools/parity.py`, names
+   the new entry. With every other pass off the stage would run for this
+   pass alone.
+3. The helper solvers of the cutting-planes, arithmetic, sorter and divider
+   passes and of the control split name the pass 0
+   (`log/partson-2026-12-20/patch_lists.py` made steps 2 and 3); the pass's
+   own helper and the incremental test mode (`--inccnf=1`) named it 0
+   already. The stage runs only in the main run, so this changes no run
+   today; it keeps a helper from ever running the pass.
+4. A test with no option (`tests/structparts.rs`, `on_by_default`, in place
+   of `off_by_default`): on the three-triangle formula the binary's defaults
+   give the pass's line; with the cutting-planes pass off by name the pass
+   refutes the formula, and the run that names no option is the run given
+   `--structparts=1` (the same counters, work clock and line of the pass);
+   with `--structparts=0`, and on the stock path, there is no line of the
+   pass. On a formula this small the cutting-planes pass, which comes first
+   in the stage, refutes it in its helper solver before the parts pass
+   starts, and the parts pass then says `skipped where=refuted-before`.
+5. **One test of another step changed its meaning with the new default**
+   and was given the 0 by name: `tests/card_read.rs` said that the reader
+   of cardinality constraints stays out with `--card=0`; since 2026-12-11 it
+   runs for the cutting-planes pass, now for the parts pass too, and it stays
+   out only with `--card=0 --structplanes=0 --structparts=0` (the test also
+   checks now that it runs for the parts pass alone). To find any test that
+   now tests the pass without saying so, the whole suite was run once from a
+   copy of the tree that logs every answer of the pass with the solver's
+   command line (`log/partson-2026-12-20/answers.sh`, one temporary block in
+   `src/structure.rs`): the pass answered 172 times (129 refutations, 43
+   models), all of them in its own tests (`tests/structparts.rs`); it
+   answers no formula of another step's tests. The same run found the input
+   enumeration's default test flaky (`tests/structenum.rs`): it compared two
+   runs line by line, and the step's line ends with its wall time (`ms=7`
+   against `ms=8`); that field is now left out of the comparison.
+6. The wiring check (`log/partson-2026-12-20/check.sh`; the old build is the
+   frozen build of the clock run, `dfca55c6`, the new one `5e4fc69f`;
+   `tools/as_baseline.py` on the 100 medium formulas of 2025 under 2G of
+   work, every exact field: answer, work-clock line, counters, model, the
+   sizes and hashes of the three proof files):
+
+   | comparison | formulas | identical |
+   |---|---|---|
+   | old given `--structparts=1` against new with no option | 100 | 100 |
+   | new given `--structparts=0` against old with no option | 100 | 100 |
+   | new against old on the stock path | 9 | 9 |
+
+   And the new build with no option on the 15 formulas of the clock run,
+   through the harness at 2,400 s (the clock run's limit was 1,800 s;
+   `sted2_0x0_n219-342` took 1,765 s there and 1,592 s here): **15 of 15
+   rows reproduced** with the same answer, the same conflict count, the
+   same work and the same line of the parts pass, field for field. The pass
+   answers 12 of them (10 refutations, 2 models), leaves 2 to the search
+   (`UR-15-10p0` and `sted2`, status `open`) and is skipped on `arles`,
+   which an earlier step refutes. Every answer is confirmed: 3 models
+   checked, 12 proofs through the gate (`log/partson-2026-12-20/answered.py`,
+   `answered-2.txt`; the first reading compared a line of the
+   cutting-planes pass too, which the clock run did not keep, and called
+   every row where that pass runs different).
+
+**What the new default changes for the other steps.** The pass runs in the
+stage behind the cutting-planes pass and before the count engine's read at
+the root and the search. On the 15 formulas of its shape, a formula an
+earlier step refutes keeps that step's answer
+(`arles_thres10_p20_r4514`: the stage's first steps derive 1,117 units and
+the empty clause in 2.5M ticks, and the pass says `skipped
+where=refuted-before`); on the 12 it answers, the answer and, for a
+refutation, the proof are now the pass's. Where it
+answers nothing the search is the one without it, with the work higher by
+the pass's own work (the same-search check above).
+
+**Review.** Codex reviewed the flip in its second run: "No actionable
+regressions found." It declined the first ("it includes cipher-secret
+recovery tests"): the tree then held the fix to the enumeration's default
+test, whose formulas are small toy ciphers. That fix went in as a commit of
+its own.
+
+**Not done.** No track was run on the clock again: the arm
+`default+structparts` of the clock run is this default. The 2026 holdout has
+not been run with it, nor with the defaults of 2026-12-04 to 12-14; the last
+look was on 2026-11-12/13.
 
 ## Choosing between focused and stable search
 

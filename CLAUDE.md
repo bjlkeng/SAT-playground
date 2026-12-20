@@ -92,7 +92,7 @@ work is **solver 13** and the RL scheduler on top of it.
   (`structsym` and `structparity` are on by default since 2026-10-10,
   `structcount` since 2026-10-13, `gauss` since 2026-10-18, `structarith`
   since 2026-10-20, `structsort` since 2026-10-27, `structdiv` since
-  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11, wide gates `structenumwide` and subsumed XOR clauses `gausssubsumed` since 2026-12-14; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
+  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11, wide gates `structenumwide` and subsumed XOR clauses `gausssubsumed` since 2026-12-14, the parts pass `structparts` since 2026-12-20; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
   engine"), as do the test helpers. **One kissat option has a default
   that is not kissat's: since 2026-12-06 `factoreffort` is 0 (kissat: 50),
   so variable addition runs in its first round only, on clauses of kissat's
@@ -102,7 +102,8 @@ work is **solver 13** and the RL scheduler on top of it.
   `--structarithunfuse=0 --structkara=0`, `--structpair=0` since
   2026-12-05, `--carddemand=0` since 2026-12-06, `--structmatch=0`
   since 2026-12-07, `--structplanes=0 --structenum=0` since 2026-12-11,
-  and `--structenumwide=0 --gausssubsumed=0` since 2026-12-14). Keep
+  `--structenumwide=0 --gausssubsumed=0` since 2026-12-14, and
+  `--structparts=0` since 2026-12-20). Keep
   those options in every stock list, including tests that turn one parent
   option back on. Search the tools for `--factorsize=5`.
 - **Netlist recovery (epic `SAT-playground-skz`, 2026-10-19)** — the next
@@ -1434,9 +1435,9 @@ work is **solver 13** and the RL scheduler on top of it.
   (bead `SAT-playground-dhs.2`, the 2025 winner in three arms on the 1,146
   formulas, `log/bandit-2026-12-19/`, running); the abstraction line
   (`d96.38`): paused.
-- **The parts pass: a cardinality constraint over separate parts (bead
-  `SAT-playground-dhs.1`, 2026-12-19; option `structparts`,
-  `src/structparts.rs`, off by default)** — the owner after the
+- **The parts pass: a cardinality constraint over separate parts (beads
+  `SAT-playground-dhs.1` and `dhs.5`, 2026-12-19/20; option `structparts`,
+  `src/structparts.rs`, on by default since 2026-12-20, the owner's call)** — the owner after the
   blind-spots study: "Implement a pass. Run on all instances that it
   affects. Also report the overhead for non-affected instances (should be
   almost zero)." (solver README, "The parts pass"; CONVENTIONS, "The parts
@@ -1459,8 +1460,29 @@ work is **solver 13** and the RL scheduler on top of it.
   the binary's defaults it runs on 243 of these 262, and the search is then
   the one without it, with the work higher by the pass's own exactly (176
   of 176 to 2,000 conflicts, 67 of 67 to the end of the stage), 0.25 s
-  longer in the middle and 3.9 s at the most. Not on by default, not
-  run on the 2026 holdout: the owner's call. Rules: **a split rule that
+  longer in the middle and 3.9 s at the most. **The owner's answer of
+  2026-12-20: "1. On by default"** (the pass as built, with its second
+  reading). *The flip* (bead `dhs.5`; README, "The parts pass", "On by
+  default since 2026-12-20"): `structparts` 1 in `src/options.rs`;
+  `--structparts=0` in every stock option list; the helper solvers of the
+  cutting-planes, arithmetic, sorter and divider passes and of the control
+  split name it 0. Under work limits, every exact field: the build of the
+  clock run given `--structparts=1` against the new build with no option,
+  100 of the 100 medium formulas identical; the new build given
+  `--structparts=0` against the build before, 100 of 100; the stock path 9
+  of 9; and the new build with no option reproduces all 15 rows of the
+  clock run's arm with the pass (answer, conflicts, work, the pass's line;
+  3 models checked, 12 proofs through the gate). One test of the count
+  reader needed the pass off by name (with `--card=0` the reader still runs
+  for every pass that reads cardinality constraints). **To find the tests
+  of other steps that a new default-on pass now answers without saying so,
+  run the suite once from a work copy that logs every answer of the pass
+  with the solver's command line** (`log/partson-2026-12-20/answers.sh`):
+  the pass answered 172 times, all in its own tests. Codex reviewed the flip
+  with no findings; it declined the run whose tree also held a one-line fix
+  to the enumeration's test on toy ciphers, so **a change to a test that
+  runs toy ciphers goes in as a commit of its own**. A check of the wiring,
+  not a new measurement; the 2026 holdout has not been run with it. Rules: **a split rule that
   looks right on the target family is run on the three tracks before its
   answers are believed** (the first rule, "a block of uncounted variables
   that reaches every counted variable is the constraint's encoding", left

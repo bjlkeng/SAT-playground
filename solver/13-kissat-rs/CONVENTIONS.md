@@ -174,15 +174,16 @@ arithmetic pass, `structarithunfuse` and `structkara`, since
 (`src/card.rs`; it acts only with `card` on, and the list still names its 0,
 because tests and tools turn `card` back on alone on top of the list).
 Since 2026-12-07 the matching pass is on, since 2026-12-11 cutting planes
-and circuit enumeration, and since 2026-12-14 wide gates and subsumed XOR
-clauses. Disable both extensions explicitly when testing the original
-circuit or parity engine on its own. The stock kissat path is
+and circuit enumeration, since 2026-12-14 wide gates and subsumed XOR
+clauses, and since 2026-12-20 the parts pass `structparts`
+(`src/structparts.rs`). Disable both extensions explicitly when testing the
+original circuit or parity engine on its own. The stock kissat path is
 `--structsym=0 --structparity=0 --structcount=0 --structarith=0
 --structsort=0 --structdiv=0 --structdd=0 --gauss=0 --card=0
 --structpoints=0 --freewalk=0 --ctlsplit=0 --structarithunfuse=0
 --structkara=0 --factorsize=5 --factoreffort=50 --structpair=0
 --carddemand=0 --structmatch=0 --structplanes=0 --structenum=0
---structenumwide=0 --gausssubsumed=0`, which
+--structenumwide=0 --gausssubsumed=0 --structparts=0`, which
 `tools/parity.py`
 adds unless told `--structure` and the test helpers' `run`/`run_with_proof`
 add always
@@ -578,8 +579,9 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   clause-database reduction, so they cannot see a fault that needs one**:
   on the build with the naming fault of (6) both fuzzers were clean and 4
   of 11 refuted variants had a proof VeriPB rejects.
-- **The parts pass (`src/structparts.rs`, `structparts`, off by default; bead
-  `SAT-playground-dhs.1`; README, "The parts pass").** One recovered
+- **The parts pass (`src/structparts.rs`, `structparts`, on by default since
+  2026-12-20; beads `SAT-playground-dhs.1`, `dhs.5`; README, "The parts
+  pass").** One recovered
   cardinality constraint ("at least `need` of these literals") over literals
   whose other clauses fall into two or more parts that share no variable; a
   helper solver is asked about each part alone how many of its counted
