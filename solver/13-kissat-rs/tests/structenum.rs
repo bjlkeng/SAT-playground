@@ -380,10 +380,12 @@ fn the_step_is_on_by_default() {
     // small before the enumeration is planned. The last run has no option
     // at all: a model, whichever step gives it.)
     let fx = Fixture::new("enum-default");
+    // (the step's line ends with its wall time, `ms=`, which is no part of
+    // the run's result: two runs of one search can differ by a millisecond)
     let told = |out: &str| -> Vec<String> {
         out.lines()
             .filter(|l| l.starts_with("s ") || l.starts_with("v ") || l.starts_with("c structenum ") || l.starts_with("c workclock "))
-            .map(str::to_string)
+            .map(|l| if l.starts_with("c structenum ") { l.split_whitespace().filter(|t| !t.starts_with("ms=")).collect::<Vec<_>>().join(" ") } else { l.to_string() })
             .collect()
     };
     let mut by_enumeration = 0;
