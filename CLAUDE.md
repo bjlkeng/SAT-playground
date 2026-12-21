@@ -1513,6 +1513,39 @@ work is **solver 13** and the RL scheduler on top of it.
   at the last changes (nothing significant), and a third checked the
   write-up's numbers against the tables (20 findings, all corrected). `tools/feature_ablation.py` takes
   `SAT_ABLATION_CORES=28,29,30` to run on named cores beside another run.
+- **The structure map: higher-level information in the hard formulas (bead
+  `SAT-playground-d96.46`, 2026-12-20; measured, no solver code)** — the owner: "it feels like we
+  need to utilize higher level info ... Analyze the remaining unsolved (and other hard instances),
+  and group them into higher level info we can extract from the CNF. For each one, generate several
+  ideas ... (or perhaps we are missing an additional refutation pass)", general structure first
+  (`plan/structure-map.md`; solver README, "The structure map";
+  `benchmarks/rl/structmap_2026-12-20.tsv`). 308 hard formulas (166 unsolved at 1,800 s in both
+  default runs of 2026-12-16, 134 slow, 8 more); a profile of every reader's line, graph measures,
+  and four readings by family by delegated agents (each encoding read back by script, the ideas with a
+  cheap test tested, mostly at one seed; several not run). **The 23 cryptographic formulas were not read: the
+  model's safeguards stopped that agent.** **The solver already has most of the arguments; the
+  readers miss the constraints.** 36 of the 285 read got an answer, 22 unsolved, 11 of those checked
+  from end to end and 2 more except one reading step: "not both" clauses implied by unit propagation (at-most-one constraints written
+  with auxiliary variables or through gates) let the matching or counting pass refute `satch2ways`
+  and seven `mchess` formulas, and the symmetry pass `php18`, in seconds or at the root; complete bipartite and product blocks
+  written with new variables let the default refute four `reg-n` formulas in 3.6 to 11 s (SBVA does
+  not find these blocks); half of the Z-channel graph asked alone, with the 630 edges across dropped,
+  refutes the four `1-ZC-512` formulas (two need a lex-leader step no tool checked); a rank argument's
+  196 equations refute `Nb44T6` and `Nb54T6` in 26 to 27 s; and kissat's initial fast variable elimination
+  (`--fastel=1`, off in kissat 4.0.4 and ours) refutes all nine hash tables in 211 to 388 s (one
+  seed, no proof; our first elimination round is due after more conflicts than the default runs
+  make; the fastest refutations of the four unsolved ones by other default runs took 1,658 to
+  1,841 s).
+  Measured without a gain: support clauses, SBVA's output, RC2 on budgets, a fixed-depth cube split,
+  lex-leader clauses on the whole 1-ZC formula; the XOR systems over the parity engine's limit peel to
+  nothing. Proposed, the owner's call: implied exclusions with columns as largest cliques in the
+  matching and counting passes, the split bound in the parts pass, a twin-class block reader, and
+  `--fastel=1` measured at three seeds and on the three tracks. Rules: **check every answer of a
+  rewritten file against the original with code of your own** (an added clause is implied by unit
+  propagation, or every model of the original extends; test the checker on a control that must
+  fail), **and run its proof through the gate; say which step no tool checked**; **a brief for an
+  agent that reads cryptographic families can be stopped by the model's safeguards: give those
+  families no agent, and say so in the report**.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

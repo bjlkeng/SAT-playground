@@ -18968,6 +18968,110 @@ its own.
 not been run with it, nor with the defaults of 2026-12-04 to 12-14; the last
 look was on 2026-11-12/13.
 
+## The structure map: higher-level information in the hard formulas (2026-12-20; bead `SAT-playground-d96.46`; measured, no solver code)
+
+The owner asked to group the hard formulas by the higher-level information
+that can be read from their clauses, and to give, for each kind, ideas for
+using it, general ones first, or a refutation pass we are missing.
+**The solver already has most of the arguments these formulas need; what
+it lacks is the reading that hands those arguments the right constraints.**
+Written out by a script, four kinds of hidden structure gave answers that
+an existing step of ours then found in seconds to minutes; a fifth finding
+is a schedule of kissat's. The [full report](../../plan/structure-map.md) has
+the map, every idea with its toy, the tests and the caveats; the table is
+`benchmarks/rl/structmap_2026-12-20.tsv`.
+
+**Example.** Three pigeons p, q, r, two holes. Rows `(p1 ∨ p2) (q1 ∨ q2)
+(r1 ∨ r2)`; hole 1 pairwise, `(¬p1 ∨ ¬q1) (¬p1 ∨ ¬r1) (¬q1 ∨ ¬r1)`; hole 2
+as a sequential counter, `(¬p2 ∨ s1) (¬s1 ∨ s2) (¬q2 ∨ s2) (¬q2 ∨ ¬s1)
+(¬r2 ∨ ¬s2)`. (A RUP clause is one that unit propagation proves: setting its
+literals false propagates to a conflict.)
+
+1. The matching pass reads its columns (at-most-one constraints) from the
+   "not both" clauses of the file: hole 1 is one, hole 2 is not. Every row
+   is matched, and nothing is refuted.
+2. Set p2 and propagate over the clauses that are not rows: s1, s2, then
+   ¬q2 and ¬r2. So `(¬p2 ∨ ¬q2)` and `(¬p2 ∨ ¬r2)` are implied (RUP
+   clauses); setting q2 gives `(¬q2 ∨ ¬r2)`.
+3. Hole 2 is now the column {p2, q2, r2}: three rows, two columns, no model.
+
+**Measurement.**
+
+1. The hard set: 308 formulas of the three tracks (166 with no answer at
+   1,800 s in both default runs of 2026-12-16, 134 slow: solved by both,
+   600 s or more in one; 3 solved by one run; 5 answered by the parts pass,
+   which bounds a cardinality constraint part by part, since today).
+2. A profile of 303 of them with today's default to 1,000 conflicts, with
+   the free-choice walk off and its reading on (every reader's line; two
+   formulas reached the 900 s limit first), and graph measures (components, a separator from
+   breadth-first layers, complete bipartite blocks of "not both" clauses).
+3. Four readings by family by delegated agents: each encoding read back by
+   a script; the ideas with a cheap test tested, mostly at seed 0, on a
+   rewritten file or with an option switched; several were not run. The 23 cryptographic
+   formulas were not read: the model's safeguards stopped that reading.
+4. I checked the answers of the rewritten files with code of my own: every
+   added clause implied by unit propagation over the original, every model
+   of the original extending to a file with new variables, the split graph
+   equal to the original's; the models with `tools/verify_sat.py`; and the
+   proof gate (the repository's drat-trim and VeriPB checker) on the
+   refutations of the covering-array, chessboard, pigeonhole and `reg-n`
+   files (the agents checked the 1-ZC halves' and the tensor core's
+   proofs).
+
+**Result.** 36 of the 285 formulas read got an answer, 22 of them with no
+answer from either default run of 2026-12-16; 11 of the 22 are checked from end to end,
+and 2 more except one reading step.
+
+| what was written out or changed | formulas (unsolved / all) | answer | checked |
+|---|---|---|---|
+| "not both" clauses implied by unit propagation (at-most-one constraints written with auxiliary variables or through gates) | `satch2ways` 2, `mchess` 7, `php18` (5 / 10) | refuted by the matching pass in 14 and 23 s; the reduced files by the counting or symmetry pass at the root, with no conflict | yes |
+| complete bipartite and product blocks written with new variables | `reg-n` 4 (4 / 4) | refuted, 3.6 and 11 s | yes |
+| half of a graph asked alone, the 630 edges across dropped | `1-ZC-512` 4 (4 / 4) | refuted, 19 to 466 s | the halves' proofs yes; the counter read as "at least K" by our reader; two need a symmetry step no tool checked |
+| a rank argument's 196 equations, a subset of the formula | `Nb44T6`, `Nb54T6` (2 / 2) | refuted, 26 and 27 s | the subset's proof yes; the subset step by script |
+| pairs implied by a tight cardinality argument; a known construction | `sgen` 2, `Nb13T165` (2 / 3) | models; `sgen` at 3 of 3 seeds | models checked |
+| kissat's initial fast variable elimination, `--fastel=1` (off) | hash tables 9 (4 / 9) | refuted, 211 to 388 s (both default runs of 2026-12-16: 1,199 to 1,784 s or none; the fastest refutations of the four by other default runs: 1,658 to 1,841 s) | one seed, no proof |
+| other leads | `bphp`, `hgen`, `Folkman-190`, a random circuit (1 / 4) | 0.9 to 193 s | `bphp` the solver's word; models checked |
+
+Three more unsolved formulas have only a script's argument (`bvsub`, two
+`mis` formulas); a model for station repacking from a reduced formula
+failed my re-check.
+
+**What it means.** Three of the five strongest findings are reading steps
+for passes we have and already prove: implied exclusions with columns as
+largest cliques for the matching and counting passes; complete bipartite
+blocks read as twin classes (variables with equal sets of "not both"
+partners) and written with new variables (SBVA, the
+general tool, adds 3 variables to `reg-n` `L2` and does not help); a split
+along a small cut for the parts pass (dropping clauses only adds models, so
+the parts' bounds still add up). One is a refutation pass we lack (a rank
+bound for tensor decompositions), and one is kissat's schedule (on the hash
+tables our first elimination round is due after more conflicts than the run
+makes). The measured reach of each is in crafted families or one family;
+the form names none, and the reach beyond is a census question for each.
+Where nothing was found (argumentation, random constraint problems,
+colourings), the evidence points at search.
+
+**Caveats.** One seed and short limits; the `--fastel=1` refutations wrote
+no proof, and a switch that fixes one family has lost on a whole track
+before. Not checked by a tool: the reading of the 1-ZC counter as "at
+least K", the symmetry step of `1-ZC-512-K-63` and `K-64`, the subset step
+of the tensor cores, the decoding of `bphp`. The cryptographic families were not read. The
+2026 holdout was not read.
+
+**Decision asked.** Which to build as options and measure on the three
+tracks. Recommended, in this order: implied exclusions with largest-clique
+columns in the matching and counting passes (with the tight-Hall-set step
+and a better clique cover in the demand check); the split bound in the
+parts pass (two of the four 1-ZC formulas also need a symmetry step); a twin-class block reader before variable addition; and, with
+no code, `--fastel=1` at three seeds on the hash tables and then on the
+three tracks under work limits.
+
+**Names.** `log/structmap-2026-12-20/` (not in the repository): `BRIEF.md`,
+`hard.tsv`, `pre/`, `graphstats.py`, `gstats/`, `parse.py`, `tags.py`,
+`group-A.md` to `group-C.md` with their tables and `work-*/` folders,
+`answered.tsv`, `merge.py`, `checks/`. Default build
+`solver/13-j100-partson-snapshot` (5e4fc69f).
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit
