@@ -304,7 +304,7 @@ impl<T> Drop for Table<T> {
 /// The watch lists, by literal: a table of lists. Each list of more than a
 /// page is cut down before it is freed, as a `Table` is (one literal can be
 /// watched by a hundred thousand clauses), and then the table itself.
-struct Watches(Vec<Vec<u32>>);
+pub(crate) struct Watches(Vec<Vec<u32>>);
 
 impl std::ops::Deref for Watches {
     type Target = Vec<Vec<u32>>;
@@ -338,7 +338,7 @@ impl Drop for Watches {
 
 /// One empty watch list for each of `n` literals, by an allocation that may
 /// fail.
-fn watches(n: usize) -> Option<Watches> {
+pub(crate) fn watches(n: usize) -> Option<Watches> {
     let mut w = Watches(Vec::new());
     w.0.try_reserve_exact(n).ok()?;
     w.0.resize_with(n, Vec::new);
@@ -1938,6 +1938,202 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
     println!("{}", res.line());
 }
 
+// ---------------------------------------------------------------------------
+// the propagator for another pass's own check (bead SAT-playground-d96.47)
+// ---------------------------------------------------------------------------
+
+/// Unit propagation over every clause of a formula, for another pass's own
+/// check of the clauses its proof is about to state as `rup` steps: the
+/// matching pass's "not both" clauses that unit propagation implies (option
+/// `structexcl`, src/structexcl.rs). It is this pass's propagator, loaded as
+/// `load` loads it but without the tables of this pass's later steps, and it
+/// knows nothing of how the clauses to check were found.
+pub(crate) struct Checker<'c, 'a> {
+    p: Prop<'c, 'a>,
+}
+
+/// The bytes of the checker's tables: those of `fixed_bytes` that the
+/// propagator holds, and the count of watches by literal.
+fn checker_bytes(vars: u64, clauses: u64, lits: u64) -> u64 {
+    let nl = 2 * vars + 2;
+    // by literal: its value, its watch list's head, a count
+    let by_literal = nl.saturating_mul(1 + 24 + 4);
+    // by variable: reason, place on the trail, the trail
+    let by_variable = (vars + 2).saturating_mul(3 * 4);
+    let formula = 4u64.saturating_mul(lits + clauses).saturating_add(8 * clauses).saturating_add(32 * nl.min(2 * clauses));
+    by_literal.saturating_add(by_variable).saturating_add(formula)
+}
+
+/// `load` for the checker: every clause of `f`, no table of the later steps.
+fn load_checker(f: &Formula, clock: &mut Clock) -> Result<(Loaded, Table<Lit>, bool), End> {
+    clock.step("check-tables");
+    let nv = f.vars.max(0) as usize;
+    let nl = 2 * nv + 2;
+    let (clauses, lits) = (f.len(), f.lits.len());
+    if nv > (1 << 30) - 2 || lits + clauses >= (BIN as usize) - 1 {
+        return Err(clock.end(Why::Size));
+    }
+    let bytes = checker_bytes(nv as u64, clauses as u64, lits as u64);
+    clock.pay(bytes / 64 + 1)?;
+    if crate::room::ask(bytes).is_err() {
+        return Err(clock.end(Why::NoRoom));
+    }
+    macro_rules! get {
+        ($made:expr) => {
+            match $made {
+                Some(t) => t,
+                None => return Err(clock.end(Why::NoRoom)),
+            }
+        };
+    }
+    let mut tables = Loaded {
+        val: get!(filled(nl, 0i8)),
+        watch: get!(watches(nl)),
+        store: Table::new(),
+        trail: get!(made::<Lit>(nv + 1)),
+        reason: get!(filled(nv + 1, AT_ROOT)),
+        pos: get!(filled(nv + 1, 0u32)),
+        // (used by `causes` and `demand` alone, which the checker never calls)
+        seen_var: Table::new(),
+        in_order: Table::new(),
+    };
+    let mut count: Table<u32> = get!(filled(nl, 0u32));
+    clock.step("check-loading");
+    let (mut stored, mut stored_lits, mut n_units, mut empty) = (0usize, 0usize, 0usize, false);
+    for i in 0..clauses {
+        clock.pay(1)?;
+        if f.taut[i] {
+            continue;
+        }
+        let c = f.clause(i);
+        match c.len() {
+            0 => empty = true,
+            1 => n_units += 1,
+            len => {
+                stored += 1;
+                stored_lits += len;
+                count[code(c[0]) as usize] += 1;
+                count[code(c[1]) as usize] += 1;
+            }
+        }
+    }
+    tables.store = get!(made::<u32>(stored + stored_lits));
+    let mut units = get!(made::<Lit>(n_units));
+    clock.pay(nl as u64)?;
+    for x in 0..nl {
+        if count[x] != 0 && tables.watch[x].try_reserve_exact(count[x] as usize).is_err() {
+            return Err(clock.end(Why::NoRoom));
+        }
+    }
+    drop(count);
+    for i in 0..clauses {
+        let c = f.clause(i);
+        clock.pay(c.len() as u64 + 1)?;
+        if f.taut[i] {
+            continue;
+        }
+        match c.len() {
+            0 => {}
+            1 => units.push(code(c[0])),
+            len => {
+                let at = tables.store.len() as u32;
+                tables.store.push(len as u32);
+                for &l in c {
+                    tables.store.push(code(l));
+                }
+                let (a, b) = (code(c[0]), code(c[1]));
+                if len == 2 {
+                    tables.watch[a as usize].push(BIN | b);
+                    tables.watch[b as usize].push(BIN | a);
+                } else {
+                    tables.watch[a as usize].push(at);
+                    tables.watch[b as usize].push(at);
+                }
+            }
+        }
+    }
+    Ok((tables, units, empty))
+}
+
+impl<'c, 'a> Checker<'c, 'a> {
+    /// Every clause of `f` loaded, and its unit clauses set and propagated at
+    /// the root. None when the units alone, or a clause with no literal, run
+    /// into a conflict: then every clause follows by propagation, and the
+    /// caller steps aside, as this pass does (`root-conflict`).
+    pub(crate) fn new(f: &Formula, clock: &'c mut Clock<'a>) -> Result<Option<Checker<'c, 'a>>, End> {
+        let (tables, units, empty) = load_checker(f, clock)?;
+        let mut p = Prop::over(tables, clock, f.vars.max(0) as usize, empty);
+        if p.ok {
+            p.set_units(&units)?;
+        }
+        drop(units);
+        Ok(if p.ok { Some(Checker { p }) } else { None })
+    }
+
+    /// "Not both a and b" follows by propagation alone for every b of
+    /// `others`, as the checker of a `rup` step tries it: setting a true runs
+    /// into a conflict, or sets b false, or b set true beside it runs into
+    /// one. Literals as numbers (2 * variable, + 1 when negative). Nothing
+    /// stays set. (This pass's step 5 tries its "not both" clauses so.)
+    pub(crate) fn excludes(&mut self, a: Lit, others: &[Lit]) -> Result<bool, End> {
+        let p = &mut self.p;
+        debug_assert_eq!(p.trail.len(), p.root);
+        p.clock.pay(others.len() as u64 + 1)?;
+        let base = p.trail.len();
+        match p.val[a as usize] {
+            // false at the root: a alone runs into a conflict
+            -1 => return Ok(true),
+            // true at the root: every b has to be false, or fail, on its own
+            1 => {}
+            _ => {
+                p.set(a, ASSUMED);
+                if !matches!(p.propagate()?, Hit::Quiet) {
+                    p.back(base);
+                    return Ok(true);
+                }
+            }
+        }
+        for &b in others {
+            match p.val[b as usize] {
+                -1 => continue,
+                1 => {
+                    p.back(base);
+                    return Ok(false);
+                }
+                _ => {}
+            }
+            let mark = p.trail.len();
+            p.set(b, ASSUMED);
+            let conflict = !matches!(p.propagate()?, Hit::Quiet);
+            p.back(mark);
+            if !conflict {
+                p.back(base);
+                return Ok(false);
+            }
+        }
+        p.back(base);
+        Ok(true)
+    }
+
+    /// "Not a" follows by propagation alone: setting a true runs into a
+    /// conflict.
+    pub(crate) fn fails(&mut self, a: Lit) -> Result<bool, End> {
+        let p = &mut self.p;
+        debug_assert_eq!(p.trail.len(), p.root);
+        p.clock.pay(1)?;
+        match p.val[a as usize] {
+            -1 => Ok(true),
+            1 => Ok(false),
+            _ => {
+                let base = p.trail.len();
+                p.set(a, ASSUMED);
+                let conflict = !matches!(p.propagate()?, Hit::Quiet);
+                p.back(base);
+                Ok(conflict)
+            }
+        }
+    }
+}
 
 #[cfg(test)]
 mod tests {

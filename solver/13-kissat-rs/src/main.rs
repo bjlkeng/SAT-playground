@@ -72,6 +72,7 @@ pub mod structkara;
 pub mod structcount;
 pub mod structdd;
 pub mod structnum;
+pub mod structexcl;
 pub mod structmatch;
 pub mod structpair;
 pub mod structparity;

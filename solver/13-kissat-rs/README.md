@@ -19075,6 +19075,229 @@ three tracks under work limits.
 `answered.tsv`, `merge.py`, `checks/`. Default build
 `solver/13-j100-partson-snapshot` (5e4fc69f).
 
+## Implied "not both" clauses for the matching pass (2026-12-21; bead `SAT-playground-d96.47`; `--structexcl`, off by default)
+
+**The question.** The structure map found ten hard formulas, five of them
+unsolved by the default, where the matching pass (Hall's test before the
+search) would refute the formula if it saw the right at-most-one
+constraints. The formulas write those constraints with auxiliary variables
+or through gates, and the matching pass reads an at-most-one constraint only
+from the file's own two-literal clauses. Can a reading step find them by
+unit propagation, and hand them to the pass, at almost no cost where they
+are not there?
+
+**Terms.** A *row* is a clause the matching pass uses as "at least one of
+these"; a *column* is an at-most-one constraint over literals of rows.
+*Hall's condition*: k rows that share no literal need k different columns,
+so fewer columns refute the formula. A *RUP clause* is one that unit
+propagation proves: setting all its literals false propagates to a
+conflict. A *failed literal* is one whose setting propagates to a conflict;
+it is false in every model. The *proof gate* is the repository's checker
+(drat-trim and VeriPB, the checker of the pseudo-Boolean proof the stage
+writes).
+
+**What the step does.**
+
+1. It takes the rows the matching pass picks: clauses whose every literal
+   has a partner in a two-literal clause, the shortest first, no two
+   sharing a literal.
+2. It sets every literal of those rows true in turn, from the root, and
+   propagates over every clause but the rows of three or more literals.
+   Every other row literal that comes out false gives a RUP clause
+   "not both". A literal whose setting runs into a conflict is failed: it
+   gets no column, and its row needs one of its other literals.
+3. It builds the columns from the file's pairs and the implied ones: first
+   by the matching pass's own rule (a column grows by the candidate with
+   the most partners in the whole graph); when that matching is not short,
+   by a second rule (a column grows by the open candidate that excludes the
+   most of the other open candidates).
+4. It tests Hall's condition with the matching pass's own code: the largest
+   matching of rows to columns, and when a row is left out, the rows an
+   alternating search reaches and their columns.
+5. Before anything is written, every implied pair and failed literal of
+   that witness is derived again by unit propagation over every clause of
+   the input, with another propagator (the pairing pass's), as VeriPB will
+   derive the proof's `rup` lines. With no proof file this check is the
+   only one.
+6. The proof: each failed literal's "not x" and each implied pair's "not
+   both" as a `rup` line, then the matching pass's lines (every column's
+   at-most-one constraint by cutting planes, the sum of rows and columns,
+   which reads 0 >= 1).
+
+**Example.** Four pigeons p, q, r, s and three holes; the rows `(p1 ∨ p2 ∨
+p3)`, `(q1 ∨ q2 ∨ q3)`, `(r1 ∨ r2 ∨ r3)`, `(s1 ∨ s2 ∨ s3)`. Holes 1 and 3
+are written pairwise ("not both p1 and q1", and so on). Hole 2 is a
+sequential counter with auxiliary variables a, b, c (a: p2 is in the hole;
+b: p2 or q2; c: p2, q2 or r2): `(¬p2 ∨ a) (¬q2 ∨ b) (¬a ∨ b) (¬q2 ∨ ¬a)
+(¬r2 ∨ c) (¬b ∨ c) (¬r2 ∨ ¬b) (¬s2 ∨ ¬c)`. No two-literal clause joins two
+of p2, q2, r2, s2, so no column of the matching pass holds two of them: it
+matches all six of its rows (the four pigeons and two of the counter's
+clauses) on six columns, and refutes nothing.
+
+| probe | unit propagation over the clauses that are not rows of three literals | row literals set false |
+|---|---|---|
+| p2 | a, then b, then c; `(¬q2 ∨ ¬a)` gives ¬q2, `(¬r2 ∨ ¬b)` ¬r2, `(¬s2 ∨ ¬c)` ¬s2 | q2, r2, s2 |
+| q2 | b, then c; `(¬q2 ∨ ¬a)` gives ¬a, then `(¬p2 ∨ a)` ¬p2; ¬r2, ¬s2 | p2, r2, s2 |
+| r2 | c, so ¬s2; `(¬r2 ∨ ¬b)` gives ¬b, then ¬a, ¬q2 and ¬p2 | p2, q2, s2 |
+| s2 | ¬c, so ¬r2 and ¬b, then ¬q2, ¬a and ¬p2 | p2, q2, r2 |
+
+Hole 2 is now the column {p2, q2, r2, s2}: four rows, three columns, no
+model. The solver writes six `rup` lines (one for each pair of hole 2),
+three columns' at-most-one constraints, the sum, and the empty clause; the
+gate accepts it (`log/implied-2026-12-21/toyproof/readme_toy.cnf`).
+
+**Why the rows of three or more literals stay out of the propagation, and
+why a second rule for the columns.** Measured first with a Python mirror of
+the step on the ten targets (`log/implied-2026-12-21/proto/`):
+
+| propagation over | columns | `mchess` (7) | `php18` | `satch2ways` (2) |
+|---|---|---|---|---|
+| every clause | the matching pass's rule | 0 of the 2 tried (`mchess18-35`, `mchess22-45`) | not refuted | `15u` refuted (`16w` not run) |
+| every clause | a clique for every literal, the largest first | 0 of the 2 tried | refuted | not run |
+| every clause but the rows | either rule | 0 of the 2 tried | not refuted | not run |
+| every clause but the rows of three or more literals | the matching pass's rule | 0 of 7 | not refuted | 2 refuted |
+| the same | a clique for every literal, the largest first | 7 refuted | refuted | 2 refuted (the cover alone 200 to 280 s of Python) |
+| the same | the second rule | 7 refuted | refuted | 2 refuted (the cover 4.4 to 4.6 s) |
+
+Through a row ("at least one of these"), propagation links literals of
+different at-most-one constraints, and the columns split. Leaving every row
+out loses the counters, whose own two-literal clauses are among the rows
+the matching pass picks. The chessboards' generator adds "not both" pairs
+between dominoes of different columns (to break symmetries; they are not
+implied by the rest), and a column grown from the literal with the most
+partners in the whole graph takes such a partner first and then no more of
+its own square. Counting partners among the open candidates fixes that:
+square w's dominoes d1, d2, d3 exclude each other, d1 and a domino e of
+another square are joined by an added pair, and grown from d1 the open
+candidates are d2, d3 and e; d2 and d3 each exclude one other open
+candidate, e none, so the column takes d2 and d3. Columns as the largest
+cliques first, which the structure map proposed, find the same shortages
+here at the cost of a clique for every literal.
+
+**Result: the step refutes all ten targets at the root, five of them
+unsolved by the default, each in under 0.4 s, every proof accepted by the
+gate.** With the step alone in the stage (stock options, `--structexcl=1`,
+the search stopped before its first conflict; the census of the final build,
+`log/implied-2026-12-21/census2.jsonl`; the same runs of an earlier build
+with their proofs through the gate, 10 of 10, in `log/implied-2026-12-21/try/`,
+and the final build's proofs with the shipped defaults below):
+
+| formula | default of 2026-12-16 | rows / columns of the witness | implied pairs / failed literals in the proof | the step's work, time |
+|---|---|---|---|---|
+| `satch2ways16w` | no answer in 1,800 s | 17 / 16 | 2,176 / 0 | 12.8M ticks, 0.34 s |
+| `satch2ways15u` | 1,215 s | 16 / 15 | 1,800 / 0 | 11.8M ticks, 0.31 s |
+| `mchess20-mixed-35` | no answer | 193 / 192 | 412 / 1 | 103K ticks, 5 ms |
+| `mchess22-mixed-25`, `-35`, `-45` | no answer | 235 / 234 | 461 to 464 / 1 | 144K ticks, 9 to 12 ms |
+| `mchess18-mixed-35` | 605 s | 155 / 154 | 341 / 2 | 71K ticks, 3 ms |
+| `mchess20-mixed-25`, `-45` | 1,674 s, 841 s | 193 / 192 | 414, 408 / 1, 3 | 102K and 103K ticks, 5 and 7 ms |
+| `php18-mixed-35` | 824 s | 19 / 18 | 2,168 / 0 | 243K ticks, 6 ms |
+
+`satch2ways` falls by the matching pass's own rule on the larger graph (1.6
+million implied pairs); the chessboards and `php18` by the second rule.
+With the shipped defaults around it (`--structexcl=1` on top), at seeds 0,
+1 and 2 and the default's limit of 1,800 s, every one of the 30 runs is
+refuted by the step before the search, with no conflict, in 0.0 to 0.2 s
+for the chessboards and `php18` and 3.2 and 3.6 s for the two `satch2ways`
+(most of it the other passes of the stage), and all 30 proofs pass the
+gate (`log/implied-2026-12-21/targets-a/results.tsv`). The three seeds give
+the same run: the stage does not use the seed.
+
+**The census of the 1,146 formulas of the 2023, 2024 and 2025 tracks**
+(with the matching pass and the step alone in the stage, stopped before
+the search, on the final build; `log/implied-2026-12-21/census.py`,
+`census2.jsonl`, `census_report.py`; a first census of an earlier build,
+`census1.jsonl`, gave every formula the same status):
+
+| the step's line | formulas |
+|---|---|
+| refuted | 20 (the ten targets; `mchess16` 3, `mchess18-25` and `-45`, `php15` to `php18-15percent`, `php17-35`, which the default solves in 0.07 to 357 s) |
+| nothing refuted (`none`) | 719 |
+| its limit reached (20M ticks) | 209 (while loading the clauses or probing 115, building the graph 39, the second cover 50, picking the rows 4, the first cover 1) |
+| the input's units conflict at the root (`root-conflict`) | 10 |
+| refuted before by the matching pass (`skipped`) | 58 |
+| more clauses than the stage takes (`overflow`) | 129 |
+| died while being read (`17.normalised`, the 16 GB limit) | 1 |
+
+No formula that the default finds a model for is refuted. What the step
+costs where it finds nothing (938 formulas): 751K ticks and 18 ms in the
+middle, 20M ticks (its limit) and 0.84 s at the 90th percentile, 8.4 s at
+the most; 267 s over all 938, of which 231 s on the 209 that reach the
+limit (middle 0.7 s) and 35 s on the 719 that say `none` (middle 5 ms, 1.2 s
+at the most). The two slowest (`shuffling-2-s1480152728`,
+`valves-gates-1-k617`, 8.4 and 8.1 s) are formulas of 1.6 and 3.1 million
+clauses where every probe runs far and a unit of the step's work costs
+about 60 ns instead of 5 to 12 (random reads of the clauses; keeping the
+two-literal clauses as one list of implications instead of one list each
+saved 5%). Where the step reaches its limit while probing, it could not
+finish there under any limit near its own.
+
+**The same search where it finds nothing.** With the shipped defaults,
+the option on against off, both runs to 20,000 conflicts (seed 0, 1,200 s
+at the most), on every formula where the census says `limit` or
+`root-conflict` and every third where it says `none` (459 formulas;
+`log/implied-2026-12-21/same-a/`, `compare.py`): 455 have the same search,
+every field of the work-clock line equal but `ticks` and `work`, which are
+higher by the step's own work exactly, and every line of the passes before
+and behind the step equal (the enumeration's wall-time field `ms=` left
+out); 4 (`lockchart-group1` L190 to L220) were cut by the wall limit in
+both runs; none differs. With the option off the build is the build
+before: the 100 medium formulas under work limits of 2G
+(`tools/as_baseline.py`, set `default`) and the 9 of the stock set are
+identical in every exact field to the tables of 5e4fc69f
+(`log/partson-2026-12-20/sample/new-plain`, `new-stock`), and the matching
+pass's own line in the census is the line of its census of 2026-12-06 on
+all 1,146 formulas, its work included.
+
+**The exact-cover formulas of the follow-up** (`x9-12001`, `x9-12014`,
+`case6`; `plan/structure-map-followup.md`, section 3): the step says `none`
+on all three and finds no pair beyond the file's own (`new_edges=0`). On
+`case6` the two missing exclusions, "not both 595 and 589" and "not both 595
+and 546", are not found: literal 595 is in none of the 82 rows the
+matching pass picks (rows share no literal, and every option covers two of
+the 480 exactly-one constraints), and the file writes the two as one clause
+with a literal twice, `(¬546 ∨ ¬595 ∨ ¬589 ∨ ¬595)`, whose rows hold five
+and six literals. Nothing changes on the three, as expected (two have
+models, and no shortage is known on `case6`).
+
+**What it means.** The argument the matching pass already makes refutes
+all ten formulas once a reader hands it the at-most-one constraints the
+encoding hides; the reader is unit propagation, which needs no guess of the
+encoding (counters, splits, gates). The measured reach is the structure
+map's ten and ten more of the same three families that the default solves
+already. Elsewhere, on 938 formulas, it finds nothing: in the middle that
+costs 18 ms, on the large formulas up to its limit (0.7 s in the middle,
+8 s on two).
+
+**Caveats.** The counting pass is not handed the new columns: the matching
+pass alone gets all ten, and the counting pass's own code is older (no
+memory guard, no work clock of the pass's kind). The step uses the matching
+pass's rows, picked by the file's partners; rows whose literals have only
+implied partners are not taken (a second selection after the probing would
+take them; on the targets the first is enough). It redoes the matching
+pass's choice of rows (10M to 14M ticks on the largest formulas) instead of
+being handed them. The count reader's at-most-one constraints were not
+tried as columns (bead `d96.51` builds that for the demand check); they
+would not help `satch2ways`, whose at-most-one constraints go through gates,
+not counters. The 2026 holdout was not read.
+
+**Names.** Option `structexcl` (off by default) and its limit
+`structexclticks` (20,000K); `src/structexcl.rs` (the probing),
+`src/structmatch.rs` (`excl_work`, `graph`, `cover_grow`, `recheck`, and the
+matching pass's `rows`, `columns`, `cover` split out of its `read`),
+`src/structpair.rs` (`Checker`); `tests/structexcl.rs`. Frozen builds
+`solver/13-j101-implied-snapshot` (the first census), `13-j102-before-snapshot`
+(the build before, 5e4fc69f, the same binary as `13-j100`),
+`13-j103-implied-snapshot` (18c78b71, the final build: the checks and the
+final census). `log/implied-2026-12-21/`: `proto/` (the Python mirror),
+`toyproof/`, `try/` (the targets alone, and their gate; `dump_*.txt`, the
+pairs of the exact-cover formulas from a scratch build), `census.py`,
+`census1.jsonl`, `census2.jsonl`, `census_report.py`, `check.sh` and
+`check-a.txt`, `compare.py`, `targets.py`, `targets-a/`, `same-jobs.tsv`,
+`same-a/`, `review-r1.txt`, `review-r1b.txt`, `review-r2.txt`. Follow-up
+beads: `d96.88` (the cost on large formulas), `d96.89` (rows with implied
+partners only), `d96.90` (the pairs for the counting pass and the demand
+check).
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit

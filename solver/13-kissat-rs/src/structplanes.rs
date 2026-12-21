@@ -289,6 +289,7 @@ pub fn run(
         ("structnum", 0),
         ("structpair", 0),
         ("structmatch", 0),
+        ("structexcl", 0),
         ("structweigh", 0),
         ("structarith", 0),
         ("structsort", 0),

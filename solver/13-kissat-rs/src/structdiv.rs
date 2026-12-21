@@ -960,6 +960,7 @@ fn new_sub() -> Box<crate::internal::Solver> {
         ("structnum", 0),
         ("structpair", 0),
         ("structmatch", 0),
+        ("structexcl", 0),
         // the cutting-planes pass and the input enumeration (on by default
         // since 2026-12-11) are steps of the main run's stage
         ("structplanes", 0),

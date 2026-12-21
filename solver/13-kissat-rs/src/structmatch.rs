@@ -54,7 +54,8 @@
 //! it is made, a list that grows with what is found only through the
 //! guard). A "no" ends every loop at once and the pass has derived nothing.
 
-use crate::structpair::{grow, table, table_of, Clock, End, Table, Why};
+use crate::structexcl::Probed;
+use crate::structpair::{grow, table, table_of, Checker, Clock, End, Table, Why};
 use crate::structproof::Writer;
 use crate::structure::{Derived, Formula};
 use std::sync::atomic::AtomicBool;
@@ -151,18 +152,45 @@ impl Res {
 struct Net {
     /// The rows: clauses of the file, by index.
     rows: Table<u32>,
-    /// By literal: its column + 1; 0 for a literal that is in no row.
+    /// By literal: its column + 1; 0 for a literal that is in no row, and
+    /// (with the implied pairs of option `structexcl`) for a failed row
+    /// literal, which is false in every model and in no column.
     col_of: Table<u32>,
     columns: usize,
     /// What a row literal excludes among the rows' literals, with the pair
-    /// clause that says so: literal x's partners are
+    /// clause that says so (or `IMPLIED`): literal x's partners are
     /// `nbr[start[x]..start[x + 1]]`, in rising order, none twice.
     start: Table<u32>,
     nbr: Table<(u32, u32)>,
 }
 
+/// In a list of partners, for a pair that is no clause of the file but one
+/// that unit propagation implies (option `structexcl`, src/structexcl.rs).
+/// It sorts after every clause index, so a pair that is a clause of the file
+/// too keeps the clause.
+const IMPLIED: u32 = u32::MAX;
+
+/// What steps 1 and 2 leave.
+struct Rows {
+    /// The rows: clauses of the file, by index.
+    rows: Table<u32>,
+    /// By literal: its row + 1, 0 for a literal that is in no row.
+    row_of: Table<u32>,
+    row_literals: u64,
+    /// By literal: how many pair clauses of the file it is in.
+    deg: Table<u32>,
+}
+
 /// Steps 1 to 3. None: there is nothing to match.
 fn read(f: &Formula, clock: &mut Clock, res: &mut Res) -> Result<Option<Net>, End> {
+    match rows(f, clock, res)? {
+        Some(r) => columns(f, r, clock, res),
+        None => Ok(None),
+    }
+}
+
+/// Steps 1 and 2. None: there is no pair, or no row.
+fn rows(f: &Formula, clock: &mut Clock, res: &mut Res) -> Result<Option<Rows>, End> {
     let n = f.len();
     let nl = 2 * (f.vars.max(0) as usize + 1);
     // the pass's numbers are 32 bits wide: clause indices, literals, places
@@ -230,6 +258,14 @@ fn read(f: &Formula, clock: &mut Clock, res: &mut Res) -> Result<Option<Net>, En
     drop(cand);
     res.rows = Some(rows.len());
     res.row_literals = Some(row_literals);
+    Ok(Some(Rows { rows, row_of, row_literals, deg }))
+}
+
+/// Step 3: the columns, from the pair clauses of the file.
+fn columns(f: &Formula, r: Rows, clock: &mut Clock, res: &mut Res) -> Result<Option<Net>, End> {
+    let n = f.len();
+    let nl = 2 * (f.vars.max(0) as usize + 1);
+    let Rows { rows, row_of, row_literals, deg } = r;
     // 3: the columns. First what the rows' literals exclude among themselves
     clock.step("columns");
     clock.pay(n as u64 + 2 * nl as u64)?;
@@ -288,12 +324,29 @@ fn read(f: &Formula, clock: &mut Clock, res: &mut Res) -> Result<Option<Net>, En
     }
     start[nl] = kept as u32;
     nbr.truncate(kept);
+    let (col_of, columns, largest) = cover(f, &rows, &row_of, row_literals, deg, &start, &nbr, most, None, clock)?;
+    res.columns = Some(columns);
+    res.largest_column = Some(largest);
+    Ok(Some(Net { rows, col_of, columns, start, nbr }))
+}
+
+/// The columns of step 3: the rows' literals, the one with the most partners
+/// first; one that has no column yet starts one, and the column grows by a
+/// literal that every member excludes. `deg` is a table by literal that the
+/// cover may write (it becomes a literal's place in that order). A literal
+/// that `failed` marks gets no column. Returns, by literal, its column + 1,
+/// the number of columns and the size of the largest.
+#[allow(clippy::too_many_arguments)]
+fn cover(f: &Formula, rows: &[u32], row_of: &[u32], row_literals: u64, deg: Table<u32>, start: &[u32], nbr: &[(u32, u32)], most: usize, failed: Option<&[bool]>, clock: &mut Clock) -> Result<(Table<u32>, usize, usize), End> {
+    let nl = row_of.len();
     // the rows' literals, the one with the most partners first
     let mut order: Table<u32> = table(clock, row_literals as usize)?;
     clock.pay(sort_cost(row_literals as usize) + 3 * row_literals)?;
     for &i in rows.iter() {
         for &l in f.clause(i as usize) {
-            order.push(code(l) as u32);
+            if failed.map_or(true, |t| !t[code(l)]) {
+                order.push(code(l) as u32);
+            }
         }
     }
     order.sort_unstable_by_key(|&x| (std::cmp::Reverse(start[x as usize + 1] - start[x as usize]), x));
@@ -356,9 +409,7 @@ fn read(f: &Formula, clock: &mut Clock, res: &mut Res) -> Result<Option<Net>, En
         }
         largest = largest.max(size);
     }
-    res.columns = Some(columns as usize);
-    res.largest_column = Some(largest);
-    Ok(Some(Net { rows, col_of, columns: columns as usize, start, nbr }))
+    Ok((col_of, columns as usize, largest))
 }
 
 const FAR: u32 = u32::MAX;
@@ -368,7 +419,9 @@ const FAR: u32 = u32::MAX;
 /// matched.
 fn matching(f: &Formula, net: &Net, clock: &mut Clock) -> Result<(Table<u32>, usize), End> {
     let nr = net.rows.len();
-    let column = |l: i32| net.col_of[code(l)] as usize - 1;
+    // (a literal with no column is a failed one, which no row can take: only
+    // with the implied pairs of option `structexcl`)
+    let column = |l: i32| (net.col_of[code(l)] as usize).checked_sub(1);
     let mut of_row: Table<u32> = table_of(clock, nr, 0)?;
     let mut of_col: Table<u32> = table_of(clock, net.columns, 0)?;
     let mut matched = 0usize;
@@ -377,7 +430,7 @@ fn matching(f: &Formula, net: &Net, clock: &mut Clock) -> Result<(Table<u32>, us
         let c = f.clause(net.rows[r] as usize);
         clock.pay(c.len() as u64 + 1)?;
         for &l in c {
-            let k = column(l);
+            let Some(k) = column(l) else { continue };
             if of_col[k] == 0 {
                 of_col[k] = r as u32 + 1;
                 of_row[r] = k as u32 + 1;
@@ -416,7 +469,8 @@ fn matching(f: &Formula, net: &Net, clock: &mut Clock) -> Result<(Table<u32>, us
             let c = f.clause(net.rows[r] as usize);
             clock.pay(c.len() as u64 + 1)?;
             for &l in c {
-                let holder = of_col[column(l)];
+                let Some(k) = column(l) else { continue };
+                let holder = of_col[k];
                 if holder == 0 {
                     reachable = true;
                 } else if dist[holder as usize - 1] == FAR {
@@ -446,6 +500,7 @@ fn matching(f: &Formula, net: &Net, clock: &mut Clock) -> Result<(Table<u32>, us
                     clock.pay(1)?;
                     let k = column(c[pos[r] as usize]);
                     pos[r] += 1;
+                    let Some(k) = k else { continue };
                     let holder = of_col[k];
                     if holder == 0 {
                         via[r] = k as u32;
@@ -495,8 +550,15 @@ struct Witness {
     members: Table<u32>,
     first: Table<u32>,
     /// The pair clauses of the columns, a column after the other, a column's
-    /// in the order (0,1) (0,2) (1,2) (0,3) (1,3) (2,3) ...
+    /// in the order (0,1) (0,2) (1,2) (0,3) (1,3) (2,3) ... (`IMPLIED` for a
+    /// pair that unit propagation implies)
     ids: Table<u32>,
+    /// The rows' failed literals (option `structexcl` alone): each is false in
+    /// every model, in no column, and stated as "not x" in the proof.
+    failed: Table<u32>,
+    /// The implied pairs the columns use, in the order of their `IMPLIED` in
+    /// `ids`: the earlier literal of the column and the later.
+    implied: Table<(u32, u32)>,
     /// The terms its proof writes: literals, line numbers and operators.
     terms: u64,
     /// The longest proof line, in characters.
@@ -505,9 +567,12 @@ struct Witness {
 
 /// Step 5: the rows an alternating search reaches from a row without a
 /// column, their columns, and the check of the claim from the file alone.
-fn witness(f: &Formula, net: &Net, of_col: &[u32], clock: &mut Clock) -> Result<Witness, End> {
+/// With the implied pairs of option `structexcl`, `failed` marks the row
+/// literals that are in no column: those, and the pairs of a column that are
+/// no clause of the file, are listed, and `recheck` derives them again.
+fn witness(f: &Formula, net: &Net, of_col: &[u32], failed: Option<&[bool]>, clock: &mut Clock) -> Result<Witness, End> {
     let nr = net.rows.len();
-    let column = |l: i32| net.col_of[code(l)] as usize - 1;
+    let column = |l: i32| (net.col_of[code(l)] as usize).checked_sub(1);
     clock.step("witness");
     clock.pay(nr as u64 + net.columns as u64)?;
     let mut matched: Table<bool> = table_of(clock, nr, false)?;
@@ -535,7 +600,7 @@ fn witness(f: &Formula, net: &Net, of_col: &[u32], clock: &mut Clock) -> Result<
         clock.pay(c.len() as u64 + 1)?;
         size += c.len();
         for &l in c {
-            let k = column(l);
+            let Some(k) = column(l) else { continue };
             if in_cols[k] {
                 continue;
             }
@@ -562,8 +627,10 @@ fn witness(f: &Formula, net: &Net, of_col: &[u32], clock: &mut Clock) -> Result<
     }
     drop(reached);
     rows.sort_unstable();
-    // (a) the rows are clauses with no literal twice, and they share none
+    // (a) the rows are clauses with no literal twice, and they share none;
+    // a literal in no column is a failed one (option `structexcl`), listed
     let mut lits: Table<(u32, u32)> = table(clock, size)?;
+    let mut fails: Table<u32> = Table::new();
     for (k, &i) in rows.iter().enumerate() {
         let i = i as usize;
         if (k > 0 && rows[k - 1] as usize == i) || f.taut[i] || f.dup[i] || f.clause(i).is_empty() {
@@ -572,7 +639,13 @@ fn witness(f: &Formula, net: &Net, of_col: &[u32], clock: &mut Clock) -> Result<
         for &l in f.clause(i) {
             let col = net.col_of[code(l)];
             if col == 0 {
-                return Err(clock.end(Why::Check));
+                if !failed.is_some_and(|t| t[code(l)]) {
+                    return Err(clock.end(Why::Check));
+                }
+                if fails.len() == fails.capacity() {
+                    grow(clock, &mut fails, 1)?;
+                }
+                fails.push(code(l) as u32);
             }
             lits.push((code(l) as u32, col));
         }
@@ -586,20 +659,26 @@ fn witness(f: &Formula, net: &Net, of_col: &[u32], clock: &mut Clock) -> Result<
     let mut members: Table<u32> = table(clock, size)?;
     let mut first: Table<u32> = table(clock, rows.len() + 1)?;
     for (k, &(x, col)) in lits.iter().enumerate() {
+        if col == 0 {
+            // a failed literal: in no column (they come first)
+            continue;
+        }
         if k == 0 || lits[k - 1].1 != col {
             if first.len() + 1 >= rows.len() {
                 return Err(clock.end(Why::Check));
             }
-            first.push(k as u32);
+            first.push(members.len() as u32);
         }
         members.push(x);
     }
-    first.push(size as u32);
+    first.push(members.len() as u32);
     drop(lits);
-    // (c) every two literals of a column are a pair clause of the file
+    // (c) every two literals of a column are a pair clause of the file, or a
+    // pair that unit propagation implies (option `structexcl`), listed
     let mut wanted = 0u64;
-    let mut terms = rows.len() as u64 + first.len() as u64 + 8;
-    let mut longest = rows.len() + first.len() + 4;
+    // (a failed literal's "not x" is a line of two terms, and two more in the sum)
+    let mut terms = rows.len() as u64 + first.len() as u64 + 8 + 4 * fails.len() as u64;
+    let mut longest = rows.len() + first.len() + 4 + fails.len();
     for c in 0..first.len() - 1 {
         let k = (first[c + 1] - first[c]) as u64;
         wanted = wanted.saturating_add(k * (k - 1) / 2);
@@ -612,6 +691,7 @@ fn witness(f: &Formula, net: &Net, of_col: &[u32], clock: &mut Clock) -> Result<
         return Err(clock.end(Why::Size));
     }
     let mut ids: Table<u32> = table(clock, wanted as usize)?;
+    let mut implied: Table<(u32, u32)> = Table::new();
     for c in 0..first.len() - 1 {
         let m = &members[first[c] as usize..first[c + 1] as usize];
         for t in 1..m.len() {
@@ -621,9 +701,21 @@ fn witness(f: &Formula, net: &Net, of_col: &[u32], clock: &mut Clock) -> Result<
             let partners = &net.nbr[s..e];
             for &other in &m[..t] {
                 let i = match partners.binary_search_by_key(&other, |p| p.0) {
-                    Ok(at) => partners[at].1 as usize,
+                    Ok(at) => partners[at].1,
                     Err(_) => return Err(clock.end(Why::Check)),
                 };
+                if i == IMPLIED {
+                    // no clause of the file: `recheck` derives it again, and
+                    // the proof states it as a line of three terms
+                    if implied.len() == implied.capacity() {
+                        grow(clock, &mut implied, 1)?;
+                    }
+                    implied.push((other, m[t]));
+                    ids.push(IMPLIED);
+                    terms = terms.saturating_add(3);
+                    continue;
+                }
+                let i = i as usize;
                 // the clause itself, read again: it says "not both" of these two
                 match pair(f, i) {
                     Some((a, b)) if (a, b) == (other as usize, m[t] as usize) || (b, a) == (other as usize, m[t] as usize) => {}
@@ -635,14 +727,63 @@ fn witness(f: &Formula, net: &Net, of_col: &[u32], clock: &mut Clock) -> Result<
     }
     // a line number has 20 digits at the most, with an operator 23 characters
     let longest = longest.saturating_mul(24);
-    Ok(Witness { rows, members, first, ids, terms, longest })
+    Ok(Witness { rows, members, first, ids, failed: fails, implied, terms, longest })
+}
+
+/// Step 5 for option `structexcl`: every failed literal of the witness's rows
+/// and every pair of its columns that is no clause of the file, derived again
+/// by unit propagation over every clause of the input, as the checker of the
+/// proof's `rup` lines will derive them. The propagator is the pairing
+/// pass's (`structpair::Checker`), loaded here, and knows nothing of the
+/// probing that found them. None: the input's units alone run into a
+/// conflict at the root; Some(false): something did not follow.
+fn recheck(f: &Formula, wit: &Witness, clock: &mut Clock) -> Result<Option<bool>, End> {
+    clock.step("recheck");
+    let mut ch = match Checker::new(f, clock)? {
+        Some(ch) => ch,
+        None => return Ok(None),
+    };
+    for &x in wit.failed.iter() {
+        if !ch.fails(x)? {
+            return Ok(Some(false));
+        }
+    }
+    for &(a, b) in wit.implied.iter() {
+        if !ch.excludes(b, &[a])? {
+            return Ok(Some(false));
+        }
+    }
+    Ok(Some(true))
 }
 
 /// Step 6. Returns the lines written and the line number of the empty
-/// clause. `line` and `sum` are buffers with room for the longest line.
-fn write_proof(w: &mut Writer, wit: &Witness, line: &mut String, sum: &mut String) -> std::io::Result<(u64, u64)> {
+/// clause. `line` and `sum` are buffers with room for the longest line, and
+/// `rup` has room for a number for every failed literal and implied pair.
+fn write_proof(w: &mut Writer, wit: &Witness, line: &mut String, sum: &mut String, rup: &mut Table<u64>) -> std::io::Result<(u64, u64)> {
     use std::fmt::Write as _;
     let mut lines = 0u64;
+    // first what unit propagation implies (option `structexcl` alone): "not
+    // x" for a failed literal, "not both" for an implied pair
+    rup.clear();
+    for &x in wit.failed.iter() {
+        rup.push(w.rup(&[-dimacs(x)])?);
+        lines += 1;
+    }
+    for &(a, b) in wit.implied.iter() {
+        rup.push(w.rup(&[-dimacs(a), -dimacs(b)])?);
+        lines += 1;
+    }
+    // the constraint of a column's pair: a clause of the file (clause i is
+    // constraint i + 1) or the next of the lines just written
+    let mut next = wit.failed.len();
+    let mut pair_id = |at: usize| -> u64 {
+        if wit.ids[at] == IMPLIED {
+            next += 1;
+            rup[next - 1]
+        } else {
+            wit.ids[at] as u64 + 1
+        }
+    };
     sum.clear();
     // the rows are clauses of the file: clause i is constraint i + 1
     for (k, &i) in wit.rows.iter().enumerate() {
@@ -660,13 +801,13 @@ fn write_proof(w: &mut Writer, wit: &Witness, line: &mut String, sum: &mut Strin
         }
         // at most one of the first t + 1, from the first t and the t pairs
         // of the next literal
-        let mut cur = wit.ids[at] as u64 + 1;
+        let mut cur = pair_id(at);
         at += 1;
         for t in 2..m.len() {
             line.clear();
             let _ = write!(line, "{} {} *", cur, t - 1);
             for _ in 0..t {
-                let _ = write!(line, " {} +", wit.ids[at] as u64 + 1);
+                let _ = write!(line, " {} +", pair_id(at));
                 at += 1;
             }
             let _ = write!(line, " {} d", t);
@@ -674,6 +815,10 @@ fn write_proof(w: &mut Writer, wit: &Witness, line: &mut String, sum: &mut Strin
             lines += 1;
         }
         let _ = write!(sum, " {} +", cur);
+    }
+    // a failed literal meets its opposite in its "not x"
+    for &id in &rup[..wit.failed.len()] {
+        let _ = write!(sum, " {} +", id);
     }
     // every row literal meets its opposite in its column: 0 >= rows - columns
     w.pol(sum)?;
@@ -735,39 +880,10 @@ fn steps(f: &Formula, derived: &mut Derived, clock: &mut Clock, res: &mut Res) -
     if matched >= net.rows.len() {
         return Ok(());
     }
-    let wit = witness(f, &net, &of_col, clock)?;
+    let wit = witness(f, &net, &of_col, None, clock)?;
     drop(of_col);
     drop(net);
-    // 6: the proof. Paid in one piece and its buffers made first, so that
-    // from the first line on only a failed write can end it. (Paid, and the
-    // buffers made, with a proof file or without one: the pass's verdict and
-    // its work are the same whether a proof was asked for or not.)
-    clock.step("proof");
-    clock.pay(wit.terms)?;
-    let mut line = String::new();
-    let mut sum = String::new();
-    if crate::room::ask(2 * wit.longest as u64).is_err() || line.try_reserve_exact(wit.longest).is_err() || sum.try_reserve_exact(wit.longest).is_err() {
-        return Err(clock.end(Why::NoRoom));
-    }
-    let mut lines = 0u64;
-    let mut id = 0u64;
-    if let Some(w) = derived.proof.as_mut() {
-        if w.failed {
-            return Err(clock.end(Why::Proof));
-        }
-        match write_proof(w, &wit, &mut line, &mut sum) {
-            Ok((n, empty)) => {
-                lines = n;
-                id = empty;
-            }
-            Err(_) => {
-                w.failed = true;
-                return Err(clock.end(Why::Proof));
-            }
-        }
-    }
-    // the empty clause, handed over as the counting pass hands it over
-    derived.add(&[], id);
+    let lines = prove(derived, &wit, clock)?;
     res.status = "refuted";
     res.witness = Some((wit.rows.len(), wit.first.len() - 1));
     res.proof_lines = Some(lines);
@@ -782,12 +898,467 @@ fn steps(f: &Formula, derived: &mut Derived, clock: &mut Clock, res: &mut Res) -
     Ok(())
 }
 
+/// Step 6: the proof into the stage's stream, and the empty clause handed
+/// over. Paid in one piece and its buffers made first, so that from the
+/// first line on only a failed write can end it. (Paid, and the buffers made,
+/// with a proof file or without one: the pass's verdict and its work are the
+/// same whether a proof was asked for or not.) Returns the lines written.
+fn prove(derived: &mut Derived, wit: &Witness, clock: &mut Clock) -> Result<u64, End> {
+    clock.step("proof");
+    clock.pay(wit.terms)?;
+    let mut line = String::new();
+    let mut sum = String::new();
+    if crate::room::ask(2 * wit.longest as u64).is_err() || line.try_reserve_exact(wit.longest).is_err() || sum.try_reserve_exact(wit.longest).is_err() {
+        return Err(clock.end(Why::NoRoom));
+    }
+    let stated = wit.failed.len() + wit.implied.len();
+    let mut rup: Table<u64> = if stated == 0 { Table::new() } else { table(clock, stated)? };
+    let mut lines = 0u64;
+    let mut id = 0u64;
+    if let Some(w) = derived.proof.as_mut() {
+        if w.failed {
+            return Err(clock.end(Why::Proof));
+        }
+        match write_proof(w, wit, &mut line, &mut sum, &mut rup) {
+            Ok((n, empty)) => {
+                lines = n;
+                id = empty;
+            }
+            Err(_) => {
+                w.failed = true;
+                return Err(clock.end(Why::Proof));
+            }
+        }
+    }
+    // the empty clause, handed over as the counting pass hands it over
+    derived.add(&[], id);
+    Ok(lines)
+}
+
 /// The pass as the stage calls it: `work`, and its line.
 pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, stop: &AtomicBool, short: &dyn Fn() -> bool) {
     let res = work(f, derived, budget, ticks, stop, short);
     if res.status != "refuted" {
         // what the pass cost where it refuted nothing, for the reports
         derived.notes.push(format!("matching: nothing refuted ({}), work {}K", res.status, res.work / 1000));
+    }
+    println!("{}", res.line());
+}
+
+// ---------------------------------------------------------------------------
+// the matching with "not both" clauses implied by unit propagation (option
+// structexcl, bead SAT-playground-d96.47; src/structexcl.rs has the probing)
+// ---------------------------------------------------------------------------
+
+/// What the step of option `structexcl` found. A field that is None is not
+/// printed: it says how far the step came.
+#[derive(Default, Debug, Clone, PartialEq, Eq)]
+pub struct ExclRes {
+    pub status: &'static str,
+    /// for a step that ended early: where
+    pub place: &'static str,
+    pub vars: usize,
+    pub clauses: usize,
+    /// two-literal clauses read as "not both"; the rows as the matching pass
+    /// picks them
+    pub pairs: Option<u64>,
+    pub rows: Option<usize>,
+    pub row_literals: Option<u64>,
+    /// row literals the probing looked at, and of them the failed ones
+    pub probes: Option<u64>,
+    pub failed: Option<u64>,
+    /// what the probing found: x set true, the row literal y came out false
+    pub implied: Option<u64>,
+    /// pairs of row literals in the graph the columns come from, and of them
+    /// the ones that are no clause of the file
+    pub edges: Option<u64>,
+    pub new_edges: Option<u64>,
+    /// the first cover (the matching pass's rule) and its matching
+    pub columns: Option<usize>,
+    pub largest_column: Option<usize>,
+    pub matched: Option<usize>,
+    /// the second cover (the most neighbours among the open candidates)
+    pub columns2: Option<usize>,
+    pub largest_column2: Option<usize>,
+    pub matched2: Option<usize>,
+    /// the witness: its rows and columns, and the implied pairs and failed
+    /// literals its proof states
+    pub witness: Option<(usize, usize)>,
+    pub witness_implied: Option<usize>,
+    pub witness_failed: Option<usize>,
+    pub proof_lines: Option<u64>,
+    /// the step's own work in ticks: what it added to the solver's work clock
+    pub work: u64,
+    /// the same in units (`structpair::UNITS_PER_TICK` to a tick)
+    pub units: u64,
+}
+
+impl ExclRes {
+    pub fn line(&self) -> String {
+        let mut s = format!("c structexcl status={}", self.status);
+        let mut add = |k: &str, v: Option<String>| {
+            if let Some(v) = v {
+                s.push_str(&format!(" {}={}", k, v));
+            }
+        };
+        add("where", (!self.place.is_empty()).then(|| self.place.to_string()));
+        add("vars", Some(self.vars.to_string()));
+        add("clauses", Some(self.clauses.to_string()));
+        add("pairs", self.pairs.map(|v| v.to_string()));
+        add("rows", self.rows.map(|v| v.to_string()));
+        add("row_literals", self.row_literals.map(|v| v.to_string()));
+        add("probes", self.probes.map(|v| v.to_string()));
+        add("failed", self.failed.map(|v| v.to_string()));
+        add("implied", self.implied.map(|v| v.to_string()));
+        add("edges", self.edges.map(|v| v.to_string()));
+        add("new_edges", self.new_edges.map(|v| v.to_string()));
+        add("columns", self.columns.map(|v| v.to_string()));
+        add("largest_column", self.largest_column.map(|v| v.to_string()));
+        add("matched", self.matched.map(|v| v.to_string()));
+        add("columns2", self.columns2.map(|v| v.to_string()));
+        add("largest_column2", self.largest_column2.map(|v| v.to_string()));
+        add("matched2", self.matched2.map(|v| v.to_string()));
+        add("witness_rows", self.witness.map(|v| v.0.to_string()));
+        add("witness_columns", self.witness.map(|v| v.1.to_string()));
+        add("witness_implied", self.witness_implied.map(|v| v.to_string()));
+        add("witness_failed", self.witness_failed.map(|v| v.to_string()));
+        add("proof_lines", self.proof_lines.map(|v| v.to_string()));
+        add("work", Some(self.work.to_string()));
+        s
+    }
+}
+
+/// The step's graph: what a row literal excludes among the rows' literals,
+/// from the pair clauses of the file (with the clause) and from the pairs the
+/// probing found (`IMPLIED`), a failed literal left out. Built as `columns`
+/// builds it from the file alone. Returns `start`, `nbr`, the longest list,
+/// the pairs in the graph and of them the ones that are no clause of the file.
+fn graph(f: &Formula, row_of: &[u32], probed: &Probed, clock: &mut Clock) -> Result<(Table<u32>, Table<(u32, u32)>, usize, u64, u64), End> {
+    let n = f.len();
+    let nl = row_of.len();
+    let found = probed.pairs.len();
+    clock.step("graph");
+    clock.pay(n as u64 + 3 * nl as u64 + found as u64)?;
+    let live = |x: usize| row_of[x] != 0 && !probed.failed[x];
+    let mut start: Table<u32> = table_of(clock, nl + 2, 0)?;
+    let mut edges = 0usize;
+    for i in 0..n {
+        if let Some((a, b)) = pair(f, i) {
+            if live(a) && live(b) {
+                start[a + 2] += 1;
+                start[b + 2] += 1;
+                edges += 1;
+            }
+        }
+    }
+    for &(x, y) in probed.pairs.iter() {
+        let (x, y) = (x as usize, y as usize);
+        if live(x) && live(y) {
+            start[x + 2] += 1;
+            start[y + 2] += 1;
+            edges += 1;
+        }
+    }
+    // (the places in the lists are 32 bits wide)
+    if edges >= (u32::MAX / 4) as usize {
+        return Err(clock.end(Why::Size));
+    }
+    for x in 2..nl + 2 {
+        start[x] += start[x - 1];
+    }
+    // the lists' fill and their sorting, paid in one piece (a graph the
+    // limit does not cover is not made)
+    let mut sorting = 0u64;
+    for x in 0..nl {
+        sorting = sorting.saturating_add(sort_cost((start[x + 2] - start[x + 1]) as usize));
+    }
+    clock.pay((n as u64 + found as u64).saturating_add(sorting))?;
+    let mut nbr: Table<(u32, u32)> = table_of(clock, 2 * edges, (0, 0))?;
+    for i in 0..n {
+        if let Some((a, b)) = pair(f, i) {
+            if live(a) && live(b) {
+                nbr[start[a + 1] as usize] = (b as u32, i as u32);
+                start[a + 1] += 1;
+                nbr[start[b + 1] as usize] = (a as u32, i as u32);
+                start[b + 1] += 1;
+            }
+        }
+    }
+    for &(x, y) in probed.pairs.iter() {
+        let (a, b) = (x as usize, y as usize);
+        if live(a) && live(b) {
+            nbr[start[a + 1] as usize] = (y, IMPLIED);
+            start[a + 1] += 1;
+            nbr[start[b + 1] as usize] = (x, IMPLIED);
+            start[b + 1] += 1;
+        }
+    }
+    // each list in rising order, a partner once (with its first clause, which
+    // a clause of the file is before an implied pair)
+    let mut kept = 0usize;
+    let mut most = 0usize;
+    let mut new_entries = 0u64;
+    for x in 0..nl {
+        let (s, e) = (start[x] as usize, start[x + 1] as usize);
+        start[x] = kept as u32;
+        if e > s {
+            // (paid with the fill)
+            nbr[s..e].sort_unstable();
+            let mut last = u32::MAX;
+            for k in s..e {
+                let entry = nbr[k];
+                if entry.0 != last {
+                    nbr[kept] = entry;
+                    kept += 1;
+                    last = entry.0;
+                    new_entries += (entry.1 == IMPLIED) as u64;
+                }
+            }
+        }
+        most = most.max(kept - start[x] as usize);
+    }
+    start[nl] = kept as u32;
+    nbr.truncate(kept);
+    // (a pair is in the lists of both its literals)
+    Ok((start, nbr, most, kept as u64 / 2, new_entries / 2))
+}
+
+/// The step's second cover: as `cover`, but a column grows by the open
+/// candidate that excludes the most of the other open candidates (a literal
+/// of a row that has none in the column yet first, then that count, then the
+/// most partners). The first rule takes the candidate with the most partners
+/// in the whole graph: on the mutilated chessboards that is often a literal
+/// joined to the column's first one by a symmetry-breaking pair of the file,
+/// and after it the column can take no more of its own square.
+#[allow(clippy::too_many_arguments)]
+fn cover_grow(f: &Formula, rows: &[u32], row_of: &[u32], row_literals: u64, failed: &[bool], start: &[u32], nbr: &[(u32, u32)], most: usize, clock: &mut Clock) -> Result<(Table<u32>, usize, usize), End> {
+    let nl = row_of.len();
+    let range = |x: usize| (start[x] as usize, start[x + 1] as usize);
+    // the rows' literals that are not failed, the one with the most partners first
+    let mut order: Table<u32> = table(clock, row_literals as usize)?;
+    clock.pay(sort_cost(row_literals as usize) + 3 * row_literals)?;
+    for &i in rows.iter() {
+        for &l in f.clause(i as usize) {
+            if !failed[code(l)] {
+                order.push(code(l) as u32);
+            }
+        }
+    }
+    order.sort_unstable_by_key(|&x| (std::cmp::Reverse(start[x as usize + 1] - start[x as usize]), x));
+    let mut rank: Table<u32> = table_of(clock, nl, 0)?;
+    for (k, &x) in order.iter().enumerate() {
+        rank[x as usize] = k as u32;
+    }
+    let mut col_of: Table<u32> = table_of(clock, nl, 0)?;
+    // by literal: the column for which it is an open candidate; a stamp of
+    // the last pick's partners; how many open candidates it excludes
+    let mut open_for: Table<u32> = table_of(clock, nl, 0)?;
+    let mut stamp: Table<u32> = table_of(clock, nl, 0)?;
+    let mut count: Table<u32> = table_of(clock, nl, 0)?;
+    let mut open: Table<u32> = table(clock, most)?;
+    // by row: the last column that took one of its literals
+    let mut taken_by: Table<u32> = table_of(clock, rows.len(), 0)?;
+    let mut columns = 0u32;
+    let mut largest = 0usize;
+    let mut round = 0u32;
+    for &x in order.iter() {
+        let x = x as usize;
+        if col_of[x] != 0 {
+            continue;
+        }
+        columns += 1;
+        col_of[x] = columns;
+        taken_by[row_of[x] as usize - 1] = columns;
+        let mut size = 1usize;
+        let (s, e) = range(x);
+        clock.pay((e - s) as u64 + 1)?;
+        open.clear();
+        for &(y, _) in &nbr[s..e] {
+            if col_of[y as usize] == 0 {
+                open.push(y);
+                open_for[y as usize] = columns;
+            }
+        }
+        // how many of the open candidates each one excludes
+        for &z in open.iter() {
+            let (s, e) = range(z as usize);
+            clock.pay((e - s) as u64 + 1)?;
+            count[z as usize] = nbr[s..e].iter().filter(|&&(w, _)| open_for[w as usize] == columns).count() as u32;
+        }
+        while !open.is_empty() {
+            clock.pay(open.len() as u64)?;
+            let key = |z: u32| (taken_by[row_of[z as usize] as usize - 1] == columns, std::cmp::Reverse(count[z as usize]), rank[z as usize]);
+            let mut y = open[0];
+            for &z in open.iter() {
+                if key(z) < key(y) {
+                    y = z;
+                }
+            }
+            col_of[y as usize] = columns;
+            taken_by[row_of[y as usize] as usize - 1] = columns;
+            size += 1;
+            // y's partners stay open; y and every other candidate leave
+            round += 1;
+            let (s, e) = range(y as usize);
+            clock.pay((e - s) as u64 + 2 * open.len() as u64)?;
+            for &(z, _) in &nbr[s..e] {
+                stamp[z as usize] = round;
+            }
+            for &z in open.iter() {
+                if z == y || stamp[z as usize] != round {
+                    open_for[z as usize] = 0;
+                }
+            }
+            // the counts of the ones that stay lose the ones that left
+            for &z in open.iter() {
+                if open_for[z as usize] == 0 {
+                    let (s, e) = range(z as usize);
+                    clock.pay((e - s) as u64 + 1)?;
+                    for &(w, _) in &nbr[s..e] {
+                        if open_for[w as usize] == columns {
+                            count[w as usize] -= 1;
+                        }
+                    }
+                }
+            }
+            open.retain(|&z| open_for[z as usize] == columns);
+        }
+        largest = largest.max(size);
+    }
+    Ok((col_of, columns as usize, largest))
+}
+
+/// The step of option `structexcl` on the formula `f`, up to the tick count
+/// `budget`: the matching pass's rows, every row literal probed by unit
+/// propagation (src/structexcl.rs), the columns from the file's pairs and the
+/// implied ones, two covers, and the matching pass's witness, check and
+/// proof. Returns what it found; when that is `refuted`, the empty clause is
+/// in `derived` and every line of its proof is in the stage's stream.
+pub fn excl_work(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, stop: &AtomicBool, short: &dyn Fn() -> bool) -> ExclRes {
+    let mut clock = Clock::new(ticks, stop, short, budget);
+    excl_go(f, derived, &mut clock)
+}
+
+/// `excl_work`, on a clock that is already made.
+fn excl_go(f: &Formula, derived: &mut Derived, clock: &mut Clock) -> ExclRes {
+    let mut res = ExclRes { status: "none", vars: f.vars.max(0) as usize, clauses: f.len(), ..ExclRes::default() };
+    let started = std::time::Instant::now(); // for the debug report alone
+    let outcome = excl_steps(f, derived, clock, &mut res);
+    clock.publish();
+    if outcome.is_err() {
+        res.status = match clock.over {
+            Some(Why::Limit) | Some(Why::Size) | None => "limit",
+            Some(Why::Stopped) => "stopped",
+            Some(Why::NoRoom) => "no-room",
+            Some(Why::Check) => "check-failed",
+            Some(Why::Proof) => "proof-failed",
+        };
+        res.place = if clock.over == Some(Why::Size) { "size" } else { clock.at };
+    }
+    // exactly what the step added to the solver's work clock
+    res.work = clock.ticks_done();
+    res.units = clock.work;
+    if std::env::var_os("SAT_STRUCT_DEBUG").is_some() {
+        let mut text = String::new();
+        for (i, &(name, at)) in clock.began.iter().enumerate() {
+            let end = clock.began.get(i + 1).map_or(clock.work, |next| next.1);
+            text.push_str(&format!(" {}={}", name, end - at));
+        }
+        eprintln!("structexcl: units by step:{} (of all {} units); ms {}", text, clock.work, started.elapsed().as_millis());
+    }
+    res
+}
+
+fn excl_steps(f: &Formula, derived: &mut Derived, clock: &mut Clock, res: &mut ExclRes) -> Result<(), End> {
+    // 1 and 2: the matching pass's pairs and rows
+    let mut first = Res::default();
+    let read = rows(f, clock, &mut first)?;
+    (res.pairs, res.rows, res.row_literals) = (first.pairs, first.rows, first.row_literals);
+    let Some(Rows { rows, row_of, row_literals, deg }) = read else { return Ok(()) };
+    drop(deg);
+    // every row literal probed
+    let probed = match crate::structexcl::probe(f, &rows, &row_of, clock)? {
+        Some(p) => p,
+        None => {
+            // the units alone run into a conflict: the search refutes it at once
+            res.status = "root-conflict";
+            return Ok(());
+        }
+    };
+    res.probes = Some(probed.probes);
+    res.failed = Some(probed.failed_count);
+    res.implied = Some(probed.pairs.len() as u64);
+    // 3: the graph of the file's pairs and the implied ones, and the first
+    // cover by the matching pass's own rule
+    let (start, nbr, most, edges, new_edges) = graph(f, &row_of, &probed, clock)?;
+    (res.edges, res.new_edges) = (Some(edges), Some(new_edges));
+    let Probed { pairs, failed, .. } = probed;
+    drop(pairs);
+    clock.step("columns");
+    let scratch: Table<u32> = table_of(clock, row_of.len(), 0)?;
+    let (col_of, columns, largest) = cover(f, &rows, &row_of, row_literals, scratch, &start, &nbr, most, Some(&failed[..]), clock)?;
+    (res.columns, res.largest_column) = (Some(columns), Some(largest));
+    let mut net = Net { rows, col_of, columns, start, nbr };
+    // 4: the matching
+    clock.step("matching");
+    let (mut of_col, matched) = matching(f, &net, clock)?;
+    res.matched = Some(matched);
+    if matched >= net.rows.len() {
+        // the second cover, and its matching
+        drop(of_col);
+        clock.step("columns2");
+        let (col_of, columns, largest) = cover_grow(f, &net.rows, &row_of, row_literals, &failed, &net.start, &net.nbr, most, clock)?;
+        (res.columns2, res.largest_column2) = (Some(columns), Some(largest));
+        (net.col_of, net.columns) = (col_of, columns);
+        clock.step("matching2");
+        let (again, matched) = matching(f, &net, clock)?;
+        res.matched2 = Some(matched);
+        if matched >= net.rows.len() {
+            return Ok(());
+        }
+        of_col = again;
+    }
+    // 5: the witness, its check from the file, and every implied pair and
+    // failed literal it uses derived again by propagation over the input
+    let wit = witness(f, &net, &of_col, Some(&failed[..]), clock)?;
+    drop(of_col);
+    drop(net);
+    drop(failed);
+    drop(row_of);
+    if !wit.failed.is_empty() || !wit.implied.is_empty() {
+        match recheck(f, &wit, clock)? {
+            None => {
+                res.status = "root-conflict";
+                return Ok(());
+            }
+            Some(false) => return Err(clock.end(Why::Check)),
+            Some(true) => {}
+        }
+    }
+    // 6: the proof
+    let lines = prove(derived, &wit, clock)?;
+    res.status = "refuted";
+    res.witness = Some((wit.rows.len(), wit.first.len() - 1));
+    res.witness_implied = Some(wit.implied.len());
+    res.witness_failed = Some(wit.failed.len());
+    res.proof_lines = Some(lines);
+    derived.notes.push(format!(
+        "implied pairs: {} rows, {} pairs found by propagation ({} of them no clause of the file); {} of the rows have {} columns between them, refuted",
+        res.rows.unwrap_or(0),
+        edges,
+        new_edges,
+        wit.rows.len(),
+        wit.first.len() - 1
+    ));
+    Ok(())
+}
+
+/// The step as the stage calls it: `excl_work`, and its line.
+pub fn excl_run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, stop: &AtomicBool, short: &dyn Fn() -> bool) {
+    let res = excl_work(f, derived, budget, ticks, stop, short);
+    if res.status != "refuted" {
+        // what the step cost where it refuted nothing, for the reports
+        derived.notes.push(format!("implied pairs: nothing refuted ({}), work {}K", res.status, res.work / 1000));
     }
     println!("{}", res.line());
 }
@@ -1371,5 +1942,440 @@ mod tests {
             }
         }
         assert!(refuted > 300 && with_model > 300 && without > 100, "{} refuted, {} with a model, {} without one and not refuted", refuted, with_model, without);
+    }
+
+    // -----------------------------------------------------------------------
+    // the step with the implied pairs (option structexcl)
+    // -----------------------------------------------------------------------
+
+    /// The step on `clauses` with `room` units of work at the most.
+    fn excl_units(clauses: &[Vec<i32>], room: u64, proof: Option<Writer>) -> (ExclRes, Derived) {
+        let f = formula(clauses);
+        let mut derived = nothing_derived(proof);
+        let stop = AtomicBool::new(false);
+        let mut ticks = 1000u64;
+        let short = || false;
+        let mut clock = Clock::new(&mut ticks, &stop, &short, u64::MAX);
+        clock.room = room;
+        clock.next = STEP.min(room.saturating_add(1));
+        let res = excl_go(&f, &mut derived, &mut clock);
+        assert_eq!(ticks, 1000 + res.work, "the solver's clock shows the step's work and nothing else");
+        assert_eq!(res.work, res.units / UNITS_PER_TICK);
+        assert!(res.units <= room, "{} units of work past a limit of {}", res.units, room);
+        assert_eq!(derived.refuted, res.status == "refuted");
+        if res.status == "refuted" {
+            assert_eq!(derived.clauses, vec![Vec::<i32>::new()], "the empty clause and nothing else");
+        } else {
+            assert!(derived.clauses.is_empty(), "nothing is derived unless the step refutes");
+        }
+        (res, derived)
+    }
+
+    fn excl(clauses: &[Vec<i32>]) -> (ExclRes, Derived) {
+        excl_units(clauses, u64::MAX, None)
+    }
+
+    /// "At most one of `lits`" in one of three encodings: 0 every pair, 1 a
+    /// sequential counter, 2 split in two halves joined by one auxiliary
+    /// variable. Auxiliary variables are taken from `next`.
+    fn at_most_one(lits: &[i32], how: u8, next: &mut i32, out: &mut Vec<Vec<i32>>) {
+        let pairwise = |lits: &[i32], out: &mut Vec<Vec<i32>>| {
+            for a in 0..lits.len() {
+                for b in a + 1..lits.len() {
+                    out.push(vec![-lits[a], -lits[b]]);
+                }
+            }
+        };
+        let n = lits.len();
+        match how {
+            0 => pairwise(lits, out),
+            1 => {
+                // s_i: one of the first i is true
+                let s: Vec<i32> = (0..n - 1).map(|k| *next + k as i32).collect();
+                *next += n as i32 - 1;
+                out.push(vec![-lits[0], s[0]]);
+                for i in 1..n - 1 {
+                    out.push(vec![-lits[i], s[i]]);
+                    out.push(vec![-s[i - 1], s[i]]);
+                    out.push(vec![-lits[i], -s[i - 1]]);
+                }
+                out.push(vec![-lits[n - 1], -s[n - 2]]);
+            }
+            _ => {
+                let t = *next;
+                *next += 1;
+                let k = n / 2;
+                let mut left: Vec<i32> = lits[..k].to_vec();
+                left.push(t);
+                let mut right: Vec<i32> = vec![-t];
+                right.extend_from_slice(&lits[k..]);
+                pairwise(&left, out);
+                pairwise(&right, out);
+            }
+        }
+    }
+
+    /// Pigeons and holes: a row for every pigeon over its literals x(p, h) =
+    /// 1 + p * holes + h (first in the file), and every hole's "at most one"
+    /// written as `how[h]` says. Returns the clauses and the variables.
+    fn holes(pigeons: usize, how: &[u8]) -> (Vec<Vec<i32>>, usize) {
+        let holes = how.len();
+        let x = |p: usize, h: usize| (1 + p * holes + h) as i32;
+        let mut clauses: Vec<Vec<i32>> = (0..pigeons).map(|p| (0..holes).map(|h| x(p, h)).collect()).collect();
+        let mut next = (pigeons * holes) as i32 + 1;
+        for (h, &w) in how.iter().enumerate() {
+            let lits: Vec<i32> = (0..pigeons).map(|p| x(p, h)).collect();
+            at_most_one(&lits, w, &mut next, &mut clauses);
+        }
+        (clauses, next as usize - 1)
+    }
+
+    #[test]
+    fn at_most_one_constraints_written_with_auxiliary_variables_are_found() {
+        // four pigeons, three holes: hole 1 pairwise, hole 2 a counter, hole
+        // 3 split. The matching pass sees hole 1 alone and matches every
+        // row; the step finds the other two and refutes
+        for how in [vec![0u8, 1, 2], vec![1, 1, 1], vec![2, 2, 1], vec![1, 2, 0]] {
+            let (clauses, vars) = holes(how.len() + 1, &how);
+            assert!(!has_model(vars, &clauses), "{:?}", how);
+            let (plain, _) = pass(&clauses);
+            assert_eq!(plain.status, "none", "{:?}: the matching pass alone: {}", how, plain.line());
+            let (res, _) = excl(&clauses);
+            assert_eq!(res.status, "refuted", "{:?}: {}", how, res.line());
+            assert_eq!(res.witness, Some((how.len() + 1, how.len())), "{:?}: {}", how, res.line());
+            assert!(res.witness_implied.unwrap() > 0 || how == vec![0, 0, 0], "{:?}: {}", how, res.line());
+            assert_eq!(res.witness_failed, Some(0), "{:?}", how);
+            // as many pigeons as holes: a model, and the step says so
+            let (fits, vars) = holes(how.len(), &how);
+            assert!(has_model(vars, &fits));
+            let (res, _) = excl(&fits);
+            assert_eq!(res.status, "none", "{:?}: {}", how, res.line());
+            assert_eq!(res.matched.or(res.matched2), res.rows, "{:?}", how);
+        }
+        // larger: twelve pigeons, eleven holes in every encoding
+        let how: Vec<u8> = (0..11).map(|h| (h % 3) as u8).collect();
+        let (clauses, _) = holes(12, &how);
+        let (res, _) = excl(&clauses);
+        assert_eq!((res.status, res.witness), ("refuted", Some((12, 11))), "{}", res.line());
+        let (fits, _) = holes(11, &how);
+        assert_eq!(excl(&fits).0.status, "none");
+    }
+
+    #[test]
+    fn a_failed_literal_leaves_its_row() {
+        // four guests on three chairs; guest 0 may also take z, and z implies
+        // t and not t: z is false in every model. The matching pass gives z a
+        // column of its own and seats everyone; the step drops it
+        let mut clauses = everyone_anywhere(4, 3);
+        let (z, t) = (13, 14);
+        clauses[0].push(z);
+        clauses.push(vec![-z, t]);
+        clauses.push(vec![-z, -t]);
+        assert!(!has_model(14, &clauses));
+        assert_eq!(pass(&clauses).0.status, "none");
+        let (res, _) = excl(&clauses);
+        assert_eq!(res.status, "refuted", "{}", res.line());
+        assert_eq!((res.failed, res.witness, res.witness_failed, res.witness_implied), (Some(1), Some((4, 3)), Some(1), Some(0)), "{}", res.line());
+        // a guest whose every chair fails: the witness is that guest alone,
+        // with no column at all
+        let mut clauses = vec![vec![1, 2, 3], vec![4, 5]];
+        for (v, w) in [(1, 6), (2, 7), (3, 8)] {
+            clauses.push(vec![-v, w]);
+            clauses.push(vec![-v, -w]);
+        }
+        clauses.push(vec![-4, -5]);
+        assert!(!has_model(8, &clauses));
+        let (res, _) = excl(&clauses);
+        assert_eq!((res.status, res.witness, res.witness_failed), ("refuted", Some((1, 0)), Some(3)), "{}", res.line());
+    }
+
+    #[test]
+    fn pairs_between_columns_do_not_split_them() {
+        // the generator of the mutilated chessboards adds "not both" pairs
+        // between literals of different columns (to break symmetries; they
+        // are no consequence of the formula). The matching pass's rule then
+        // grows a column by such a partner first. Random such pairs on n + 1
+        // guests and n chairs: the step's second rule refutes where the
+        // first does not, and never where there is a model
+        let mut dice = Dice(5);
+        let (mut steps, mut only_step, mut tried) = (0, 0, 0);
+        for round in 0..600 {
+            let chairs = 3 + round % 3;
+            let guests = chairs + if round % 4 == 0 { 0 } else { 1 };
+            let x = |g: usize, c: usize| (1 + g * chairs + c) as i32;
+            let mut clauses = everyone_anywhere(guests, chairs);
+            for _ in 0..1 + dice.below(2 * guests) {
+                let (g, h) = (dice.below(guests), dice.below(guests));
+                let (c, d) = (dice.below(chairs), dice.below(chairs));
+                if g != h && c != d {
+                    clauses.push(vec![-x(g, c), -x(h, d)]);
+                }
+            }
+            let vars = guests * chairs;
+            let model = vars <= 22 && has_model(vars, &clauses);
+            tried += 1;
+            let (res, _) = excl(&clauses);
+            if res.status == "refuted" {
+                assert!(vars > 22 || !model, "refuted with a model: {:?}", clauses);
+                steps += 1;
+                if pass(&clauses).0.status != "refuted" {
+                    only_step += 1;
+                }
+            }
+        }
+        assert!(steps > 300 && only_step > 10, "{} of {} refuted, {} of them by the step alone", steps, tried, only_step);
+    }
+
+    #[test]
+    fn the_check_turns_down_a_pair_that_does_not_follow() {
+        // three guests on two chairs, with the pair of guests 0 and 1 on
+        // chair 0 left out of the file: there is a model now. A graph that
+        // claims that pair anyway (as a wrong probing would) gives a
+        // witness, and the check by propagation over the input turns it down
+        let mut clauses = everyone_anywhere(3, 2);
+        let gone = clauses.iter().position(|c| c == &vec![-1, -3]).unwrap();
+        clauses.remove(gone);
+        assert!(has_model(6, &clauses));
+        let f = formula(&clauses);
+        let stop = AtomicBool::new(false);
+        let mut ticks = 0u64;
+        let short = || false;
+        let mut clock = Clock::new(&mut ticks, &stop, &short, u64::MAX);
+        let mut first = Res::default();
+        let Rows { rows, row_of, row_literals, .. } = rows(&f, &mut clock, &mut first).unwrap().unwrap();
+        let nl = row_of.len();
+        let mut failed: Table<bool> = table_of(&mut clock, nl, false).unwrap();
+        let mut pairs: Table<(u32, u32)> = table(&mut clock, 1).unwrap();
+        pairs.push((code(1) as u32, code(3) as u32));
+        let probed = Probed { pairs, failed: std::mem::replace(&mut failed, Table::new()), probes: 0, failed_count: 0 };
+        let (start, nbr, most, _, new_edges) = graph(&f, &row_of, &probed, &mut clock).unwrap();
+        assert_eq!(new_edges, 1);
+        let scratch: Table<u32> = table_of(&mut clock, nl, 0).unwrap();
+        let (col_of, columns, _) = cover(&f, &rows, &row_of, row_literals, scratch, &start, &nbr, most, Some(&probed.failed[..]), &mut clock).unwrap();
+        let net = Net { rows, col_of, columns, start, nbr };
+        let (of_col, matched) = matching(&f, &net, &mut clock).unwrap();
+        assert!(matched < net.rows.len(), "the false pair makes the matching short");
+        let wit = witness(&f, &net, &of_col, Some(&probed.failed[..]), &mut clock).unwrap();
+        assert_eq!(wit.implied.len(), 1);
+        assert_eq!(recheck(&f, &wit, &mut clock).unwrap(), Some(false), "the check took a pair that does not follow");
+        // and a failed literal that does not fail is turned down too (guest 0
+        // on chair 0 has a model now); one that fails is taken (guest 2 on
+        // chair 0 leaves guests 0 and 1 the one chair 1)
+        let mut wit = wit;
+        wit.implied.clear();
+        wit.failed.push(code(1) as u32);
+        assert_eq!(recheck(&f, &wit, &mut clock).unwrap(), Some(false));
+        wit.failed[0] = code(5) as u32;
+        assert_eq!(recheck(&f, &wit, &mut clock).unwrap(), Some(true));
+        // a pair that is a clause of the file is taken
+        wit.failed.clear();
+        wit.implied.push((code(1) as u32, code(5) as u32));
+        assert_eq!(recheck(&f, &wit, &mut clock).unwrap(), Some(true));
+    }
+
+    #[test]
+    fn the_step_refutes_only_what_has_no_model() {
+        // small formulas of rows and hidden at-most-one constraints, spoiled:
+        // clauses left out, clauses of any kind put in, variables flipped,
+        // the order shuffled. Whatever the step makes of them, a formula it
+        // refutes has no model (and with no proof file its own check is all
+        // there is)
+        let mut dice = Dice(23);
+        let (mut refuted, mut with_model, mut without) = (0, 0, 0);
+        for round in 0..3000 {
+            let holes_n = 1 + dice.below(3);
+            let how: Vec<u8> = (0..holes_n).map(|_| dice.below(3) as u8).collect();
+            let pigeons = 2 + dice.below(3);
+            let (mut clauses, vars) = holes(pigeons, &how);
+            if vars > 18 {
+                continue;
+            }
+            if round % 3 != 0 {
+                for _ in 0..dice.below(3) {
+                    let k = dice.below(clauses.len());
+                    clauses.remove(k);
+                }
+                for _ in 0..dice.below(4) {
+                    let len = 1 + dice.below(3);
+                    let c: Vec<i32> = (0..len).map(|_| (1 + dice.below(vars) as i32) * if dice.below(2) == 0 { 1 } else { -1 }).collect();
+                    clauses.push(c);
+                }
+                let flipped: Vec<bool> = (0..=vars).map(|_| dice.below(4) == 0).collect();
+                for c in clauses.iter_mut() {
+                    for l in c.iter_mut() {
+                        if flipped[l.unsigned_abs() as usize] {
+                            *l = -*l;
+                        }
+                    }
+                    let k = dice.below(c.len().max(1));
+                    c.rotate_left(k);
+                }
+                for i in (1..clauses.len()).rev() {
+                    clauses.swap(i, dice.below(i + 1));
+                }
+            }
+            if clauses.is_empty() {
+                continue;
+            }
+            let model = has_model(vars, &clauses);
+            let (res, _) = excl(&clauses);
+            assert!(matches!(res.status, "refuted" | "none" | "root-conflict"), "{}: {:?}", res.line(), clauses);
+            if res.status == "refuted" {
+                assert!(!model, "refuted, and it has a model: {:?}\n{}", clauses, res.line());
+                refuted += 1;
+            } else if model {
+                with_model += 1;
+            } else {
+                without += 1;
+            }
+        }
+        assert!(refuted > 300 && with_model > 300 && without > 50, "{} refuted, {} with a model, {} without one and not refuted", refuted, with_model, without);
+    }
+
+    /// Every limit from nothing to the step's whole work, `stride` units
+    /// apart: the step says `limit` and has derived nothing, or it says what
+    /// it says with no limit, with every count the same.
+    fn excl_sweep(clauses: &[Vec<i32>], stride: u64, what: &str) {
+        let (full, _) = excl(clauses);
+        assert!(matches!(full.status, "refuted" | "none"), "{}: {}", what, full.line());
+        let mut whole_from = None;
+        let mut room = 0u64;
+        loop {
+            let (res, derived) = excl_units(clauses, room, None);
+            if res.status == "limit" {
+                assert!(whole_from.is_none(), "{}: cut at {} units after {:?} sufficed", what, room, whole_from);
+                assert!(!derived.refuted && derived.clauses.is_empty(), "{}: something derived at a limit of {}", what, room);
+                assert!(room < full.units, "{}: cut with room for all of it ({} of {})", what, room, full.units);
+            } else {
+                assert_eq!(res, full, "{}: a limit of {} units", what, room);
+                whole_from.get_or_insert(room);
+            }
+            if room > full.units + stride {
+                break;
+            }
+            room += stride;
+        }
+        assert_eq!(whole_from.map(|r| r >= full.units), Some(true), "{}", what);
+    }
+
+    #[test]
+    fn every_limit_gives_the_step_its_limit_or_its_whole_result() {
+        let (counter, _) = holes(4, &[0, 1, 2]);
+        excl_sweep(&counter, 1, "four pigeons, three holes in three encodings");
+        let (fits, _) = holes(3, &[0, 1, 2]);
+        excl_sweep(&fits, 1, "three pigeons, three holes");
+        let mut failed = everyone_anywhere(4, 3);
+        failed[0].push(13);
+        failed.push(vec![-13, 14]);
+        failed.push(vec![-13, -14]);
+        excl_sweep(&failed, 1, "a failed literal");
+        excl_sweep(&[vec![1, 2, 3]], 1, "no pair");
+        let how: Vec<u8> = (0..11).map(|h| (h % 3) as u8).collect();
+        let (large, _) = holes(12, &how);
+        excl_sweep(&large, 97, "twelve pigeons");
+    }
+
+    #[test]
+    fn large_pieces_of_the_step_are_paid_before_they_are_done() {
+        // one clause of 100,000 literals beside the toy; 100,000 copies of a
+        // pair clause; the toy's variables numbered from 300,001
+        let (toy, _) = holes(4, &[0, 1, 2]);
+        let mut wide = toy.clone();
+        wide.push((100..100_100).collect());
+        let mut copies = toy.clone();
+        copies.extend(std::iter::repeat(vec![-1, -4]).take(100_000));
+        let high: Vec<Vec<i32>> = toy.iter().map(|c| c.iter().map(|&l| l + l.signum() * 300_000).collect()).collect();
+        for (clauses, what) in [(&wide, "one long clause"), (&copies, "many copies"), (&high, "high variable numbers")] {
+            let (full, _) = excl(clauses);
+            assert_eq!(full.status, "refuted", "{}: {}", what, full.line());
+            for step in 0..=40u64 {
+                let room = full.units / 39 * step;
+                let (res, derived) = excl_units(clauses, room, None);
+                if res.status == "limit" {
+                    assert!(!derived.refuted && derived.clauses.is_empty(), "{}", what);
+                    assert!(room < full.units, "{}: cut with room for all of it", what);
+                } else {
+                    assert_eq!(res, full, "{}: a limit of {} units of {}", what, room, full.units);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_step_writes_its_proof_only_for_a_refutation() {
+        let path = scratch_file("excl-refuted");
+        let (clauses, _) = holes(4, &[0, 1, 2]);
+        let w = Writer::create(path.to_str().unwrap(), clauses.len() as u64).unwrap();
+        let (res, mut derived) = excl_units(&clauses, u64::MAX, Some(w));
+        assert_eq!(res.status, "refuted");
+        let text = std::fs::read_to_string(&path).unwrap();
+        drop(derived.proof.take());
+        // the implied pairs first, as rup lines, then the columns' "at most
+        // one", the sum and the empty clause
+        let lines: Vec<&str> = text.lines().collect();
+        let rups = res.witness_implied.unwrap() + res.witness_failed.unwrap();
+        assert_eq!(lines.len() as u64, 1 + res.proof_lines.unwrap(), "{}", text);
+        assert!(lines[1..=rups].iter().all(|l| l.starts_with("rup 1 ~x") && l.ends_with(">= 1 ;")), "{}", text);
+        assert!(lines[rups + 1..lines.len() - 1].iter().all(|l| l.starts_with("pol ")), "{}", text);
+        assert_eq!(*lines.last().unwrap(), "rup >= 1 ;");
+        // nothing found, or a limit short of the whole work: only the
+        // stage's heading is in the file
+        let (fits, _) = holes(3, &[0, 1, 2]);
+        for (clauses, room) in [(fits, u64::MAX), (clauses.clone(), res.units - 1), (clauses.clone(), res.units / 2)] {
+            let w = Writer::create(path.to_str().unwrap(), clauses.len() as u64).unwrap();
+            let (res, mut derived) = excl_units(&clauses, room, Some(w));
+            assert_ne!(res.status, "refuted");
+            drop(derived.proof.take());
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), "pseudo-Boolean proof version 3.0\n", "status {}", res.status);
+        }
+        // the same work with a proof file and without
+        let (plain, _) = excl(&clauses);
+        let w = Writer::create(path.to_str().unwrap(), clauses.len() as u64).unwrap();
+        let (with, mut derived) = excl_units(&clauses, u64::MAX, Some(w));
+        drop(derived.proof.take());
+        assert_eq!((with.units, with.witness), (plain.units, plain.witness));
+        let _ = std::fs::remove_file(&path);
+        // a file that takes no byte: no refutation
+        let w = Writer::create("/dev/full", clauses.len() as u64).expect("/dev/full opens");
+        let (res, derived) = excl_units(&clauses, u64::MAX, Some(w));
+        assert_eq!((res.status, res.place), ("proof-failed", "proof"), "{}", res.line());
+        assert!(derived.proof.as_ref().unwrap().failed);
+    }
+
+    #[test]
+    fn a_raised_stop_flag_ends_the_step_with_nothing_derived() {
+        let how: Vec<u8> = (0..11).map(|h| (h % 3) as u8).collect();
+        let (clauses, _) = holes(12, &how);
+        let f = formula(&clauses);
+        for (memory, want) in [(false, "stopped"), (true, "no-room")] {
+            let mut derived = nothing_derived(None);
+            let stop = AtomicBool::new(true);
+            let mut ticks = 0u64;
+            let short = move || memory;
+            let res = excl_work(&f, &mut derived, u64::MAX, &mut ticks, &stop, &short);
+            assert_eq!(res.status, want);
+            assert!(!derived.refuted && derived.clauses.is_empty());
+            assert!(res.units <= 2 * STEP, "ended {} units after the flag went up", res.units);
+        }
+    }
+
+    #[test]
+    fn the_steps_line() {
+        let (clauses, _) = holes(4, &[0, 1, 2]);
+        let (res, _) = excl(&clauses);
+        let line = res.line();
+        assert!(line.starts_with("c structexcl status=refuted vars="), "{}", line);
+        for field in ["pairs=", "rows=", "row_literals=", "probes=", "failed=", "implied=", "edges=", "new_edges=", "columns=", "matched=", "witness_rows=4 ", "witness_columns=3 ", "witness_implied=", "witness_failed=0 ", "proof_lines=0 ", "work="] {
+            assert!(line.contains(field), "{} not in {}", field, line);
+        }
+        let (res, _) = excl_units(&clauses, 20, None);
+        assert!(res.line().starts_with("c structexcl status=limit where="), "{}", res.line());
+        assert!(!res.line().contains(" matched="), "{}", res.line());
+        // units that contradict each other: the step steps aside (and with
+        // no row it has nothing to probe)
+        let (res, _) = excl(&[vec![1, 2, 3], vec![-1, -2], vec![-1, -3], vec![-2, -3], vec![4], vec![-4]]);
+        assert_eq!(res.status, "root-conflict", "{}", res.line());
+        let (res, _) = excl(&[vec![1, 2, 3], vec![-1, -2], vec![4], vec![-4]]);
+        assert_eq!((res.status, res.rows), ("none", None), "{}", res.line());
     }
 }

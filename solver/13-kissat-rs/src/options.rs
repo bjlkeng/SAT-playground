@@ -525,6 +525,21 @@ kissat_options! {
     // on. A formula without such a group pays for a count of its clause
     // lengths and is read as without the option
     (structenumwide, 1, 0, 1, "structure pass: the input enumeration reads gates over 7 to 16 variables"),
+    // Not in kissat. "Not both" clauses implied by unit propagation, for the
+    // matching pass (bead SAT-playground-d96.47, 2026-12-21; src/structexcl.rs,
+    // src/structmatch.rs `excl_work`): every literal of the matching pass's
+    // rows is set true at the root and propagated over every clause but the
+    // rows of three or more literals; every row literal that comes out false
+    // gives a pair of the columns. The columns are then made from the file's
+    // pairs and the implied ones, by the matching pass's rule and, when that
+    // matching is not short, by the most neighbours among the open
+    // candidates. A shortage is refuted with the implied pairs as rup lines
+    // of the VeriPB proof, each derived again by propagation over the whole
+    // input first. Off by default, a step after the matching pass;
+    // structexclticks is its own work limit, counted from where the earlier
+    // passes stopped
+    (structexcl, 0, 0, 1, "structure pass: the matching with exclusions implied by propagation"),
+    (structexclticks, 20_000, 0, i32::MAX, "structure pass: implied-pairs work limit (K)"),
     (structkara, 1, 0, 1, "structure pass: a Karatsuba side for the arithmetic pass"),
     // the matching pass (bead SAT-playground-d96.24, 2026-12-06,
     // src/structmatch.rs): every clause whose literals all have a "not both"
@@ -1158,7 +1173,8 @@ mod tests {
         // modeselect (2026-12-14, bead d96.32.1)
         // structparts, structpartsreadticks, structpartsticks (2026-12-19,
         // bead dhs.1)
-        assert_eq!(OPTION_TABLE.len(), 158 + 125);
+        // structexcl, structexclticks (2026-12-21, bead d96.47)
+        assert_eq!(OPTION_TABLE.len(), 158 + 127);
     }
 
     #[test]
@@ -1239,6 +1255,15 @@ mod tests {
             (1, 34, 100, 20_000, 8_000_000)
         );
         assert_eq!(options.cuts, 0);
+    }
+
+    #[test]
+    fn the_implied_pairs_are_off_by_default() {
+        // 2026-12-21 (bead SAT-playground-d96.47): built and measured as an
+        // option that is off; the owner decides after the run on the three
+        // tracks
+        let options = Options::default();
+        assert_eq!((options.structexcl, options.structexclticks), (0, 20_000));
     }
 
     #[test]

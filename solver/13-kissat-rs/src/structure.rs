@@ -99,7 +99,7 @@ impl Derived {
 
 pub fn enabled(solver: &Solver) -> bool {
     let o = &solver.options;
-    o.card != 0 || o.cuts != 0 || o.structplanes != 0 || o.structparts != 0 || o.structenum != 0 || o.structsym != 0 || o.structpoints != 0 || o.structsymext != 0 || o.structparity != 0 || o.structcount != 0 || o.structcsp != 0 || o.gauss != 0 || o.structarith != 0 || o.structsort != 0 || o.structdiv != 0 || o.structdd != 0 || o.structnum != 0 || o.structpair != 0 || o.structmatch != 0 || o.structweigh != 0 || o.freeread != 0 || o.freewalk != 0 || crate::roles::wants_reading(solver)
+    o.card != 0 || o.cuts != 0 || o.structplanes != 0 || o.structparts != 0 || o.structenum != 0 || o.structsym != 0 || o.structpoints != 0 || o.structsymext != 0 || o.structparity != 0 || o.structcount != 0 || o.structcsp != 0 || o.gauss != 0 || o.structarith != 0 || o.structsort != 0 || o.structdiv != 0 || o.structdd != 0 || o.structnum != 0 || o.structpair != 0 || o.structmatch != 0 || o.structexcl != 0 || o.structweigh != 0 || o.freeread != 0 || o.freewalk != 0 || crate::roles::wants_reading(solver)
 }
 
 /// The free-choice reading runs (for its report, for the walk, or for the
@@ -403,6 +403,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             if solver.options.structmatch != 0 {
                 println!("c structmatch status=no-room where=buffer");
             }
+            if solver.options.structexcl != 0 {
+                println!("c structexcl status=no-room where=buffer");
+            }
             if solver.options.structparts != 0 {
                 println!("c structparts status=no-room where=buffer");
             }
@@ -419,6 +422,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             }
             if solver.options.structmatch != 0 {
                 println!("c structmatch status=overflow structclauses={}", solver.options.structclauses);
+            }
+            if solver.options.structexcl != 0 {
+                println!("c structexcl status=overflow structclauses={}", solver.options.structclauses);
             }
             if solver.options.structparts != 0 {
                 println!("c structparts status=overflow structclauses={}", solver.options.structclauses);
@@ -456,6 +462,10 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         if solver.options.structmatch != 0 {
             // the matching pass (src/structmatch.rs), a pass of the stage too
             println!("c structmatch status=overflow structclauses={}", solver.options.structclauses);
+        }
+        if solver.options.structexcl != 0 {
+            // and its step with the implied pairs (src/structexcl.rs)
+            println!("c structexcl status=overflow structclauses={}", solver.options.structclauses);
         }
         if solver.options.structparts != 0 {
             // the parts pass (src/structparts.rs), a pass of the stage too
@@ -602,6 +612,10 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             // the matching pass (src/structmatch.rs) too
             println!("c structmatch status={}", if why_unread == "no-room" { "no-room where=stage" } else { "off where=no-proof-file" });
         }
+        if solver.options.structexcl != 0 {
+            // and its step with the implied pairs (src/structexcl.rs)
+            println!("c structexcl status={}", if why_unread == "no-room" { "no-room where=stage" } else { "off where=no-proof-file" });
+        }
         if solver.options.structparts != 0 {
             // the parts pass (src/structparts.rs) too
             println!("c structparts status={}", if why_unread == "no-room" { "no-room where=stage" } else { "off where=no-proof-file" });
@@ -646,6 +660,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         }
         if solver.options.structmatch != 0 {
             println!("c structmatch status=skipped where=model-built");
+        }
+        if solver.options.structexcl != 0 {
+            println!("c structexcl status=skipped where=model-built");
         }
         if solver.options.structparts != 0 {
             println!("c structparts status=skipped where=model-built");
@@ -895,6 +912,27 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
                 let own = cap((solver.options.structmatchticks as u64).saturating_mul(1000), solver);
                 let guard = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
                 crate::structmatch::run(&formula, &mut derived, own, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
+                drop(guard);
+            }
+        }
+        if solver.options.structexcl != 0 {
+            // the matching with "not both" clauses implied by unit
+            // propagation (bead SAT-playground-d96.47; src/structexcl.rs and
+            // src/structmatch.rs `excl_work`): the matching pass's rows, each
+            // of their literals probed, columns from the file's pairs and the
+            // implied ones. Like the matching pass it derives nothing unless
+            // it refutes, every line of its proof is then in the stage's
+            // stream, its limit is taken here and it has a guard of its own.
+            // Behind the matching pass, so that where that pass refutes the
+            // run is the run without this step
+            if derived.refuted {
+                println!("c structexcl status=skipped where=refuted-before");
+            } else if stop_ref.load(std::sync::atomic::Ordering::Relaxed) {
+                println!("c structexcl status={} where=start", if pass.short() { "no-room" } else { "stopped" });
+            } else {
+                let own = cap((solver.options.structexclticks as u64).saturating_mul(1000), solver);
+                let guard = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
+                crate::structmatch::excl_run(&formula, &mut derived, own, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
                 drop(guard);
             }
         }

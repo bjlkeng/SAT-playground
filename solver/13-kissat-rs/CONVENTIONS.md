@@ -478,6 +478,70 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   22 formulas with their proofs through the gate, the same search where it
   refutes nothing), then `census_report.py --first` against the census
   before the change.
+- **The matching with implied "not both" clauses (`src/structexcl.rs`, the
+  probing; `src/structmatch.rs` `excl_work`, the rest; option `structexcl`,
+  off by default, with its own limit `structexclticks`; bead
+  `SAT-playground-d96.47`; README, "Implied 'not both' clauses for the
+  matching pass").** A step of the stage right behind the matching pass,
+  with a guard of its own, skipped where an earlier pass refuted the
+  formula. It takes the matching pass's rows (steps 1 and 2 of that pass,
+  the same code), sets every row literal true at the root and propagates
+  over every clause of the input but the rows of three or more literals,
+  and keeps, for every row literal that comes out false, the pair "not
+  both"; a literal whose setting runs into a conflict is failed and gets no
+  column. The columns come from the file's pairs and these, first by the
+  matching pass's own rule and, when that matching is not short, by the
+  second rule (a column grows by the open candidate that excludes the most
+  other open candidates). (1) *What it may do to the run*: hand over the
+  empty clause, after every line of its proof was written and the writer
+  flushed, as the matching pass does. Nothing else: in every other case the
+  search is the one without the step, with `ticks` and `work` higher by
+  the `work` of its line, exactly. Where the input's units run into a
+  conflict at the root it says `root-conflict` and steps aside. (2) *What
+  makes "refuted" right* is the matching pass's check in `witness` (rows
+  that share no literal, fewer columns than rows, every file pair read
+  again from the file) and, for what is not in the file, `recheck`: every
+  implied pair and every failed literal of the witness is derived again by
+  unit propagation over **every** clause of the input, with the pairing
+  pass's propagator (`structpair::Checker`), which knows nothing of the
+  probing. That is the same test VeriPB makes of the proof's `rup` lines,
+  and without a proof file it is the only one. Keep the check independent
+  of the probing, of the covers and of the matching: a change to which
+  clauses the probing leaves out, to the covers or to the row selection can
+  then only change what is found. (3) *Which clauses the probing leaves
+  out decides what is found, not whether it is right*: every pair found
+  follows from a subset of the clauses, and so from all of them. Leaving
+  the rows of three or more literals out is what keeps the chessboards'
+  columns whole; leaving every row out (the rows of two literals include
+  the counters' own clauses) loses them all; propagating through every
+  clause spoils the chessboards' cliques (README). (4) *The proof*: the
+  failed literals' "not x" and the implied pairs' "not both" as `rup`
+  lines first, then the matching pass's lines with those ids in place of
+  pair clauses, a failed literal's "not x" added into the sum (it is in no
+  column). All of it is paid in one piece before the first line, with a
+  proof file or without one. (5) *Work and memory* as the matching pass's:
+  one `Clock`; every table asked of `room` before it is made; the list of
+  pairs found and the witness's lists grow through `grow`; a refusal ends
+  the step as `no-room`. The prober's own propagator pays a watch list
+  when its literal is taken off the trail and a look inside a long clause
+  one at a time, as the pairing pass's does. (6) *Its line*, whenever the
+  option is on: `c structexcl status=...` with `work` the ticks it added to
+  the solver's clock. Statuses: `refuted`, `none`, `root-conflict`,
+  `limit` (`where=` the step), `stopped`, `no-room`, `proof-failed`,
+  `check-failed` (never seen: the check turned down the claim); and for a
+  step that did not run `skipped where=refuted-before|model-built`,
+  `overflow`, `off where=no-proof-file`, `no-room where=stage|buffer`. With
+  the option off the build is the build before: the matching pass's
+  functions were split (`rows`, `columns`, `cover`) and given the branch
+  for a literal with no column, which the pass alone never takes. After
+  any change: `cargo test --bin sat-solver structexcl structmatch` (once
+  without `--release` too), `cargo test --test structexcl` (the toys
+  through the gate, renamed copies, a tampered proof, the declines as the
+  same search, the limit sweeps, the memory sweeps a megabyte apart), the
+  ten target formulas of `log/implied-2026-12-21/try/targets.txt` with
+  every proof through `tools/proof_gate.py`, the census of the 1,146
+  formulas (`log/implied-2026-12-21/census.py`), and the same search where
+  the step refutes nothing on a frozen build.
 - **The cutting-planes engine (`src/cuts.rs`, `cuts`, off by default) and
   the cutting-planes pass (`src/structplanes.rs`, `structplanes`, on by
   default since 2026-12-11, and the stock option lists give
