@@ -19018,7 +19018,8 @@ literals false propagates to a conflict.)
    files (the agents checked the 1-ZC halves' and the tensor core's
    proofs).
 
-**Result.** 36 of the 285 formulas read got an answer, 22 of them with no
+**Result.** 37 of the 285 formulas read got an answer (36 when first
+written; a station-repacking model was confirmed on 2026-12-21), 22 of them with no
 answer from either default run of 2026-12-16; 11 of the 22 are checked from end to end,
 and 2 more except one reading step.
 
@@ -19033,8 +19034,10 @@ and 2 more except one reading step.
 | other leads | `bphp`, `hgen`, `Folkman-190`, a random circuit (1 / 4) | 0.9 to 193 s | `bphp` the solver's word; models checked |
 
 Three more unsolved formulas have only a script's argument (`bvsub`, two
-`mis` formulas); a model for station repacking from a reduced formula
-failed my re-check.
+`mis` formulas). A model for station repacking from a reduced formula is
+valid: extended by replaying the removals, it satisfies every original
+clause (corrected 2026-12-21; my re-check had read a log without the
+assignment; `plan/structure-map-followup.md`, section 5).
 
 **What it means.** Three of the five strongest findings are reading steps
 for passes we have and already prove: implied exclusions with columns as

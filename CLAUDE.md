@@ -1524,7 +1524,7 @@ work is **solver 13** and the RL scheduler on top of it.
   and four readings by family by delegated agents (each encoding read back by script, the ideas with a
   cheap test tested, mostly at one seed; several not run). **The 23 cryptographic formulas were not read: the
   model's safeguards stopped that agent.** **The solver already has most of the arguments; the
-  readers miss the constraints.** 36 of the 285 read got an answer, 22 unsolved, 11 of those checked
+  readers miss the constraints.** 37 of the 285 read got an answer (a station model confirmed on 2026-12-21 by `plan/structure-map-followup.md`), 22 unsolved, 11 of those checked
   from end to end and 2 more except one reading step: "not both" clauses implied by unit propagation (at-most-one constraints written
   with auxiliary variables or through gates) let the matching or counting pass refute `satch2ways`
   and seven `mchess` formulas, and the symmetry pass `php18`, in seconds or at the root; complete bipartite and product blocks

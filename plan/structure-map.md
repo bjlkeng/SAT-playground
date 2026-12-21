@@ -3,7 +3,10 @@
 December 20, 2026. Epic `SAT-playground-d96`, bead `SAT-playground-d96.46`. No solver source and no
 default changed. The 2026 holdout was not read. The per-formula table is
 `benchmarks/rl/structmap_2026-12-20.tsv`; the four group reports, their scripts and every log are in
-`log/structmap-2026-12-20/` (not in the repository).
+`log/structmap-2026-12-20/` (not in the repository). A follow-up on scheduling, exact cover and
+list colouring is `plan/structure-map-followup.md` (2026-12-21, bead `d96.75`); the build round of
+2026-12-21 (beads `d96.47` to `d96.51`, `d96.87`) and the ideas filed for later (`d96.52` to `d96.86`)
+follow from both.
 
 ## The question
 
@@ -64,7 +67,8 @@ elimination, which is off, refutes the four hash-table formulas that both defaul
 2026-12-16 leave unsolved, in about a seventh to a fifth of the time of the fastest refutations
 by other default runs.
 
-36 of the 285 hard formulas read got an answer in this work, 22 of them formulas that both default
+37 of the 285 hard formulas read got an answer in this work (36 when first written; the station
+model was confirmed on 2026-12-21, see below), 22 of them formulas that both default
 runs leave unsolved. 11 of the 22 are checked from end to end, and 2 more except one reading step:
 
 | what was written out or changed | formulas (unsolved / all) | answer, time | how it is checked |
@@ -80,9 +84,11 @@ runs leave unsolved. 11 of the 22 are checked from end to end, and 2 more except
 Three more unsolved formulas have a script's argument and no solver answer: `bvsub_19952` (a dynamic
 program over a narrow chain finds no model) and `dubois50-mis-99` and `urqh1c5x5-mis-103` (covers of
 50 and 25 cliques against independent sets of 51 and 26). Station repacking (`58-134003`, slow): a
-reduced formula was solved in 380 s, but the extension of its model to the whole formula failed when I
-re-checked it (858 of 799,432 clauses falsified), where the agent's notes record a pass; the two
-records disagree, so this is a lead only.
+reduced formula was solved in 380 s, and its model, extended by replaying the 600 removals in reverse,
+satisfies all 799,432 clauses of the original (corrected 2026-12-21: my re-check of 2026-12-20 read the
+run's summary log, which has no `v` lines, and reported 858 falsified clauses; the follow-up
+`plan/structure-map-followup.md`, section 5, took the assignment from the solver's output file and the
+repository's checker accepted it). One run, so the time is a lead only.
 
 So the first hypothesis of 2026-12-17 ("some need stronger theories") holds with a twist: the theory
 is mostly there (Hall's condition, cardinality constraints against cliques, bounds of parts, cutting
@@ -392,8 +398,8 @@ finds `hgen`'s model in 23 s (1,357 to 1,407 s as shipped), and with 20 times it
 `Folkman-190` in 193 s (772 s); one seed each. A larger local-search share on the 400 formulas of 2025
 gave +11 at seed 0 and −1 at seed 1 (2026-10-14), so more local search only where no reader fires. A
 reduced formula for list colouring: remove the stations that can always take a channel last (600 of
-1,455), solve the rest (380 s against 897 to 899 s), give the removed ones a channel; the extension
-failed my re-check, so this is not yet a model. A circuit constraint for "one cycle" (Hamiltonian, 4; not run).
+1,455), solve the rest (380 s against 897 to 899 s), give the removed ones a channel; the extended
+model satisfies every original clause (corrected 2026-12-21, see the follow-up's section 5; one run). A circuit constraint for "one cycle" (Hamiltonian, 4; not run).
 
 ### 7. Symmetry (15 [12]) and 8. orders and numbers (16 [9])
 
@@ -490,7 +496,7 @@ brackets). "General" means the idea names no family; its measured reach can stil
 | more local search where no reader fires | 6 | 2 models, one seed | `hgen`, colourings: 13 | general | three seeds on the small formulas where no reader finds anything |
 | the input enumeration started at once | 5 | 1 model | 1 (5 more of the family in other tracks) | general (a schedule) | the same switch on the family |
 | dynamic programming along a narrow chain | 4 | 1 unsolved, by a script | 1 [1] | general method | a proof |
-| a reduced formula for list colouring | 6 | the reduced formula solved; its extension failed the re-check | 1 (colouring, rbsat) | general | a correct extension, then three seeds |
+| a reduced formula for list colouring | 6 | the reduced formula solved in 380 s; the extended model checked (corrected 2026-12-21) | 1 (colouring, rbsat) | general | a paired repeat on the archived case, then three seeds |
 | read cardinality networks by propagation | 3 | reads the Break budget; no answer | 30 | general; a reader | a census of networks our reader misses |
 | a core-guided bound against a budget | 3 | RC2: no optimum in 600 to 900 s | 14 | general; a missing refutation pass | RC2 with its bound printed after each core |
 | cube-and-conquer with an adaptive cube generator | 6 | fixed depth: one cube holds the hardness | 38 | general | march_cu's cubes through our incremental mode |
