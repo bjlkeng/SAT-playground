@@ -20243,6 +20243,316 @@ is `13-j100-partson-snapshot` (5e4fc69f).
 `benchmarks/rl/twin_census_2026-12-21.tsv` and
 `benchmarks/rl/twin_seeds_2026-12-21.tsv`.
 
+## Clique covers chosen to make the bound smallest in the demand check (2026-12-21; bead `SAT-playground-d96.51`; `--carddemandcover`, off by default)
+
+**The question.** The structure map (above) found two unsolved formulas that
+ask for a large independent set in a graph and that one sum at the root
+refutes: `dubois50.cnf.mis-99.debugged` (2025), where 50 disjoint triangles
+cover the graph and 51 vertices are wanted, and `urqh1c5x5...mis-103.debugged`
+(2024), where 25 cliques cover it and 26 are wanted. The count engine's demand
+check (`carddemand`, on by default; "Counts as rows", below) makes exactly
+that kind of sum, and on both formulas it had the cardinality constraint, but
+it found no contradiction. Why not, and can a better choice of the
+at-most-one constraints find it, at almost no cost where there is nothing to
+find?
+
+**Result. With the option, both formulas are refuted by the check's read at
+the root, with one conflict, in 2.6 to 2.8 s, at seeds 0, 1 and 2, every
+proof accepted by the gate (the build before gives no answer in 1,800 s at
+any of the three seeds); so are 12 renamed and shuffled copies of them. On
+the 1,146 formulas of the three tracks nothing else changes: the only other
+formula the read refutes, it refuted before; and where it refutes nothing
+the search is the one without the option, to the first conflict on all 224
+formulas that reach the choice (the work clock higher by the option's own
+work exactly) and to 100,000 conflicts on 311 formulas compared field for
+field, none different.** The option costs nothing where no cardinality
+constraint wants two or more (918 formulas: the choice is not reached), 11
+ticks in the middle and 93,000 at most where no demand network forms (151),
+and 1.0M ticks in the middle and 10.4M at most (about 0.2 s) where one forms
+and nothing is refuted (73).
+
+### Terms
+
+- An *independent set* of a graph is a set of vertices no two of which are
+  joined by an edge. In these formulas the vertices are the variables x_i,
+  an edge is a two-literal clause (x_i ∨ x_j) ("not both x_i and x_j
+  false"), and the cardinality constraint "at least *need* of ¬x_1 ... ¬x_n"
+  (written as a sequential counter, with auxiliary variables) asks for
+  *need* false variables: an independent set of that size.
+- A *clique* is a set of vertices joined pairwise. Its edges' clauses give
+  the at-most-one constraint "at most one of these ¬x is true": add the
+  clauses up and divide (a cutting-planes step: (x1 ∨ x2), (x1 ∨ x3), (x2 ∨
+  x3) add up to 2x1 + 2x2 + 2x3 ≥ 3, divided by 2 and rounded up, x1 + x2 +
+  x3 ≥ 2). A *maximal clique* is one that no further vertex can join; a
+  *clique cover* is a set of cliques that together hold every vertex.
+- The *demand check* adds the cardinality constraints that want two or more
+  of their literals (its *rows*) up against at-most-one constraints over
+  those literals (its *caps*).
+  With c caps that hold the literals and u literals in no cap, at most c + u
+  of them can be true, so need > c + u is a contradiction, found by one sum
+  before the first decision (the check's *read*, once at the root; the caps
+  are chosen in the stage before the search).
+- A *helper solver* is a second copy of our solver that the step asks one
+  question of, with every pass and engine of ours off and kissat's
+  simplification off.
+
+### Why the check found nothing
+
+Traced on the build before, with a print in the read:
+
+1. `urqh`. The check's caps are cliques grown from the literal with the most
+   partners, each literal in one clique only, and the grid reader's columns.
+   Its 25 caps hold 127 of the 129 literals. ¬x77 and ¬x93 are in none: each
+   of their maximal cliques shares vertices with caps taken earlier (93 lies
+   in the maximal clique {27, 79, 80, 92, 93, 99}, and the cap {27, 79, 80,
+   92, 99} was taken without it). The two count one each: 25 + 2 = 27, and
+   26 are wanted, so there is no contradiction. The structure map's guess
+   ("they may leave literals out, which then count one each") was right.
+2. `dubois`. Every vertex lies in two of the 100 triangles. One set of 50
+   disjoint triangles holds all 150 vertices; a cover that takes triangles
+   one at a time from both of the two ways to partition the graph needs
+   more. The check took 55 caps.
+
+### What the step does
+
+`src/cardcover.rs`; it replaces only the choice of caps in the check's build
+(`card::build_demand`):
+
+1. It takes the check's own items (the literals of the cardinality
+   constraints that want two or more), numbered densely so that its tables
+   are as large as the items, and the input's "not both" clauses over two of
+   them. With no such clause, no grid column and no at-most-one constraint
+   of the reader over two items there is nothing to choose, and it stops.
+2. It enumerates the maximal cliques of that graph (the Bron–Kerbosch search
+   with Tomita's pivot, the vertices in a degeneracy order), within a work
+   limit of its own (`carddemandcoverticks`, 20,000K ticks). Where the limit
+   cuts the search, the check's own grown cliques are added.
+3. Candidates: these cliques (one of more than 64 literals in pieces, as in
+   the check), the grid reader's columns (a column that repeats, as the grid
+   reader gives one for every grid it is in, is dropped by a hash first; a
+   column whose pairs are all input clauses lies in a maximal clique and is
+   skipped when the search ended by itself and cut no clique), and with bit
+   2 of the option the count reader's at-most-one constraints ("at least
+   n − 1 of these n literals" over the negations). A candidate whose items
+   all lie in another candidate is dropped; a maximal clique never is, as
+   none lies in another.
+4. A greedy cover: the candidate that holds the most literals not yet
+   covered first, until no candidate covers two more.
+5. Networks as the check forms them: rows tied by a cap are one network.
+6. Where a network's caps and uncovered literals still allow what its rows
+   want, it looks for a cover by B = (what the rows want) − 1 − (literals no
+   candidate holds) candidates. First a lower bound: literals no two of
+   which share a candidate (an independent set of the candidates); each
+   candidate holds one of them at most, so if there are more than B, no such
+   cover exists and nothing is asked. Otherwise a helper solver is asked
+   (one variable per candidate, one clause per literal "some candidate that
+   holds me", and "at most B of the candidates" as a sequential counter),
+   with at most a quarter of the step's limit. A cover it returns is checked
+   (B or fewer, every literal held) and replaces the network's caps.
+7. The read at the root is the check's own and is not changed: it adds a
+   network's constraints up with exact arithmetic and takes the sum only
+   when it is a contradiction. The proof is the check's: each clique by
+   adding its pair clauses and dividing, each cardinality constraint by the
+   reader's derivation, then the sum and the empty clause. A cover is only a
+   choice of what to add up; the helper's answer needs no proof.
+
+### The toy by hand
+
+The bead's: six vertices, the triangles {1,2,3} and {4,5,6}, the edge {3,4},
+and "at least 3 of ¬x1 ... ¬x6".
+
+| cover | caps | bound | contradiction? |
+|---|---|---|---|
+| the check's own: grown from 3 (three partners): {3,4}; then {1,2} and {5,6} | 3 | 3, and 3 are wanted | no |
+| the maximal cliques are {1,2,3}, {3,4}, {4,5,6}; the greedy cover takes {1,2,3} (3 new literals), then {4,5,6} (3 new); {3,4} adds nothing | 2 | 2, and 3 are wanted | yes |
+
+The sum: x1 + x2 + x3 ≥ 2 from the first triangle's three clauses, x4 + x5 +
+x6 ≥ 2 from the second's, and ¬x1 + ... + ¬x6 ≥ 3 from the counter. Adding
+them, each x_i + ¬x_i is 1, so 6 ≥ 7: no model. VeriPB accepts these lines
+and rejects the same lines with the check's own cover, which add up to 6 ≥ 6
+(`log/covers-2026-12-21/toy/toy_proof.py`). The six-vertex toy itself makes
+no test: its triangles sit at both ends of the counter's chain of inputs, so
+the count reader reads two small constraints there and not "at least 3 of
+the ¬x" (bead `d96.99`, below), and kissat's preprocessing refutes it before
+the first conflict anyway. The tests use eight copies of the same shape with
+cliques of four, the counter's inputs taken copy by copy.
+
+A cover only the helper finds: 16 vertices, the cliques R1 = {1..8}, R2 =
+{9..16}, C1 = {1..5, 9..13}, C2 = {6, 7, 14, 15}, C3 = {8, 16}. C1 is the
+largest, so a greedy cover takes it first and then needs C2 and C3: three.
+R1 and R2 are two. Four copies with "at least 9 of the 64": the greedy cover
+gives 12 caps (not short), B is 8 and the independent set it finds has 8
+literals (no reason not to ask), the helper is asked for a cover by 8 and
+returns R1 and R2 of each copy, and the read refutes the formula
+(`tests/carddemandcover.rs`).
+
+### The two targets
+
+At seeds 0, 1 and 2, the default's limit of 1,800 s, 16,000 MiB, with
+`--carddemandcover=3` on top of the shipped defaults; the build before (main
+with no option) beside it (`log/covers-2026-12-21/targets/`):
+
+| formula | with the option | conflicts | seconds | proof | the build before |
+|---|---|---|---|---|---|
+| `dubois50.cnf.mis-99.debugged` | refuted at seeds 0, 1, 2 | 1 | 2.71 to 2.75 | through the gate, 3 of 3 | no answer in 1,800 s at seeds 0, 1, 2 (31.2M to 31.4M conflicts) |
+| `urqh1c5x5...mis-103.debugged` | refuted at seeds 0, 1, 2 | 1 | 2.60 to 2.62 | through the gate, 3 of 3 | no answer in 1,800 s at seeds 0, 1, 2 (37.9M to 38.5M conflicts) |
+
+The structure stage takes nearly all of those seconds; the step itself is
+0.55M ticks on `dubois` (the greedy cover takes exactly the 50 triangles: no
+question) and 0.76M on `urqh` (25 caps over all 129 literals). Renamed and
+shuffled copies (`log/covers-2026-12-21/variants.py`, three of each target
+for each kind, the variables renamed or also the clauses and the literals in
+them shuffled): 12 of 12 refuted in 2.6 to 3.1 s, every proof through the
+gate; the greedy cover finds the 50 triangles of `dubois` in every copy.
+
+### The census of the 1,146 formulas
+
+The 2023, 2024 and 2025 tracks (`log/bandit-2026-12-19/formulas.tsv`), each
+run to its first conflict with the shipped defaults and `--carddemandcover=3`
+(`census2/`, all 1,146 formulas, on the build before the review's second
+round: which formulas reach the choice does not depend on what that round
+changed), then the 228 that reach the choice once more in three arms on the
+final build: the option, no option, and bit 1 alone (`census3/`):
+
+| | formulas |
+|---|---|
+| never reach the choice (no cardinality constraint that wants two or more) | 918 |
+| die while they are read under 16,000 MiB, with the option or without it | 1 (`17.normalised`) |
+| reach it, no demand network forms | 151 |
+| a demand network forms | 76 |
+| the read refutes the formula with the option | 3 |
+| of them, refuted by the read without the option too | 1 (`SC25_Timetable_C_495_E_43_Cl_35_D_7_T_58`) |
+| a helper question asked | 5 (`1-ZC-512-K-60`, `-61`, `-63`, `-64`, `-67`: no cover found within its limit) |
+| the reader's at-most-one constraints taken as caps (bit 2) | 6 (`mchess16` and `mchess22`), no read changed |
+| a read with bit 1 alone that differs from bit 1 and 2 | 0 |
+
+Where the networks form: school timetabling 18, scheduling 12, timetables 12,
+mutilated chessboards 9, social golfer 7, independent sets 6, and 12 more.
+What the option costs where the read refutes nothing (the difference of
+`build + ticks` of the two `c card demand` lines; the work clock differs by
+exactly that on all 224):
+
+| | formulas | ticks, middle | ticks, most |
+|---|---|---|---|
+| no demand network forms | 151 | 11 | 93,000 |
+| a demand network forms, no question | 68 | 0.51M | 6.2M |
+| a question asked (the five `1-ZC-512`) | 5 | 10.2M | 10.4M |
+| all | 224 | 55 | 10.4M |
+
+On five `ContextModel` formulas the difference is below zero (−0.08M to
+−1.3M ticks): their thousands of repeated grid columns cost the check's own
+build more than the step, which drops the repeats by a hash before it sorts.
+
+In seconds the difference is below what these runs resolve (process times
+of one run of each arm differ by up to ±1 s on a busy machine). Timed apart,
+three runs of each arm on one core to the first conflict, the costliest
+formula, `1-ZC-512-K-67` (10.4M ticks of the option's work), takes 0.20 s
+longer with the option (16.52 s against 16.32 s in the middle, each arm
+spread over 0.3 s), and `SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58` 0.12 s
+(`log/covers-2026-12-21/timing/`). In the middle the option's work is 55
+ticks: microseconds.
+
+### The same search where it finds nothing
+
+1. *The option off.* The final build against the build before (main),
+   under work limits (`tools/as_baseline.py`, every exact field: the
+   answer, the work-clock line, the counters, the model, the size and
+   checksum of every proof file): 100 of the 100 medium formulas (set
+   `default`, 2G ticks) and 9 of the 9 of the stock path identical
+   (`log/covers-2026-12-21/baseline/`).
+2. *The option on against off, to a conflict limit.* The same build, the
+   shipped defaults with and without `--carddemandcover=3`, both to 100,000
+   conflicts (1,200 s and 16,000 MiB at most): the 224 formulas where the
+   choice did work and the read refuted nothing, and every tenth of the 919
+   others, 316 in all (`same.sh`, `compare.py`): 311 have the same
+   search, field for field (the answer, the exit code, every field of the
+   work-clock line but `ticks` and `work`, which are higher by the option's
+   own work exactly, and the count engine's line but the fields the demand
+   build moves), 73 of them with a demand network; 5
+   (`satcoin-genesis-UNSAT-17400` to `-19800`, where the choice does 7 ticks
+   of work) ran into the wall limit of 1,200 s in both runs and are not
+   compared; none differs. The option's own work on the 311 is 193.2M
+   ticks; their process time 19,035 s without the option and 19,037 s with
+   it.
+
+### Found on the way: the count engine's own build could cost a run its life
+
+The memory test of the step (`tests/room_steps.rs`,
+`the_cover_choice_costs_no_run_its_life`, limits a megabyte apart) died
+under 28 to 30 MiB in the stage before the search, with the option off as
+well: the grid reader returns 5,000 grids on its formula (3,529 variables),
+and the count engine's build pushed its list of constraints (72 bytes an
+entry) by plain doubling, from 2.25 to 4.5 MiB, with no question to the
+memory guard. The review of the step found it. Every push of a constraint or
+a network in `card::build` now asks first (`push_card`, `push_net`); where
+there is room the list grows as a push grows it, so a run far from its limit
+is the run before. With that the test passes at every limit from 10 to 45
+MiB. A first version that asked for room for all of a cardinality
+constraint's candidate clauses at once held about 9 MiB too much on a
+complete graph of 512 literals (review round 2): the questions are per push.
+
+### Found on the way: the count reader misreads some counters
+
+Three hand-made formulas whose cardinality constraint the count reader does
+not recover (bead `SAT-playground-d96.99`): a sequential counter whose first
+or last input sits in a triangle of "not both" clauses (the triangle and the
+counter's end register are read as a small constraint of their own, and the
+large one is not read); pupils' counters and slots' counters over the same
+variables (2 of 8 pupils read); and a slot written as a ladder beside pairwise
+slots (read as an at-most-one constraint over two of its literals and
+auxiliary variables of the pupils' counters). The real formulas of the two
+targets are read correctly. These limit what bit 2 can add.
+
+### What it means
+
+The demand check already had the argument both targets need; the choice of
+at-most-one constraints decided whether it saw it. Both lines of the map's
+idea 4 were needed in practice: covering every literal with whole maximal
+cliques (`urqh`: the check's partition left two literals out) and taking the
+cliques that cover the most (`dubois`). The helper's exact question, built
+for `dubois`, was not needed by either: the greedy cover over maximal cliques
+takes the 50 disjoint triangles in every copy tried, and the question is
+asked only on the five `1-ZC-512` formulas, where it finds nothing in its
+limit. Of the two hypotheses about the unsolved formulas, this bears on the
+second, better technique within a theory we already have: the cardinality
+constraint was read and the sum was the right one; the caps were chosen
+badly. Bit 2 changes nothing on the three tracks.
+
+### Caveats
+
+- Two unsolved formulas gained, of one generator (independent-set questions
+  made from parity formulas); the reach on the tracks is those two.
+- The step is a choice of caps, not a linear program: a fractional cover
+  (the map's idea 4.2; `urqh` also has one, 50 cliques of weight 1/2) is not
+  looked for.
+- The cut at 64 literals a clique is the check's; a clique of more is cut
+  into pieces, which can weaken the bound.
+- The helper's question costs up to a quarter of the step's limit and found
+  no cover on the five formulas where it was asked.
+- The census and the checks ran on a machine shared with other runs; the
+  ticks are exact, the seconds are not. Five `satcoin-genesis` formulas ran
+  into the wall limit of the same-search check in both runs and were not
+  compared (the choice does 7 ticks of work on each).
+- The 2026 holdout was not read.
+
+### Names
+
+Option `carddemandcover` (0 off, 1 the cliques, a greedy cover and the
+helper's question, 2 the reader's at-most-one constraints, 3 both) and its
+limit `carddemandcoverticks` (20,000K); `src/cardcover.rs`, `src/card.rs`
+(`demand_covered`, `push_card`, `push_net`, `col_terms`), the line `c card
+demandcover ...`; tests `tests/carddemandcover.rs`, the unit tests of
+`src/cardcover.rs`, `tests/room_steps.rs` (`the_cover_choice_costs_no_run_its_life`).
+Frozen builds `solver/13-j111-covers-snapshot` (the first census),
+`13-j113-covers-snapshot` (the census of the 1,146), `13-j114-covers-snapshot`
+(the final build: census3, the targets, the variants, the same search, the
+baseline); the build before `13-j137-checkc-snapshot` (main at 3a6942e).
+`log/covers-2026-12-21/`: `toy/` (`toy_proof.py`, `gen.py`), `scripts/proto_cover.py`,
+`census.py`, `census/`, `census2/`, `census3/`, `targets.sh`, `targets/`,
+`variants.py`, `variants/`, `same_jobs.py`, `same.sh`, `same/`, `compare.py`,
+`baseline.sh`, `baseline/`, `hole/`, `review-r1.txt` to `review-r3.txt`.
+Bead `SAT-playground-d96.51`; found on the way `d96.99`.
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit

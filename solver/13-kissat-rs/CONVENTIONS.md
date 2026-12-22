@@ -283,7 +283,84 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   grows with what it finds asks first (`room::make_room`): the grid reader's
   list of what a literal excludes did not until 2026-12-06, and a run could die
   in the stage under a tight limit (`tests/room_steps.rs`,
-  `the_grid_readers_list_costs_no_run_its_life`).
+  `the_grid_readers_list_costs_no_run_its_life`). The same holds for the
+  engine's own lists: since 2026-12-21 every push of a Card or a network in
+  `card::build` asks first (`push_card`, `push_net`); before, the list of
+  Cards grew by plain doubling and a formula with 5,000 grids died in the
+  stage under 28 MiB (`the_cover_choice_costs_no_run_its_life`).
+- **The demand check's caps chosen to make the bound smallest
+  (`src/cardcover.rs`; option `carddemandcover`, off by default, a bit mask:
+  1 the maximal cliques, a greedy cover and a helper solver's cover, 2 the
+  count reader's at-most-one constraints as caps; its own limit
+  `carddemandcoverticks`; bead `SAT-playground-d96.51`; README, "Clique
+  covers chosen to make the bound smallest").** It replaces only the choice
+  of caps in `card::build_demand`: with the option at 0 the branch to
+  `demand_covered` is not taken and the build is the build before, charge
+  for charge (the edits there are the name `budget_stop`, the arguments
+  that are passed on, and the memory questions of the next sentence). Every
+  push of a Card or a network in `card::build` asks the memory guard first
+  (`push_card`, `push_net`; `clause_row` and `count_card_of` return None on
+  a refusal and the build ends): far from a limit the list grows as a push
+  grows it, so the run is the run before. Ask per push, never for a bound
+  on what a loop might add (a bound per candidate clause held 9 MiB too
+  much on a complete graph of 512 literals: review round 2). (1) *What it may do to the run*: change
+  which demand networks the read at the root adds up. The read is the
+  check's own and takes a contradiction and nothing else, so a run it does
+  not refute is the run without the option, field for field, with `ticks`
+  and `work` higher by the difference of `build + ticks` of the two `c card
+  demand` lines (one subtle exception, never seen: a formula on which the
+  option makes a demand network where the check alone made none and the
+  looks have none either would have the engine on until the read, and a
+  flush of root literals before it adds a quarter of a tick per literal;
+  the same-search check would show it). (2) *What makes a refutation right*
+  is the read's exact arithmetic on the sum, as in the check: a cover is
+  only a choice of what to add up. Every cap is an at-most-one constraint
+  with the proof it has in the check (a clique by adding its pair clauses
+  up, `Source::Clique` with the ids in the order (0,1), (0,2), (1,2), ...; a
+  grid column; a pair clause; a count of the reader, `Source::Count`). Keep
+  it that way: no cap may enter a network that is not one of these. The
+  helper solver's cover is a guess and needs no proof; it is checked (B or
+  fewer, every literal held) before it is used, and the read checks the sum.
+  (3) *What decides what is found*: the candidates (maximal cliques of the
+  pair graph over the counts' literals by Bron and Kerbosch with Tomita's
+  pivot in a degeneracy order, the check's own grown cliques where that
+  search was cut, the grid columns, the reader's at-most-one constraints),
+  the pruning (repeated grid columns by a hash, then every candidate that
+  is no maximal clique against the candidates that hold its rarest item;
+  a grid column whose pairs are all input clauses is skipped only when the
+  clique search ended by itself and cut no clique into pieces of 64, since
+  a column across two pieces is in no candidate: review round 2,
+  `a_column_across_the_pieces_of_a_cut_clique_stays_a_candidate`), the
+  greedy cover (most uncovered items first; ties by length, then kind,
+  then place), and the helper's question; none of it can make a
+  refutation wrong. With no pair clause, no grid column and no reader's
+  constraint over two items the step stops before it numbers the items. (4) *Work*: one meter; the card build's budget for all
+  of it, and the choice's own limit for the clique search and the questions
+  (`own=` of the line), counted from the choice's own work, not from the
+  card build's counter. Every scan paid before it is done; a question is
+  given at most a quarter of the own limit, what is left of it, and at most
+  half of what is left of the card build's; its formula and the check of
+  its answer are paid before it is asked; its work comes back on the clock
+  through `parent_ticks`. The helper has kissat's simplification off: its
+  preprocessing looks at the limit only between its steps. All tables but
+  one are as large as the items (they are numbered densely); one table as
+  large as the formula maps a literal to its number. (5) *Memory*: every table asked of `room::ask` before it
+  is made (`Meter::tables`), the lists that grow with what is found (the
+  cliques, the arena of the search, the candidates, the helper's clauses)
+  through `room::try_make_room`, the helper through `room::helper`; a
+  refusal ends the choice with no network (the read has nothing to read).
+  (6) *Its line*, with the option on and `carddemand` on: `c card
+  demandcover ...` (vertices, cliques, complete, candidates, amo, caps,
+  amo_caps, nets, short, ruled_out, all, questions, found, none, unknown,
+  shared, big, not_asked, no_room, own, work); with the option off the
+  line is not printed. After any change: `cargo test --bin sat-solver
+  cardcover` (once without `--release`), `cargo test --test
+  carddemandcover`, `cargo test --release --test room_steps
+  the_cover_choice`, the two targets of `log/covers-2026-12-21/` with every
+  proof through `tools/proof_gate.py` (and `variants.py`: renamed and
+  shuffled copies), the census of the 1,146 formulas
+  (`log/covers-2026-12-21/census.py`), and the same-search check of the
+  option against the build without it.
 - **The number pass (`src/structnum.rs`).** One `Clock` holds all its work. It
   writes the solver's work clock and looks at the limit, the stop flag and the
   running part's allowance every 4,096 units. `pay` comes before the work it

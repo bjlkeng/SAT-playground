@@ -179,6 +179,8 @@ pub struct Stats {
     pub demand_no_room: u64,
     pub demand_build: u64,
     pub demand_ticks: u64,
+    /// The choice of those networks' caps (option carddemandcover).
+    pub cover: crate::cardcover::Stats,
 }
 
 impl State {
@@ -431,7 +433,7 @@ pub fn backtracked(solver: &mut Solver, new_end: usize) {
 }
 
 /// A clique can be this large; a larger set of pair clauses is split.
-const MAX_CLIQUE: usize = 64;
+pub(crate) const MAX_CLIQUE: usize = 64;
 /// Proof terms written per tick on the engine's clock when a Card is first used.
 const PROOF_TERMS_PER_TICK: u64 = 16;
 
@@ -445,6 +447,37 @@ fn proof_terms(lines: u64, len: usize) -> u64 {
 fn clique_terms(len: usize) -> u64 {
     let n = len as u64;
     n.saturating_mul(n).saturating_add(5 * n)
+}
+
+/// A Card into the list, after a question to the memory guard for room for it
+/// (src/room.rs; far from a limit the list grows as a push grows it). The lists grow with what
+/// the readers found: on a formula of 3,529 variables the grid reader returns
+/// 5,000 grids, and under an address-space limit of 28 MiB the list of Cards,
+/// doubled from 2.25 to 4.5 MiB by a plain push, cost the run its life in the
+/// stage before the search (found by the memory test of the demand check's
+/// cover choice, 2026-12-21). False when there is no room: the build ends
+/// there, as at its work limit (and the refusal raises the stage's stop flag).
+fn push_card(g: &mut State, card: Card) -> Option<u32> {
+    if !crate::room::try_make_room(&mut g.cards, 1) {
+        return None;
+    }
+    g.cards.push(card);
+    Some(g.cards.len() as u32 - 1)
+}
+
+/// The same for a network, of the looks or with counts as rows.
+fn push_net(list: &mut Vec<Net>, net: Net) -> bool {
+    if !crate::room::try_make_room(list, 1) {
+        return false;
+    }
+    list.push(net);
+    true
+}
+
+/// The proof terms a grid column's Card takes: a `rup` line per pair that is no
+/// input clause, and the pairs' `pol` lines.
+pub(crate) fn col_terms(col: &crate::gridread::Col) -> u64 {
+    proof_terms(crate::gridread::col_lines(col), 2).saturating_add(clique_terms(col.lits.len()))
 }
 
 /// The Cards and networks from what the readers found. Runs in the structure
@@ -540,6 +573,8 @@ pub fn build(solver: &mut Solver, f: &crate::structure::Formula, budget: u64, st
     drop(hit);
     let mut in_count = vec![false; nl];
     let mut count_card: Vec<u32> = vec![u32::MAX; reading.found.len()];
+    // the memory guard said no to a list's growth: nothing more is built
+    let mut full = false;
     for (ci, c) in reading.found.iter().enumerate() {
         solver.statistics.ticks = work;
         // its tables and sorts are one piece
@@ -620,32 +655,44 @@ pub fn build(solver: &mut Solver, f: &crate::structure::Formula, budget: u64, st
             if q.len() >= 2 {
                 used.extend(q.iter().copied());
                 let terms = clique_terms(q.len());
-                if q.len() == 2 {
-                    rows.push(clause_row(&mut g, f, &mut clause_card, ids[0] as usize));
-                } else {
-                    g.cards.push(Card { need: q.len() as i32 - 1, lits: q, source: Source::Clique(ids), id: 0, terms, charged: false });
-                    rows.push(g.cards.len() as u32 - 1);
+                let card = if q.len() == 2 { clause_row(&mut g, f, &mut clause_card, ids[0] as usize) } else { push_card(&mut g, Card { need: q.len() as i32 - 1, lits: q, source: Source::Clique(ids), id: 0, terms, charged: false }) };
+                match card {
+                    Some(k) => rows.push(k),
+                    None => {
+                        full = true;
+                        break;
+                    }
                 }
             }
         }
         rest.sort_by_key(|&i| (f.clause(i as usize).len(), i));
         work += rest.len() as u64;
         for &i in &rest {
-            if stopped(work) {
+            if full || stopped(work) {
                 break;
             }
             work += f.clause(i as usize).len() as u64;
-            rows.push(clause_row(&mut g, f, &mut clause_card, i as usize));
+            match clause_row(&mut g, f, &mut clause_card, i as usize) {
+                Some(k) => rows.push(k),
+                None => full = true,
+            }
         }
         for &l in &c.lits {
             in_count[lx(-l)] = false;
         }
-        if !rows.is_empty() {
-            let cap = count_card_of(&mut g, &reading, &mut count_card, ci);
-            g.nets.push(Net { rows, caps: vec![cap], dead: false, fails: 0, skip: 0, kind: KIND_COUNT, cost: 0 });
+        // no room for the memory guard: the build ends here, and a network
+        // that lost some of its rows is not made
+        if !full && !rows.is_empty() {
+            match count_card_of(&mut g, &reading, &mut count_card, ci) {
+                Some(cap) => full = !push_net(&mut g.nets, Net { rows, caps: vec![cap], dead: false, fails: 0, skip: 0, kind: KIND_COUNT, cost: 0 }),
+                None => full = true,
+            }
+        }
+        if full {
+            break;
         }
     }
-    if solver.options.cardmulti != 0 {
+    if solver.options.cardmulti != 0 && !full {
         work = build_multi(&mut g, f, &reading, &item_start, &item_counts, &mut clause_card, &mut count_card, work, &stopped);
     }
     g.reading = reading;
@@ -664,7 +711,7 @@ pub fn build(solver: &mut Solver, f: &crate::structure::Formula, budget: u64, st
     let grids = std::mem::take(&mut g.grids);
     for (gi, grid) in grids.iter().enumerate() {
         solver.statistics.ticks = work;
-        if stopped(work) {
+        if full || stopped(work) {
             break;
         }
         let mut rows = Vec::with_capacity(grid.rows.len());
@@ -675,11 +722,15 @@ pub fn build(solver: &mut Solver, f: &crate::structure::Formula, budget: u64, st
                 break;
             }
             work += row.lits.len() as u64;
-            match row.clause {
-                Some(i) => rows.push(clause_row(&mut g, f, &mut clause_card, i as usize)),
+            let card = match row.clause {
+                Some(i) => clause_row(&mut g, f, &mut clause_card, i as usize),
+                None => push_card(&mut g, Card { lits: row.lits.clone(), need: 1, source: Source::Row(gi as u32, ri as u32), id: 0, terms: proof_terms(crate::gridread::row_lines(row), row.lits.len()), charged: false }),
+            };
+            match card {
+                Some(k) => rows.push(k),
                 None => {
-                    g.cards.push(Card { lits: row.lits.clone(), need: 1, source: Source::Row(gi as u32, ri as u32), id: 0, terms: proof_terms(crate::gridread::row_lines(row), row.lits.len()), charged: false });
-                    rows.push(g.cards.len() as u32 - 1);
+                    (whole, full) = (false, true);
+                    break;
                 }
             }
         }
@@ -694,11 +745,16 @@ pub fn build(solver: &mut Solver, f: &crate::structure::Formula, budget: u64, st
             let need = lits.len() as i32 - 1;
             // a `rup` line per pair that is no input clause, and the pairs' `pol` line
             let terms = proof_terms(crate::gridread::col_lines(col), 2).saturating_add(clique_terms(lits.len()));
-            g.cards.push(Card { lits, need, source: Source::Col(gi as u32, ci as u32), id: 0, terms, charged: false });
-            caps.push(g.cards.len() as u32 - 1);
+            match push_card(&mut g, Card { lits, need, source: Source::Col(gi as u32, ci as u32), id: 0, terms, charged: false }) {
+                Some(k) => caps.push(k),
+                None => {
+                    (whole, full) = (false, true);
+                    break;
+                }
+            }
         }
         if whole && !rows.is_empty() && !caps.is_empty() && rows.len() >= solver.options.cardminrows as usize {
-            g.nets.push(Net { rows, caps, dead: false, fails: 0, skip: 0, kind: KIND_GRID, cost: 0 });
+            full = !push_net(&mut g.nets, Net { rows, caps, dead: false, fails: 0, skip: 0, kind: KIND_GRID, cost: 0 });
         }
     }
     g.grids = grids;
@@ -742,12 +798,13 @@ pub fn build(solver: &mut Solver, f: &crate::structure::Formula, budget: u64, st
     }
     // the networks with counts as rows come last: what they cost takes nothing
     // from the networks of the looks
-    if solver.options.carddemand != 0 && !stopped(work) {
+    if solver.options.carddemand != 0 && !full && !stopped(work) {
         let before = work;
         let reading = std::mem::take(&mut g.reading);
         let grids = std::mem::take(&mut g.grids);
         let most = (solver.options.cardproofmax as u64).saturating_mul(1000);
-        work = build_demand(&mut g, f, &reading, &grids, &mut clause_card, &mut count_card, most, work, &stopped, &mut solver.statistics.ticks);
+        let cover = (solver.options.carddemandcover, (solver.options.carddemandcoverticks as u64).saturating_mul(1000));
+        work = build_demand(&mut g, f, &reading, &grids, &mut clause_card, &mut count_card, most, work, &stopped, &mut solver.statistics.ticks, cover, budget, stop);
         g.reading = reading;
         g.grids = grids;
         g.s.demand_build = work - before;
@@ -783,13 +840,17 @@ fn build_demand(
     mut work: u64,
     stopped: &dyn Fn(u64) -> bool,
     clock: &mut u64,
+    cover: (i32, u64),
+    budget: u64,
+    stop: &std::sync::atomic::AtomicBool,
 ) -> u64 {
+    let budget_stop = stopped;
     // every poll puts the work on the solver's clock: a signal can end the run at
     // any point, and the exit line must not lose what was done. A piece that the
     // poll lets through is paid by the caller at once, so it goes on the clock
     // with the poll
     let mut stopped = |work: u64, ahead: u64| -> bool {
-        let stop = stopped(work.saturating_add(ahead));
+        let stop = budget_stop(work.saturating_add(ahead));
         *clock = if stop { work } else { work.saturating_add(ahead) };
         stop
     };
@@ -850,6 +911,10 @@ fn build_demand(
     work += 4 * pairs.len() as u64;
     pairs.sort_unstable();
     pairs.dedup_by_key(|p| (p.0, p.1));
+    if cover.0 != 0 {
+        // the caps chosen to make the bound smallest (src/cardcover.rs)
+        return demand_covered(g, f, reading, grids, &item, &wanting, &cands, &pairs, clause_card, count_card, most_terms, work, budget_stop, clock, cover, budget, stop);
+    }
     // cliques of them, grown from the literal with the most partners, as for the
     // rows of a count's network: (the clause literals, the pair clauses in the
     // order the proof adds them up)
@@ -1028,10 +1093,21 @@ fn build_demand(
         }
         work += 2 * size;
         let mut net = Net { rows: Vec::with_capacity(rows.len()), caps: Vec::with_capacity(caps.len()), dead: false, fails: 0, skip: 0, kind: KIND_DEMAND, cost: 0 };
+        // no room for the memory guard: the build ends here
+        let mut full = false;
         for &ci in &rows {
-            net.rows.push(count_card_of(g, reading, count_card, ci as usize));
+            match count_card_of(g, reading, count_card, ci as usize) {
+                Some(k) => net.rows.push(k),
+                None => {
+                    full = true;
+                    break;
+                }
+            }
         }
         for &k in &caps {
+            if full {
+                break;
+            }
             let (_, kind, a, b) = cands[k as usize];
             let card = match kind {
                 0 => {
@@ -1039,27 +1115,140 @@ fn build_demand(
                     let lits: Vec<i32> = col.lits.iter().map(|&l| -l).collect();
                     let need = lits.len() as i32 - 1;
                     let terms = proof_terms(crate::gridread::col_lines(col), 2).saturating_add(clique_terms(lits.len()));
-                    g.cards.push(Card { lits, need, source: Source::Col(a, b), id: 0, terms, charged: false });
-                    g.cards.len() as u32 - 1
+                    push_card(g, Card { lits, need, source: Source::Col(a, b), id: 0, terms, charged: false })
                 }
                 1 => {
                     let (q, ids) = &cliques[a as usize];
-                    g.cards.push(Card { need: q.len() as i32 - 1, lits: q.clone(), source: Source::Clique(ids.clone()), id: 0, terms: clique_terms(q.len()), charged: false });
-                    g.cards.len() as u32 - 1
+                    push_card(g, Card { need: q.len() as i32 - 1, lits: q.clone(), source: Source::Clique(ids.clone()), id: 0, terms: clique_terms(q.len()), charged: false })
                 }
                 _ => clause_row(g, f, clause_card, a as usize),
             };
-            net.caps.push(card);
+            match card {
+                Some(c) => net.caps.push(c),
+                None => full = true,
+            }
+        }
+        if full {
+            break;
         }
         // a Card too costly to prove never enters a sum, as for the looks' networks
         if net.rows.iter().chain(net.caps.iter()).any(|&c| g.cards[c as usize].terms > most_terms) {
             continue;
         }
         net.cost = net.rows.iter().chain(net.caps.iter()).map(|&c| g.cards[c as usize].lits.len() as u64).sum();
+        let (rows_n, caps_n) = (net.rows.len() as u64, net.caps.len() as u64);
+        if !push_net(&mut g.demand, net) {
+            break;
+        }
         g.s.demand_nets += 1;
-        g.s.demand_rows += net.rows.len() as u64;
-        g.s.demand_caps += net.caps.len() as u64;
-        g.demand.push(net);
+        g.s.demand_rows += rows_n;
+        g.s.demand_caps += caps_n;
+        made = true;
+    }
+    if made && g.coef.len() < nl {
+        g.coef = vec![0; nl];
+        g.cap_of = vec![0; nl];
+        g.owner = vec![0; nl];
+    }
+    work
+}
+
+/// `build_demand` with its caps chosen by `cardcover::choose` (option
+/// carddemandcover): the same Cards and networks, made from that choice.
+#[allow(clippy::too_many_arguments)]
+fn demand_covered(
+    g: &mut State,
+    f: &crate::structure::Formula,
+    reading: &crate::cardread::Reading,
+    grids: &[crate::gridread::Grid],
+    item: &[bool],
+    wanting: &[u32],
+    cols: &[(u32, u8, u32, u32)],
+    pairs: &[(i32, i32, u32)],
+    clause_card: &mut [u32],
+    count_card: &mut [u32],
+    most_terms: u64,
+    work: u64,
+    budget_stop: &dyn Fn(u64) -> bool,
+    clock: &mut u64,
+    cover: (i32, u64),
+    budget: u64,
+    stop: &std::sync::atomic::AtomicBool,
+) -> u64 {
+    let nl = item.len();
+    let (mut work, nets) = crate::cardcover::choose(f, reading, grids, item, wanting, cols, pairs, cover.0, cover.1, most_terms, work, budget, budget_stop, clock, stop, &mut g.s.cover);
+    let Some(nets) = nets else {
+        return work;
+    };
+    let mut made = false;
+    for net in nets {
+        let cap_size = |c: &crate::cardcover::Cap| -> u64 {
+            match c {
+                crate::cardcover::Cap::Col(a, b) => grids[*a as usize].cols[*b as usize].lits.len() as u64,
+                crate::cardcover::Cap::Clique(q, _) => q.len() as u64,
+                crate::cardcover::Cap::Pair(_) => 2,
+                crate::cardcover::Cap::Count(ci) => reading.found[*ci as usize].lits.len() as u64,
+            }
+        };
+        let size: u64 = net.rows.iter().map(|&ci| reading.found[ci as usize].lits.len() as u64).sum::<u64>() + net.caps.iter().map(cap_size).sum::<u64>();
+        // a piece the poll lets through is paid at once, and goes on the clock with it
+        let to = work.saturating_add(2 * size);
+        if budget_stop(to) {
+            *clock = work;
+            break;
+        }
+        work = to;
+        *clock = work;
+        let mut built = Net { rows: Vec::with_capacity(net.rows.len()), caps: Vec::with_capacity(net.caps.len()), dead: false, fails: 0, skip: 0, kind: KIND_DEMAND, cost: 0 };
+        // no room for the memory guard: the build ends here
+        let mut full = false;
+        for &ci in &net.rows {
+            match count_card_of(g, reading, count_card, ci as usize) {
+                Some(k) => built.rows.push(k),
+                None => {
+                    full = true;
+                    break;
+                }
+            }
+        }
+        for cap in net.caps {
+            if full {
+                break;
+            }
+            let card = match cap {
+                crate::cardcover::Cap::Col(a, b) => {
+                    let col = &grids[a as usize].cols[b as usize];
+                    let lits: Vec<i32> = col.lits.iter().map(|&l| -l).collect();
+                    let need = lits.len() as i32 - 1;
+                    push_card(g, Card { lits, need, source: Source::Col(a, b), id: 0, terms: col_terms(col), charged: false })
+                }
+                crate::cardcover::Cap::Clique(q, ids) => {
+                    let terms = clique_terms(q.len());
+                    push_card(g, Card { need: q.len() as i32 - 1, lits: q, source: Source::Clique(ids), id: 0, terms, charged: false })
+                }
+                crate::cardcover::Cap::Pair(i) => clause_row(g, f, clause_card, i as usize),
+                crate::cardcover::Cap::Count(ci) => count_card_of(g, reading, count_card, ci as usize),
+            };
+            match card {
+                Some(c) => built.caps.push(c),
+                None => full = true,
+            }
+        }
+        if full {
+            break;
+        }
+        // a Card too costly to prove never enters a sum, as for the looks' networks
+        if built.rows.iter().chain(built.caps.iter()).any(|&c| g.cards[c as usize].terms > most_terms) {
+            continue;
+        }
+        built.cost = built.rows.iter().chain(built.caps.iter()).map(|&c| g.cards[c as usize].lits.len() as u64).sum();
+        let (rows_n, caps_n) = (built.rows.len() as u64, built.caps.len() as u64);
+        if !push_net(&mut g.demand, built) {
+            break;
+        }
+        g.s.demand_nets += 1;
+        g.s.demand_rows += rows_n;
+        g.s.demand_caps += caps_n;
         made = true;
     }
     if made && g.coef.len() < nl {
@@ -1188,7 +1377,10 @@ fn build_multi(
                 break;
             }
             work += len;
-            row_cards.push(clause_row(g, f, clause_card, i as usize));
+            match clause_row(g, f, clause_card, i as usize) {
+                Some(k) => row_cards.push(k),
+                None => return work,
+            }
         }
         let mut caps = Vec::with_capacity(counts.len());
         for &ci in &counts {
@@ -1198,10 +1390,13 @@ fn build_multi(
                 break;
             }
             work += len;
-            caps.push(count_card_of(g, reading, count_card, ci as usize));
+            match count_card_of(g, reading, count_card, ci as usize) {
+                Some(k) => caps.push(k),
+                None => return work,
+            }
         }
-        if whole {
-            g.nets.push(Net { rows: row_cards, caps, dead: false, fails: 0, skip: 0, kind: KIND_MULTI, cost: 0 });
+        if whole && !push_net(&mut g.nets, Net { rows: row_cards, caps, dead: false, fails: 0, skip: 0, kind: KIND_MULTI, cost: 0 }) {
+            return work;
         }
     }
     work
@@ -1220,21 +1415,19 @@ fn clause_hash(lits: &[i32]) -> u64 {
 }
 
 /// One Card per count, whichever networks hold it.
-fn count_card_of(g: &mut State, reading: &crate::cardread::Reading, count_card: &mut [u32], ci: usize) -> u32 {
+fn count_card_of(g: &mut State, reading: &crate::cardread::Reading, count_card: &mut [u32], ci: usize) -> Option<u32> {
     if count_card[ci] == u32::MAX {
         let c = &reading.found[ci];
-        g.cards.push(Card { lits: c.lits.clone(), need: c.need, source: Source::Count(ci as u32), id: 0, terms: reading.terms(ci), charged: false });
-        count_card[ci] = g.cards.len() as u32 - 1;
+        count_card[ci] = push_card(g, Card { lits: c.lits.clone(), need: c.need, source: Source::Count(ci as u32), id: 0, terms: reading.terms(ci), charged: false })?;
     }
-    count_card[ci]
+    Some(count_card[ci])
 }
 
-fn clause_row(g: &mut State, f: &crate::structure::Formula, clause_card: &mut [u32], i: usize) -> u32 {
+fn clause_row(g: &mut State, f: &crate::structure::Formula, clause_card: &mut [u32], i: usize) -> Option<u32> {
     if clause_card[i] == u32::MAX {
-        g.cards.push(Card { lits: f.clause(i).to_vec(), need: 1, source: Source::Clause(i as u32), id: 0, terms: 0, charged: true });
-        clause_card[i] = g.cards.len() as u32 - 1;
+        clause_card[i] = push_card(g, Card { lits: f.clause(i).to_vec(), need: 1, source: Source::Clause(i as u32), id: 0, terms: 0, charged: true })?;
     }
-    clause_card[i]
+    Some(clause_card[i])
 }
 
 /// The sum of these Cards may be used if their proofs fit the budget. Decided
@@ -2303,5 +2496,12 @@ pub fn report(solver: &Solver) {
             "c card demand nets={} rows={} caps={} read={} short={} no_room={} build={} ticks={}",
             g.s.demand_nets, g.s.demand_rows, g.s.demand_caps, g.s.demand_read, g.s.demand_short, g.s.demand_no_room, g.s.demand_build, g.s.demand_ticks
         );
+        if solver.options.carddemandcover != 0 {
+            let c = &g.s.cover;
+            println!(
+                "c card demandcover vertices={} cliques={} complete={} columns={} candidates={} amo={} caps={} amo_caps={} nets={} short={} ruled_out={} all={} b={} lower={} questions={} found={} none={} unknown={} shared={} big={} not_asked={} no_room={} own={} work={}",
+                c.vertices, c.cliques, c.complete, c.columns, c.candidates, c.amo, c.caps, c.amo_caps, c.nets, c.short, c.ruled_out, c.all, c.b, c.lower, c.questions, c.found, c.none, c.unknown, c.shared, c.big, c.not_asked, c.no_room, c.own, c.work
+            );
+        }
     }
 }

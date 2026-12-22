@@ -119,6 +119,15 @@ kissat_options! {
     // consulted. Every stock option list gives --carddemand=0 (tests and tools
     // turn the engine back on alone on top of that list).
     (carddemand, 1, 0, 1, "card engine: counts as rows against at-most-one groups, read once at the root"),
+    // Not in kissat (bead SAT-playground-d96.51, 2026-12-21; src/cardcover.rs):
+    // the at-most-one constraints of that read chosen to make the bound
+    // smallest. A bit mask, off by default: 1 the maximal cliques of the "not
+    // both" clauses over the counts' literals, a greedy cover, and where that
+    // cover is not short a helper solver's cover by fewer cliques; 2 the count
+    // reader's at-most-one constraints as caps too. carddemandcoverticks is
+    // the work limit of the clique search and the helper's questions.
+    (carddemandcover, 0, 0, 3, "card engine: caps of that read chosen to make the bound smallest (1 cliques, 2 the reader's at-most-one constraints)"),
+    (carddemandcoverticks, 20_000, 0, i32::MAX, "card engine: work limit of that choice (K)"),
     (carddemandticks, 20_000, 0, i32::MAX, "card engine: work limit of that read (K)"),
     (cardeffort, 50, 0, 100_000, "card engine work cap (per mille of search ticks, 0 none)"),
     (cardforced, 1, 0, 1, "card engine: forced literals as well as conflicts"),
@@ -1239,7 +1248,8 @@ mod tests {
         // structpartscut, structpartscutticks (2026-12-21, bead d96.48)
         // freewalkswap, freewalkswapreadticks, freewalkswaptenure,
         // freewalkswapticks (2026-12-21, bead d96.87)
-        assert_eq!(OPTION_TABLE.len(), 158 + 139);
+        // carddemandcover, carddemandcoverticks (2026-12-21, bead d96.51)
+        assert_eq!(OPTION_TABLE.len(), 158 + 141);
     }
 
     #[test]
@@ -1368,6 +1378,14 @@ mod tests {
         let options = Options::default();
         assert_eq!((options.structenumwide, options.gausssubsumed), (1, 1));
         assert_eq!(options.structsymlex, 0);
+    }
+
+    #[test]
+    fn the_demand_checks_cover_choice_is_off_by_default() {
+        // 2026-12-21 (bead SAT-playground-d96.51): built as an option that is
+        // off, for the owner to decide on after the full benchmark
+        let options = Options::default();
+        assert_eq!((options.carddemandcover, options.carddemandcoverticks), (0, 20_000));
     }
 
     #[test]

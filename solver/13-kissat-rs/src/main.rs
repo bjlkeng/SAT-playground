@@ -81,6 +81,7 @@ pub mod structsort;
 pub mod structdiv;
 pub mod structpoints;
 pub mod card;
+pub mod cardcover; // not in kissat: the demand check's caps chosen to make the bound smallest
 pub mod cardread;
 pub mod gridread;
 pub mod freeread;

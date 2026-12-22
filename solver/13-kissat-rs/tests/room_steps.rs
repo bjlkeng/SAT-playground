@@ -1039,6 +1039,80 @@ fn the_read_of_counts_as_rows_costs_no_run_its_life() {
     eprintln!("the read of counts as rows: {} limits with a line about room; the engine off needs {} MB", seen.len(), floor);
 }
 
+/// Four copies of a graph of 16 vertices where the greedy cover of the maximal
+/// cliques takes three and a helper solver's cover two (tests/carddemandcover.rs,
+/// `rows`), and "at least 9 of the 64 ~x" as a Sinz counter over the vertices
+/// taken copy by copy: the demand check's cover choice (option carddemandcover)
+/// searches the cliques, asks the helper and refutes the formula with the read.
+fn cover_formula() -> Formula {
+    let (size, copies, need) = (16i64, 4i64, 9i64);
+    let cliques: Vec<Vec<i64>> = vec![(1..=8).collect(), (9..=16).collect(), vec![1, 2, 3, 4, 5, 9, 10, 11, 12, 13], vec![6, 7, 14, 15], vec![8, 16]];
+    let mut f = Formula::new();
+    let n = size * copies;
+    f.vars = n as usize;
+    let mut edges = std::collections::BTreeSet::new();
+    for c in 0..copies {
+        for q in &cliques {
+            for (i, &a) in q.iter().enumerate() {
+                for &b in &q[i + 1..] {
+                    edges.insert((a + c * size, b + c * size));
+                }
+            }
+        }
+    }
+    for (a, b) in edges {
+        f.clauses.push(vec![a, b]);
+    }
+    let lits: Vec<i64> = (1..=size).flat_map(|v| (0..copies).map(move |c| v + c * size)).collect();
+    let k = (n - need) as usize;
+    let mut s = vec![vec![0i64; k]; lits.len()];
+    for row in s.iter_mut().take(lits.len() - 1) {
+        for r in row.iter_mut() {
+            *r = f.fresh();
+        }
+    }
+    for i in 0..lits.len() - 1 {
+        f.clauses.push(vec![-lits[i], s[i][0]]);
+        if i > 0 {
+            for j in 0..k {
+                f.clauses.push(vec![-s[i - 1][j], s[i][j]]);
+            }
+            for j in 1..k {
+                f.clauses.push(vec![-lits[i], -s[i - 1][j - 1], s[i][j]]);
+            }
+            f.clauses.push(vec![-lits[i], -s[i - 1][k - 1]]);
+        }
+    }
+    f.clauses.push(vec![-lits[lits.len() - 1], -s[lits.len() - 2][k - 1]]);
+    f.unsatisfiable = true;
+    f
+}
+
+#[test]
+fn the_cover_choice_costs_no_run_its_life() {
+    if !no_limit_of_our_own() {
+        eprintln!("skipped: this process runs under an address-space limit");
+        return;
+    }
+    // The clique search, the greedy cover and the helper's question of the demand
+    // check's cover choice (bead SAT-playground-d96.51) ask before every table;
+    // under real limits a megabyte apart the run answers or dies while no step
+    // runs, and from an eighth above what the run with the engine off needs it
+    // answers
+    let fx = Fixture::new("room-steps-cover");
+    let cnf = fx.path("cover.cnf");
+    let f = cover_formula();
+    f.write(&cnf);
+    let options = ["--card=1", "--carddemand=1", "--carddemandcover=3", "--lucky=0"];
+    let unlimited = solve(&cnf, &options, None);
+    assert_eq!(unlimited.code, 20, "no limit:\n{}", tail(&unlimited.stdout));
+    assert!(unlimited.stdout.contains("questions=1 found=1"), "the helper is asked and finds the cover:\n{}", tail(&unlimited.stdout));
+    let floor = least_limit(&cnf, &f, &["--lucky=0"], "the engine off");
+    let start = least_limit_to_start(&fx);
+    let seen = sweep(&cnf, &f, &options, start, floor + floor / 8 + 1, "the cover choice");
+    eprintln!("the cover choice: {} limits with a line about room; the engine off needs {} MB", seen.len(), floor);
+}
+
 #[test]
 fn a_helper_solver_of_the_split_costs_no_run_its_life() {
     if !no_limit_of_our_own() {
