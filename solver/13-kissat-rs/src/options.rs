@@ -242,6 +242,22 @@ kissat_options! {
     // keep --factorsize=5 for the builds of those two days
     (factorsize, 5, 2, i32::MAX, "bounded variable addition clause size"),
     (factorstructural, 0, 0, 1, "structural bounded variable addition"),
+    // Not in kissat (src/twin.rs; bead SAT-playground-d96.49): complete
+    // blocks of short clauses read as twin classes of literals and written
+    // with one new variable each, in the initial preprocessing right before
+    // kissat's own variable addition; off by default. 1 writes them, 2 only
+    // screens and reports (for a census). It runs only with factor on.
+    // factortwinmin is the fewest clauses a block must remove,
+    // factortwinrounds the most rounds, factortwinshare the share of the
+    // short clauses (per mille) the screen's blocks must remove before any
+    // is written, factortwinsize the longest clause read, factortwinticks
+    // its own work limit in thousands of ticks
+    (factortwin, 0, 0, 2, "twin blocks written with new variables (2 = report only)"),
+    (factortwinmin, 16, 1, i32::MAX, "twin blocks: fewest clauses a block removes"),
+    (factortwinrounds, 16, 1, 1000, "twin blocks: most rounds"),
+    (factortwinshare, 100, 0, i32::MAX, "twin blocks: least share of short clauses removed (per mille)"),
+    (factortwinsize, 3, 2, 5, "twin blocks: longest clause read"),
+    (factortwinticks, 1_000_000, 0, i32::MAX, "twin blocks: work limit (K)"),
     (fastel, 0, 0, 1, "initial fast variable elimination"),
     (fastelclslim, 100, 1, i32::MAX, "fast elimination clause length limit"),
     (fastelim, 8, 1, 1000, "fast elimination resolvents limit"),
@@ -1174,7 +1190,17 @@ mod tests {
         // structparts, structpartsreadticks, structpartsticks (2026-12-19,
         // bead dhs.1)
         // structexcl, structexclticks (2026-12-21, bead d96.47)
-        assert_eq!(OPTION_TABLE.len(), 158 + 127);
+        // factortwin, factortwinmin, factortwinrounds, factortwinshare,
+        // factortwinsize, factortwinticks (2026-12-21, bead d96.49)
+        assert_eq!(OPTION_TABLE.len(), 158 + 133);
+    }
+
+    #[test]
+    fn the_twin_block_step_is_off_by_default() {
+        // 2026-12-21 (bead SAT-playground-d96.49): built as an option that is
+        // off; the owner decides after the benchmark of the three tracks
+        let options = Options::default();
+        assert_eq!(options.factortwin, 0);
     }
 
     #[test]

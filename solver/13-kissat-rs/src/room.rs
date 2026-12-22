@@ -123,10 +123,14 @@ pub enum Step {
     /// (src/card.rs, option carddemand): skipped when there is no room for
     /// its tables, ended when room runs short while it reads.
     Demand,
+    /// The twin-block step before kissat's variable addition (src/twin.rs,
+    /// option factortwin): skipped when there is no room for its screen,
+    /// ended when room runs short.
+    Twin,
 }
 
 /// The number of steps, `None` included.
-pub const STEPS: usize = 19;
+pub const STEPS: usize = 20;
 
 const NAMES: [&str; STEPS] = [
     "none",
@@ -148,6 +152,7 @@ const NAMES: [&str; STEPS] = [
     "compact",
     "collect",
     "demand",
+    "twin",
 ];
 
 /// The stop flag of the pass of our own that runs now (its address; 0 when

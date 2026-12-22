@@ -1,0 +1,11 @@
+[package]
+name = "twin-check"
+version = "0.1.0"
+edition = "2021"
+description = "Moves the definitions of new variables in a DRAT proof into the formula after a check of their own, so that drat-trim checks the rest without one RAT search a definition (bead SAT-playground-d96.49); a standalone tool, no solver code"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+debug = false

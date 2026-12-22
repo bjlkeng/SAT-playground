@@ -57,6 +57,8 @@ pub mod bits {
     pub const vivify_terminated_5: i32 = 41;
     pub const walk_terminated_1: i32 = 42;
     pub const warmup_terminated_1: i32 = 43;
+    /// Not in kissat: the twin-block step (src/twin.rs).
+    pub const factortwin_terminated_1: i32 = 44;
 }
 
 /// Port of `kissat_report_termination` (terminate.c, QUIET not defined).

@@ -19298,6 +19298,391 @@ beads: `d96.88` (the cost on large formulas), `d96.89` (rows with implied
 partners only), `d96.90` (the pairs for the counting pass and the demand
 check).
 
+## Twin blocks written with new variables (2026-12-21; bead `SAT-playground-d96.49`; `--factortwin`, off by default)
+
+The structure map (above) found that Goerdt's modified
+pigeonhole formulas (`reg-n`, the `REGRandom-K4-L*` files) are made of
+complete blocks of short clauses, and that the default refutes them in
+seconds once a script writes each block with one or two new variables.
+Today's default answers none of the five with `L2`, `L3` and `L4` (the
+`REGRandom-K4` files of the 2023 and 2024 tracks but the two `L1`) in 1,800
+s; older defaults refuted the two `L2` formulas, in 1,258 and 1,482 s. The question: can the solver read those blocks itself, by a
+rule that knows nothing of `reg-n`, and refute the formulas?
+
+**Result. With the step on, the five formulas are refuted at every one of
+three seeds: the two `L2` and the two `L3` in 21 to 23 s, `L4` (52.9
+million clauses) in 82 to 88 s, every proof accepted by the checker
+(below). The default at the same seeds answers none of the 15 runs in 1,800
+s. No sequential solver of the 2023 and 2024 competitions answered four of
+the five in 5,000 s (`L2-Seed35`, `L3-Seed15`, `L3-Seed40`, `L4-Seed10`);
+two answered `L2-Seed20`, the faster in 3,463 s. On the three tracks the
+step rewrites 21 formulas. Of the 16 besides the targets, the default
+solves 13 at all three seeds and so does the step, in 0.77 of the default's
+time in the middle; one more, `ncc_none_2_17_4_3_0_0_435991723`, is refuted
+with the step at three seeds of three and by the default at one, near the
+limit, which three seeds do not tell from luck; two sudoku formulas stay
+unsolved. Where the step rewrites nothing,
+the search is the one without it: in the census on 1,091 of the 1,095
+formulas compared (4 were cut by the wall limit), and with the option on
+on all 55 formulas whose blocks stay below the share.**
+
+### Terms
+
+- A *short* clause has at most three literals (`factortwinsize`).
+- The *remainders* of a literal l are its short clauses, each with l taken
+  out. Two literals are *twins* when they have the same remainders.
+- A *twin class* L of at least two literals with its remainders R (at least
+  two) gives a *block*: the |L| x |R| clauses (l | r) for every l in L and
+  r in R.
+- *Bounded variable addition* writes such clauses with a new variable t:
+  (t | l) for every l in L and (-t | r) for every r in R. Every old clause
+  (l | r) is the resolvent of (t | l) and (-t | r) on t; every model of the
+  new clauses is a model of the old ones on the old variables, and every
+  model of the old ones extends to t (t true exactly when some l of L is
+  false). |L| x |R| clauses become |L| + |R|. Kissat's own variable
+  addition (`factor`) does this too, but it grows each block greedily, one
+  literal at a time, within an effort limit; on `L2`, `L3` and `L4` it adds
+  9, 3 and 1 variables in 15 to 24 s.
+- A *RAT step* in a DRAT proof adds a clause with a literal p such that
+  every resolvent on p with a clause that holds -p is implied by unit
+  propagation; a clause on a variable that nothing holds yet is the
+  simplest case. The new clauses are RAT steps on t.
+
+### What the step does
+
+1. In kissat's preprocessing, right before kissat's own variable addition,
+   it reads every short clause once and gives each literal a hash of its
+   remainders (the sum of a hash of each remainder; a remainder's hash is the
+   clause's hash less the literal's). It changes nothing in the solver.
+2. Literals with equal hash and count are a candidate class. A class whose
+   block would remove fewer than `factortwinmin` (16) clauses is dropped.
+   When the classes left would remove less than a tenth of the short clauses
+   (`factortwinshare`, 100 per mille; the estimate counts a block once from
+   each side that sees it), the formula is not made of blocks, and the step
+   is over too. Where it is over it has changed nothing, and the search is
+   the one without it.
+3. Otherwise it builds kissat's occurrence lists (the "dense mode" kissat's
+   variable addition uses) and checks each class exactly on them: every
+   literal of the class must have the first literal's remainders, each
+   once. That check, not the hash, is what makes the rewrite right. A class
+   that shares a clause with one taken before it is skipped this round.
+4. For each block taken: a new variable t, the clauses (t | l) and then
+   (-t | r), and then the deletion of the block's clauses, in the DRAT proof
+   in that order.
+5. It reads the lists again and repeats from 2: after a first round,
+   literals that were in different old clauses can be twins in the new ones
+   (a product block takes two rounds, below).
+6. The new variables get kissat's own treatment of the variables of its
+   variable addition (lowest score, front of the queue); the model printed
+   is the input's variables only.
+
+### A toy, by hand
+
+A = {a1, a2}, B = {b1, b2, b3} and the six clauses (-ai | -bj):
+
+| Step | What happens |
+|---|---|
+| remainders | -a1: {-b1, -b2, -b3}; -a2: the same; -b1: {-a1, -a2}; -b2, -b3: the same |
+| classes | {-a1, -a2} with 3 remainders: 6 clauses become 2 + 3 = 5 (reduction 1); {-b1, -b2, -b3} with 2 remainders: the same block seen from the other side (reduction 1) |
+| check | -a1's list holds (-a1 \| -b1), (-a1 \| -b2), (-a1 \| -b3); -a2's list holds the same remainders, each once |
+| write | t: (t \| -a1) (t \| -a2), then (-t \| -b1) (-t \| -b2) (-t \| -b3), then delete the six old clauses |
+| proof | (t \| -a1) is RAT on t (no clause holds -t); (-t \| -b2) is RAT on -t: its resolvents with (t \| -a1) and (t \| -a2) are (-a1 \| -b2) and (-a2 \| -b2), old clauses still there |
+
+In a 512 x 512 block of `L2` the same step turns 262,144 clauses into 1,024.
+A product block (-x | -y | -z) for x in X, y in Y, z in Z takes two rounds.
+With X = {x1, x2, x3}, Y = {y1, y2, y3}, Z = {z1, z2} (18 clauses):
+
+| Round | Class | Remainders | Written as |
+|---|---|---|---|
+| 1 | {-x1, -x2, -x3} | the six (-y \| -z) | (t \| -x) for 3 x, (-t \| -y \| -z) for 6 pairs: 18 clauses become 9 |
+| 2 | {-y1, -y2, -y3} | (-t \| -z1), (-t \| -z2) | (b \| -y) for 3 y, (-b \| -t \| -z) for 2 z: 6 clauses become 5 |
+
+Eight clauses are left of eighteen. Every model of the eight satisfies the
+eighteen old clauses, since each of them follows from the eight by two
+resolution steps, and every model of the old clauses extends to t and b.
+(Both toys remove fewer clauses than the default minimum of 16, so the tests
+run them with `--factortwinmin=1`; their blocks are most of the formula, so
+the share test passes.)
+
+### Measurements
+
+No solver default changed. The 2026 holdout was not read.
+
+1. *A prototype first, in Python* (`log/twin-2026-12-21/proto/twin_rewrite.py`;
+   the rule as above, on the files): `K4-L1` goes from 825,728 clauses to about 6,800, `L2` from
+   3,306,240 to 14,607, `L3` from 13,231,616 to 31,247 (the long clauses stay as they are). The
+   default build refutes the rewritten `L2` in 5.7 to 6.2 s at seeds 0, 1 and 2 and `L3` in 11.9 to
+   13.5 s, with the new variables numbered last or first (decided first or last): the rule does not
+   hinge on where they stand in the queue, nor on whether two-literal clauses are read first.
+2. *Toy proofs by hand* (`log/twin-2026-12-21/toy/make_toys.py`): the two toys above, written
+   as the step writes them, pass drat-trim and the gate; the toy with one clause of the block
+   missing is rejected at the RAT step that should fail.
+3. *Tests*: 13 unit tests in `src/twin.rs`, one in `src/options.rs` (off by default) and 10
+   in `tests/factortwin.rs` (the toys with their proofs through the gate, models from a
+   rewritten formula checked against every input clause, formulas without a block, blocks
+   below the share and the report mode as the same search, no line and no work with the
+   option off, the step's work limit, the run's work limit, real address-space limits a
+   megabyte apart, and told limits a megabyte apart). Run once without `--release`, the test
+   of told limits found a fault: the step asked the memory guard for its dense-mode lists only
+   after its screen, and at a told limit of 14 MB a "no" there, once the screen had held its
+   tables and given them back, made a later step (reduce) be refused once more than without
+   the option, so the search differed (17 chronological backtracks against 10). The first
+   question now asks for everything the step holds before it changes the solver; the
+   final build (`13-j124-twin-snapshot`) is that build. Far from a memory limit it does what the
+   build before it did: with the option on, the same work-clock line and the same line of
+   the step on the 25 formulas compared (the 21 it rewrites, two hash tables, `mod4block` and
+   one `or_randxor`, each to 2,000 conflicts; `log/twin-2026-12-21/samebuild.py`), so the runs
+   below of `13-j123-twin-snapshot`, and of `13-j121-twin-snapshot` (the same conflicts on
+   the targets in 15 of 15 runs), stand for it.
+4. *The census* (`log/twin-2026-12-21/census.py`): the 1,146 formulas of the three tracks, each
+   run twice with the binary's defaults to 2,000 conflicts: without the option, and in the report
+   mode (`--factortwin=2 --factortwinmin=1`), which screens, lists every class that would remove a
+   clause, and rewrites nothing. The 51 largest files were read once, in the report mode only
+   (two runs each took too long). Of the 1,095 formulas compared, 1,091 have the same search
+   with the option: every field of the work clock equal but the ticks, which are higher by the
+   step's own work exactly; 4 were cut by the wall limit of 900 s (lockchart formulas, in the
+   free-choice walk before the step). The step ran on 863 formulas. On 269 it never had its
+   turn: 263 were answered before kissat's preprocessing (by the structure passes before the
+   search), 5 were cut by the wall limit first, and `17.normalised` dies on memory while it is
+   read. On 14 more, kissat had refuted the formula before the step's turn. It finds a class
+   whose block would remove 16 clauses or more on 76 formulas. The report mode's estimate
+   counts the small classes too (`--factortwinmin=1`), so to see what the default does,
+   `13-j123` was run with `--factortwin=1` on the 76 (beside the run without it, as in the
+   census; the final build decides as it does, item 3): it rewrites 21, the 9 `reg-n` formulas (the five targets, two `L1` and two `K3`),
+   five sudoku, three `ncc`, two `cfi-rigid`, `mm-1x10` and one `or_randxor`. On the other 55
+   it stops at the share test, and the search is the one without the option on all 55: the
+   hash tables (10, at most 0.054 of their short clauses in blocks of the default's size), four
+   `or_randxor` (0.060 to 0.088), `mod4block` (0.062) and 40 formulas at 0.02 or less. Where it
+   rewrites nothing (842 formulas), the step costs a median of 241,000 ticks (4 ms), and at
+   most 367 million ticks (9.3 s), on `128_125.sanitized`, which has 107 million short clauses.
+   On two hash tables of 91 and 96 million clauses (sizes 29 and 30), the memory guard turned
+   the step away before it read anything (`no-room`).
+5. *The targets at three seeds* (`log/twin-2026-12-21/seeds.py`): the five `reg-n` formulas at
+   seeds 0, 1 and 2, 1,800 s, with the step and with the default (the step off) at the same seeds.
+   Every refutation goes through `tools/twin_gate.py` (below), every model through
+   `tools/verify_sat.py`. The step's arm was run twice, with the build of the census
+   (`13-j121-twin-snapshot`) and with `13-j123-twin-snapshot`: the same conflicts in 15 of 15
+   runs. The runs of `13-j123`:
+
+| formula | clauses | with the step: s (conflicts) at seeds 0, 1, 2 | proofs | default at seeds 0, 1, 2 |
+|---|---|---|---|---|
+| `L2-Seed20` | 3.3M | 22.3 (11,681), 22.7 (11,363), 22.4 (13,597) | 3 of 3 ok | none, none, none |
+| `L2-Seed35` | 3.3M | 22.3 (12,430), 22.8 (14,584), 22.1 (12,116) | 3 of 3 ok | none, none, none |
+| `L3-Seed15` | 13.2M | 21.4 (47,338), 20.9 (49,781), 21.5 (49,684) | 3 of 3 ok | none, none, none |
+| `L3-Seed40` | 13.2M | 22.7 (75,583), 21.5 (47,641), 20.9 (44,844) | 3 of 3 ok | none, none, none |
+| `L4-Seed10` | 52.9M | 87.9 (146,682), 81.6 (136,736), 83.5 (132,957) | 3 of 3 ok | none, none, none |
+
+   "none": no answer in 1,800 s. The step itself takes 0.7 s of a run on `L2`, 3.3 s on `L3`
+   and 14 s on `L4`. Of an 80 s run of `L4`, reading the file takes 12 s, kissat's first
+   preprocessing round 31 s (the step's 14 s among them), and the search with its
+   inprocessing the rest.
+6. *Where else it rewrites, at three seeds*: the 16 other formulas the final build rewrites,
+   at seeds 0, 1 and 2, 1,800 s, beside the default at the same seeds (these runs used the
+   build of the census, which on formulas above the share does what the final build does; on
+   the targets the two builds gave the same conflicts in 15 of 15 runs). The default solves
+   13 of them. Both arms answer all 39 runs of these 13, and no formula changes sides:
+
+| formula | answer | with the step: s at seeds 0, 1, 2 | default: s | step / default | checked |
+|---|---|---|---|---|---|
+| `REGRandom-K4-L1-Seed5` | refuted | 9, 10, 9 | 16, 15, 15 | 0.61 | 3 of 3 |
+| `REGRandom-K4-L1-Seed40` | refuted | 9, 10, 9 | 16, 15, 15 | 0.61 | 3 of 3 |
+| `ncc_none_7047_6_3_3_0_0_420` | refuted | 132, 144, 136 | 240, 222, 176 | 0.65 | 3 of 3 |
+| `sudoku-N30-28` | refuted | 430, 425, 464 | 652, 675, 607 | 0.68 | 3 of 3 |
+| `sudoku-N30-12` | refuted | 549, 556, 562 | 762, 937, 717 | 0.69 | 3 of 3 |
+| `ncc_none_21015_5_3_3_0_0_11` | refuted | 245, 248, 232 | 318, 332, 306 | 0.76 | 0 of 3, not finished in 1,800 s |
+| `cfi-rigid-t2-0048-04-or_3_shuffle_all` | model | 74, 98, 85 | 136, 129, 70 | 0.77 | 3 of 3 |
+| `sudoku-N30-15` | refuted | 459, 507, 475 | 600, 648, 558 | 0.80 | 3 of 3 |
+| `REGRandom-K3-L3-Seed30` | refuted | 6, 6, 6 | 8, 8, 8 | 0.81 | 3 of 3 |
+| `REGRandom-K3-L3-Seed10` | refuted | 6, 7, 7 | 8, 8, 8 | 0.82 | 3 of 3 |
+| `mm-1x10-10-10-sb.1.shuffled-as.sat03-1489` | model | 6, 6, 6 | 7, 7, 7 | 0.88 | 3 of 3 |
+| `or_randxor_k3_n520_m520` | refuted | 2, 2, 2 | 2, 2, 2 | 0.97 | 3 of 3 |
+| `cfi-rigid-s2-0064-04-or_2_shuffle_all` | refuted | 1562, 1214, 1451 | 1359, 1128, 1315 | 1.11 | 0 of 3, not finished in 1,800 s |
+
+   "step / default" is the time with the step over the time of the default, summed over the
+   three seeds (median 0.77). The two arms ran at different times of the same afternoon, so the
+   small ratios near 1 are within what the load moves. The step's answers were checked (33
+   of 39); the default's answers are the control and were not checked again here.
+
+   The other three the default leaves unsolved at seed 0. The two sudoku formulas (`N30-16`,
+   `N30-23`) stay unsolved in both arms at all three seeds. `ncc_none_2_17_4_3_0_0_435991723`
+   (6.3 million clauses; the step's estimate is 0.67 of its short clauses) is refuted with the step
+   at all three seeds, every proof checked:
+
+| seed | with the step | default |
+|---|---|---|
+| 0 | refuted, 1,396 s (176,424 conflicts) | no answer in 1,800 s (the default run of 2026-12-16) |
+| 1 | refuted, 1,362 s (147,846) | refuted, 1,371 s (219,875), checked |
+| 2 | refuted, 1,053 s (136,481) | no answer in 1,800 s (164,180) |
+
+   Older defaults refuted it in 1,661 and 2,431 s. At the one seed where both arms refute it
+   they take the same time, so this is one formula near the limit, and three seeds do not
+   tell a gain from luck.
+7. *Off is off*: `tools/as_baseline.py` on the 100 medium formulas at 2G ticks each, the build
+   before (`13-j100-partson-snapshot`) against the new one with no option: 100 of 100
+   identical in every exact field (answer, work-clock line, counters, model, proof bytes and
+   hashes), for the build of the census, for `13-j123` and for the final build `13-j124`; the
+   stock path, 9 of 9 each time. `tools/parity.py --corpus default --phases` against the C
+   kissat: 9 of 9 at parity (80 counters and the phase lines) for all three builds, and three
+   real formulas where kissat's variable addition runs (`mp1-Nb7T46`, `case9`,
+   `bp4_CSO_IXA_ZR`), to 30,000 conflicts, 3 of 3 (`13-j121` and `13-j123`; `13-j124` differs
+   from `13-j123` only inside the step, which the stock path never enters).
+
+### What the proof check needed
+
+drat-trim checks a RAT step by walking every clause it holds to find the
+ones with -p. The step writes one RAT step for every new clause: 64,015 on
+`K4-L1` (825,728 clauses), 243,727 on `L2` (3.3 million), 948,239 on `L3`
+(13.2 million). `tools/proof_gate.py` took 918 s on `L1` with all of a
+round's deletions after all of its additions, and 157 s once each block's
+deletions follow its own additions (the step writes them so); by the cost
+measured, a clause scanned for about 11 ns, `L2` would take about 35
+minutes, `L3` about nine hours and `L4` days.
+
+So the refutations go through `tools/twin_gate.py`. It runs the gate's
+VeriPB stage as the gate does, then `tools/twin-check`, then drat-trim. The
+tool reads the formula drat-trim would read and the DRAT proof, and takes
+the definitions of each new variable (a variable in no clause of the
+formula): one run of added clauses with that variable's literal first,
+ended by any other line. It moves them into the formula when every resolvent
+of two of them, (v | a) and (-v | b), is a tautology or a clause of the
+formula or of a definition moved before it. Then a model of the formula
+extends to the moved definitions: going through the new variables in order,
+v can be given a value unless some (v | a) has a false and some (-v | b) has
+b false, and then the resolvent (a | b) would be false, but it is a clause
+the model satisfies. drat-trim then checks the rest of the proof against the
+formula with the moved definitions, without a RAT search for them.
+
+In the toy above: the formula holds (-a1 | -b2) and the other five, the
+proof defines t; the tool forms the six resolvents of t's clauses, finds each
+in the formula, moves the five definitions into it, and drat-trim checks the
+proof's lines that follow (the deletions and the refutation) against the
+formula with them. With (-a2 | -b3) missing from the formula (the toy `bad`)
+one resolvent is no clause, nothing moves, and drat-trim rejects the proof
+as it did before.
+
+Moving a definition can change the check of a line that stays (Codex review
+round 4). A RUP step stays one when the formula has more clauses; a RAT step
+does not have to, because it is checked against every clause that holds the
+complement of its first literal. A toy of the reviewer: the formula is the
+eight clauses over x1, x2, x3 that together have no model, and (x4 | x1);
+the proof adds the unit (x4), a RAT step because no clause holds -x4, then
+defines a new variable x5 by (x5 | -x4) and (-x5 | x4), and refutes the
+rest. Moved into the formula, (x5 | -x4) holds -x4, the resolvent (x5) of it
+with (x4) is no RUP step, and drat-trim rejects the first line of a proof
+that `tools/proof_gate.py` accepts. So the tool moves a definition only when
+none of its literals is the complement of the first literal of a line that
+stays before it; a definition over a new variable that stays stays too (the
+tool's line counts them as `kept=`). And when drat-trim rejects the proof of
+the formula with the moved definitions, `tools/twin_gate.py` checks the
+proof as written, as `tools/proof_gate.py` does, in the time that is left
+(`written=` on its line): it never rejects a proof the plain gate accepts,
+and a rejection followed by a second check that runs out of time is still
+a rejection. The four proofs of the table below, checked again with the
+fixed tool: no definition kept, the same lines moved, all accepted (2.6,
+63.5, 73.0 and 448.8 s).
+
+| formula | `tools/proof_gate.py` | `tools/twin_gate.py` | definitions moved |
+|---|---|---|---|
+| `K4-L1-Seed5` | 918.8 s (157.2 s with the deletions per block) | 2.5 s | 64,271 lines, 206 variables |
+| `L2-Seed20` | no verdict after 47 minutes (on the first proof order; about 35 minutes estimated on the present one) | 62.8 s | 244,239 lines, 398 variables |
+| `L3-Seed15` | (not run: about nine hours) | 69.7 s | 949,263 lines, 782 variables |
+| `L4-Seed10` | (not run: days) | 436.3 s | 3,737,615 lines, 1,550 variables |
+
+Every variable was accepted (kissat's own variable addition's among them).
+The tool's self-test (`python3 tools/twin_gate.py selftest`) runs the toys,
+and the toy with a clause missing must fail, and does; it also runs the
+reviewer's toy (the definition kept, the proof accepted), the same with a
+second new variable defined over the kept one (both kept), a deletion that
+names a new variable before its definitions (not a candidate), and the
+reviewer's toy with the guard switched off, where the moved proof is
+rejected and the proof as written is accepted.
+
+### What it means
+
+For the two hypotheses about the formulas left unsolved (some need a
+stronger theory, some a better search or technique), this result bears on
+the second. The search could refute these formulas all along once the
+blocks were written with new variables; what was missing was a reader that
+finds each block whole. kissat's own variable addition makes the same kind
+of rewrite, but it grows a block one literal at a time within an effort
+limit, and on `L2`, `L3` and `L4` it adds 9, 3 and 1 variables. The twin
+classes find all the blocks in one read of the short clauses: 334, 654 and
+1,294 blocks, which remove 3.5, 14.1 and 56.6 million clauses and add
+244,000, 948,000 and 3.7 million, in 0.7, 3.3 and about 14 s.
+
+Beyond the five targets the step changes little. The formulas it rewrites
+are made of blocks by construction (pigeonhole variants, sudoku, the `ncc`
+and `cfi-rigid` generators); where the default solves them already the step
+saves about a quarter of the time, and it brings no other formula under the
+limit with a cause. Its general rule finds no block worth writing on 842 of
+the 863 formulas it reads, and there it costs 4 ms in the middle.
+
+The option stays off. Whether it goes on by default is the owner's call,
+after the full run on the three tracks. If it goes on, the harness has to
+check the refutations of these formulas with `tools/twin_gate.py` (bead
+`SAT-playground-d96.91`): `tools/proof_gate.py` does not finish on `L2` to
+`L4`, and the answers would count as unverified.
+
+### Caveats
+
+1. The proofs of `L2` to `L4` were checked by the new gate only. drat-trim
+   alone finished on `L1`. Moving definitions into the formula is new code;
+   its soundness rests on the argument in `tools/twin-check/src/main.rs`.
+   Six rounds of Codex review found three faults in the tool, one case where
+   it rejected a valid proof, and a work limit the step did not keep; all
+   are fixed, each with a test. The fault of the first memory question
+   (item 3 above) was found by the test suite run without `--release`.
+2. The share threshold (a tenth of the short clauses) was chosen from the
+   first 1,095 formulas of the census, with the report mode's estimate,
+   which counts blocks of every size. With the default's minimum of 16 the
+   share is 0.142 or more on the 21 formulas the step rewrites and 0.088 or
+   less on every other, and the line runs through one family:
+   `or_randxor_k3_n520_m520` (0.142) is rewritten, its four siblings (0.060
+   to 0.088) are not. The hash tables of sizes 22 to 27 have 0.16 by the
+   report mode's estimate and 0.052 to 0.054 with the default's minimum, and
+   are not rewritten. The runs of the census build (which has no share
+   test) on the hash tables were stopped once that was seen, and its runs on
+   `mod4block` and the four `or_randxor` below the share are left out above.
+3. The same-search check of the census ran in the report mode (the screen
+   and the classes, then nothing), beside the run without the option. The
+   option itself (mode 1) was compared on the 76 formulas with a class of
+   16 clauses or more, and was the same search on the 55 it does not
+   rewrite. Where the step rewrites, the search is another one by design;
+   those formulas were run at three seeds, beside the default at the same
+   seeds.
+4. The 51 largest files were read once in the report mode, without the
+   comparison; the ten of them with a class of 16 clauses or more (hash
+   tables) are among the 76 compared in mode 1.
+5. The step reads clauses of at most three literals (`factortwinsize` 3)
+   and runs once, before kissat's first variable addition. Blocks of longer
+   clauses, and blocks that appear only after later simplification, were
+   not looked for.
+6. Three seeds. On the five targets the gap is not near luck: 15 refuted
+   runs against 0.
+7. The 2026 holdout was not read.
+
+### Names
+
+Option `factortwin` (0 off, 1 on, 2 report only) with `factortwinmin` (16),
+`factortwinshare` (100 per mille), `factortwinrounds` (16), `factortwinsize`
+(3) and `factortwinticks` (1,000,000 K); `src/twin.rs`, `tests/factortwin.rs`,
+the call in `src/probe.rs`, `room::Step::Twin`,
+`factor::adjust_fresh_variables`; `tools/twin_gate.py` and `tools/twin-check`.
+Bead `SAT-playground-d96.49`; the idea of the gate for the harness,
+`d96.91`; ideas not built, `d96.92` (blocks of longer clauses) and `d96.93`
+(the step in later rounds). Frozen builds `solver/13-j121-twin-snapshot`
+(763c1385, the census and the seed runs), `solver/13-j122-twin-snapshot`
+(6d8f21cb, with the share test) and `solver/13-j123-twin-snapshot`
+(c99ec294, with the cap by the run's work limit: the final run of the
+targets) and `solver/13-j124-twin-snapshot` (9402e463, with the first memory
+question for everything the step holds: the final build); the build before
+is `13-j100-partson-snapshot` (5e4fc69f).
+`log/twin-2026-12-21/` (not in the repository): `census.py`,
+`census_report.py`, `seeds.py`, `seeds_report.py`, `others_compare.py`,
+`expectations.md`, `proto/`, `toy/`, `asb/`, the review logs; the tables
+`benchmarks/rl/twin_census_2026-12-21.tsv` and
+`benchmarks/rl/twin_seeds_2026-12-21.tsv`.
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit

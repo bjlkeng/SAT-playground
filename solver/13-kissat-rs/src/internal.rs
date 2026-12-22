@@ -373,6 +373,7 @@ pub struct Solver {
     pub guide: crate::guide::Guide, // not in kissat: nudges toward the real unknowns (src/guide.rs)
     pub assume: crate::assume::Assume, // not in kissat: solving under assumptions (src/assume.rs)
     pub room: crate::room::State, // not in kissat: passes that stepped aside for memory (src/room.rs)
+    pub twin: crate::twin::State, // not in kissat: twin blocks written with new variables (src/twin.rs)
     pub last: Remember, // remember last;
     pub walked: u32,
 

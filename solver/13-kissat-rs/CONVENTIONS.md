@@ -926,3 +926,118 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   pairing of entries refinement cannot tell apart, the rows a second
   anchor sorts). A guessed matrix that fails is retried once with the
   refinement before the guesses, never used unverified.
+
+## The twin-block step (`src/twin.rs`, `factortwin`, off by default) — BINDING
+
+Not in kissat (bead `SAT-playground-d96.49`; README, "Twin blocks written
+with new variables"). A *short* clause has at most `factortwinsize` (3)
+literals; the *remainders* of a literal are its short clauses with it taken
+out; literals with the same remainders are *twins*; a class L of twins with
+remainders R is the *block* of the |L| x |R| clauses (l | r), and the step
+writes it with one new variable t as (t | l) for l in L and (-t | r) for r
+in R, then deletes the block. It runs in rounds (a product block takes two)
+while a class removes at least `factortwinmin` (16) clauses, and it writes
+anything only when the screen's classes would remove at least
+`factortwinshare` (100) per mille of the short clauses: a formula made of
+blocks, not one with a few incidental ones (on the three tracks, with the
+minimum of 16, the share is at least 0.142 on the 21 formulas it rewrites and
+at most 0.088 on every other one). The report mode (`factortwin=2`) stops
+before the share test, and with `factortwinmin=1` its estimate also counts
+the small classes the default drops: a census in the report mode names more
+formulas than the default rewrites (32 against 21 on the three tracks); the
+step's own line in mode 1 is what decides.
+
+- *Its place*: kissat's initial preprocessing, right before its own variable
+  addition (`probe::probe_initially`), once a solver, and only with `factor`
+  on, so never in the helper solvers of our passes and of the control split
+  (they run with `factor` 0) and never under assumptions. It is not a pass
+  of the structure stage: it deletes clauses, which the stage may not, and
+  it runs on formulas past `structclauses`.
+- *What it may do to the run*: where its screen finds no class worth a block,
+  nothing but its own tables, kissat's `marks` (set and cleared within one
+  watch list) and the work clock: the search is the one without it, with
+  `ticks` and `work` higher by `work=` of its line, exactly
+  (`log/twin-2026-12-21/census.py` checks this on the three tracks; the
+  report mode, `factortwin=2`, never rewrites and is checked the same way).
+  Where a class qualifies it enters kissat's dense mode, rewrites and resumes
+  sparse mode; the search then changes, as with kissat's variable addition.
+  A question about memory answered "no" before dense mode (`where=screen`,
+  `classes`, `dense`) leaves the search as it was.
+- *Soundness rests on `verify`*, made on the dense occurrence lists and not on
+  the screen's hashes: every literal of a class has exactly the first
+  literal's remainders, each once, so every clause (l | r) of the block is in
+  the formula and the deleted clauses are resolvents of the new ones. Never
+  weaken it: with one clause of a block missing the new clauses imply a
+  clause the formula does not, and a formula with a model can lose it (the
+  control `bad` of `log/twin-2026-12-21/toy/`, which drat-trim rejects). No
+  class holds a literal over a variable that is assigned, inactive, frozen
+  for assumptions or a column of the parity engine (`gauss.frozen`), nor a
+  literal that shares a short clause with one: the step touches no clause
+  over such a variable. A class with a literal and its negation is dropped.
+- *The proof* is written by kissat's own calls (`new_binary_clause`,
+  `new_irredundant_clause`, `delete_binary`, `mark_clause_as_garbage`), block
+  by block: (t | l), then (-t | r) (the new variable first: the RAT pivot),
+  then the block's deletions. In memory the old clauses leave the occurrence
+  lists before the new ones come (`rewrite`), so that no list moves; the
+  pushes of the new clauses are never dropped (a binary clause lives only in
+  its watch lists). The new variables are kissat's extension variables
+  (`import::fresh_literal`) and get kissat's treatment of the variables of
+  its variable addition (`factor::adjust_fresh_variables`); the printed model
+  is the input's variables only, and every model of the rewritten formula is
+  one of the input.
+- *The gate*: drat-trim's RAT check walks every clause it holds, so a
+  refutation through the step takes it hours to days (`K4-L3`: 948,239
+  definitions among 13.2 million clauses). `tools/twin_gate.py` runs the
+  gate's VeriPB stage unchanged, then `tools/twin-check`, which moves the
+  definitions of new variables into the formula when every resolvent of two
+  of them is a clause of the formula or of an earlier accepted definition
+  (its source says why that keeps the formula satisfiable), then drat-trim on
+  the rest. Check a refutation through the step with it; `tools/proof_gate.py`
+  stays right and is only slow. Moving can change the check of a line that
+  stays (Codex review round 4): a RAT step on p is checked against every
+  clause that holds -p, so the tool moves no definition with a literal m
+  whose complement -m is the first literal of a line that stays before it
+  (`kept=` on its line), and when drat-trim rejects the moved proof the gate
+  checks the proof as written as `tools/proof_gate.py` does (`written=`). A
+  change to the tool keeps both, and its self-test has a case for each.
+- *Work*: one `Clock` (eight units a tick; a unit is a word read, a literal
+  hashed, an entry written), paid before the work it pays for, a piece the
+  limit (`factortwinticks`, thousands of ticks) does not cover refused whole,
+  and under a work limit of the run (`SAT_LIMIT_TICKS`) the step's limit is
+  at most what is left of it (Codex review round 3: the whole screen was paid
+  past the run's limit); the ticks go on `statistics.ticks` only. kissat's own `factor_ticks` are not
+  on the work clock, so neither the dense mode's connection nor kissat's
+  collection afterwards is charged beyond the step's own scans.
+- *Memory*: `room::enter` (`Step::Twin`) asks at once for everything the
+  step holds before it changes the solver: the screen's tables (13.5 bytes a
+  literal), the classes (44 bytes a literal) and the dense mode's occurrence
+  lists (`bytes_of_lists`). A "no" there comes before the step holds any
+  memory, and the search is the one without it. As first built, the lists
+  were asked for after the screen; a "no" there came once the screen had
+  held its tables and given them back, and that changed a later answer of
+  the guard (the debug build, at a told limit of 14 MB: a toy's search
+  differed, `tests/factortwin.rs`, told limits). So never ask between the
+  screen and dense mode, and give a later round's question its tables and
+  classes together. After that: `room::ask` before each round's rewrite,
+  `arena::try_room` before the new clauses, `try_make_room` for the
+  verification's table; the dense lists are connected with pushes that may
+  be dropped, and a drop ends the step before anything is rewritten
+  (`where=connect`).
+- *Its line*, whenever the step runs and the solver is not quiet: `c
+  factortwin status=... size= read= candidates= estimate= largest= rounds=
+  blocks= removed= added= work= ms=`, with `work` the ticks it put on the
+  clock (exactly) and `ms` its wall time. Statuses: `none` (no class worth
+  a block; `where=share` when the classes are below the share), `report`
+  (the report mode found some; it ignores the share), `rewritten`, `declined
+  where=verify` (no class held on the lists: not expected), `limit`,
+  `no-room` and `stopped` with `where=` the part (`screen`, `classes`,
+  `connect`, `verify`, `rewrite`; `no-room where=screen` with `rounds=0` is
+  the first question, the only refusal before the solver changes), and `skipped
+  where=inconsistent|assumptions`.
+- After any change: `cargo test --bin sat-solver twin`, `cargo test --test
+  factortwin` (once without `--release`; it holds the sweeps under real
+  limits and under told limits, `--memlimit`, a megabyte apart), `python3
+  tools/twin_gate.py selftest`, the five `reg-n` targets with
+  `--factortwin=1` at three seeds through `tools/twin_gate.py`
+  (`log/twin-2026-12-21/seeds.py`), and `log/twin-2026-12-21/census.py` on a
+  frozen build.

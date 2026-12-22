@@ -853,10 +853,18 @@ fn apply_factoring(solver: &mut Solver, factoring: &mut Factoring, qi: usize) ->
 
 // static void adjust_scores_and_phases_of_fresh_variables
 fn adjust_scores_and_phases_of_fresh_variables(solver: &mut Solver, factoring: &mut Factoring) {
+    adjust_fresh_variables(solver, &factoring.fresh);
+}
+
+/// The body of kissat's adjust_scores_and_phases_of_fresh_variables over a
+/// list of fresh literals.  Not in kissat as a function of its own: the
+/// twin-block step (src/twin.rs) treats its new variables as kissat's
+/// variable addition treats its own.
+pub fn adjust_fresh_variables(solver: &mut Solver, fresh: &[u32]) {
     {
         // unbump fresh variables (reverse order)
-        for p in (0..factoring.fresh.len()).rev() {
-            let l = factoring.fresh[p];
+        for p in (0..fresh.len()).rev() {
+            let l = fresh[p];
             let i = idx(l);
             let score = 0.0;
             crate::heap::update_heap(&mut solver.scores, i, score);
@@ -865,13 +873,13 @@ fn adjust_scores_and_phases_of_fresh_variables(solver: &mut Solver, factoring: &
     {
         let mut links = std::mem::take(&mut solver.links);
         let mut queue = solver.queue;
-        for p in 0..factoring.fresh.len() {
-            let l = factoring.fresh[p];
+        for p in 0..fresh.len() {
+            let l = fresh[p];
             let i = idx(l);
             crate::inlinequeue::dequeue_links(i, &mut links, &mut queue);
         }
-        for p in 0..factoring.fresh.len() {
-            let l = factoring.fresh[p];
+        for p in 0..fresh.len() {
+            let l = fresh[p];
             let i = idx(l);
             if crate::queue::disconnected(queue.first) {
                 debug_assert!(crate::queue::disconnected(queue.last));

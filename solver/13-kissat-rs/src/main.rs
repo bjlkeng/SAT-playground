@@ -130,6 +130,7 @@ pub mod terminate;
 pub mod tiers;
 pub mod trail;
 pub mod transitive;
+pub mod twin; // not in kissat: twin blocks written with new variables
 pub mod utilities;
 mod uvec;
 pub mod value;
