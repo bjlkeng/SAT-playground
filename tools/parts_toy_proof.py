@@ -55,6 +55,24 @@ counted literal outside the bounded parts add up to 0 >= a positive number.
 
 The solver is run with no simplification, so every line of its proof is a
 clause that unit propagation gives.
+
+The split bound (`--structpartscut`, bead SAT-playground-d96.48): where the
+counted literals lie in one part, the part is cut along breadth-first layers
+(`cut_split`, the solver's `cut_part`): two searches over the clause-variable
+graph, from the part's first counted variable and from the variable reached
+last; a clause spans one layer or two neighbouring ones; the boundary with the
+fewest clauses across for the counted literals on its smaller side, among
+those with a quarter of them on each side, is taken when at most an eighth of
+the part's clauses cross it. The clauses across are left out, which only adds
+models. The questions then aim at a refutation (`shares`): need - 1 - free is
+shared out by the parts' sizes. Its proof is in two files (`prove_cut`):
+    VeriPB   the constraint, each bounded part's counter (D1, D2 and its
+             clauses C1..C4, kept for F'), the sum constraint + D2(m,J) of
+             every part, and from it the clause s_1 v .. v s_k (kept); the
+             output is F' = F + the kept clauses
+    DRAT     each part's helper lines and deletions with -s(m,J) added, then
+             -s(m,J) alone; then the empty clause
+and the gate (tools/proof_gate.py) checks both.
 """
 import argparse
 import itertools
@@ -71,6 +89,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import card_toy_proof as T  # noqa: E402
+import proof_gate as G  # noqa: E402
 
 SOLVER = ROOT / "solver" / "13-kissat-rs" / "target" / "release" / "sat-solver"
 STOCK = ["--structsym=0", "--structparity=0", "--structcount=0", "--structarith=0", "--structsort=0", "--structdiv=0",
@@ -193,6 +212,128 @@ def split(nv, clauses, lits):
     return parts, len(clauses) - len(kept)
 
 
+CUT_SIDE = 4      # a cut leaves a quarter of the part's counted literals on each side
+CUT_SHARE = 8     # and is taken when at most an eighth of the part's clauses cross it
+CUT_PART = 4      # after it no part may hold more than a quarter of the formula's clauses
+
+
+def cut_split(nv, parts):
+    """The split bound's cut (the solver's `cut_part`) of the part with the most clauses. `parts` as
+    `split` returns them (counted literals, clauses); returns (new parts or None, what was found)."""
+    real = [k for k, p in enumerate(parts) if p[1]]
+    if not real:
+        return None, {"why": "none"}
+    k = max(real, key=lambda k: (len(parts[k][1]), -k))
+    lits, clauses = parts[k]
+    occ = {}
+    for ci, c in enumerate(clauses):
+        for l in c:
+            occ.setdefault(abs(l), []).append(ci)
+
+    def search(start):
+        layer, seen, queue, h = {start: 0}, set(), [start], 0
+        while h < len(queue):
+            v = queue[h]
+            h += 1
+            for ci in occ.get(v, []):
+                if ci in seen:
+                    continue
+                seen.add(ci)
+                for l in clauses[ci]:
+                    if abs(l) not in layer:
+                        layer[abs(l)] = layer[v] + 1
+                        queue.append(abs(l))
+        return layer, queue
+
+    m = len(lits)
+    least = max(1, -(-m // CUT_SIDE))
+
+    def better(a, small, best):
+        return best is None or a * best[2] < best[1] * small or (a * best[2] == best[1] * small and small > best[2])
+
+    def boundary(layer, queue):
+        layers = layer[queue[-1]] + 1
+        count = [0] * layers
+        for l in lits:
+            count[layer[abs(l)]] += 1
+        across = [0] * layers
+        for c in clauses:
+            ls = [layer[abs(l)] for l in c]
+            assert max(ls) <= min(ls) + 1, "a clause spans more than two layers"
+            if max(ls) > min(ls):
+                across[min(ls)] += 1
+        best, below = None, 0
+        for t in range(layers - 1):
+            below += count[t]
+            small = min(below, m - below)
+            if small >= least and better(across[t], small, best):
+                best = (t, across[t], small, below)
+        return layers, best
+
+    # both searches' layers, the better boundary (the solver's `cut_part`)
+    layer1, queue1 = search(abs(lits[0]))
+    layers1, best1 = boundary(layer1, queue1)
+    layer, queue = search(queue1[-1])
+    layers, best = boundary(layer, queue)
+    if best1 is not None and better(best1[1], best1[2], best):
+        layer, layers, best = layer1, layers1, best1
+    info = {"layers": layers}
+    if best is None:
+        info["why"] = "uneven"
+        return None, info
+    t, a, _, first = best
+    info.update(at=t, across=a, sides=(first, m - first))
+    if a * CUT_SHARE > len(clauses):
+        info["why"] = "large"
+        return None, info
+    info["why"] = "taken"
+
+    def crosses(c):
+        ls = [layer[abs(l)] for l in c]
+        return min(ls) == t and max(ls) == t + 1
+
+    groups = Find(nv)
+    for c in clauses:
+        if not crosses(c):
+            for l in c[1:]:
+                groups.union(abs(c[0]), abs(l))
+    by = {}
+    for l in lits:
+        by.setdefault(groups.find(abs(l)), ([], []))[0].append(l)
+    for c in clauses:
+        if c and not crosses(c):
+            r = groups.find(abs(c[0]))
+            if r in by:
+                by[r][1].append(c)
+    fresh = sorted(by.values(), key=lambda p: (-(len(p[1]) > 0), -len(p[0]), abs(p[0][0])))
+    return parts[:k] + parts[k + 1:] + fresh, info
+
+
+def shares(states, cap):
+    """The solver's `shares`: states are (m, low, up); the shares of cap, near the parts' sizes."""
+    total = max(1, sum(m for m, _, _ in states))
+
+    def at(p):
+        v = [min(max(p * m // total, low), up) for m, low, up in states]
+        return v, sum(v)
+
+    lo, hi = 0, (cap + 1) * total + 1
+    while hi - lo > 1:
+        mid = lo + (hi - lo) // 2
+        if at(mid)[1] <= cap:
+            lo = mid
+        else:
+            hi = mid
+    v, s = at(lo)
+    for k, (m, low, up) in enumerate(states):
+        if s >= cap:
+            break
+        if v[k] < up:
+            v[k] += 1
+            s += 1
+    return v
+
+
 def counter(lits, J, top):
     """The clauses of "s(m,J): at least J of lits", both ways, and the table of the fresh variables (numbered
     from top + 1). The unit clause on s(m,J) is not among them."""
@@ -228,7 +369,9 @@ class Helper:
         self.seconds = 0.0
         self.conflicts = 0
 
-    def solve(self, nv, clauses, proof):
+    def solve(self, nv, clauses, proof, steps=False):
+        """("sat", true literals) | ("unsat", added lines) | ("limit", None); with `steps` the
+        lines of an "unsat" come with the deletions, as ("a" | "d", clause)."""
         self.runs += 1
         cnf = os.path.join(self.tmp, f"q{self.runs}.cnf")
         write_cnf(cnf, nv, clauses)
@@ -260,7 +403,9 @@ class Helper:
                     for line in f:
                         t = line.split()
                         if t and t[0] != "d":
-                            lines.append([int(x) for x in t[:-1]])
+                            lines.append(("a", [int(x) for x in t[:-1]]) if steps else [int(x) for x in t[:-1]])
+                        elif t and steps:
+                            lines.append(("d", [int(x) for x in t[1:-1]]))
             return "unsat", lines
         return "limit", None
 
@@ -401,6 +546,131 @@ def prove_bound(pbp, lits, rec, next_var, claim=None):
     return bound, next_var
 
 
+def cut_bounds(helper, parts, need):
+    """The solver's `solve_cut`, in the direction of "at least need": first models, then questions
+    at the shares of need - 1 - free, until the bounds add up to at most that (refuted) or the models
+    to more (open). Returns (status, the parts' states); a state's `rec` holds the helper's lines
+    with their deletions for its last "no"."""
+    free = sum(len(p[0]) for p in parts if not p[1])
+    st = []
+    for plits, pcl in [p for p in parts if p[1]]:
+        local = {}
+        for c in pcl:
+            for l in c:
+                local.setdefault(abs(l), len(local) + 1)
+        for l in plits:
+            local.setdefault(abs(l), len(local) + 1)
+
+        def to_local(l, local=local):
+            return local[abs(l)] if l > 0 else -local[abs(l)]
+        lc = [[to_local(l) for l in c] for c in pcl]
+        ly = [to_local(l) for l in plits]
+        status, got = helper.solve(len(local), lc, True)
+        if status != "sat":
+            return ("part-refuted" if status == "unsat" else "limit"), None
+        st.append({"lits": plits, "ly": ly, "lc": lc, "back": {v: g for g, v in local.items()}, "p": len(local),
+                   "low": sum(1 for y in ly if y in got), "up": len(plits), "rec": None})
+    cap = need - 1 - free
+    if cap < 0:
+        return "open", st
+    while True:
+        if sum(s["up"] for s in st) <= cap:
+            return "refuted", st
+        if sum(s["low"] for s in st) > cap:
+            return "open", st
+        v = shares([(len(s["ly"]), s["low"], s["up"]) for s in st], cap)
+        # the part with the most room between its share and its best model, of two alike the first
+        k = max((k for k in range(len(st)) if v[k] < st[k]["up"]), key=lambda k: (v[k] - st[k]["low"], -k))
+        s, J = st[k], v[k] + 1
+        cl, sv, top = counter(s["ly"], J, s["p"])
+        status, got = helper.solve(top, s["lc"] + [c for *_, c in cl] + [[sv[(len(s["ly"]), J)]]], True, steps=True)
+        if status == "limit":
+            return "limit", st
+        if status == "sat":
+            assert sum(1 for y in s["ly"] if y in got) >= J
+            s["low"] = sum(1 for y in s["ly"] if y in got)
+        else:
+            s["up"], s["rec"] = J - 1, {"J": J, "steps": got, "aux": sv, "cl": cl}
+
+
+def counter_lines(pbp, ys, S):
+    """The solver's `write_counter`: D1 and D2 of every counter variable (`red`) and its clauses C1..C4
+    (`pol`), kept for F'. Returns the clauses' ids, the clauses, and the D2 ids."""
+    d1, d2, ids, clauses = {}, {}, [], []
+    for (i, j) in sorted(S):
+        sv = S[(i, j)]
+        d1[(i, j)] = pbp.red([(j, -sv)] + [(1, y) for y in ys[:i]], j, sv, 0)
+        d2[(i, j)] = pbp.red([(i - j + 1, sv)] + [(1, -y) for y in ys[:i]], i - j + 1, sv, 1)
+    for (i, j) in sorted(S):
+        y, sv = ys[i - 1], S[(i, j)]
+        if (i - 1, j) in S:
+            ids.append(pbp.pol(f"{d1[(i - 1, j)]} {d2[(i, j)]} + {lit(y)} + s"))
+            clauses.append([sv, -S[(i - 1, j)]])
+            ids.append(pbp.pol(f"{d1[(i, j)]} {d2[(i - 1, j)]} + s"))
+            clauses.append([-sv, S[(i - 1, j)], y])
+        else:
+            ids.append(pbp.pol(f"{d1[(i, j)]}" + "".join(f" {lit(-t)} +" for t in ys[:i - 1]) + " s"))
+            clauses.append([-sv, y])
+        if j >= 2:
+            ids.append(pbp.pol(f"{d1[(i - 1, j - 1)]} {d2[(i, j)]} + s"))
+            clauses.append([sv, -y, -S[(i - 1, j - 1)]])
+            ids.append(pbp.pol(f"{d1[(i, j)]} {d2[(i - 1, j - 1)]} + {lit(-y)} + s"))
+            clauses.append([-sv, S[(i - 1, j - 1)]])
+        else:
+            ids.append(pbp.pol(f"{d2[(i, j)]}" + "".join(f" {lit(t)} +" for t in ys[:i - 1]) + " s"))
+            clauses.append([sv, -y])
+    return ids, clauses, d2
+
+
+def prove_cut(pbp, card, st, free, next_var, drat_path, tamper=None):
+    """The two files of a refutation after a cut (module text): the VeriPB lines go to `pbp` (its
+    output section is the caller's), the DRAT lines to `drat_path`. Returns (kept ids, kept clauses,
+    next free variable). `tamper` "lift": the first part's lines get the second part's literal."""
+    keep_ids, keep_clauses, tops, lifted = [], [], [], []
+    expr = f"{card}"
+    for s in st:
+        lits = s["lits"]
+        if s["rec"] is None:
+            expr += "".join(f" {lit(-y)} +" for y in lits)
+            continue
+        rec = s["rec"]
+        m, J, aux = len(lits), rec["J"], rec["aux"]
+        var = {}
+        for key in sorted(aux):
+            next_var += 1
+            var[aux[key]] = next_var
+        S = {key: var[v] for key, v in aux.items()}
+        ids, clauses, d2 = counter_lines(pbp, lits, S)
+        keep_ids += ids
+        keep_clauses += clauses
+        expr += f" {d2[(m, J)]} +"
+        tops.append(S[(m, J)])
+        lifted.append((s, var, aux[(m, J)], S[(m, J)]))
+    expr += "".join(f" {lit(-y)} +" for y in free)
+    pbp.pol(expr)
+    keep_ids.append(pbp.rup(tops))
+    keep_clauses.append(list(tops))
+    with open(drat_path, "w") as f:
+        for k, (s, var, htop, top) in enumerate(lifted):
+            unit = -tops[1] if (tamper == "lift" and k == 0 and len(tops) > 1) else -top
+            inputs = {tuple(sorted(c)) for c in s["lc"] + [c for *_, c in s["rec"]["cl"]] + [[htop]]}
+
+            def glob(l, back=s["back"], var=var):
+                g = back[abs(l)] if abs(l) in back else var[abs(l)]
+                return g if l > 0 else -g
+            for kind, c in s["rec"]["steps"]:
+                if (kind == "a" and not c) or htop in c:
+                    continue
+                holds = -htop in c
+                if kind == "d" and not holds and tuple(sorted(c)) in inputs:
+                    continue
+                g = [glob(l) for l in c] + ([] if holds else [unit])
+                f.write(("d " if kind == "d" else "") + " ".join(map(str, g)) + " 0\n")
+            f.write(f"{unit} 0\n")
+        f.write("0\n")
+    return keep_ids, keep_clauses, next_var
+
+
 def run_veripb(veripb, cnf, pbp, timeout=3600):
     t0 = time.time()
     r = subprocess.run([str(veripb), str(cnf), str(pbp)], capture_output=True, text=True, timeout=timeout)
@@ -482,6 +752,47 @@ def refute_toy(args, name, groups, need, want, claim_bad=False):
         return good
 
 
+def cut_toy(args, name, groups, need, want, tamper=None, ask=None):
+    """A toy whose counted literals lie in one part: the split bound's cut, its questions and its
+    two-file proof through the gate. `ask` puts the questions for another need (a false proof
+    for the selftest: with `ask` above `need` the bounds do not refute the formula)."""
+    enc, root, lits = toy(groups, need)
+    with tempfile.TemporaryDirectory() as d:
+        cnf = os.path.join(d, "f.cnf")
+        write_cnf(cnf, enc.nv, enc.c)
+        parts, _ = split(enc.nv, enc.c, lits)
+        cut, info = cut_split(enc.nv, parts)
+        if cut is not None and (sum(1 for p in cut if p[1]) < 2 or CUT_PART * max(len(p[1]) for p in cut) > len(enc.c)):
+            cut, info["why"] = None, "unshaped"
+        verdict, gate = info["why"], "-"
+        if cut is not None:
+            helper = Helper(args.solver, d, 60)
+            status, st = cut_bounds(helper, cut, ask or need)
+            verdict = status
+            if status == "refuted":
+                drat = os.path.join(d, "proof")
+                p = T.Proof(drat + ".pbp", len(enc.c))
+                card = T.prove_cap(p, root)
+                p.out.close()
+                pbp = Pbp.__new__(Pbp)
+                pbp.out = open(drat + ".pbp", "a")
+                pbp.n = p.n
+                pbp.terms = 0
+                free = [l for plits, pcl in cut if not pcl for l in plits]
+                ids, kept, top = prove_cut(pbp, card, st, free, enc.nv, drat, tamper)
+                pbp.out.write("core id " + " ".join(map(str, ids)) + " ;\n")
+                pbp.out.write("output EQUISATISFIABLE FILE ;\nconclusion NONE ;\nend pseudo-Boolean proof ;\n")
+                pbp.out.close()
+                write_cnf(drat + ".derived.cnf", top, kept)
+                # the checker named on the command line, not the one the gate would find itself
+                G.find_veripb = lambda: str(args.veripb)
+                gate = G.check_unsat(cnf, drat, 600)
+        # (the gate's verdict is compared by its start: a rejection names the checker, then why)
+        good = verdict == want[0] and gate.startswith(want[1])
+        print(f"{'ok  ' if good else 'FAIL'} {name}: cut {info} verdict={verdict} gate={gate[:90]}")
+        return good
+
+
 def triangle(a):
     return {"lits": [a, a + 1, a + 2], "clauses": [[-a, -a - 1], [-a, -a - 2], [-a - 1, -a - 2]]}
 
@@ -514,6 +825,17 @@ def selftest(args):
     # a false claim has to be rejected by the checker
     good &= refute_toy(args, "a false bound (one less than the truth) is rejected", [triangle(1), triangle(4)], 2,
                        ("refuted", False), claim_bad=True)
+    # the split bound: one path, cut in the middle; each half of 8 allows 4
+    good &= cut_toy(args, "the split bound: a path of 16, at least 9", [path(1, 16)], 9, ("refuted", "ok"))
+    good &= cut_toy(args, "the split bound: a path of 24, at least 13", [path(1, 24)], 13, ("refuted", "ok"))
+    good &= cut_toy(args, "the split bound: a path of 16, at least 8 (a model exists)", [path(1, 16)], 8, ("open", "-"))
+    good &= cut_toy(args, "the split bound: a path of 8 (one clause across of seven is too many)", [path(1, 8)], 5, ("large", "-"))
+    # false proofs have to be rejected: the halves' lines with the other half's literal (drat-trim), and
+    # the bounds of "at least 9" written for "at least 8", which the halves can meet (VeriPB)
+    good &= cut_toy(args, "the split bound: lines given the wrong literal are rejected", [path(1, 16)], 9,
+                    ("refuted", "FAIL:drat-trim"), tamper="lift")
+    good &= cut_toy(args, "the split bound: bounds of 'at least 9' written for 'at least 8' are rejected", [path(1, 16)], 8,
+                    ("refuted", "FAIL:VeriPB"), ask=9)
     # the counter's clauses, for every small m and J: exactly the assignments with at least J trues set s(m,J)
     for m in range(1, 7):
         for J in range(1, m + 1):

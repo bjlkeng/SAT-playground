@@ -618,6 +618,26 @@ kissat_options! {
     // reader's own limit (cardreadticks) ended its reading early (0: no
     // second reading).
     (structparts, 1, 0, 1, "structure pass: a cardinality constraint over separate parts, bounded part by part"),
+    // Not in kissat (bead SAT-playground-d96.48, 2026-12-21; src/structparts.rs,
+    // `cut_part`, `solve_cut`): the split bound, an extension of the parts
+    // pass, off by default.
+    // Where the parts pass finds the constraint's literals in one part (or in
+    // a part that holds most of the formula), that part is cut along the
+    // layers of a breadth-first search over its variables: the clauses that
+    // cross the layer boundary with the fewest of them for the counted
+    // literals it separates are left out, and each side is bounded by the
+    // helper as a part is. Leaving clauses out only adds models, so the
+    // sides' bounds still add up to a bound for the whole formula. A
+    // refutation's proof is in two files: the counters and the sum in the
+    // stage's VeriPB file, the helper's lines in the DRAT proof (CONVENTIONS,
+    // "The split bound"). structpartscutticks is its own work limit,
+    // counted from where the parts pass stood when the cut was taken: 30G,
+    // where 1-ZC-512-K-67 needs about 15G for its harder question (a
+    // question gets three quarters of what is left), and on formulas whose
+    // bound needs a question the helper does not answer it is what the step
+    // costs.
+    (structpartscut, 0, 0, 1, "structure pass: parts, the split bound across a small breadth-first cut"),
+    (structpartscutticks, 30_000_000, 0, i32::MAX, "structure pass: parts, work limit of the split bound (K)"),
     (structpartsreadticks, 400_000, 0, i32::MAX, "structure pass: parts, work limit of its own reading of constraints (K)"),
     (structpartsticks, 1_000_000, 0, i32::MAX, "structure pass: parts work limit (K)"),
     // Not in kissat (bead SAT-playground-d96.31.3; src/structplanes.rs): the
@@ -1192,7 +1212,8 @@ mod tests {
         // structexcl, structexclticks (2026-12-21, bead d96.47)
         // factortwin, factortwinmin, factortwinrounds, factortwinshare,
         // factortwinsize, factortwinticks (2026-12-21, bead d96.49)
-        assert_eq!(OPTION_TABLE.len(), 158 + 133);
+        // structpartscut, structpartscutticks (2026-12-21, bead d96.48)
+        assert_eq!(OPTION_TABLE.len(), 158 + 135);
     }
 
     #[test]
@@ -1298,6 +1319,14 @@ mod tests {
         // limits that were measured
         let options = Options::default();
         assert_eq!((options.structparts, options.structpartsreadticks, options.structpartsticks), (1, 400_000, 1_000_000));
+    }
+
+    #[test]
+    fn the_split_bound_is_off_by_default() {
+        // bead SAT-playground-d96.48: an option of the parts pass, off until
+        // the owner decides
+        let options = Options::default();
+        assert_eq!((options.structpartscut, options.structpartscutticks), (0, 30_000_000));
     }
 
     #[test]

@@ -975,3 +975,305 @@ fn where_the_readers_limit_cut_the_reading_short_the_pass_reads_again() {
     let (_, out) = run_proof(&cnf, &fx.path("c.proof"), &[ON]);
     assert_eq!(pass_field(&out, "read_again"), Some(0));
 }
+
+// ---------------------------------------------------------------------------
+// The split bound (option `structpartscut`, off by default; bead
+// SAT-playground-d96.48). Where the constraint's literals lie in one part, the
+// part is cut along breadth-first layers, the clauses across are left out, and
+// the sides are bounded as parts are. A refutation's proof is in two places:
+// the counters and the sum in the stage's VeriPB file, the helper's lines in
+// the DRAT proof; the gate checks both.
+// ---------------------------------------------------------------------------
+
+const CUT: &str = "--structpartscut=1";
+
+fn cut_text(stdout: &str) -> Option<String> {
+    pass_text(stdout, "cut")
+}
+
+#[test]
+fn the_split_bound_is_off_by_default() {
+    // the path of 16 under "at least 9": one part, and without the option no
+    // cut is looked for; the 0 is the run with no option, field for field
+    let fx = Fixture::new("cut-off");
+    let (n, cl) = formula(&[path(1, 16)], 16, 9, false);
+    let cnf = fx.path("p.cnf");
+    write_cnf(&cnf, n, &cl);
+    let plain = run(&cnf, &["--card=1", ON], &[]);
+    assert_eq!(pass_status(&plain.stdout), "one-part", "{}", pass_line(&plain.stdout));
+    assert_eq!(cut_text(&plain.stdout), None, "a cut field without the option");
+    let zero = run(&cnf, &["--card=1", ON, "--structpartscut=0"], &[]);
+    common::assert_same_trajectory(&plain, &zero, "--structpartscut=0 against no option");
+    assert_eq!(pass_line(&plain.stdout), pass_line(&zero.stdout));
+    // the binary's defaults have it off too
+    let shipped = run_shipped(&cnf, &["--structplanes=0"], &[]);
+    assert_eq!(cut_text(&shipped.stdout), None, "{}", pass_line(&shipped.stdout));
+}
+
+#[test]
+fn a_path_is_refuted_across_its_cut_with_a_proof_the_gate_accepts() {
+    // the cut in the middle leaves two paths of 8, which allow 4 each: 8 < 9
+    let fx = Fixture::new("cut-path");
+    for (len, need) in [(16i64, 9usize), (24, 13), (40, 21)] {
+        let (n, cl) = formula(&[path(1, len)], len, need, false);
+        let cnf = fx.path(&format!("p{}.cnf", len));
+        write_cnf(&cnf, n, &cl);
+        let proof = fx.path(&format!("p{}.proof", len));
+        let (status, out) = run_proof(&cnf, &proof, &["--card=1", ON, CUT]);
+        assert_eq!(status, "UNSATISFIABLE", "{}", pass_line(&out));
+        assert_eq!(pass_status(&out), "refuted", "{}", pass_line(&out));
+        assert_eq!(pass_text(&out, "where").as_deref(), Some("cut"));
+        assert_eq!(cut_text(&out).as_deref(), Some("taken"));
+        assert_eq!(pass_text(&out, "cut_sides"), Some(format!("{}/{}", len / 2, len / 2)));
+        assert_eq!(pass_field(&out, "sum"), Some(need as u64 - 1), "{}", pass_line(&out));
+        // the search does not run: the units and the clause of the sum are
+        // the empty clause at the root
+        let conflicts: u64 = out.lines().find_map(|l| l.strip_prefix("c conflicts:")).and_then(|t| t.split_whitespace().next()).and_then(|t| t.parse().ok()).unwrap_or(0);
+        assert!(conflicts <= 1, "path of {}: the search ran ({} conflicts)", len, conflicts);
+        assert_eq!(gate(&cnf, &proof), "ok", "path of {}", len);
+    }
+    // without a proof file the helper's word is the answer, with the same work
+    let (n, cl) = formula(&[path(1, 16)], 16, 9, false);
+    let cnf = fx.path("q.cnf");
+    write_cnf(&cnf, n, &cl);
+    let with = run(&cnf, &["--card=1", ON, CUT], &[]);
+    assert_eq!(with.status, "UNSATISFIABLE");
+    assert_eq!(pass_status(&with.stdout), "refuted");
+    let (_, out) = run_proof(&cnf, &fx.path("q.proof"), &["--card=1", ON, CUT]);
+    assert_eq!(pass_field(&out, "ticks"), pass_field(&with.stdout, "ticks"), "the work with a proof file and without one");
+}
+
+#[test]
+fn the_negated_direction_is_refuted_after_a_cut_too() {
+    // "one of the two" along a path of 16 needs at least 8 true literals,
+    // and half of that on each side; "exactly 7" is refuted from the side of
+    // "at most 7": at least 9 false, of which each half allows 4
+    let fx = Fixture::new("cut-negated");
+    let (n, cl) = formula(&[cover(1, 16)], 16, 7, true);
+    let cnf = fx.path("c.cnf");
+    write_cnf(&cnf, n, &cl);
+    let proof = fx.path("c.proof");
+    let (status, out) = run_proof(&cnf, &proof, &["--card=1", ON, CUT]);
+    assert_eq!(status, "UNSATISFIABLE");
+    assert_eq!(pass_status(&out), "refuted", "{}", pass_line(&out));
+    assert_eq!(pass_text(&out, "where").as_deref(), Some("cut"));
+    assert_eq!(pass_field(&out, "sum_negated"), Some(8), "{}", pass_line(&out));
+    assert_eq!(gate(&cnf, &proof), "ok");
+}
+
+#[test]
+fn where_the_cut_refutes_nothing_the_search_is_the_one_without_it() {
+    // a cut taken and the sides' models reaching the need (the path of 16
+    // under "at least 8", which has a model), a cut too large (a path of 8),
+    // and no cut at all (a clique): the search is the one without the
+    // option, with the work higher by the cut's own work exactly
+    let fx = Fixture::new("cut-same");
+    let mut clique: Vec<Vec<i64>> = Vec::new();
+    for a in 1..=10i64 {
+        for b in a + 1..=10 {
+            clique.push(vec![-a, -b]);
+        }
+    }
+    let cases: Vec<(&str, (usize, Vec<Vec<i64>>), &str)> = vec![
+        ("open", formula(&[path(1, 16)], 16, 8, false), "taken"),
+        ("large", formula(&[path(1, 8)], 8, 5, false), "large"),
+        ("uneven", formula(&[clique], 10, 2, false), "uneven"),
+    ];
+    for (name, (n, cl), why) in cases {
+        let cnf = fx.path(&format!("{}.cnf", name));
+        write_cnf(&cnf, n, &cl);
+        let plain = run(&cnf, &["--card=1", ON], &[]);
+        let with = run(&cnf, &["--card=1", ON, CUT], &[]);
+        assert_eq!(cut_text(&with.stdout).as_deref(), Some(why), "{}: {}", name, pass_line(&with.stdout));
+        if why == "taken" {
+            assert_eq!(pass_status(&with.stdout), "open", "{}: {}", name, pass_line(&with.stdout));
+            assert!(pass_field(&with.stdout, "questions").unwrap() >= 2, "{}", pass_line(&with.stdout));
+        }
+        assert_eq!(plain.status, with.status, "{}", name);
+        assert_eq!(plain.stats, with.stats, "{}: the -s counters differ", name);
+        assert_eq!(plain.workclock["search_ticks"], with.workclock["search_ticks"], "{}", name);
+        let spent = pass_field(&with.stdout, "ticks").unwrap() - pass_field(&plain.stdout, "ticks").unwrap();
+        assert!(spent > 0, "{}: the look costs something", name);
+        assert_eq!(with.workclock["work"], plain.workclock["work"] + spent, "{}: the work clock", name);
+    }
+    // where the pass answers without a cut, the option changes nothing
+    let (n, cl) = formula(&[triangle(1), triangle(4), triangle(7)], 9, 4, false);
+    let cnf = fx.path("t.cnf");
+    write_cnf(&cnf, n, &cl);
+    let plain = run(&cnf, &["--card=1", ON], &[]);
+    let with = run(&cnf, &["--card=1", ON, CUT], &[]);
+    common::assert_same_trajectory(&plain, &with, "three triangles with the option");
+    assert_eq!(pass_line(&plain.stdout), pass_line(&with.stdout));
+}
+
+#[test]
+fn a_side_without_a_model_refutes_the_formula() {
+    // the path of 16 with the four clauses over 1 and 2 that leave no model:
+    // after the cut the side of 1 and 2 has none, and its helper's lines are
+    // the refutation
+    let fx = Fixture::new("cut-dead");
+    let mut p = path(1, 16);
+    p.extend([vec![1, 2], vec![1, -2], vec![-1, 2]]);
+    let (n, cl) = formula(&[p], 16, 4, false);
+    let cnf = fx.path("d.cnf");
+    write_cnf(&cnf, n, &cl);
+    let proof = fx.path("d.proof");
+    let (status, out) = run_proof(&cnf, &proof, &["--card=1", ON, CUT]);
+    assert_eq!(status, "UNSATISFIABLE");
+    assert_eq!(pass_status(&out), "refuted", "{}", pass_line(&out));
+    assert_eq!(pass_text(&out, "where").as_deref(), Some("part"), "{}", pass_line(&out));
+    assert_eq!(cut_text(&out).as_deref(), Some("taken"));
+    assert_eq!(gate(&cnf, &proof), "ok");
+}
+
+#[test]
+fn the_cuts_work_stays_inside_its_limit() {
+    // Whatever the cut's limit, the pass's work after the cut stays inside
+    // it: it refutes with a proof the gate accepts, or it leaves the formula
+    // to the search. The limit counts from where the pass stood when the cut
+    // was taken, so the work before it (the reading, the split, the cut) is
+    // the run's with the smallest limit.
+    let fx = Fixture::new("cut-limit");
+    let (n, cl) = formula(&[path(1, 40)], 40, 21, false);
+    let cnf = fx.path("l.cnf");
+    write_cnf(&cnf, n, &cl);
+    let full = run(&cnf, &["--card=1", ON, CUT], &[]);
+    assert_eq!(pass_status(&full.stdout), "refuted", "{}", pass_line(&full.stdout));
+    let start = run(&cnf, &["--card=1", ON, CUT, "--structpartscutticks=0"], &[]);
+    let before = pass_field(&start.stdout, "ticks").unwrap();
+    let need = pass_field(&full.stdout, "ticks").unwrap() - before;
+    let (mut refuted, mut left) = (0, 0);
+    let mut limits: Vec<u64> = (0..=24).map(|i| need * i / 20 / 1000).collect();
+    limits.extend([need / 1000 + 1, need / 1000 + 50, 0, 1]);
+    limits.sort();
+    limits.dedup();
+    for limit in limits {
+        let proof = fx.path(&format!("l-{}.proof", limit));
+        let option = format!("--structpartscutticks={}", limit);
+        let (status, out) = run_proof(&cnf, &proof, &["--card=1", ON, CUT, &option]);
+        assert_eq!(status, "UNSATISFIABLE", "limit {}K", limit);
+        let st = pass_status(&out);
+        let ticks = pass_field(&out, "ticks").unwrap();
+        // (a tenth over: a helper looks at its limit between two propagations)
+        assert!(ticks <= before + limit * 1000 + limit * 100 + 8, "limit {}K: the pass did {} ticks after {} ({})", limit, ticks - before, before, st);
+        if st == "refuted" {
+            refuted += 1;
+        } else {
+            assert!(st == "limit" || st == "no-budget-for-proof", "limit {}K: {}", limit, pass_line(&out));
+            left += 1;
+        }
+        assert_eq!(gate(&cnf, &proof), "ok", "limit {}K ({})", limit, st);
+    }
+    assert!(refuted >= 2 && left >= 5, "{} refuted, {} left to the search", refuted, left);
+}
+
+/// Two random graphs of "not both" clauses joined by a few edges (a small cut
+/// between them), a constraint over all their vertices near what they allow.
+fn random_bottleneck(seed: u64) -> (usize, Vec<Vec<i64>>, i64) {
+    let mut r = Lcg(seed.wrapping_mul(0x2545_f491_4f6c_dd1d) | 1);
+    let a = 10 + r.below(10) as i64;
+    let b = 10 + r.below(10) as i64;
+    let n = a + b;
+    let mut cl: Vec<Vec<i64>> = Vec::new();
+    for (lo, hi) in [(1, a), (a + 1, n)] {
+        // a path through the side (so that it is one piece) and more edges
+        for v in lo..hi {
+            cl.push(vec![-v, -(v + 1)]);
+        }
+        for v in lo..=hi {
+            for w in v + 2..=hi {
+                if r.chance(12) {
+                    cl.push(vec![-v, -w]);
+                }
+            }
+        }
+    }
+    // the edges between the two sides: one or two
+    cl.push(vec![-a, -(a + 1)]);
+    if r.chance(50) {
+        cl.push(vec![-(1 + r.below(a as u64) as i64), -(a + 1 + r.below(b as u64) as i64)]);
+    }
+    let ys: Vec<i64> = (1..=n).collect();
+    let mut top = n;
+    let k = (n as usize) / 3 + r.below(9) as usize;
+    at_least(&ys, k, &mut top, &mut cl);
+    (top as usize, cl, n)
+}
+
+#[test]
+fn random_formulas_with_a_small_cut_keep_their_answer() {
+    let fx = Fixture::new("cut-random");
+    let (mut refuted, mut other) = (0, 0);
+    for seed in 1..=40u64 {
+        let (n, cl, _) = random_bottleneck(seed);
+        let cnf = fx.path(&format!("r{}.cnf", seed));
+        write_cnf(&cnf, n, &cl);
+        let plain = run(&cnf, &[], &[]);
+        let proof = fx.path(&format!("r{}.proof", seed));
+        let (status, out) = run_proof(&cnf, &proof, &["--card=1", ON, CUT]);
+        assert_eq!(status, plain.status, "seed {}: {}", seed, pass_line(&out));
+        if status == "UNSATISFIABLE" {
+            assert_eq!(gate(&cnf, &proof), "ok", "seed {} ({})", seed, pass_line(&out));
+        } else {
+            assert!(satisfies(&cl, &model_of(&out)), "seed {}", seed);
+        }
+        if pass_status(&out) == "refuted" && pass_text(&out, "where").as_deref() == Some("cut") {
+            refuted += 1;
+        } else {
+            other += 1;
+        }
+    }
+    assert!(refuted >= 5, "{} refuted after a cut, {} other", refuted, other);
+}
+
+#[test]
+fn short_of_memory_the_cut_steps_aside() {
+    // Under an address-space limit a megabyte apart: a run that the solver
+    // with the pass and no cut survives must not die with the cut, and must
+    // not answer wrongly; a refutation's proof passes the gate.
+    let mut own = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+    if unsafe { libc::getrlimit(libc::RLIMIT_AS, &mut own) } != 0 || own.rlim_cur != libc::RLIM_INFINITY {
+        eprintln!("skipped: this process runs under an address-space limit");
+        return;
+    }
+    let fx = Fixture::new("cut-room");
+    // a path of 240: halves of 120 allow 60 each, and 121 are asked for
+    let (n, cl) = formula(&[path(1, 240)], 240, 121, false);
+    let cnf = fx.path("m.cnf");
+    write_cnf(&cnf, n, &cl);
+    let base = ["--card=1", "--conflicts=2000", ON];
+    let (mut survived, mut refuted, mut aside, mut with_proof) = (0, 0, 0, 0);
+    for mb in 8..=64u64 {
+        let bytes = mb << 20;
+        let (plain, plain_out) = limited(&cnf, &base, bytes);
+        if !(plain == 0 || plain == 20) || !(plain_out.contains("s UNKNOWN") || plain_out.contains("s UNSATISFIABLE")) {
+            continue;
+        }
+        survived += 1;
+        let mut opts: Vec<&str> = base.to_vec();
+        opts.push(CUT);
+        let (code, out) = limited(&cnf, &opts, bytes);
+        assert!(code == 0 || code == 20, "{} MiB: the run died (exit code {}) {}", mb, code, pass_line(&out));
+        assert!(!out.contains("s SATISFIABLE"), "{} MiB: a model of a formula without one", mb);
+        match pass_status(&out).as_str() {
+            "refuted" => refuted += 1,
+            "no-room" => aside += 1,
+            other => panic!("{} MiB: {} ({})", mb, other, pass_line(&out)),
+        }
+        let proof = fx.path(&format!("m-{}.proof", mb));
+        let (plain_code, _) = limited_proof(&cnf, Some(&proof), &base, bytes);
+        if plain_code == 0 || plain_code == 20 {
+            let (code, out) = limited_proof(&cnf, Some(&proof), &opts, bytes);
+            assert!(code == 0 || code == 20, "{} MiB, with a proof file: the run died (exit code {}) {}", mb, code, pass_line(&out));
+            if pass_status(&out) == "refuted" {
+                with_proof += 1;
+                if with_proof <= 2 {
+                    assert_eq!(gate(&cnf, &proof), "ok", "{} MiB", mb);
+                }
+            }
+        }
+    }
+    assert!(survived >= 10, "only {} limits left the plain solver alive", survived);
+    assert!(refuted >= 3, "{} survived: {} refuted, {} stepped aside", survived, refuted, aside);
+    assert!(with_proof >= 3, "refuted with a proof file at {} limits only", with_proof);
+}

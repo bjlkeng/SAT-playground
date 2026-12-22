@@ -19075,6 +19075,273 @@ three tracks under work limits.
 `answered.tsv`, `merge.py`, `checks/`. Default build
 `solver/13-j100-partson-snapshot` (5e4fc69f).
 
+## The split bound: a cardinality constraint over one part, cut along breadth-first layers (2026-12-21; bead `SAT-playground-d96.48`; `--structpartscut`, off by default)
+
+**The question.** The structure map (the section above) found four formulas of the 2024 track,
+`1-ZC-512-K-63`, `K-64`, `K-65` and `K-67` ("the Z-channel graph on 9 bits has an independent
+set of K vertices"), that no solver of the 2024 competition answered, and that a bound across a
+cut would refute: the graph is one piece, so the parts pass finds one part, but between the words
+of weight 4 and those of weight 5 only 630 of its 6,912 edges cross, and the two sides' bounds
+add up to less than K. Can the parts pass find such a cut by itself, bound the sides with its
+helper solver, and cost almost nothing where there is no such cut?
+
+**Result. With the option, `1-ZC-512-K-67` is refuted in 390 to 392 s at each of three seeds, every
+proof through the gate. K-63, K-64 and K-65 are not: they need the tightest question on a side
+(at most 31 of 255 or 256 vertices), which the helper does not answer in an hour. On the 1,146
+formulas of the three tracks a cut is looked at on 134, taken on 9, and refutes only K-67; where
+it answers nothing the search is the one without it, with the work higher by its own work: 0.1
+s in the middle where no cut is taken, its limit (about 500 s) on the five formulas where the
+bound needs a question the helper does not answer.**
+
+**Terms.** A *cardinality constraint* says "at least `need` of these literals are true". An
+*independent set* is a set of vertices with no edge between two of them; a "not both" clause
+(-u v -v) for every edge and a cardinality constraint over the vertex variables ask for one of
+`need` vertices. The *parts pass* (README, "The parts pass") asks a *helper solver*, a solver of
+its own with no inprocessing, about each part alone how many of its counted literals can be true,
+and adds the answers up. *Breadth-first layers*: layer 0 is one variable, layer i + 1 the
+variables that share a clause with one of layer i and are in no earlier layer. A *RUP clause* is
+one that unit propagation proves. *DRAT* is the proof format of clause learners, checked by
+drat-trim; *VeriPB* checks proofs written as sums of linear inequalities over 0/1 variables; the
+*proof gate* (`tools/proof_gate.py`) runs VeriPB on the stage's file and then drat-trim on the
+search's file over the formula the stage extended.
+
+### What the step does
+
+1. It runs only where the parts pass, for every set of counted literals it tried, found one part
+   (or one part that holds most of the formula), so where the pass answers today nothing changes.
+   It takes the part with the most clauses.
+2. Two breadth-first searches over the part's variables: from its first counted variable, and
+   from the variable the first search reached last. The variables of a clause share that clause,
+   so a clause lies in one layer or in two layers next to each other, and one pass over the
+   clauses counts the clauses across each boundary.
+3. The boundary: among those with at least a quarter of the counted literals on each side, the
+   one with the fewest clauses across for each counted literal on its smaller side, in the
+   better of the two searches. It is taken when at most an eighth of the part's clauses cross it.
+4. The clauses across are left out. What is left of the part falls into parts again; a counted
+   literal in none of them is free (it counts as true). No part may hold more than a quarter of
+   the formula's clauses.
+5. Leaving clauses out only adds models, so a side allows at least as many of its counted
+   literals as it does in the whole formula, and the sides' bounds and the free literals add up
+   to a bound for the whole.
+6. The questions aim at a refutation. The most the bounds may add up to is need - 1 - free. It
+   is shared out among the parts in proportion to their counted literals, never below what a
+   part's best model reaches; the part with the most room between its share and its best model
+   is asked "can at least share + 1 be true?". A model raises what that part is known to reach
+   and the shares are made again; "no" is the part's bound. (Asking one more than the best model,
+   as the pass does for separate parts, would end on a part's maximum plus one, the hardest
+   question there is.)
+7. When the bounds add up to less than `need`, the formula has no model. With a proof file the
+   proof is in two places. The stage's VeriPB file defines, for each bounded part, a counter s,
+   "at least J of my literals", by redundance (as the parts pass does), derives its clauses, and
+   adds the constraint and the counters' definitions up to the clause s_1 v s_2 ("one part
+   reaches its threshold"); the counters' clauses and that clause go into the extended formula.
+   The helper's learned clauses and deletions, each with -s added, go into the DRAT proof and end
+   in the unit -s; the solver gets the units, and its first propagation finds the empty clause.
+   Without a proof file the helper's word is the answer, as in the parts pass.
+8. Otherwise nothing is derived, and the search is the one without the step.
+
+### A toy, by hand
+
+The path a - b - c - d: clauses (-a v -b) (-b v -c) (-c v -d), and "at least 3 of a, b, c, d".
+
+| Step | What happens |
+|---|---|
+| layers | from a: a in layer 0, b in 1, c in 2, d in 3; each boundary is crossed by one clause |
+| boundary | {a} against {b, c, d}: one clause across for one literal on the smaller side; {a, b} against {c, d}: one for two. The middle one is taken |
+| cut | (-b v -c) is left out: two parts, {a, b} with (-a v -b), and {c, d} with (-c v -d) |
+| shares | the bounds may add up to 3 - 1 = 2: one each |
+| questions | "at least 2 of a, b?" no; "at least 2 of c, d?" no |
+| sum | 1 + 1 = 2 < 3: no model |
+
+The proof. VeriPB: s_A, "at least 2 of a, b", is defined with D2: s_A + ~a + ~b >= 1 (if s_A is
+false, at most one of a, b is true); s_B the same for c, d. The constraint a + b + c + d >= 3 and
+the two D2 lines add up to 4 + s_A + s_B >= 5, that is s_A + s_B >= 1: the clause (s_A v s_B).
+DRAT: the helper, given the unit s_A, propagates a and b into a conflict with (-a v -b), so its
+proof is the empty clause alone, written as -s_A; then -s_B; then the empty clause. (The pass
+looks only at constraints over 8 or more literals and takes a cut only where at most an eighth of
+the part's clauses cross it, so it would not cut this toy; its tests use paths of 16 to 240
+vertices, `tests/structparts.rs`.)
+
+### What was done, in order
+
+1. *The helper's speed on the half questions* (the brief's open question, before any solver code;
+   `log/splitcut-2026-12-21/helper/`). The question "the lower half has at least J of its
+   vertices" written as the helper gets it (the half's 3,141 edge clauses and the pass's own
+   counter), run with the helper's options and with the binary's defaults:
+
+   | question on a half of 256 vertices | the helper (no inprocessing) | the defaults |
+   |---|---|---|
+   | at least 34 | no model: 64 s, 1.38M conflicts | 57 s, 1.07M |
+   | at least 33 | no model: 358 s, 6.0M | 363 s, 7.0M |
+   | at least 32 (one above the half's maximum, 31) | no answer in 3,600 s (35M conflicts) | no answer in 900 s (the structure map) |
+   | at least 31, at least 30 | models in 0.6 s and 0.1 s | |
+
+   With the counted literals in the order the count reader returns them (vertex 512 first) the
+   helper takes 75 s and 78 s for the two halves' 34 and 388 s for 33. No inprocessing costs
+   nothing here, and a half question is as hard for the helper as for the whole solver.
+2. *How the proof can be checked.* The helper's 1.4M lines for "at least 34" (a 96 MB DRAT file):
+   drat-trim checks them in 121 s, and in 603 s without the deletions. VeriPB checks about 1,100
+   lines a second and slows as its database grows: 20 minutes as lines at the top level with the
+   deletions, and no verdict in 2 hours inside a `pbc` block, the form the parts pass writes
+   (VeriPB 3.0.2 does not allow `del` lines there). The harness gives a checker 3,600 s, and the
+   "at least 33" halves have 6M lines each. So the helper's lines go into the DRAT proof (step 7
+   above), and VeriPB keeps the counters and the sum.
+3. *Toy proofs through the gate before solver code* (`log/splitcut-2026-12-21/proto/cut_proof_toy.py`,
+   then in `tools/parts_toy_proof.py`): the path of 8 under "at least 5" passes VeriPB and
+   drat-trim; the same proof written for "at least 4", which the halves can meet, is rejected by
+   VeriPB, and the first half's lines given the second half's literal are rejected by drat-trim.
+4. *The step*, and its tests: 6 new unit tests of the pass (13 in all: the cut of a path, a cut
+   refused, a counted literal with all its clauses across, the shares, the DRAT lines told to
+   stop, the clause hash) and 8 new integration tests (29 in all: the path refuted across its cut
+   with the proof through the gate, the negated direction, a side without a model, the search
+   unchanged where the cut is open, too large or uneven, the option off, 40 random formulas with
+   a small cut against the plain answer, a sweep of the cut's limit and one of real memory limits
+   a megabyte apart), and the tool's selftest (six new toys).
+5. *The targets* at seeds 0, 1 and 2 through the harness (the binary's defaults plus the option,
+   1,800 s, 16 GB, every answer checked).
+6. *The census* of the 1,146 formulas of the three tracks: the stock path with the count reader
+   and the parts pass on, the option on, stopped before the search; on the formulas where a cut
+   was looked at, a second run with the option off for the cut's own cost.
+7. *The same search* and *off means off*.
+
+### Results
+
+**K-67 falls; K-63, K-64 and K-65 do not.** The targets with the binary's defaults plus the
+option, 1,800 s, 16 GB, every answer through the checkers:
+
+| Formula (2024 unless named) | The default (both runs of 2026-12-16) | With the step, seeds 0, 1, 2 (1,800 s) | What the step did (the same at every seed) | Check |
+|---|---|---|---|---|
+| `1-ZC-512-K-67` | no answer | refuted in 390, 391 and 392 s; no conflict in the search | the bounds 33 + 32 and one free literal: 66 < 67; 4 questions, 6.3M conflicts of the helper, 18.2G ticks | the gate: ok at all three |
+| `1-ZC-512-K-65` | no answer | no answer | "at most 32" of the 256-side proved, then the 255-side's "at least 32?" ran into the limit (28G ticks) | |
+| `1-ZC-512-K-64` | no answer | no answer | the first bound question ("at least 32?" of a side) ran into the limit (22.5G ticks) | |
+| `1-ZC-512-K-63` | no answer | no answer | the first bound question ("at least 32?" of a side) ran into the limit (22.5G ticks) | |
+| `dubois50.cnf.mis-99` (2025) | no answer | no answer | open: the sides' models reach the 51 needed (4 questions, 2.6M ticks, 1.5 s) | |
+| `1-ZC-1024-K-116`, `K-117` (seed 0; an open problem) | no answer | no answer | the cut taken (1,260 of 16,630 clauses across, sides of 386 and 637 vertices); 3 questions, then a side's question ran into the limit (22.7G ticks) | |
+
+The cut on the 1-ZC-512 formulas is the one the structure map named: 630 of the part's 6,903
+clauses across, sides of 256 vertices (the words of weight 5 to 9) and 255 (weight 1 to 4). The
+part has 6,903 clauses and not 6,912 because the count reader returns "at least K of x2 .. x512
+and -x513": x513 is the first node of the formula's counter, standing in for vertex 1 (the word
+0), so vertex 1 is not counted, its nine edges go with the counter's clauses, and -x513 is a free
+literal. On K-67 the bounds may add up to 65: the 256-side gets 33 ("at least 34?" no) and the
+255-side 32 ("at least 33?" no), and 33 + 32 + 1 = 66 < 67. On K-65 they may add up to 63, so
+one side has to be shown to allow at most 31, its true maximum: that question had no answer in
+an hour, and the step ends at its limit. (Counted over all 512 vertices, K-65 would need "at
+most 32" of each half, 358 s each for the helper; bead `SAT-playground-d96.94`.) K-63 and K-64
+need at most 31 on both sides, and a symmetry step besides (bead `SAT-playground-d96.57`).
+
+**The census.** The stock path with the count reader and the parts pass on, the option on,
+stopped before the search (`log/splitcut-2026-12-21/census.py`); the formulas where a cut was
+looked at run again with the option off for the cut's own work:
+
+| Outcome | Formulas |
+|---|---:|
+| the stage does not run (more than 10M clauses, or no room) | 130 |
+| no constraint worth a look: neither the pass nor the cut does any work | 864 |
+| separate parts: the parts pass answers as before, no cut looked at | 12 |
+| no cut looked at: no part with clauses to cut (2), several parts the pass leaves open (3), the pass's own limit before the look (1) | 6 |
+| a cut looked at and not taken: no boundary with a quarter of the literals on each side | 68 |
+| a cut looked at and not taken: a side would hold more than a quarter of the formula | 42 |
+| a cut looked at and not taken: more than an eighth of the part's clauses across | 15 |
+| a cut taken, and the sides' models reach the need (`open`) | 3 |
+| a cut taken, and a side's question runs into the cut's limit | 5 |
+| a cut taken, refuted | 1 |
+| all | 1,146 |
+
+The nine cuts taken are the eight 1-ZC formulas of 2024 and `dubois50.cnf.mis-99` of 2025 (4
+clauses across of 298, sides of 76 and 74; open in 1.5 s, the sides allowing what the
+constraint needs). The open ones with a model, K-60 and K-61, take 3.6 s and 4.3 s. The five at
+the limit are K-63, K-64, K-65 and the two 1-ZC-1024 (sides of 386 and 637 there: a layer
+boundary cannot split their middle layer of 252 vertices; bead `SAT-playground-d96.97`).
+
+**What the cut costs where it answers nothing** (the option on less the option off, the same
+build, the census's two arms):
+
+| | Formulas | The cut's own work |
+|---|---:|---|
+| no cut looked at | 1,012 | none: no line of the step runs |
+| a cut looked at, not taken | 125 | median 76M ticks, at most 753M (`grs-192-256`); 13.8G in all |
+| a cut taken, open | 3 | 2.6M to 93M ticks |
+| a cut taken, a question at the limit | 5 | 22.5G to 27.9G ticks, 481 to 584 s; all five unsolved by the default |
+
+In seconds, with the binary's defaults (the two runs of the same-search check below, one after
+the other on one core): where a cut is looked at and not taken, 0.10 s in the middle and 1.7 s at
+the most (125 formulas); where it is taken and open, 0.3 s in the middle and 0.9 s at the most;
+at the limit, 481 to 585 s.
+
+**The same search.** The binary's defaults with and without the option, both runs to 2,000
+conflicts, on the 133 formulas where a cut was looked at and answered nothing
+(`log/splitcut-2026-12-21/same.py`): **133 of 133 the same**: every field of the work-clock line
+is equal but `ticks` and `work`, which are higher by the cut's own work exactly (the pass's line
+with the option less its line without), and the answer and exit code are the same. On the 1,012
+formulas where no cut is looked at, no line of the step runs (and on the two `Break` formulas,
+whose sets have no part with clauses, the two arms of the census do the same work to the tick).
+
+**Off means off.** With the option off the new build is the build before: `tools/as_baseline.py`
+on the 100 medium formulas of 2025 under 2G of work, main at 0f5e8e3 against the new build with
+no option, 100 of 100 identical in every exact field (the answer, the work-clock line, the
+counters, the output, the model, the sizes and hashes of the three proof files); the stock set 9
+of 9; `tools/parity.py` 9 of 9 at parity with the C kissat. The step is in the parts pass's code,
+so the pass's own checks were run on the committed build too. On the 262 formulas where the pass
+works and answers nothing (its same-search list of 2026-12-20), the two builds with their
+defaults, both to 2,000 conflicts, print the same work-clock line and the same line of the pass
+on 262 of 262; and the pass's own check, the pass on against `--structparts=0`, gives 262 of 262
+the same search with the work higher by the pass's own work exactly (`same3.py`; two lockchart
+formulas, cut by the wall limit of 1,200 s in the first run, were run again with 2,400 s). On
+the pass's five `1-ET` formulas the two builds print the same lines, with the option off and on;
+the four refutations go through the gate and the model of `K-96` is checked.
+
+### What it means
+
+The split bound does what the structure map said for the one formula it could reach: the
+parts pass's argument, given the right cut, refutes `1-ZC-512-K-67`, which no solver of the 2024
+competition answered, in about 390 s with a proof the gate accepts. The cut is found by the
+layers alone; nothing in the step knows the code. On the three tracks it is the only formula the
+step answers: a small balanced cut under a recovered cardinality constraint is rare (nine
+formulas, eight of one generator), and where it is there, the bound has to be loose enough for
+the helper's questions. For the owner's two hypotheses about the formulas still unsolved, this is
+"an existing argument whose reader missed the structure": the argument works once the reader sees
+the cut. K-63 to K-65 show its limit: once the bound is tight, the question is the hardest one
+there is (a maximum independent set of a half), and the reader's choice of literals (-x513 for
+vertex 1) costs exactly the unit of slack K-65 would need.
+
+### Caveats
+
+1. One formula answered, of nine where a cut is taken. The rules of the step (a quarter of the
+   literals on each side, an eighth of the part's clauses across, a quarter of the formula's
+   clauses in a part after the cut) are judgements made on this census; they decide only where
+   the step works, and a refutation does not depend on them.
+2. Where the bound needs a question the helper does not answer, the step costs its limit: 30G
+   ticks, about 500 s, on five formulas the default does not solve either. On a formula the
+   default solves in the time left that would be a loss; there is none on the three tracks.
+3. The proof of K-67 is about 590 MB of DRAT (12.6M lines) and 86 MB of VeriPB; the gate takes
+   about 20 minutes, within the harness's 3,600 s.
+4. The helper keeps its proof in memory with the deletions until the stage's files are written
+   (about 6.3M lines on K-67), as the parts pass keeps its captured proofs.
+5. Without a proof file the answer is the helper's word, as for separate parts.
+6. Seeds 0, 1 and 2: the step does not depend on the seed (its work is the same at every seed);
+   the search after it does.
+7. Where the part is most of the formula, the look always ends with a side above a quarter of
+   the formula (42 formulas, 110M ticks in the middle). A test on the part's size before the look
+   would skip that work, but it is not exact when a side falls into several parts, and it was not
+   made.
+8. The 2026 holdout was not read.
+
+Options: `structpartscut` (0, off), `structpartscutticks` (30,000,000K). Tools:
+`tools/parts_toy_proof.py` (the cut and its proof in its selftest). Scripts and raw output:
+`log/splitcut-2026-12-21/` (not in the repository): `helper/` (the open question), `proto/`
+(the toy proof), `census.py`, `same.py`, `same3.py`, `analyse.py`, `targets135.sh`,
+`targets136.sh`, `et136.sh`, `checks.sh`, `checks136.sh`. Frozen builds:
+`solver/13-j131-before-snapshot` (main 0f5e8e3, the build before) and
+`solver/13-j136-splitcut-snapshot` (0a5c231c, the committed code), on which the same-search
+checks, the checks with the option off, the census of the two `Break` formulas and K-67 at the
+three seeds were made. The census was taken on j133 (0a61fa00) and its 135 formulas with a look
+(or no line of the pass) run again on j135 (efd12507), where the other targets ran (K-67 there:
+399, 398 and 401 s, the same work to the tick as on j136). j135 differs from j133 in the cut's
+limit (50G there), a second split of the set and the place of the DRAT lines; j136 from j135
+only where a set has no part with clauses (it is then not kept for the cut), so on every formula
+with a look the two do the same, step for step.
+
 ## Implied "not both" clauses for the matching pass (2026-12-21; bead `SAT-playground-d96.47`; `--structexcl`, off by default)
 
 **The question.** The structure map found ten hard formulas, five of them

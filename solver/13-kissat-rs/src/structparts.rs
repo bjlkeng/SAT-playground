@@ -82,7 +82,45 @@
 //! written; CONVENTIONS, "The parts pass", (8)). A charge the limit does
 //! not cover ends the pass with nothing derived.
 //!
-//! With `structparts=0` nothing here runs.
+//! The split bound (option `structpartscut`, off by default; bead
+//! SAT-playground-d96.48). Where every set of counted literals that was
+//! tried ends in one part, or in a part that holds most of the formula, the
+//! part with the most clauses is cut (`cut_part`): a breadth-first search over
+//! its variables (two variables are neighbours when they share a clause),
+//! from its first counted variable and then again from the variable found
+//! farthest away, puts every variable in a layer. A clause's variables are
+//! neighbours of each other, so a clause lies in one layer or in two layers
+//! next to each other, and the clauses across each boundary are counted in
+//! one pass. The boundary taken is the one with the fewest clauses across
+//! for the counted literals on its smaller side, among those that leave a
+//! quarter of the counted literals on each side, in the better of the two
+//! searches' layers; it is taken when at most an eighth of the part's
+//! clauses cross it. The clauses across are left out, and what is left of
+//! the part falls into parts as before, none of which may hold more than a
+//! quarter of the formula's clauses. Leaving
+//! clauses out only adds models, so the bounds of the new parts add up to a
+//! bound for the whole formula, and the proof is the one above: soundness
+//! does not depend on the cut either. Toy: the path a - b - c - d and "at
+//! least 3 of a, b, c, d"; the cut between b and c leaves out (-b v -c),
+//! each side allows 1, and 1 + 1 < 3. (The pass itself would not cut this
+//! toy: it looks at constraints over 8 literals or more, and one clause
+//! across of three is more than an eighth; the tests use paths of 16 to
+//! 240.) The questions after a cut aim at what
+//! would refute (`solve_cut`, `shares`): what the parts' bounds may add up
+//! to, need - 1 - free, is shared out among the parts by their counted
+//! literals, never below what a part's best model reaches, and the part
+//! with the most room between its share and its best model is asked "at
+//! least your share + 1?". A model raises what that part reaches and the
+//! shares are made again; "no" is the part's bound. Asking one more than
+//! the best model each time, as for separate parts, would end on the
+//! hardest question there is, the part's true maximum plus one; a part with
+//! no room left is asked only when no other part has any. The cut has
+//! a work limit of its own (`structpartscutticks`), from where the pass
+//! stood when the cut was taken; it only refutes, and where it does not, the
+//! pass ends as `open where=cut` with nothing derived.
+//!
+//! With `structparts=0` nothing here runs; with `structpartscut=0` the pass
+//! is the pass without the cut, step for step.
 
 use crate::cardread::Reading;
 use crate::structproof::Writer;
@@ -99,6 +137,25 @@ const NONE: u32 = u32::MAX;
 /// left out, the constraint's own encoding among them, and that is a matter
 /// of propagation; a run that needs more than this is given up.
 const WHOLE_CONFLICTS: u32 = 10_000;
+/// A cut leaves at least 1 / CUT_SIDE of the part's counted literals on each
+/// side (option `structpartscut`).
+const CUT_SIDE: usize = 4;
+/// A cut is taken when at most 1 / CUT_SHARE of the part's clauses cross it.
+const CUT_SHARE: u64 = 8;
+/// After a cut no part may hold more than 1 / CUT_PART of the formula's
+/// clauses (for separate parts the rule is a half): a side's question is to
+/// be much smaller than the formula's own. On `anbul-dated-5-15-u` a cut
+/// of 1,690 clauses leaves two sides of 47% each, and the default refutes
+/// the formula in 47 s.
+const CUT_PART: u64 = 4;
+
+/// The split bound's limit (option `structpartscut`): its own allowance in
+/// ticks, and the tick count at which the solver's own work limit is
+/// reached, which it never passes (u64::MAX without one).
+pub struct CutLimit {
+    pub allowance: u64,
+    pub ceiling: u64,
+}
 
 /// The helper: no inprocessing and no variable addition, so that every line
 /// of its captured proof is a clause that unit propagation gives; no other
@@ -368,6 +425,258 @@ fn split(f: &Formula, lits: &[i32]) -> Split {
     Split { parts, free, blocks_out, vars_out, clauses_out, blocks_large }
 }
 
+/// What the look for a cut found (option `structpartscut`), for the line.
+#[derive(Clone, Copy, Default)]
+struct CutInfo {
+    /// "taken", or why no cut was taken
+    why: &'static str,
+    /// the clauses and the counted literals of the part that was cut
+    clauses: u64,
+    lits: usize,
+    /// the layers of the second breadth-first search
+    layers: usize,
+    /// the boundary looked at: layers 0..=at on the first side
+    at: usize,
+    /// the clauses across it, which a cut leaves out
+    across: u64,
+    /// the counted literals on the two sides
+    sides: [usize; 2],
+}
+
+/// Whether a boundary with `across` clauses across and `small` counted
+/// literals on its smaller side is better than `best` (boundary, across,
+/// smaller side, first side): fewer clauses across for each literal of the
+/// smaller side, and of two alike the more even.
+fn better(across: u64, small: usize, best: Option<(usize, u64, usize, usize)>) -> bool {
+    match best {
+        None => true,
+        Some((_, a, s, _)) => {
+            let (here, there) = ((across as u128) * (s as u128), (a as u128) * (small as u128));
+            here < there || (here == there && small > s)
+        }
+    }
+}
+
+/// What `cut_part` costs, in ticks and in bytes, known before it runs: for a part
+/// of `lits` literals in `clauses` clauses with `n` counted literals, its
+/// occurrence lists, three breadth-first searches (the second start's, and
+/// the first again when its boundary is the better), two layerings' clauses
+/// across, the sides' components and the new parts' lists (which grow by
+/// doubling: twice their final size).
+fn cut_cost(f: &Formula, lits: u64, clauses: u64, n: usize) -> (u64, u64) {
+    let nv = f.vars.max(0) as u64 + 2;
+    let n = n as u64;
+    // ticks: the occurrence lists 2 a literal and 2 a variable; a search
+    // visits every clause and every literal once, a layering every literal
+    // once; the cut and the groups after it twice a literal. Bytes: at the
+    // peak four tables over the variables (16 a variable), the queue (4) and
+    // two layerings' tables (16), the occurrence lists (4 a literal), the
+    // part's clause marks, and the new parts' lists
+    (20 * lits + 10 * clauses + 6 * nv + 6 * n + 64, 36 * nv + 8 * lits + 9 * clauses + 48 * n + 1024)
+}
+
+/// The cut of part `k` of `sp` (module text): the breadth-first layers of
+/// its variables, the boundary with the fewest clauses across for the
+/// counted literals on its smaller side, and, when that is small, the split
+/// with the clauses across left out (what is left of the part grouped into
+/// parts again, a counted literal of it in none of them free). The caller
+/// has charged `cut_cost` and asked for its room. Returns the new split and
+/// true, or the split given back and false when no cut is taken.
+fn cut_part(f: &Formula, sp: Split, k: usize) -> (Split, bool, CutInfo) {
+    const NO: u32 = u32::MAX;
+    let nv = f.vars.max(0) as usize;
+    let p = &sp.parts[k];
+    let nc = p.clauses.len();
+    let m = p.lits.len();
+    let mut info = CutInfo { why: "taken", clauses: nc as u64, lits: m, ..CutInfo::default() };
+    // occurrence lists: for every variable the part's clauses it is in, by
+    // their place in p.clauses
+    let mut head = vec![0u32; nv + 2];
+    for &i in &p.clauses {
+        for &l in f.clause(i as usize) {
+            head[l.unsigned_abs() as usize + 1] += 1;
+        }
+    }
+    for v in 1..nv + 2 {
+        head[v] += head[v - 1];
+    }
+    let mut at: Vec<u32> = head[..nv + 1].to_vec();
+    let mut occ = vec![0u32; head[nv + 1] as usize];
+    for (c, &i) in p.clauses.iter().enumerate() {
+        for &l in f.clause(i as usize) {
+            let v = l.unsigned_abs() as usize;
+            occ[at[v] as usize] = c as u32;
+            at[v] += 1;
+        }
+    }
+    drop(at);
+    // two searches: from the part's first counted variable, then from the
+    // variable reached last (a variable as far from the first as any)
+    let mut layer = vec![NO; nv + 1];
+    let mut seen = vec![false; nc];
+    // (at its largest size: a search's queue holds every variable of the part once)
+    let mut queue: Vec<u32> = Vec::with_capacity((occ.len()).min(nv) + 1);
+    let search = |start: u32, layer: &mut Vec<u32>, seen: &mut Vec<bool>, queue: &mut Vec<u32>| {
+        queue.clear();
+        layer[start as usize] = 0;
+        queue.push(start);
+        let mut h = 0;
+        while h < queue.len() {
+            let v = queue[h] as usize;
+            h += 1;
+            let next = layer[v] + 1;
+            for &c in &occ[head[v] as usize..head[v + 1] as usize] {
+                if seen[c as usize] {
+                    continue;
+                }
+                seen[c as usize] = true;
+                for &l in f.clause(p.clauses[c as usize] as usize) {
+                    let u = l.unsigned_abs() as usize;
+                    if layer[u] == NO {
+                        layer[u] = next;
+                        queue.push(u as u32);
+                    }
+                }
+            }
+        }
+    };
+    // A layering's best boundary: the counted literals a layer and the
+    // clauses across each boundary (a clause's variables are neighbours, so
+    // it spans one layer or two), and the boundary with the fewest clauses
+    // across for the counted literals on its smaller side, among those with
+    // a quarter of them on each side. Returns the layers and (the boundary,
+    // its clauses across, the smaller side, the first side).
+    let least = m.div_ceil(CUT_SIDE).max(1);
+    let span = |layer: &[u32], c: &[i32]| -> (u32, u32) {
+        let (mut lo, mut hi) = (NO, 0u32);
+        for &l in c {
+            let t = layer[l.unsigned_abs() as usize];
+            lo = lo.min(t);
+            hi = hi.max(t);
+        }
+        (lo, hi)
+    };
+    let boundary = |layer: &[u32], queue: &[u32]| -> (usize, Option<(usize, u64, usize, usize)>) {
+        let layers = layer[*queue.last().expect("the search starts with one variable") as usize] as usize + 1;
+        let mut count = vec![0usize; layers];
+        for &l in &p.lits {
+            count[layer[l.unsigned_abs() as usize] as usize] += 1;
+        }
+        let mut across = vec![0u64; layers];
+        for &i in &p.clauses {
+            let (lo, hi) = span(layer, f.clause(i as usize));
+            debug_assert!(hi <= lo + 1, "a clause spans layers {} to {}", lo, hi);
+            if hi > lo {
+                across[lo as usize] += 1;
+            }
+        }
+        let mut best: Option<(usize, u64, usize, usize)> = None;
+        let mut below = 0usize;
+        for t in 0..layers.saturating_sub(1) {
+            below += count[t];
+            let small = below.min(m - below);
+            if small >= least && better(across[t], small, best) {
+                best = Some((t, across[t], small, below));
+            }
+        }
+        (layers, best)
+    };
+    let clear = |layer: &mut Vec<u32>, seen: &mut Vec<bool>, queue: &[u32]| {
+        for &v in queue {
+            layer[v as usize] = NO;
+        }
+        seen.iter_mut().for_each(|s| *s = false);
+    };
+    // two searches, from the part's first counted variable and from the
+    // variable the first reached last (a variable as far from it as any);
+    // the better of their boundaries is taken (on 1-ZC-512 the first one
+    // follows the words' weights and the second does not: its start is a
+    // word of weight 1, as the word 0 is left out with the counter's block)
+    let start = p.lits[0].unsigned_abs();
+    search(start, &mut layer, &mut seen, &mut queue);
+    let far = *queue.last().expect("the search starts with one variable");
+    let (layers1, best1) = boundary(&layer, &queue);
+    clear(&mut layer, &mut seen, &queue);
+    search(far, &mut layer, &mut seen, &mut queue);
+    let (mut layers, mut best) = boundary(&layer, &queue);
+    if let Some((_, a, s, _)) = best1 {
+        if better(a, s, best) {
+            clear(&mut layer, &mut seen, &queue);
+            search(start, &mut layer, &mut seen, &mut queue);
+            (layers, best) = (layers1, best1);
+        }
+    }
+    drop(occ);
+    drop(head);
+    info.layers = layers;
+    let Some((t, a, _, first)) = best else {
+        info.why = "uneven";
+        return (sp, false, info);
+    };
+    info.at = t;
+    info.across = a;
+    info.sides = [first, m - first];
+    if a.saturating_mul(CUT_SHARE) > nc as u64 {
+        info.why = "large";
+        return (sp, false, info);
+    }
+    // the clauses across are left out; what is left of the part, grouped
+    // by shared variables
+    let crosses = |c: &[i32]| -> bool {
+        let (lo, hi) = span(&layer, c);
+        lo as usize == t && hi as usize == t + 1
+    };
+    let mut groups = Find::new(nv + 1);
+    for &i in &p.clauses {
+        let c = f.clause(i as usize);
+        if crosses(c) {
+            continue;
+        }
+        for &l in c.iter().skip(1) {
+            groups.union(c[0].unsigned_abs(), l.unsigned_abs());
+        }
+    }
+    let mut part_of = vec![NONE; nv + 1];
+    let mut fresh: Vec<Part> = Vec::new();
+    for &l in &p.lits {
+        let r = groups.find(l.unsigned_abs()) as usize;
+        if part_of[r] == NONE {
+            part_of[r] = fresh.len() as u32;
+            fresh.push(Part { lits: Vec::new(), clauses: Vec::new() });
+        }
+        fresh[part_of[r] as usize].lits.push(l);
+    }
+    for &i in &p.clauses {
+        let c = f.clause(i as usize);
+        if c.is_empty() || crosses(c) {
+            continue;
+        }
+        // (a group of the part with no counted literal is left out too: it
+        // says nothing about them)
+        let q = part_of[groups.find(c[0].unsigned_abs()) as usize];
+        if q != NONE {
+            fresh[q as usize].clauses.push(i);
+        }
+    }
+    drop(layer);
+    let Split { parts, mut free, blocks_out, vars_out, clauses_out, blocks_large } = sp;
+    let mut kept: Vec<Part> = Vec::with_capacity(parts.len() + fresh.len());
+    for (j, q) in parts.into_iter().enumerate() {
+        if j != k {
+            kept.push(q);
+        }
+    }
+    for q in fresh {
+        if q.clauses.is_empty() {
+            free.extend_from_slice(&q.lits);
+        } else {
+            kept.push(q);
+        }
+    }
+    kept.sort_by(|a, b| b.lits.len().cmp(&a.lits.len()));
+    (Split { parts: kept, free, blocks_out, vars_out, clauses_out, blocks_large }, true, info)
+}
+
 /// The fresh variables of "at least J of y_1..y_m": s(i,j) for the j that
 /// can matter to s(m,J), numbered from `base + 1` in the order i, then j.
 struct Counter {
@@ -432,9 +741,12 @@ impl Counter {
 
 /// A question that was answered "no": the threshold and the helper's proof
 /// lines (its own variable numbers: the part's first, then the counter's).
+/// After a cut the proof is kept with its deletions (`steps`) and `lines`
+/// is empty.
 struct Rec {
     j: usize,
     lines: Vec<Vec<i32>>,
+    steps: Vec<crate::proof::Step>,
 }
 
 /// One direction of a part: its counted literals as they are (0), or
@@ -448,6 +760,9 @@ struct Dir {
     /// `low` is the most there can be.
     exact: bool,
     rec: Option<Rec>,
+    /// After a cut: the most there can be, as shown by `rec` (the part's
+    /// literal count before any "no").
+    up: usize,
 }
 
 struct State {
@@ -518,12 +833,17 @@ impl Ctx<'_> {
 enum Answer {
     Model(Vec<bool>),
     Unsat(Vec<Vec<i32>>),
+    /// The helper's proof with its deletions, for the split bound's DRAT
+    /// lines (`question` with `steps`).
+    UnsatSteps(Vec<crate::proof::Step>),
     Limit,
 }
 
 /// One run of the helper over `base` and `extra` (clauses in the part's own
-/// numbers, each ended by a 0) with `nv` variables.
-fn question(cx: &mut Ctx, nv: usize, base: &[i32], extra: &[i32]) -> Answer {
+/// numbers, each ended by a 0) with `nv` variables. With `steps` its proof
+/// is kept with its deletions (the split bound writes it into the DRAT
+/// proof), otherwise its added lines alone.
+fn question(cx: &mut Ctx, nv: usize, base: &[i32], extra: &[i32], steps: bool) -> Answer {
     let lits = (base.len() + extra.len()) as u64;
     let load = 2 * lits + nv as u64;
     // a model has to be read out and tested against every clause: set aside
@@ -545,7 +865,11 @@ fn question(cx: &mut Ctx, nv: usize, base: &[i32], extra: &[i32]) -> Answer {
     // proof) has to fit the limit too
     let left = cx.budget.saturating_sub(*cx.work);
     crate::internal::set_ticks_limit(&mut sub, (left / 4 * 3).min(left.saturating_sub(check)));
-    crate::proof::init_captured_proof(&mut sub);
+    if steps {
+        crate::proof::init_captured_steps(&mut sub);
+    } else {
+        crate::proof::init_captured_proof(&mut sub);
+    }
     sub.parent_stop = cx.stop as *const AtomicBool as usize;
     sub.parent_ticks_base = *cx.work;
     sub.parent_ticks = &mut *cx.work as *mut u64 as usize;
@@ -586,6 +910,7 @@ fn question(cx: &mut Ctx, nv: usize, base: &[i32], extra: &[i32]) -> Answer {
                 }
             }
         }
+        20 if steps => Answer::UnsatSteps(crate::proof::drain_captured_steps(&mut sub)),
         20 => Answer::Unsat(crate::proof::take_captured_proof(&mut sub)),
         _ => Answer::Limit,
     };
@@ -641,7 +966,7 @@ fn push(cx: &mut Ctx, st: &mut State, d: usize) -> bool {
     let Some(top) = add_counter(cx, &ys, j, st.vars.len() as i32, &mut extra) else {
         return false;
     };
-    match question(cx, top as usize, &st.base, &extra) {
+    match question(cx, top as usize, &st.base, &extra, false) {
         Answer::Model(mut model) => {
             model.truncate(st.vars.len() + 1);
             let t = if d == 0 { st.count(&model) } else { m - st.count(&model) };
@@ -655,11 +980,90 @@ fn push(cx: &mut Ctx, st: &mut State, d: usize) -> bool {
         }
         Answer::Unsat(lines) => {
             st.dir[d].exact = true;
-            st.dir[d].rec = Some(Rec { j, lines });
+            st.dir[d].rec = Some(Rec { j, lines, steps: Vec::new() });
             true
         }
-        Answer::Limit => false,
+        // (asked without steps: never)
+        Answer::UnsatSteps(_) | Answer::Limit => false,
     }
+}
+
+/// After a cut, one question to a part in direction d: can at least j of its
+/// literals be true (`low < j <= up`)? A model raises what the part is known
+/// to reach; "no" is the bound j - 1, with the helper's proof and its
+/// deletions for the DRAT proof. False when the pass has to end.
+fn ask_at(cx: &mut Ctx, st: &mut State, d: usize, j: usize) -> bool {
+    debug_assert!(st.dir[d].low < j && j <= st.dir[d].up);
+    let m = st.m();
+    let ys = st.lits(d);
+    let mut extra: Vec<i32> = Vec::new();
+    let Some(top) = add_counter(cx, &ys, j, st.vars.len() as i32, &mut extra) else {
+        return false;
+    };
+    match question(cx, top as usize, &st.base, &extra, true) {
+        Answer::Model(mut model) => {
+            model.truncate(st.vars.len() + 1);
+            let t = if d == 0 { st.count(&model) } else { m - st.count(&model) };
+            if t < j {
+                // (never: the counter's clauses force at least j)
+                return false;
+            }
+            st.dir[d].low = t;
+            st.dir[d].model = model;
+            true
+        }
+        Answer::UnsatSteps(steps) => {
+            st.dir[d].up = j - 1;
+            st.dir[d].rec = Some(Rec { j, lines: Vec::new(), steps });
+            true
+        }
+        // (asked with steps: never)
+        Answer::Unsat(_) | Answer::Limit => false,
+    }
+}
+
+/// The shares of `cap` among the parts in direction d, for the questions
+/// after a cut: as near to the parts' counted literals as what is known
+/// allows, each at least what the part's best model reaches and at most its
+/// bound, adding up to at most `cap`. The caller has the lows adding up to
+/// at most cap and the bounds to more. A share is the part's literals times
+/// p / (all the parts' literals), rounded down, for the largest p that
+/// fits; what is left of cap goes one at a time to the parts in order.
+fn shares(states: &[State], d: usize, cap: usize) -> Vec<usize> {
+    let total: u128 = states.iter().map(|s| s.m() as u128).sum::<u128>().max(1);
+    let at = |p: u128| -> (Vec<usize>, usize) {
+        let v: Vec<usize> = states
+            .iter()
+            .map(|s| {
+                let x = (p.saturating_mul(s.m() as u128) / total).min(usize::MAX as u128) as usize;
+                x.clamp(s.dir[d].low, s.dir[d].up)
+            })
+            .collect();
+        let sum = v.iter().sum();
+        (v, sum)
+    };
+    // at(0) is the lows (at most cap); at(hi) has every share at its bound
+    // or past cap, so more than cap
+    let (mut lo, mut hi) = (0u128, (cap as u128 + 1).saturating_mul(total).saturating_add(1));
+    while hi - lo > 1 {
+        let mid = lo + (hi - lo) / 2;
+        if at(mid).1 <= cap {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let (mut v, mut sum) = at(lo);
+    for (k, s) in states.iter().enumerate() {
+        if sum >= cap {
+            break;
+        }
+        if v[k] < s.dir[d].up {
+            v[k] += 1;
+            sum += 1;
+        }
+    }
+    v
 }
 
 /// What `write_bound` writes for a part, in terms, known before a line is written.
@@ -810,13 +1214,23 @@ struct Report {
     /// before the pass itself starts.
     readers: u64,
     read_again: u64,
+    /// The look for a cut, with `structpartscut` on and a set tried that
+    /// was not the shape (the last one looked at).
+    cut: Option<CutInfo>,
 }
 
 impl Report {
     fn text(&self, cx: &Ctx, before: u64) -> String {
         let need = |x: Option<usize>| x.map(|v| v.to_string()).unwrap_or_else(|| "-".to_string());
+        let cut = match &self.cut {
+            None => String::new(),
+            Some(c) => format!(
+                " cut={} cut_part_clauses={} cut_part_lits={} cut_layers={} cut_at={} cut_across={} cut_sides={}/{}",
+                c.why, c.clauses, c.lits, c.layers, c.at, c.across, c.sides[0], c.sides[1]
+            ),
+        };
         format!(
-            "sets={} lits={} need={} need_negated={} parts={} free={} largest={} blocks_out={} vars_out={} clauses_out={} blocks_large={} sum={} sum_negated={} questions={} conflicts={} readers={} read_again={} ticks={}",
+            "sets={} lits={} need={} need_negated={} parts={} free={} largest={} blocks_out={} vars_out={} clauses_out={} blocks_large={} sum={} sum_negated={} questions={} conflicts={} readers={} read_again={} ticks={}{}",
             self.sets,
             self.lits,
             need(self.need[0]),
@@ -834,7 +1248,8 @@ impl Report {
             cx.conflicts,
             self.readers,
             self.read_again,
-            *cx.work - before
+            *cx.work - before,
+            cut
         )
     }
 }
@@ -849,7 +1264,10 @@ struct Group {
 /// The pass. `budget` is the work-clock count it may reach, `work` the
 /// solver's tick counter, `read` what the readings have cost already that
 /// are this pass's alone (for the line): the count reader's own where no
-/// engine and no other pass uses it, and a second reading.
+/// engine and no other pass uses it, and a second reading. `cut` is the
+/// split bound's limit with `structpartscut` on (None with it off); a
+/// refutation after a cut with a proof file leaves its DRAT lines in
+/// `lifted`, for the stage to write once its own files are complete.
 #[allow(clippy::too_many_arguments)]
 pub fn run(
     f: &Formula,
@@ -860,6 +1278,8 @@ pub fn run(
     work: &mut u64,
     stop: &AtomicBool,
     short: &dyn Fn() -> bool,
+    cut: Option<CutLimit>,
+    lifted: &mut Vec<Lifted>,
 ) -> Option<Vec<bool>> {
     let before = *work;
     let mut cx = Ctx { budget, work, stop, questions: 0, conflicts: 0, no_room: false };
@@ -894,6 +1314,7 @@ pub fn run(
     let mut used = vec![false; order.len()];
     let mut sign = vec![0i8; nv + 1];
     let mut tried = 0usize;
+    let mut not_shaped: Vec<Group> = Vec::new();
     for first in 0..order.len() {
         if used[first] {
             continue;
@@ -978,9 +1399,70 @@ pub fn run(
             rep.largest = largest;
         }
         if !shape {
+            // (the set is kept for the split bound, which is tried only once
+            // every set was tried without it: where the pass answers today,
+            // the option changes nothing. Its split is not kept: the next
+            // set's split asks for its room as without the option, and the
+            // cut splits again, charged; review of 2026-12-21). A set with no
+            // part that has clauses has nothing to cut, and is not kept.
+            if cut.is_some() && !sp.parts.is_empty() {
+                not_shaped.push(group);
+            }
             continue;
         }
         return solve(f, reading, derived, &group, sp, &mut cx, &mut rep, before, &ended);
+    }
+    // the split bound (option `structpartscut`): the sets in the order tried
+    if let Some(limit) = &cut {
+        for group in not_shaped {
+            let (ticks, bytes) = split_cost(f, group.lits.len());
+            if cx.over(ticks) || !cx.room(bytes) {
+                ended(&cx, &rep, "cut");
+                return None;
+            }
+            *cx.work += ticks;
+            let sp = split(f, &group.lits);
+            let Some(k) = (0..sp.parts.len()).rev().max_by_key(|&k| sp.parts[k].clauses.len()) else {
+                continue;
+            };
+            // the part's literals are counted first, a step a clause, and
+            // then the cut is paid in one piece
+            let count = sp.parts[k].clauses.len() as u64;
+            if cx.over(count) {
+                ended(&cx, &rep, "cut");
+                return None;
+            }
+            *cx.work += count;
+            let lits: u64 = sp.parts[k].clauses.iter().map(|&i| f.clause(i as usize).len() as u64).sum();
+            let (ticks, bytes) = cut_cost(f, lits, count, sp.parts[k].lits.len());
+            if cx.over(ticks) || !cx.room(bytes) {
+                ended(&cx, &rep, "cut");
+                return None;
+            }
+            *cx.work += ticks;
+            let (sp, taken, mut info) = cut_part(f, sp, k);
+            let largest = sp.parts.iter().map(|p| p.clauses.len() as u64).max().unwrap_or(0);
+            if taken && !(sp.parts.len() >= 2 && CUT_PART * largest <= f.len() as u64) {
+                info.why = "unshaped";
+            }
+            rep.cut = Some(info);
+            if info.why != "taken" {
+                continue;
+            }
+            // the line's numbers are this set's, after the cut
+            rep.lits = group.lits.len();
+            rep.need = [group.idx[0].map(|i| reading.found[i].need as usize), group.idx[1].map(|i| reading.found[i].need as usize)];
+            rep.parts = sp.parts.len();
+            rep.free = sp.free.len();
+            rep.blocks_out = sp.blocks_out;
+            rep.vars_out = sp.vars_out;
+            rep.clauses_out = sp.clauses_out;
+            rep.blocks_large = sp.blocks_large;
+            rep.largest = largest;
+            // the cut's own limit, from here, never past the solver's
+            cx.budget = limit.ceiling.min(cx.work.saturating_add(limit.allowance));
+            return solve_cut(f, reading, derived, &group, sp, &mut cx, &mut rep, before, &ended, lifted);
+        }
     }
     // not the shape: fewer than two parts with clauses, or one of them is
     // most of the formula
@@ -1001,73 +1483,12 @@ fn solve(
     before: u64,
     ended: &dyn Fn(&Ctx, &Report, &str),
 ) -> Option<Vec<bool>> {
-    let nv = f.vars.max(0) as usize;
     let n = group.lits.len();
     let free = sp.free.len();
-    // the parts in their own variable numbers
-    let mut size = 0u64;
-    for p in &sp.parts {
-        size += p.lits.len() as u64;
-        for &i in &p.clauses {
-            size += f.clause(i as usize).len() as u64 + 1;
-        }
-    }
-    // the table of the parts' own variable numbers, a record for every part,
-    // and the parts' lists and models (lists that grow by doubling: twice
-    // their final size)
-    if cx.over(3 * size + nv as u64) || !cx.room(4 * (nv as u64 + 1) + 16 * size + 256 * sp.parts.len() as u64) {
-        ended(cx, rep, "parts");
-        return None;
-    }
-    *cx.work += 3 * size + nv as u64;
-    let mut local = vec![0u32; nv + 1];
-    let mut states: Vec<State> = Vec::with_capacity(sp.parts.len());
-    for p in &sp.parts {
-        let mut st = State { vars: Vec::new(), base: Vec::new(), ys: Vec::new(), dir: [Dir::default(), Dir::default()] };
-        let mut number = |v: u32, st: &mut State| -> i32 {
-            if local[v as usize] == 0 {
-                st.vars.push(v as i32);
-                local[v as usize] = st.vars.len() as u32;
-            }
-            local[v as usize] as i32
-        };
-        for &i in &p.clauses {
-            for &l in f.clause(i as usize) {
-                let k = number(l.unsigned_abs(), &mut st);
-                st.base.push(if l > 0 { k } else { -k });
-            }
-            st.base.push(0);
-        }
-        for &l in &p.lits {
-            let k = number(l.unsigned_abs(), &mut st);
-            st.ys.push(if l > 0 { k } else { -k });
-        }
-        states.push(st);
-    }
-    drop(local);
-    // a first model of every part
-    for k in 0..states.len() {
-        let pv = states[k].vars.len();
-        match question(cx, pv, &states[k].base, &[]) {
-            Answer::Model(model) => {
-                let t = states[k].count(&model);
-                let m = states[k].m();
-                states[k].dir[0].low = t;
-                states[k].dir[1].low = m - t;
-                states[k].dir[0].model = model.clone();
-                states[k].dir[1].model = model;
-            }
-            Answer::Unsat(lines) => {
-                // the part's clauses have no model at all: the helper's
-                // lines are a refutation of the formula as they stand
-                return refute_part(derived, &states[k], lines, cx, rep, before);
-            }
-            Answer::Limit => {
-                ended(cx, rep, "first-models");
-                return None;
-            }
-        }
-    }
+    let mut states = match prepare(f, derived, &sp, cx, rep, before, ended) {
+        Ok(states) => states,
+        Err(answer) => return answer,
+    };
     // each direction: more, part by part, until the sum reaches what the
     // constraint needs or no part has more
     let needs = [group.idx[0].map(|i| reading.found[i].need as usize), group.idx[1].map(|i| reading.found[i].need as usize)];
@@ -1102,6 +1523,80 @@ fn solve(
         }
     }
     build(f, &sp, &mut states, needs, n, cx, rep, before, ended)
+}
+
+/// The parts in their own variable numbers and a first model of each: the
+/// start of steps 3 to 5, for separate parts and after a cut. Err holds what
+/// the caller returns: the pass ended (its line written), or a part without
+/// a model refuted the formula.
+fn prepare(f: &Formula, derived: &mut Derived, sp: &Split, cx: &mut Ctx, rep: &Report, before: u64, ended: &dyn Fn(&Ctx, &Report, &str)) -> Result<Vec<State>, Option<Vec<bool>>> {
+    let nv = f.vars.max(0) as usize;
+    // the parts in their own variable numbers
+    let mut size = 0u64;
+    for p in &sp.parts {
+        size += p.lits.len() as u64;
+        for &i in &p.clauses {
+            size += f.clause(i as usize).len() as u64 + 1;
+        }
+    }
+    // the table of the parts' own variable numbers, a record for every part,
+    // and the parts' lists and models (lists that grow by doubling: twice
+    // their final size)
+    if cx.over(3 * size + nv as u64) || !cx.room(4 * (nv as u64 + 1) + 16 * size + 256 * sp.parts.len() as u64) {
+        ended(cx, rep, "parts");
+        return Err(None);
+    }
+    *cx.work += 3 * size + nv as u64;
+    let mut local = vec![0u32; nv + 1];
+    let mut states: Vec<State> = Vec::with_capacity(sp.parts.len());
+    for p in &sp.parts {
+        let mut st = State { vars: Vec::new(), base: Vec::new(), ys: Vec::new(), dir: [Dir::default(), Dir::default()] };
+        let mut number = |v: u32, st: &mut State| -> i32 {
+            if local[v as usize] == 0 {
+                st.vars.push(v as i32);
+                local[v as usize] = st.vars.len() as u32;
+            }
+            local[v as usize] as i32
+        };
+        for &i in &p.clauses {
+            for &l in f.clause(i as usize) {
+                let k = number(l.unsigned_abs(), &mut st);
+                st.base.push(if l > 0 { k } else { -k });
+            }
+            st.base.push(0);
+        }
+        for &l in &p.lits {
+            let k = number(l.unsigned_abs(), &mut st);
+            st.ys.push(if l > 0 { k } else { -k });
+        }
+        states.push(st);
+    }
+    drop(local);
+    // a first model of every part
+    for k in 0..states.len() {
+        let pv = states[k].vars.len();
+        match question(cx, pv, &states[k].base, &[], false) {
+            Answer::Model(model) => {
+                let t = states[k].count(&model);
+                let m = states[k].m();
+                states[k].dir[0].low = t;
+                states[k].dir[1].low = m - t;
+                states[k].dir[0].model = model.clone();
+                states[k].dir[1].model = model;
+            }
+            Answer::Unsat(lines) => {
+                // the part's clauses have no model at all: the helper's
+                // lines are a refutation of the formula as they stand
+                return Err(refute_part(derived, &states[k], lines, cx, rep, before));
+            }
+            // (asked without steps: never)
+            Answer::UnsatSteps(_) | Answer::Limit => {
+                ended(cx, rep, "first-models");
+                return Err(None);
+            }
+        }
+    }
+    Ok(states)
 }
 
 /// A part whose own clauses have no model: the helper's lines, by the
@@ -1247,6 +1742,408 @@ fn refute(
     None
 }
 
+/// Steps 3 and 4 after a cut (module text, "The split bound"): the parts'
+/// first models, then in each direction the questions aimed at what would
+/// refute, until the parts' bounds and the free literals add up to less than
+/// the constraint needs (refuted) or their models to as much (no
+/// refutation: the pass ends `open where=cut`, nothing derived).
+#[allow(clippy::too_many_arguments)]
+fn solve_cut(
+    f: &Formula,
+    reading: &mut Reading,
+    derived: &mut Derived,
+    group: &Group,
+    sp: Split,
+    cx: &mut Ctx,
+    rep: &mut Report,
+    before: u64,
+    ended: &dyn Fn(&Ctx, &Report, &str),
+    lifted: &mut Vec<Lifted>,
+) -> Option<Vec<bool>> {
+    let free = sp.free.len();
+    let mut states = match prepare(f, derived, &sp, cx, rep, before, ended) {
+        Ok(states) => states,
+        Err(answer) => return answer,
+    };
+    let needs = [group.idx[0].map(|i| reading.found[i].need as usize), group.idx[1].map(|i| reading.found[i].need as usize)];
+    for d in 0..2 {
+        let Some(need) = needs[d] else { continue };
+        for st in states.iter_mut() {
+            st.dir[d].up = st.m();
+        }
+        // what the parts' bounds may add up to, every free literal true; with
+        // the free literals alone reaching `need` there is nothing to refute
+        let Some(cap) = need.checked_sub(free + 1) else { continue };
+        loop {
+            let up: usize = states.iter().map(|s| s.dir[d].up).sum();
+            rep.sum[d] = free + up;
+            if up <= cap {
+                return refute_cut(reading, derived, group, &sp, &mut states, d, cx, rep, before, ended, lifted);
+            }
+            if states.iter().map(|s| s.dir[d].low).sum::<usize>() > cap {
+                // the parts' models reach what the constraint needs
+                rep.sum[d] = free + states.iter().map(|s| s.dir[d].low).sum::<usize>();
+                break;
+            }
+            // the shares: a search over p, a few dozen sums over the parts
+            let cost = 128 * states.len() as u64 + 64;
+            if cx.over(cost) {
+                ended(cx, rep, if d == 0 { "cut-bounds" } else { "cut-bounds-negated" });
+                return None;
+            }
+            *cx.work += cost;
+            let share = shares(&states, d, cap);
+            // the part with the most room between its share and its best
+            // model, of two alike the first: a part whose share is its best
+            // model would be asked one more than that, the step-by-step
+            // question, which ends on its maximum plus one (on 1-ZC-512-K-60,
+            // which has a model, a half was asked so up to "at least 32 of
+            // 255" and ran into the limit, while a model of the other half
+            // would have shown at once that nothing can be refuted)
+            let Some(k) = (0..states.len()).filter(|&k| share[k] < states[k].dir[d].up).max_by_key(|&k| (share[k] - states[k].dir[d].low, std::cmp::Reverse(k))) else {
+                // (never: the shares add up to at most cap, the bounds to more)
+                ended(cx, rep, "cut-bounds");
+                return None;
+            };
+            if !ask_at(cx, &mut states[k], d, share[k] + 1) {
+                ended(cx, rep, if d == 0 { "cut-bounds" } else { "cut-bounds-negated" });
+                return None;
+            }
+        }
+    }
+    println!("c structparts status=open where=cut {}", rep.text(cx, before));
+    None
+}
+
+/// A 64-bit hash of a clause with its literals sorted: what tells, among the
+/// helper's deletions, the clauses of its input (`Lifted::input`).
+fn clause_hash(lits: &mut [i32]) -> u64 {
+    lits.sort_unstable();
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for &l in lits.iter() {
+        h ^= l as u32 as u64;
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+        h ^= h >> 29;
+    }
+    h ^ (lits.len() as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
+}
+
+/// A bounded part's lines for the DRAT proof after a cut (CONVENTIONS, "The
+/// parts pass", the split bound). The helper's proof with its deletions, in
+/// its own numbers (the part's variables 1..p, then its counter's); in the
+/// proof the part's variable k is `vars[k - 1]` and the counter's p + t is
+/// `base + t`. Every line gets `unit`, "the part does not reach its
+/// threshold" (-s(m,J)), and the lines end with `unit` alone. A deletion of
+/// a clause of the helper's input (`input`: their hashes, sorted) is left
+/// out: lifted, it names a clause the proof never had, unless it holds
+/// -s(m,J) (`top`, the helper's number of s(m,J)), and then it is a clause
+/// of F' and is written.
+pub struct Lifted {
+    steps: Vec<crate::proof::Step>,
+    vars: Vec<i32>,
+    base: i32,
+    unit: i32,
+    top: i32,
+    input: Vec<u64>,
+}
+
+/// Not in kissat. The split bound's lines, written into the solver's DRAT
+/// proof once the stage's VeriPB file and F' are complete (src/structure.rs,
+/// at the end of the stage). Returns the units, for the solver: each is
+/// implied by F' and the lines before it, and with the clause "one of the
+/// parts reaches its threshold" of F' they are the empty clause. The
+/// termination flag is looked at every 4,096 lines (a part can have
+/// millions): told to stop, it ends at once and returns the units of the
+/// parts whose lines were written whole, so the search starts without the
+/// refutation and ends as it was told (review round 2b).
+pub fn write_lifted(solver: &mut crate::internal::Solver, lifted: Vec<Lifted>) -> Vec<i32> {
+    use crate::proof::Step;
+    let mut units = Vec::with_capacity(lifted.len());
+    let mut line: Vec<i32> = Vec::new();
+    let mut sorted: Vec<i32> = Vec::new();
+    let mut n = 0u64;
+    for part in lifted {
+        let mut whole = true;
+        let p = part.vars.len() as i32;
+        let name = |l: i32| -> i32 {
+            let v = l.abs();
+            let g = if v <= p { part.vars[v as usize - 1] } else { part.base + (v - p) };
+            if l > 0 {
+                g
+            } else {
+                -g
+            }
+        };
+        for step in part.steps {
+            n += 1;
+            if n % 4096 == 0 && solver.termination.flagged.load(Ordering::Relaxed) {
+                whole = false;
+                break;
+            }
+            let (add, lits) = match step {
+                Step::Add(lits) => (true, lits),
+                Step::Delete(lits) => (false, lits),
+            };
+            // (the helper's empty clause is the unit below)
+            if lits.is_empty() {
+                continue;
+            }
+            // a clause the unit s(m,J) satisfies: lifted, a tautology
+            if lits.contains(&part.top) {
+                continue;
+            }
+            let holds_unit = lits.contains(&-part.top);
+            if !add && !holds_unit {
+                sorted.clear();
+                sorted.extend_from_slice(&lits);
+                if part.input.binary_search(&clause_hash(&mut sorted)).is_ok() {
+                    continue;
+                }
+            }
+            line.clear();
+            line.extend(lits.iter().map(|&l| name(l)));
+            if !holds_unit {
+                line.push(part.unit);
+            }
+            if add {
+                crate::proof::add_external_lits_to_proof(solver, &line);
+            } else {
+                crate::proof::delete_external_from_proof(solver, &line);
+            }
+        }
+        // (a part cut short has no unit, and no later part is begun)
+        if !whole {
+            break;
+        }
+        crate::proof::add_external_lits_to_proof(solver, &[part.unit]);
+        units.push(part.unit);
+    }
+    units
+}
+
+/// The counter of "at least jt of `ys`" (the formula's literals of one part
+/// in one direction) in the stage's VeriPB proof, from `next_var + 1`: the
+/// definitions D1 and D2 of every variable (`red`) and its clauses C1 to C4
+/// (`pol`), the clauses pushed to `kept` with their ids for F'. The same
+/// lines as `write_bound`'s first two loops, kept instead of deleted.
+/// Returns the id of D2(m, jt) and the proof's number of s(m, jt).
+fn write_counter(w: &mut Writer, ys: &[i32], jt: usize, next_var: &mut i32, kept: &mut Vec<(Vec<i32>, u64)>, stop: &AtomicBool) -> std::io::Result<(u64, i32)> {
+    let m = ys.len();
+    let c = Counter::new(m, jt, *next_var);
+    *next_var = c.top;
+    let cell = |i: usize, j: usize| i * (jt + 1) + j;
+    let stopped = || -> std::io::Result<()> {
+        if stop.load(Ordering::Relaxed) {
+            return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "told to stop while a proof was written"));
+        }
+        Ok(())
+    };
+    let mut d1 = vec![0u64; (m + 1) * (jt + 1)];
+    let mut d2 = vec![0u64; (m + 1) * (jt + 1)];
+    let mut terms: Vec<(i64, i32)> = Vec::with_capacity(m + 1);
+    for i in 1..=m {
+        stopped()?;
+        for j in Counter::band(m, jt, i) {
+            let s = c.at(i, j);
+            terms.clear();
+            terms.push((j as i64, -s));
+            terms.extend(ys[..i].iter().map(|&y| (1i64, y)));
+            d1[cell(i, j)] = w.red_terms(&terms, j as i64, s, false)?;
+            terms.clear();
+            terms.push(((i - j + 1) as i64, s));
+            terms.extend(ys[..i].iter().map(|&y| (1i64, -y)));
+            d2[cell(i, j)] = w.red_terms(&terms, (i - j + 1) as i64, s, true)?;
+        }
+    }
+    for i in 1..=m {
+        stopped()?;
+        let y = ys[i - 1];
+        for j in Counter::band(m, jt, i) {
+            let s = c.at(i, j);
+            let a = c.at(i - 1, j);
+            if a != 0 {
+                kept.push((vec![s, -a], w.pol(&format!("{} {} + {} + s", d1[cell(i - 1, j)], d2[cell(i, j)], lit_str(y)))?));
+                kept.push((vec![-s, a, y], w.pol(&format!("{} {} + s", d1[cell(i, j)], d2[cell(i - 1, j)]))?));
+            } else {
+                let mut e = format!("{}", d1[cell(i, j)]);
+                for &t in &ys[..i - 1] {
+                    e.push_str(&format!(" {} +", lit_str(-t)));
+                }
+                e.push_str(" s");
+                kept.push((vec![-s, y], w.pol(&e)?));
+            }
+            if j >= 2 {
+                let b = c.at(i - 1, j - 1);
+                kept.push((vec![s, -y, -b], w.pol(&format!("{} {} + s", d1[cell(i - 1, j - 1)], d2[cell(i, j)]))?));
+                kept.push((vec![-s, b], w.pol(&format!("{} {} + {} + s", d1[cell(i, j)], d2[cell(i - 1, j - 1)], lit_str(-y)))?));
+            } else {
+                let mut e = format!("{}", d2[cell(i, j)]);
+                for &t in &ys[..i - 1] {
+                    e.push_str(&format!(" {} +", lit_str(t)));
+                }
+                e.push_str(" s");
+                kept.push((vec![s, -y], w.pol(&e)?));
+            }
+        }
+    }
+    Ok((d2[cell(m, jt)], c.at(m, jt)))
+}
+
+/// After a cut: every bounded part's bound and the free literals add up to
+/// less than the constraint needs in direction d. Without a proof file the
+/// helper's word is the answer, as for separate parts. With one, the stage's
+/// VeriPB file gets the constraint's own proof, each bounded part's counter
+/// (`write_counter`: its clauses go into F'), the sum of the constraint and
+/// the counters' D2(m, J), and from it the clause "one of the parts reaches
+/// its threshold", s_1 v .. v s_k, into F' too; the helper's lines go to the
+/// DRAT proof (`Lifted`, handed to the stage in `lifted`), which then ends
+/// in the units -s_1 .. -s_k. F' gets no empty clause: the DRAT proof's
+/// empty clause comes from the search, at the root. Everything is charged
+/// before the first line, with a proof file or without one.
+#[allow(clippy::too_many_arguments)]
+fn refute_cut(
+    reading: &mut Reading,
+    derived: &mut Derived,
+    group: &Group,
+    sp: &Split,
+    states: &mut [State],
+    d: usize,
+    cx: &mut Ctx,
+    rep: &Report,
+    before: u64,
+    ended: &dyn Fn(&Ctx, &Report, &str),
+    lifted: &mut Vec<Lifted>,
+) -> Option<Vec<bool>> {
+    let idx = group.idx[d].expect("a direction without a constraint is never pushed");
+    // the constraint's proof at the reader's plan, the counters' lines as
+    // `write_bound` counts them, a term for every literal of the helper's
+    // steps (and the lifted one and the end), the hashes of the helper's
+    // input, and the sum
+    let mut cost = reading.terms(idx).saturating_add(group.lits.len() as u64 + 8);
+    let mut bytes = 48 * (group.lits.len() as u64 + states.len() as u64 + 2);
+    for st in states.iter() {
+        cost = cost.saturating_add(match &st.dir[d].rec {
+            Some(rec) => {
+                let steps: u64 = rec.steps.iter().map(|s| match s { crate::proof::Step::Add(l) | crate::proof::Step::Delete(l) => l.len() as u64 + 2 }).sum();
+                let input = (st.base.len() as u64).saturating_add(Counter::cells(st.m(), rec.j).saturating_mul(ENTRIES_A_VARIABLE));
+                // the two tables of ids a cell, the counter's clauses kept for
+                // F' (four a cell, a list of at most three literals each, and
+                // its place in F's list), and the input's clauses and hashes
+                bytes = bytes.saturating_add(Counter::cells(st.m(), rec.j).saturating_mul(16 + 4 * (64 + 32))).saturating_add(input.saturating_mul(16));
+                bound_cost(st.m(), rec).saturating_add(steps).saturating_add(2 * input)
+            }
+            None => st.m() as u64,
+        });
+    }
+    if cx.work.saturating_add(cost) > cx.budget {
+        println!("c structparts status=no-budget-for-proof where=cut {}", rep.text(cx, before));
+        return None;
+    }
+    if !cx.room(bytes) {
+        println!("c structparts status=no-room where=proof {}", rep.text(cx, before));
+        return None;
+    }
+    *cx.work += cost;
+    if cx.stop.load(Ordering::Relaxed) {
+        ended(cx, rep, "proof");
+        return None;
+    }
+    let note = format!("structparts refuted after a cut: {} parts allow {} of {} literals, the constraint needs {}", states.len(), rep.sum[d], group.lits.len(), reading.found[idx].need);
+    let Some(mut w) = derived.proof.take() else {
+        // a run without a proof file: the helper's word is the answer
+        derived.add(&[], 0);
+        derived.notes.push(note);
+        println!("c structparts status=refuted where=cut proof=none {}", rep.text(cx, before));
+        return None;
+    };
+    let mut next_var = derived.last_var;
+    let mut counted = 0u64;
+    let mut kept: Vec<(Vec<i32>, u64)> = Vec::new();
+    let mut pending: Vec<Lifted> = Vec::new();
+    let written = (|| -> std::io::Result<bool> {
+        let Some(card) = reading.prove(idx, &mut w, &mut next_var, u64::MAX, &mut counted) else {
+            return Ok(false);
+        };
+        let mut expr = format!("{}", card);
+        let mut tops: Vec<i32> = Vec::new();
+        for st in states.iter_mut() {
+            let ys = st.global(d);
+            match st.dir[d].rec.take() {
+                Some(rec) => {
+                    let base = next_var;
+                    let (d2, top) = write_counter(&mut w, &ys, rec.j, &mut next_var, &mut kept, cx.stop)?;
+                    expr.push_str(&format!(" {} +", d2));
+                    tops.push(top);
+                    // the helper's input, by its own numbers: the part's
+                    // clauses, the counter's and the unit s(m,J)
+                    let c = Counter::new(st.m(), rec.j, st.vars.len() as i32);
+                    let mut flat: Vec<i32> = Vec::new();
+                    c.clauses(&st.lits(d), &mut flat);
+                    let mut input: Vec<u64> = Vec::new();
+                    let mut one: Vec<i32> = Vec::new();
+                    for &l in st.base.iter().chain(flat.iter()) {
+                        if l == 0 {
+                            input.push(clause_hash(&mut one));
+                            one.clear();
+                        } else {
+                            one.push(l);
+                        }
+                    }
+                    let helper_top = c.at(st.m(), rec.j);
+                    input.push(clause_hash(&mut [helper_top]));
+                    input.sort_unstable();
+                    pending.push(Lifted { steps: rec.steps, vars: st.vars.clone(), base, unit: -top, top: helper_top, input });
+                }
+                // every literal of the part can be true: each is weakened away
+                None => {
+                    for &y in &ys {
+                        expr.push_str(&format!(" {} +", lit_str(-y)));
+                    }
+                }
+            }
+        }
+        for &l in &sp.free {
+            let y = if d == 0 { l } else { -l };
+            expr.push_str(&format!(" {} +", lit_str(-y)));
+        }
+        w.pol(&expr)?;
+        // the sum says sum of (m - J + 1) s >= a positive number: one of the
+        // parts reaches its threshold
+        let id = w.rup(&tops)?;
+        kept.push((tops, id));
+        w.flush()?;
+        Ok(true)
+    })();
+    derived.last_var = next_var;
+    derived.proof = Some(w);
+    match written {
+        Ok(true) => {
+            // F' gets the counters' clauses and the clause of the sum only now,
+            // when every line is written (a stop before leaves the lines in the
+            // proof and nothing in F')
+            // (moved, not copied as `Derived::add` would: the same steps)
+            for (c, id) in kept {
+                if let (Some(w), true) = (derived.proof.as_mut(), id != 0) {
+                    w.keep(id);
+                }
+                if c.is_empty() {
+                    derived.refuted = true;
+                }
+                derived.clauses.push(c);
+            }
+            if !pending.is_empty() {
+                derived.refuted = true;
+            }
+            derived.notes.push(note);
+            *lifted = pending;
+            println!("c structparts status=refuted where=cut {}", rep.text(cx, before));
+        }
+        _ if cx.stop.load(Ordering::Relaxed) => ended(cx, rep, "proof"),
+        _ => println!("c structparts status=proof-failed where=cut {}", rep.text(cx, before)),
+    }
+    None
+}
+
 /// Step 5: the parts' models put together so that the count is met from
 /// both sides, the rest of the formula left to one helper run, and the
 /// model checked against every clause.
@@ -1324,7 +2221,7 @@ fn build(
                 ended(cx, rep, "window");
                 return None;
             };
-            match question(cx, top as usize, &st.base, &extra) {
+            match question(cx, top as usize, &st.base, &extra, false) {
                 Answer::Model(mut model) => {
                     model.truncate(st.vars.len() + 1);
                     model
@@ -1334,7 +2231,8 @@ fn build(
                     open(cx, "gap");
                     return None;
                 }
-                Answer::Limit => {
+                // (asked without steps: never)
+                Answer::UnsatSteps(_) | Answer::Limit => {
                     ended(cx, rep, "window");
                     return None;
                 }
@@ -1591,6 +2489,158 @@ mod tests {
         let f = formula(&clauses);
         let sp = split(&f, &[1, 2, 3, 4, 5, 6, 7, 8]);
         assert_eq!((sp.parts.len(), sp.blocks_out, sp.vars_out, sp.blocks_large), (4, 1, 64, 0));
+    }
+
+    /// "not both" along the path a..a+n-1
+    fn path(a: i32, n: i32) -> Vec<Vec<i32>> {
+        (0..n - 1).map(|i| vec![-(a + i), -(a + i + 1)]).collect()
+    }
+
+    #[test]
+    fn a_path_is_cut_in_the_middle() {
+        // the path 1..16: the searches run from 1 to 16 and back, sixteen
+        // layers of one vertex, and every boundary is crossed by one clause;
+        // the middle one has eight counted literals on each side
+        let f = formula(&path(1, 16));
+        let lits: Vec<i32> = (1..=16).collect();
+        let sp = split(&f, &lits);
+        assert_eq!(sp.parts.len(), 1);
+        let (sp, taken, info) = cut_part(&f, sp, 0);
+        assert!(taken, "{}", info.why);
+        assert_eq!((info.layers, info.at, info.across, info.sides), (16, 7, 1, [8, 8]));
+        assert_eq!(sp.parts.len(), 2);
+        assert!(sp.free.is_empty());
+        // the halves: seven clauses each, the clause across left out
+        let mut halves: Vec<Vec<i32>> = sp.parts.iter().map(|p| p.lits.clone()).collect();
+        halves.sort();
+        assert_eq!(halves, vec![(1..=8).collect::<Vec<i32>>(), (9..=16).collect::<Vec<i32>>()]);
+        assert!(sp.parts.iter().all(|p| p.clauses.len() == 7));
+        assert!(sp.parts.iter().all(|p| !p.clauses.contains(&7)), "the clause (-8 v -9) is the eighth");
+    }
+
+    #[test]
+    fn a_short_path_and_a_clique_are_not_cut() {
+        // eight vertices: one clause of seven across is more than an eighth
+        let f = formula(&path(1, 8));
+        let sp = split(&f, &(1..=8).collect::<Vec<i32>>());
+        let (sp, taken, info) = cut_part(&f, sp, 0);
+        assert!(!taken);
+        assert_eq!((info.why, info.across, info.sides), ("large", 1, [4, 4]));
+        assert_eq!(sp.parts.len(), 1, "the split is given back as it was");
+        // a clique of eight: two layers, one vertex and seven
+        let mut clique = Vec::new();
+        for a in 1..=8 {
+            for b in a + 1..=8 {
+                clique.push(vec![-a, -b]);
+            }
+        }
+        let f = formula(&clique);
+        let sp = split(&f, &(1..=8).collect::<Vec<i32>>());
+        let (_, taken, info) = cut_part(&f, sp, 0);
+        assert!(!taken);
+        assert_eq!((info.why, info.layers), ("uneven", 2));
+    }
+
+    #[test]
+    fn a_counted_literal_with_all_its_clauses_across_is_free() {
+        // two paths of eight joined through vertex 17, which has no other
+        // clause: the layers put 17 on one side and its two clauses across
+        // the boundary next to it, or the cut elsewhere leaves it in a side
+        let mut cl = path(1, 8);
+        cl.extend(path(9, 8));
+        cl.push(vec![-8, -17]);
+        cl.push(vec![-17, -9]);
+        let f = formula(&cl);
+        let lits: Vec<i32> = (1..=17).collect();
+        let sp = split(&f, &lits);
+        let (sp, taken, info) = cut_part(&f, sp, 0);
+        assert!(taken, "{}", info.why);
+        // every counted literal is in exactly one part or free
+        let mut seen: Vec<i32> = sp.parts.iter().flat_map(|p| p.lits.iter().copied()).chain(sp.free.iter().copied()).collect();
+        seen.sort();
+        assert_eq!(seen, lits);
+        assert_eq!(info.across, 1);
+    }
+
+    fn state(m: usize, low: usize, up: usize) -> State {
+        let mut st = State { vars: Vec::new(), base: Vec::new(), ys: (1..=m as i32).collect(), dir: [Dir::default(), Dir::default()] };
+        st.dir[0].low = low;
+        st.dir[0].up = up;
+        st
+    }
+
+    #[test]
+    fn the_shares_follow_the_parts_sizes_and_what_is_known() {
+        // two halves of 256 under a cap of 66 (at least 67 wanted): 33 each,
+        // whatever their first models reached
+        let s = [state(256, 25, 256), state(256, 28, 256)];
+        assert_eq!(shares(&s, 0, 66), vec![33, 33]);
+        // a cap of 64: 32 each; of 65: 33 and 32
+        assert_eq!(shares(&s, 0, 64), vec![32, 32]);
+        assert_eq!(shares(&s, 0, 65), vec![33, 32]);
+        // a part that has shown 40 keeps 40, the other gets the rest
+        let s = [state(256, 40, 256), state(256, 25, 256)];
+        assert_eq!(shares(&s, 0, 66), vec![40, 26]);
+        // a part bounded at 30 never gets more
+        let s = [state(256, 20, 30), state(256, 25, 256)];
+        assert_eq!(shares(&s, 0, 66), vec![30, 36]);
+        // by size: a part of 300 and one of 100 under 80
+        let s = [state(300, 0, 300), state(100, 0, 100)];
+        assert_eq!(shares(&s, 0, 80), vec![60, 20]);
+        // the shares add up to at most cap, and some share is below its bound
+        for cap in 0..200 {
+            let s = [state(100, 0, 100), state(60, 10, 50), state(7, 3, 7)];
+            if s.iter().map(|x| x.dir[0].low).sum::<usize>() > cap || s.iter().map(|x| x.dir[0].up).sum::<usize>() <= cap {
+                continue;
+            }
+            let v = shares(&s, 0, cap);
+            assert!(v.iter().sum::<usize>() <= cap, "cap {}: {:?}", cap, v);
+            assert!(v.iter().zip(s.iter()).all(|(&x, st)| st.dir[0].low <= x && x <= st.dir[0].up), "cap {}: {:?}", cap, v);
+            assert!(v.iter().zip(s.iter()).any(|(&x, st)| x < st.dir[0].up), "cap {}: {:?}", cap, v);
+        }
+    }
+
+    #[test]
+    fn the_drat_lines_stop_when_the_run_is_told_to() {
+        // review round 2b: a part's lines are millions on the targets; told
+        // to stop, the writing ends within 4,096 lines and no unit is handed
+        // over for a part cut short
+        use crate::proof::Step;
+        let part = || Lifted {
+            // the part's variables 1 and 2 are the formula's 5 and 6, the
+            // counter's 3 is the proof's 101; the unit is -101
+            steps: (0..10_000).map(|i| if i % 2 == 0 { Step::Add(vec![1, -3]) } else { Step::Delete(vec![1, -3]) }).collect(),
+            vars: vec![5, 6],
+            base: 100,
+            unit: -101,
+            top: 3,
+            input: Vec::new(),
+        };
+        let mut solver = Box::new(crate::internal::init());
+        crate::proof::init_captured_proof(&mut solver);
+        solver.termination.flagged.store(true, Ordering::Relaxed);
+        let units = write_lifted(&mut solver, vec![part()]);
+        let lines = crate::proof::take_captured_proof(&mut solver);
+        assert!(units.is_empty(), "a unit for a part cut short");
+        assert!(lines.len() < 4096, "{} lines written after the stop", lines.len());
+        // not told to stop: every added line (the clause holds -s(m,J), so
+        // it is written as it is: 5 v -101), then the unit
+        let mut solver = Box::new(crate::internal::init());
+        crate::proof::init_captured_proof(&mut solver);
+        let units = write_lifted(&mut solver, vec![part()]);
+        let lines = crate::proof::take_captured_proof(&mut solver);
+        assert_eq!(units, vec![-101]);
+        assert_eq!(lines.len(), 5_001);
+        assert_eq!(lines[0], vec![5, -101]);
+        assert_eq!(lines[5_000], vec![-101]);
+        crate::internal::release(*solver);
+    }
+
+    #[test]
+    fn a_clause_hash_does_not_depend_on_the_order() {
+        assert_eq!(clause_hash(&mut [3, -1, 2]), clause_hash(&mut [2, 3, -1]));
+        assert_ne!(clause_hash(&mut [3, -1, 2]), clause_hash(&mut [3, 1, 2]));
+        assert_ne!(clause_hash(&mut [1]), clause_hash(&mut [1, 1]));
     }
 
     #[test]

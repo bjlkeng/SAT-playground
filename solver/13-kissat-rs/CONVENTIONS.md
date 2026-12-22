@@ -743,7 +743,92 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   set with `--structparts=1` (four proofs through `tools/proof_gate.py`,
   the model of `K-96` through `tools/verify_sat.py`;
   `log/parts-2026-12-19/targets.sh`), and `log/parts-2026-12-19/same.py`
-  on a frozen build.
+  on a frozen build. That script was written while the pass was off by
+  default: it compares no option with `--structparts=1`, which is now on
+  with on and tests nothing. `log/splitcut-2026-12-21/same3.py` gives
+  `--structparts=0` by name, and runs the build before beside the new one
+  on the same formulas.
+- **The split bound (`src/structparts.rs`: `cut_part`, `solve_cut`,
+  `refute_cut`, `write_counter`, `Lifted`, `write_lifted`; option
+  `structpartscut`, off by default; bead `SAT-playground-d96.48`; README,
+  "The split bound").** Where every set of counted literals the parts pass
+  tried ends in one part (or one that holds most of the formula), the part
+  with the most clauses is cut along breadth-first layers and the clauses
+  across the boundary are left out. (1) *Off means off*: with the option at
+  0 no line of it runs and the pass's line has no `cut` field. (2) *Only
+  after every set was tried without it*: where the pass answers today the
+  option changes nothing (`not_shaped` holds the tried sets, without their
+  splits, so that a later set's split asks for its room as without the
+  option; the cut looks at them only after the loop and splits again,
+  charged; a set whose split has no part with clauses has nothing to cut
+  and is not kept). (3) *Soundness does not depend on the cut*:
+  the parts after it are groups of clauses of the formula, and every counted
+  literal is in exactly one part or free (point (3) of the parts pass); a
+  layering, a boundary or a balance rule can only change whether the bounds
+  are small enough. Keep that: a change that drops a counted literal from
+  the parts and from the free list, or puts it in two parts, makes a
+  refutation wrong. (4) *What it may do to the run*: refute only. Without a
+  proof file the helper's word is the answer (`derived.add(&[], 0)`). With
+  one, the proof is in two files. The stage's VeriPB file gets the
+  constraint's own proof, every bounded part's counter (`red` D1, D2 and its
+  clauses C1..C4 by `pol`) and the clause "one of the parts reaches its
+  threshold" (`rup` from the sum constraint + D2(m,J) of every bounded part +
+  a weakening of every other literal); those clauses go into F' over fresh
+  variables, and only when every line is written. The helper's proof, kept
+  with its deletions (`init_captured_steps`), goes into the DRAT proof with
+  -s(m,J) added to every line (`write_lifted`), as soon as the stage's files
+  are complete and before the formula is loaded (`structure.rs`, at the end
+  of the stage; a failed write of those files clears the lines), then the
+  units -s(m,J), which the solver gets as clauses after the formula: with F'
+  they leave the empty clause to the first propagation. F' gets no empty
+  clause and the VeriPB file ends `output EQUISATISFIABLE FILE`. Why not the `pbc` blocks of separate parts: VeriPB
+  checks about 1,100 `rup` lines a second on these proofs and slows as its
+  database grows (1.4M lines of a 1-ZC half: no verdict in 2 hours in a
+  block, 20 minutes at the top level with the deletions), drat-trim 121 s;
+  at 3,600 s for the harness's checker a 6M-line half would not be
+  confirmed. (5) *The lines' rules*: a helper line that holds s(m,J) is a
+  tautology when lifted and is left out; one that holds -s(m,J) is written
+  as it is; a deletion of a clause of the helper's input (`Lifted::input`,
+  hashes of the part's clauses, the counter's and the unit) is left out, as
+  drat-trim would warn that it names a clause it never had (one line of
+  output a deletion), unless it holds -s(m,J) (a clause of F', whose
+  lifted copy the helper added when it shrank it). drat-trim takes 603 s
+  without the deletions and 121 s with them on the half above. The writing
+  looks at the termination flag every 4,096 lines; told to stop, it ends
+  and hands the solver only the units of the parts written whole (review
+  round 2b; `the_drat_lines_stop_when_the_run_is_told_to`). (6) *The
+  questions aim at a refutation* (`shares`, `ask_at`): need - 1 - free is
+  shared out by the parts' counted literals, a share never below a part's
+  best model or above its bound, and the part with the most room between
+  its share and its best model is asked first; asking one more than the
+  best model, as for separate parts, would end on the part's maximum plus
+  one, the hardest question (on a 1-ZC half: no answer in 3,600 s, where the
+  question one below it takes 64 s). The first version asked the first part
+  whose share was below its bound: once a model had pinned a half's share
+  at its best model, that half was asked one more each time, and on
+  `1-ZC-512-K-60`, which has a model, it ran into the limit on "at least 32
+  of 255" where a model of the other half ended it at once (`open`).
+  (7) *Work*: the look is charged before it is made
+  (`cut_cost`: the part's literals counted first, a step a clause, then
+  three searches and two layerings in one piece, after a second split of
+  the set), to the pass's limit; once a cut is taken the pass has the cut's
+  own limit from there (`structpartscutticks`, 30G, never past the
+  solver's: 1-ZC-512-K-67's harder question takes about 15G, and where the
+  bound needs a question the helper does not answer, the limit is what the
+  step costs), and the proof (the
+  counters, every helper step, the input's hashes) is charged before its
+  first line, with a proof file or without one. (8) *Memory*: the look's
+  tables are asked for with the charge; the helper's proof is kept in
+  memory with its deletions, as the pass's captured proofs are (on a 1-ZC
+  half of the k = 33 question about 6M steps). After any change: `cargo
+  test --bin sat-solver structparts`, `cargo test --test structparts` (the
+  cut's tests are there, among them a sweep of the cut's limit and of real
+  memory limits a megabyte apart; once without `--release`), `python3
+  tools/parts_toy_proof.py selftest` (its cut toys run both files through
+  the gate, and two false proofs must be rejected), the 1-ZC targets with
+  the gate (`log/splitcut-2026-12-21/`), the same-search check of the
+  option on and off on the formulas where a cut is looked at, and the
+  parts pass's own checks (its entry above), since the cut is in its code.
 - **Input enumeration (`src/structenum.rs`, `structenum`, on by default
   since 2026-12-11, and the stock option lists give `--structenum=0`; beads
   `SAT-playground-d96.31.6` and `d96.31.15`).** With the cutting-planes

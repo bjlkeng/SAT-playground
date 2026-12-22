@@ -636,6 +636,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         return Ok(());
     }
     let mut derived = Derived { clauses: Vec::new(), proof, refuted: false, notes: Vec::new(), last_var: solver.structure.max_var };
+    // the split bound's lines for the DRAT proof (src/structparts.rs,
+    // `Lifted`): written at the end, once this stage's files are complete
+    let mut lifted: Vec<crate::structparts::Lifted> = Vec::new();
     // the passes count their work straight into statistics.ticks, so a
     // signal during the pass reports it, and they stop on the termination
     // flag (a time limit or a signal)
@@ -1030,7 +1033,13 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
                     // check: `readers`)
                     let readers = if parts_alone { t1 - t0 } else { 0 };
                     let own = cap((solver.options.structpartsticks as u64).saturating_mul(1000), solver);
-                    let model = crate::structparts::run(&formula, again.as_mut().unwrap_or(&mut reading), &mut derived, (readers, read_again), own, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
+                    // the split bound (bead SAT-playground-d96.48): its own
+                    // allowance, and the solver's own limit as its ceiling
+                    let cut = (solver.options.structpartscut != 0).then(|| crate::structparts::CutLimit {
+                        allowance: (solver.options.structpartscutticks as u64).saturating_mul(1000),
+                        ceiling: cap(u64::MAX, solver),
+                    });
+                    let model = crate::structparts::run(&formula, again.as_mut().unwrap_or(&mut reading), &mut derived, (readers, read_again), own, &mut solver.statistics.ticks, stop_ref, &|| guard.short(), cut, &mut lifted);
                     drop(guard);
                     if let Some(model) = model {
                         solver.freewalk.model = Some(model);
@@ -1148,6 +1157,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
                         crate::print::message(solver, format!("structure pass dropped: {}", e));
                         derived.clauses.clear();
                         derived.refuted = false;
+                        // (and the split bound's DRAT lines: they name
+                        // variables of the F' that is dropped)
+                        lifted.clear();
                         k = 0;
                         let _ = std::fs::remove_file(&pbp);
                         let _ = std::fs::remove_file(&der);
@@ -1162,6 +1174,22 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             None => {}
         }
     }
+    // not in kissat: the split bound's lines (src/structparts.rs,
+    // `write_lifted`; bead SAT-playground-d96.48). The DRAT proof gets them
+    // as soon as this stage's files are complete (and the helpers' proofs
+    // they come from are freed before the formula goes to the solver); the
+    // solver gets their units after the formula: each follows from F' and
+    // the lines before it, and with the clause of the sum in F' they leave
+    // the empty clause to the first propagation. Nothing with structpartscut
+    // off.
+    let mut units: Vec<i32> = Vec::new();
+    if !lifted.is_empty() {
+        if solver.proof.is_some() && k > 0 {
+            units = crate::structparts::write_lifted(solver, std::mem::take(&mut lifted));
+        } else {
+            lifted.clear();
+        }
+    }
     // the derived clauses first, then the formula in file order
     for c in &derived.clauses {
         for &l in c {
@@ -1171,6 +1199,10 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
     }
     for &l in &lits {
         crate::internal::add(solver, l);
+    }
+    for u in units {
+        crate::internal::add(solver, u);
+        crate::internal::add(solver, 0);
     }
     crate::control::keep(solver, &derived.clauses, &lits); // not in kissat; nothing with ctlsplit off
     keep_input(solver, lits);
