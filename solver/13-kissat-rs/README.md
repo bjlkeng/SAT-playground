@@ -19075,6 +19075,299 @@ three tracks under work limits.
 `answered.tsv`, `merge.py`, `checks/`. Default build
 `solver/13-j100-partson-snapshot` (5e4fc69f).
 
+## Swap moves in the free-choice walk for tables of exactly-one constraints (2026-12-21; bead `SAT-playground-d96.87`; `--freewalkswap`, off by default)
+
+**The question.** The free-choice walk (a local search before the search,
+over the choices the free-choice reading recovers, sections "Free choices"
+above) finds models of six social golfer formulas of the 2023 track, but on
+the seven hard *table* formulas, which neither default run of 2026-12-16
+solved, it spends its whole budget without one (the structure map,
+`log/structmap-2026-12-20/group-B1.md`, idea G1). In these formulas the
+choices form tables: in a week, every slot holds exactly one player and every
+player exactly one slot. Changing one slot's player breaks two constraints;
+swapping the players of two slots keeps them all. Does a walk that swaps find
+these models, and can it cost nothing where there is no table?
+
+**Terms.** *Social golfer* g-p-w: g groups of p players for w weeks, no two
+players in a group twice. An *exactly-one constraint* here is a clause and the
+two-literal clauses that exclude every pair of its literals. The *free-choice
+reading* gives every variable a role: a member of an exactly-one group (a
+*choice*), or computed from others by a definition; the clauses no role makes
+true are the walk's *constraint clauses*. A *walk step* takes a false
+constraint clause at random, traces back from it to the groups whose change
+could make it true, tries every other value of each (makes the move, reads the
+change in false clauses, undoes it), and takes the best. A *table* (this
+step's own word) is L exactly-one groups, its *rows*, and L constraint
+clauses, its *columns*, such that every column holds one member of every row
+and every member lies in exactly one column; rows that hold L different
+columns then satisfy every column. A *swap* exchanges the columns of two
+rows. A *tabu* forbids a move that undoes a recent one for some steps, unless
+it leaves fewer false clauses than ever before.
+
+**Example.** Four players a, b, c, d in two groups of two for three weeks;
+in each week the slots s1, s2 (group 1) and s3, s4 (group 2). The table of a
+week has four rows ("slot s holds exactly one player") and four columns
+("player holds a slot"). A meeting variable says that a pair shares a group in
+a week, and one clause per pair and two weeks says "not both". Every week
+starts as a permutation: week 1 {a,b} {c,d}, week 2 {a,b} {c,d}, week 3 {a,c}
+{b,d}. Two clauses are false: "ab not in both weeks 1 and 2" and the same for
+cd. The walk takes the first; tracing back from it reaches the rows that hold
+a or b in weeks 1 and 2. Say it tries the row s2 of week 2, which holds b; its
+other values are a, c and d, and with swaps each is a swap with the row that
+holds that player:
+
+| move tried in week 2 | week 2 | pairs met twice | false clauses |
+|---|---|---|---|
+| s2 takes a: a swap with s1, the other slot of its group | {b,a} {c,d}, the same groups | ab, cd | not tried: s1 and s2 read alike |
+| s2 takes c (swap with s3) | {a,c} {b,d} | ac, bd | 2 |
+| s2 takes d (swap with s4) | {a,d} {c,b} | none | 0: a model |
+| s2 takes d, one variable changed (no swap) | {a,d} {c,d}, b in no slot | cd | 3: cd twice, "b holds a slot", "d in one group a week" |
+
+The walk without swaps reaches the same model only through the last row: one
+move that makes things worse (3 false clauses), then a second that repairs
+them. With swaps every column stays true and the move that leads to the model
+is the best one at once. The first row is a swap of two rows that *read
+alike*: in every column their cells are read by the same membership variable
+and the same column clause, so the swap changes no count the walk keeps, and
+the walk does not try it.
+
+**What was done.**
+
+1. *A prototype, no solver code* (`tools/golfer_swap.py`, `tools/golfer-swap`).
+   The tables are read from the CNF without knowing the puzzle (rows: clauses
+   whose literals exclude each other pairwise; columns: other clauses with one
+   literal in each row of a set of rows, as many as rows), and the golfer
+   layer above them (groups from the membership OR-definitions, meetings,
+   "not in both weeks" clauses); every clause of the seven table formulas is
+   one of those kinds. The `TableSym` formulas fix every slot of the first
+   week by units: a relabelling of the players, so up to renaming no schedule
+   is lost; the search keeps that week fixed. A swap-move tabu search in Rust
+   (the move and the tabu of Dotú and Van Hentenryck, 2005) works on the
+   schedule; a schedule it finds is mapped back to every variable and checked
+   against every clause, by the tool and by `tools/verify_sat.py`.
+2. *What the search needs* (60 s a run, six of the formulas, three seeds,
+   `log/swapwalk-2026-12-21/proto-*`):
+
+   | search | runs with a model of 18 | seconds |
+   |---|---|---|
+   | the best of all swaps of a player of a pair met twice, tabu, restarts | 18 | 0.1 to 21 |
+   | the same without the tabu | 1 | |
+   | the walk's rule: one false clause, the swaps of its two players in its two weeks, tabu | 18 | 0.16 to 17 |
+   | the same with 5% random moves | 18 | 0.04 to 33 |
+   | the same without the restarts | 18 | 1.2 to 47 |
+   | the same without the tabu | 15 | 1.0 to 47 |
+
+   So the move and a tabu on undoing it are what matter; scoring a pair met k
+   times as k(k - 1)/2 false clauses, as the formula does, works as well as
+   Dotú and Van Hentenryck's k - 1. The first search with 300 s a run on all
+   seven formulas found 19 of 21 (`TableSymModel_output_6_5_6` at one seed, in
+   258 s; `proto-dvh`).
+3. *The build* (`--freewalkswap=1`, off by default).
+   - *The reading*, when the walk is built: a column is a constraint clause of
+     L literals, each the member literal of a different exactly-one group of
+     L members; the first such clause over groups no table holds makes them a
+     table's rows, a later one over exactly those rows is another column; a
+     table with other than L columns, or a member in two columns, is not
+     read. One pass over the constraint clauses, paid for before it starts
+     and refused whole, with nothing charged, when it would cost more than
+     its limit or than the walk's build has left, or when the memory guard
+     has no room for its tables; refused, the walk is the walk without the
+     option.
+   - *The walk*: each table starts as a random permutation; a row's other
+     values are tried as swaps with the row that holds that column, both
+     changes in one move. Two rows that read alike (in every column their
+     cells have the same readers, with no gate among them, since a gate reads
+     its inputs by position) are not swapped: such a swap changes no count.
+     After a swap neither row may take back the column it gave up for 5 to 15
+     steps, unless the move leaves fewer false clauses than ever.
+     Everything else is the walk as it is: the false clause picked at random,
+     the 16 walks back, the weights in alternating phases, 5% random moves.
+   - A model is answered only after it satisfied every clause of the input,
+     as before. Where no table is read the walk is the walk without the
+     option step for step, with the work clock higher by the reading's work.
+   - `--freewalkswapticks` (0 by default) is a budget of its own for a walk
+     that read a table; 0 gives it the walk's budget, 7.2G ticks.
+4. *The checks*: off against the build before; on, where no table is read,
+   the same search; the census of the three tracks; the targets at three
+   seeds; the Codex review (four rounds; the fixes are named where they
+   belong).
+
+**Result: with the option, the walk finds models of the hard table formulas
+that no default run solved: 10 of 21 runs with the walk's own budget, and
+17 of 21 when a walk that read a table may take the whole run; every
+model checked.** The seven formulas, seeds 0 to 2, 1,800 s a run, one core
+each (`log/swapwalk-2026-12-21/final-A`, `final-B`; seconds to the model,
+"—" none):
+
+| formula | the default, 2026-12-16 (seed 0, twice) | the option, budget 7.2G ticks | the option, the whole run |
+|---|---|---|---|
+| `TableModel_output_6_3_8` | — / — | 240 / 14 / 187 | 240 / 14 / 187 |
+| `TableModel_output_6_4_6` | — / — | 9 / 185 / 18 | 10 / 187 / 19 |
+| `TableSymModel_output_6_3_8` | — / — | 65 / 24 / 265 | 65 / 24 / 263 |
+| `TableSymModel_output_6_4_6` | — / — | — / — / 35 | 730 / 1,059 / 36 |
+| `TableSymModel_output_6_5_6` | — / — | — / — / — | 1,088 / — / 1,238 |
+| `TableModel_output_8_4_8` | — / — | — / — / — | 1,057 / 1,414 / — |
+| `TableSymModel_output_8_4_8` | — / — | — / — / — | 947 / — / — |
+| runs with a model | 0 of 14 | 10 of 21 | 17 of 21 |
+
+With the walk's own budget (7.2G ticks, about 300 s here) every model came
+within 265 s; the runs without one ended their walk (about 300 s, 0.76M to
+1.7M steps) one or two false clauses short (the 30 players of `6_5_6`: four
+to seven), and the search after it found nothing in the rest of the 1,800
+s. With the whole run the same walk goes on (the steps do not depend on the
+budget: the models of the first arm come at the same step) and finds seven
+more in 730 to 1,414 s, 2.9M to 5.8M steps.
+`TableSymModel_output_6_5_6` was solved in the 2023 competition by 13
+main-track solvers, the fastest in 733 s; of the two 8_4_8 formulas a model
+was known only from a construction (the follow-up report, section 2).
+
+The six table formulas that the default solves (`TableModel` and
+`TableSymModel` 7_3_9, 8_3_10, 8_4_7), at the same seeds: the default found
+16 of the 18 runs (its own walk without swaps, 13 to 263 s; two runs of the
+7_3_9 formulas nothing in 1,800 s), the option 18 of 18, every one by the
+walk, in 11 to 36 s (about 10 s of that is the stage before the walk; on 8_4_7
+the walk needs 49 to 117 steps):
+
+| formula | the default (`final-C`), s0 / s1 / s2 | the option (`final-A`) |
+|---|---|---|
+| `TableModel_output_7_3_9` | 263 / 252 / — | 21 / 11 / 14 |
+| `TableModel_output_8_3_10` | 43 / 73 / 36 | 11 / 11 / 12 |
+| `TableModel_output_8_4_7` | 34 / 34 / 34 | 11 / 11 / 11 |
+| `TableSymModel_output_7_3_9` | 82 / — / 226 | 13 / 35 / 36 |
+| `TableSymModel_output_8_3_10` | 54 / 92 / 54 | 20 / 19 / 19 |
+| `TableSymModel_output_8_4_7` | 33 / 17 / 13 | 12 / 12 / 12 |
+| runs with a model | 16 of 18 | 18 of 18 |
+
+**What decides the reach: the rows that read alike, then the budget.** A
+first build without the row classes (snapshot `j141`, the same seeds and
+budget) found 6 of the 21 runs; it tried the swaps of two slots of one group
+too, and on a plateau (a move that leaves the false clauses as they are) it
+took them as often as real moves. Without them the walk found 10 of 21, and
+the same model sooner where both found it (`TableModel_output_6_3_8`, seed 1:
+44K steps against 579K). The rest is the budget. The prototype prices a swap
+by arithmetic on a table of how often each pair has met; the walk prices it
+by making the move through the definitions and undoing it (four slot
+variables, up to four memberships, each read by every meeting clause of its
+player), which is general and slow: 7,300 to 8,200 steps a second on 18
+players, 4,700 to 5,600 on 24, 3,700 on 30 and 2,700 to 3,100 on 32, against
+about 300,000 in the prototype. The default budget
+then buys 0.76M to 1.7M steps, where the prototype needed up to 9M on 8_4_8;
+the whole run buys four to six times as many. The settings tried at the
+default budget on the earlier builds (no clause weights, tabu lengths 2 to 6
+and 10 to 30; `log/swapwalk-2026-12-21/variants*.tsv`) each found
+`TableSymModel_output_6_4_6` at one seed of three and the default setting at
+none: what three seeds show there is a long tail in the time to a model, not
+a better setting.
+
+**The census of the 1,146 formulas of the 2023 to 2025 tracks** (the walk
+built and its tables read, no step taken, the run stopped before the search;
+the committed build, `j145`, on the 868 formulas where the walk is built, and
+the first census's rows for the other 278; `log/swapwalk-2026-12-21/census.py`,
+`census_report.py`, `census.tsv`). The reading reads the input as parsed, so its tables are
+those of a run with the shipped defaults; the strict test, which the
+shipped walk uses, is applied to the shape the walk's line prints.
+
+| file test | the walk built on | tables read on | no table on | the reading where it reads none: ticks, time (middle; most) |
+|---|---|---|---|---|
+| strict (as shipped) | 26 | 13: the golfer table formulas, 5 to 10 tables of 120 to 256 rows | 13: 12 lockchart, `iso-icl004` | 4,653 and 53 µs; 431,855 and 7.1 ms (`lockchart-group1-L220`) |
+| broad | 868 | 33: the 13 above, 13 break scheduling, 2 `vmpc`, 2 edge matching, `at-least-two-vmpc_28`, `mod4block_2vars_10gates`, `rook-56-1-1` | 835 | 16,499 and 0.26 ms; 13.9M and 0.20 s (`Kakuro-easy-115`, 24 million constraint clauses) |
+
+Where it reads no table the reading costs 5.6% of the walk's own build in the
+middle under the strict test (20% at most), 11.6% under the broad one (24% at
+most). On the 278 other formulas the walk is not built (214 the broad test
+declines too, 62 the free-choice reading does not read: over its clause
+limit, at its work limit, or refuted by unit propagation; 2 where the walk's
+build reached its budget), and no code of the option runs. The tables were
+the same in a census of an earlier build (`j142`; its reading's cost within
+6% of the final one's). Only the strict
+test is shipped, so the 20 table formulas only the broad test admits are not
+measured with swaps (bead `d96.100`). The knight's-tour exact covers, the
+subgraph-isomorphism and the Hamiltonian-cycle formulas hold no table (below).
+
+**Off, and the same search where no table is read.** With the option off
+the build is the build before: `tools/as_baseline.py` on the 100 medium
+formulas under work limits of 2G, 100 of 100 identical in every exact field to
+the build of `main` before the change, and 9 of 9 on the stock set
+(`log/swapwalk-2026-12-21/asb/`); `tools/parity.py` on the stock path, 9 of 9
+at parity with the C kissat. With the option on, where no table is read, the
+search is the one without it (`same.py`, the shipped defaults, both runs to
+20,000 conflicts, the walk at a tenth of its budget in both, since its steps
+do not depend on its budget): on the 13 formulas where the shipped walk is
+built and reads no table, every exact field is equal and the work clock
+(`ticks`, `work`, and the control split's `pre`) is ahead by the reading's
+work exactly, 681 to 431,855 ticks; on 20 formulas the strict test declines,
+everything is equal; 33 of 33, none cut. The option's work is paid in whole
+ticks, apart from the units the walk's build carries, so that it adds exactly
+`table_work`; in turns and rephase slots the walk's share is counted on the
+work clock less that, so that its turns come where they would without the
+option (both found by the Codex review, round 2).
+
+**What it means.** On these formulas the walk had the structure already (the
+slot rows were its groups); it lacked the move. With swaps that keep every
+row and column exact, and no swap of two rows that read alike, the walk
+answers four of the seven hard table formulas within its own budget and all
+seven with the whole run, and the six easier ones in 11 to 36 s where the
+default takes 13 to 263 s (and misses two runs); where no table is read
+nothing changes. The reader is the
+free-choice reading plus one pass over its constraint clauses and names no
+puzzle; the argument is the walk's own. What decides the reach beyond that
+is the walk's budget (7.2G ticks, chosen on lockchart, about 300 s here) and
+its step rate (each move made through the definitions, 40 to 100 times
+slower than a dedicated count; bead `d96.103`).
+
+**Caveats.**
+- Three seeds a formula. The models come with a long tail in time (the
+  variants above), so a count of models at 1,800 s moves by one or two with
+  the seed.
+- The walk's budget decides most of the reach (above). A budget of its own
+  for walks that read a table (`--freewalkswapticks`) is there and 0 (the
+  walk's own budget). With the whole run as that budget the search never
+  starts on a table formula, so a table formula without a model would never
+  be refuted; under the strict test the three tracks have none (the walk
+  has now found a model of every one of the 13).
+- The measurements ran on snapshot `j144`; the committed build (`j145`) has
+  one more fix from the review (a row a gate reads is a class of its own),
+  which no golfer table meets: on three of the formulas the two builds give
+  the same walk and work-clock lines at 20,000 steps, and the comparison
+  with the build before (`tools/as_baseline.py`) was run on both
+  (`tools/parity.py` on `j144`).
+- The strict test admits only the golfer table formulas among those with
+  tables; under the broad test 20 more formulas hold tables (13 break
+  scheduling, 2 `vmpc`, 2 edge matching, one each of `at-least-two-vmpc`,
+  `mod4block`, `rook-56`), not measured with swaps.
+- The reading takes square tables only. The knight's-tour exact covers,
+  the subgraph-isomorphism formulas (rows narrower than columns: an
+  injection) and the Hamiltonian-cycle formulas (a successor function on a
+  sparse graph) hold none, and the four context formulas of social golfer
+  write their schedule as relations between players with counters for the
+  group sizes, with exactly-one constraints of four literals: no table.
+- The second score of the follow-up (players short of unused partners) was
+  not tried; repeated pairs alone were enough in the prototype.
+- The 2026 holdout was not read.
+
+**Names.** Options `freewalkswap` (off by default), `freewalkswapreadticks`
+(100,000 K, the reading's limit), `freewalkswaptenure` (10), `freewalkswapticks`
+(0: the walk's own `freewalkticks`); `src/freewalk.rs` (`Model::read_tables`,
+`read_classes`, `State::apply_swap`, `undo_swap`, `share_clock`,
+`first_ticks`), `src/room.rs` (`would_fit`), `src/structure.rs` (the first
+placement's budget); `tests/freewalk_swap.rs`; the prototype
+`tools/golfer_swap.py` and `tools/golfer-swap`. Frozen builds
+`solver/13-j141-swapwalk-snapshot` (the first build: the preliminary run),
+`13-j142` (with its tests: the variants and the first census), `13-j143`
+(an intermediate rule for swaps that change nothing), `13-j144` (after review
+round 2: the final measurements), `13-j145` (the committed build, with the fix
+of review round 3: the census and the second off-check),
+`13-j137-checkc-snapshot` (main at 3a6942e, the build before). `log/swapwalk-2026-12-21/`: `proto-*` (the
+prototype runs), `targets.py` and `targets-j141/`, `walkonly.py`,
+`variants*.jobs` and `.tsv`, `census.py`, `census-*.jsonl`,
+`census_report.py`, `census.tsv`, `same.py`, `same/`, `final.sh`, `final-A/`,
+`final-B/`, `final-C/`, `final_report.py`, `asb/`, `context_look.py`,
+`review-r*.txt`, `EXPECT-*.md`. Beads `SAT-playground-d96.87` (this item);
+`d96.100` (the 20 table formulas the strict test declines), `d96.101`
+(injections and sparse permutations), `d96.102` (the context models),
+`d96.103` (the walk's step rate on tables); `d96.80`, `d96.79` (the unused
+pairs, the designs).
+
 ## The split bound: a cardinality constraint over one part, cut along breadth-first layers (2026-12-21; bead `SAT-playground-d96.48`; `--structpartscut`, off by default)
 
 **The question.** The structure map (the section above) found four formulas of the 2024 track,

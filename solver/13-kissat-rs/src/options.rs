@@ -314,6 +314,30 @@ kissat_options! {
     (freewalkshare, 250, 1, 990, "free-choice walk share of the work (per mille)"),
     (freewalksmooth, 3, 0, 1_000_000, "free-choice walk weight smoothing interval"),
     (freewalksteps, 0, 0, i32::MAX, "free-choice walk step limit (0 none)"),
+    // Not in kissat (2026-12-21, bead SAT-playground-d96.87): swap moves on
+    // two-way tables in the free-choice walk, off by default. With it the
+    // walk's build reads tables: exactly-one groups as rows and constraint
+    // clauses as columns, each column holding one member of every row, every
+    // member in one column, as many columns as rows (the social golfer
+    // tables: per week, slots and players). Each table starts as a
+    // permutation, and a row's move swaps its column with the row that holds
+    // the column it moves to, so every row and column stays exactly one. A
+    // row may not take back the column it gave up for freewalkswaptenure / 2
+    // plus up to freewalkswaptenure steps, unless the move gives fewer false
+    // clauses than ever (the tabu of Dotu and Van Hentenryck's search; in
+    // 60 s the prototype tools/golfer_swap.py found models on 18 of 18 runs
+    // with it, and without it on 1 of 18 with the best of all swaps and on
+    // 15 of 18 with the walk's own rule). Where no table is read the walk
+    // is the walk without the option, step for step, and the work clock is
+    // higher by the reading's work exactly. freewalkswapreadticks is the most
+    // the reading may cost (K); a reading that would cost more is not done.
+    // freewalkswapticks is the walk's budget before the search (placement 1)
+    // when it read a table, in K; 0 (the default) gives it freewalkticks, as
+    // any walk.
+    (freewalkswap, 0, 0, 1, "free-choice walk swap moves on two-way tables"),
+    (freewalkswapreadticks, 100_000, 0, i32::MAX, "free-choice walk table reading work limit (K)"),
+    (freewalkswaptenure, 10, 0, 1_000_000, "free-choice walk swap tabu tenure (steps)"),
+    (freewalkswapticks, 0, 0, i32::MAX, "free-choice walk budget with tables read (K, 0 freewalkticks)"),
     (freewalktest, 1, 1, 3, "free-choice walk cells: 1 strict, 2 loose, 3 broad"),
     (freewalkticks, 7_200_000, 0, i32::MAX, "free-choice walk budget run first (K)"),
     (freewalkturn, 10_000, 1, i32::MAX, "free-choice walk turn length (K)"),
@@ -1213,7 +1237,17 @@ mod tests {
         // factortwin, factortwinmin, factortwinrounds, factortwinshare,
         // factortwinsize, factortwinticks (2026-12-21, bead d96.49)
         // structpartscut, structpartscutticks (2026-12-21, bead d96.48)
-        assert_eq!(OPTION_TABLE.len(), 158 + 135);
+        // freewalkswap, freewalkswapreadticks, freewalkswaptenure,
+        // freewalkswapticks (2026-12-21, bead d96.87)
+        assert_eq!(OPTION_TABLE.len(), 158 + 139);
+    }
+
+    #[test]
+    fn the_swap_moves_of_the_walk_are_off_by_default() {
+        // 2026-12-21 (bead SAT-playground-d96.87): built as an option that is
+        // off; the owner decides after the benchmark of the three tracks
+        let options = Options::default();
+        assert_eq!((options.freewalkswap, options.freewalkswapticks), (0, 0));
     }
 
     #[test]

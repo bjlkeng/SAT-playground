@@ -1,0 +1,11 @@
+[package]
+name = "golfer-swap"
+version = "0.1.0"
+edition = "2021"
+description = "Swap-move tabu search over the weekly tables of a social golfer CNF (bead SAT-playground-d96.87); a standalone prototype, no solver code"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+debug = false

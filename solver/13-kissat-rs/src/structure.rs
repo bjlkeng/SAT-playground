@@ -1370,7 +1370,9 @@ fn free_choices(solver: &mut Solver, formula: &Formula, lits: &[i32], refuted: b
             }
             drop(r);
             if solver.options.freewalk == 1 && solver.freewalk.walk.is_some() {
-                let budget = cap((solver.options.freewalkticks as u64).saturating_mul(1000), solver);
+                // (a walk that read a table may have a budget of its own,
+                // freewalkswapticks; src/freewalk.rs `first_ticks`)
+                let budget = cap((crate::freewalk::first_ticks(solver) as u64).saturating_mul(1000), solver);
                 crate::freewalk::first(solver, budget, lits);
             }
         }

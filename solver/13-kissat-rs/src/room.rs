@@ -339,6 +339,15 @@ pub fn refusals() -> u64 {
     REFUSED.load(Ordering::Relaxed)
 }
 
+/// Whether `bytes` more leave the reserve free, without counting a "no":
+/// for a step that does without its tables quietly, where a "no" would stop
+/// the pass around it (the swap moves of the free-choice walk, bead
+/// SAT-playground-d96.87: without room for their tables the walk is the
+/// walk without them).
+pub fn would_fit(bytes: u64) -> bool {
+    fits_now(bytes)
+}
+
 /// Whether `bytes` more leave the reserve free, without counting a "no".
 fn fits_now(bytes: u64) -> bool {
     let (Some(limit), Some(used)) = (limit(), in_use()) else {

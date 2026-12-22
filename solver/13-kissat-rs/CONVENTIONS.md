@@ -1126,3 +1126,90 @@ step's own line in mode 1 is what decides.
   `--factortwin=1` at three seeds through `tools/twin_gate.py`
   (`log/twin-2026-12-21/seeds.py`), and `log/twin-2026-12-21/census.py` on a
   frozen build.
+
+## The swap moves of the free-choice walk (`src/freewalk.rs`: `read_tables`, `read_classes`, `apply_swap`, `undo_swap`, `share_clock`; `freewalkswap`, off by default) — BINDING
+
+Not in kissat (bead `SAT-playground-d96.87`; README, "Swap moves in the
+free-choice walk"). A *table* is a set of L exactly-one groups of the
+free-choice reading (its *rows*) and L of the walk's constraint clauses (its
+*columns*) such that every column holds one member of every row, as that
+member's own literal, and every member of every row lies in exactly one
+column. Rows that hold L different columns then satisfy every column. With
+the option on, the walk's build reads the tables (`read_tables`), starts each
+table as a random permutation, and moves a row of a table only by a *swap*
+(`apply_swap`): the row takes the column of the member tried, and the row that
+held that column takes the row's old column. Two rows that *read alike*
+(`read_classes`: in every column their members' variables have the same
+readers, node for node and clause for clause, with the same sign relative to
+the member literal, and no gate among them; the two slots of one group in a
+golfer week) change no count the walk keeps when they swap, so that swap is
+not tried. A gate reads its inputs by position, so a row a gate reads is a
+class of its own (Codex review round 3, `rows_a_gate_reads_are_classes_of_
+their_own`); ORs, helper clauses and constraint clauses count. Only that:
+a swap that changes counts but no node's output or clause's truth is a move
+(Codex review round 2: a rule "no output changed" had stalled the walk on a
+table whose ORs need several such moves to fall, `a_swap_that_changes_only_
+counts_is_a_move`). After a swap taken, neither row
+may take back the column it gave up for `freewalkswaptenure / 2` plus up to
+`freewalkswaptenure` steps, unless the move leaves fewer false clauses than
+ever (a tabu with aspiration; in 60 s the prototype found models on 18 of 18
+runs with it, and without it on 1 of 18 with the best of all swaps and on 15
+of 18 with the walk's own rule of one false clause and 5% random moves).
+
+- *What it may do to the run*: the walk's trajectory, and only where a table
+  is read. Where none is read, or the reading is refused, or the option is
+  off, the walk is the walk without the option, step for step: `State::new`
+  draws one value per group in group order as before when no group is a row
+  of a table, and a step's trials, choice and tabu take the old code path
+  (`Cand::partner` is `NO_TABLE`). The work clock is then higher by the
+  reading's work: the work-clock line's `ticks` and `work` differ by
+  `table_work` exactly (`build_work` of the two walk lines differs by the
+  same), and nothing else differs (`log/swapwalk-2026-12-21/same.py`). The
+  option's work is paid in whole ticks (`Clock::pay_ticks`), apart from the
+  units the build carries, so that what the build pays after it costs what
+  it would without it. In turns and rephase slots (placements 2 and 3) the
+  walk's share is counted on the work clock less `table_work`
+  (`share_clock`), so the turns come due where they would without the option
+  (Codex review round 2: on the whole clock the walk took 397 steps in place
+  of 402); keep both, or the walk without tables is no longer the walk
+  without the option there. Where tables are read the walk differs by
+  design, and the search after it is the search without the walk, later
+  (the walk touches nothing the search reads, as before).
+- *Soundness rests on the walk's model check*: a model is answered only after
+  it satisfied every clause of the input as parsed (`walk_until`, unchanged).
+  The tables only decide which moves the walk tries. Keep the check mode's
+  invariants: every table a permutation after every step (`State::check`:
+  each row's column held by that row), and a swap's break counted over the
+  clauses true before both rows changed and false after (one move, one
+  `begin_move`).
+- *Work and memory*: the reading is paid in one piece, in whole ticks (its
+  units, 16 a tick, rounded up), before it starts, and only when it costs at most
+  `freewalkswapreadticks` (100,000 K) and the build's budget also covers what the
+  build has still to pay (the holders of every group at most); otherwise
+  nothing is read or charged (`table_read=0`). (The reading's limit is
+  `freewalkswapreadticks`; `freewalkswapticks`, 0 by default, is the walk's
+  budget before the search when it read a table, in place of `freewalkticks`:
+  `freewalk::first_ticks`.) Its tables are asked of the
+  memory guard with `room::would_fit`, which counts no "no": a counted "no"
+  raises the stop flag of the stage around the walk and would end the walk
+  that runs without the option. In practice the stage's own question (a
+  quarter of the limit on top of the reading's tables) covers them: under real
+  limits a megabyte apart the question was never refused
+  (`tests/freewalk_swap.rs`), so the refused path is tested with the question
+  injected (`Walk::build_with_room`). Every list is reserved at its size
+  before it is filled; nothing grows with what is found.
+- *Its fields* on the `c freewalk` line, only with the option on: `tables`,
+  `table_rows`, `table_read`, `table_work` (the ticks the option added to the
+  build: the reading, the row classes, the tables' holders), `table_us` (the
+  reading's wall time), `swap_trials`, `null_swaps` (swaps of two rows that
+  read alike, not tried), `swaps`. Without the option the line is the line
+  as before (tools parse it by key). The row classes are a second piece of
+  the reading, paid and refused in the same way; refused, every row is a
+  class of its own and every swap is tried.
+- After any change: `cargo test --bin sat-solver freewalk` (once without
+  `--release`: the check mode on golfer toys, the walk without tables step
+  for step, the sweep of the reading's own limit, the refused memory
+  question), `cargo test --test freewalk_swap` and `--test freewalk`,
+  `log/swapwalk-2026-12-21/same.py` on the formulas where the strict test
+  builds the walk and no table is read, and the 13 table formulas of social
+  golfer (2023) at three seeds (`log/swapwalk-2026-12-21/targets.py`).

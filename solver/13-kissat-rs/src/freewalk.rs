@@ -149,6 +149,32 @@ impl<'a> Clock<'a> {
         Some(())
     }
 
+    /// Would `t` whole ticks and then `n` more units fit within the limit?
+    /// Nothing is charged.
+    fn fits(&self, t: u64, n: u64) -> bool {
+        let u = self.units.saturating_add(n);
+        self.ticks.saturating_add(t).saturating_add(u / BUILD_UNITS_PER_TICK) <= self.budget
+    }
+
+    /// Pay for `t` whole ticks, apart from the units carried, so that the
+    /// work paid after these costs what it would cost without them. None
+    /// when the limit does not cover them (nothing charged) or the run was
+    /// told to stop.
+    fn pay_ticks(&mut self, t: u64) -> Option<()> {
+        let now = self.ticks.saturating_add(t);
+        if now.saturating_add(self.units / BUILD_UNITS_PER_TICK) > self.budget {
+            return None;
+        }
+        *self.ticks = now;
+        if now - self.last >= 1024 / BUILD_UNITS_PER_TICK {
+            self.last = now;
+            if self.stop.load(Ordering::Relaxed) {
+                return None;
+            }
+        }
+        Some(())
+    }
+
     /// A loop whose whole cost is paid already still looks at the stop flag.
     #[inline]
     fn poll(&self, i: usize) -> Option<()> {
@@ -192,7 +218,24 @@ struct Model {
     r_aux: Vec<u32>, // a helper clause's node
     n_level: Vec<u32>, // 1 + the highest level of a node's inputs (the sources are level 0)
     max_level: usize,
+    // Two-way tables (swap moves, option `freewalkswap`; empty without them).
+    // Table t's rows are the groups t_rows[t_start[t]..t_start[t + 1]], and
+    // its columns are numbered 0.. in the same range (as many as rows).
+    t_of: Vec<u32>, // per group: its table, or NO_TABLE
+    t_start: Vec<u32>,
+    t_rows: Vec<u32>,
+    m_col: Vec<u32>, // per member (indexed like g_lit): its column, for a row of a table
+    c_mem: Vec<u32>, // per row of a table and column (indexed like g_lit): the member in it
+    t_read: bool,    // the tables were read (the option is on and it could pay)
+    t_work: u64,     // the ticks the option adds to the build: the reading, its classes, the holders (whole ticks)
+    t_us: u64,       // and its time, in microseconds (reported only)
+    // per group: its class, the group of the first row of its table it reads
+    // alike (`read_classes`); a swap of two rows of one class is no move
+    t_class: Vec<u32>,
 }
+
+/// No table, no partner.
+const NO_TABLE: u32 = u32::MAX;
 
 /// Why there is no walk.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -221,6 +264,18 @@ impl Model {
     }
     fn ncons(&self) -> usize {
         self.c_start.len() - 1
+    }
+    fn ntables(&self) -> usize {
+        self.t_start.len().saturating_sub(1)
+    }
+    /// The table of group g, or NO_TABLE.
+    #[inline]
+    fn table(&self, g: usize) -> u32 {
+        if self.t_of.is_empty() {
+            NO_TABLE
+        } else {
+            self.t_of[g]
+        }
     }
 
     /// The walk's tables from the reading, in the prototype's order (its
@@ -442,10 +497,302 @@ impl Model {
             r_aux: Vec::new(),
             n_level: Vec::new(),
             max_level: 0,
+            t_of: Vec::new(),
+            t_start: Vec::new(),
+            t_rows: Vec::new(),
+            m_col: Vec::new(),
+            c_mem: Vec::new(),
+            t_read: false,
+            t_work: 0,
+            t_us: 0,
+            t_class: Vec::new(),
         };
         model.build_readers(ck)?;
         model.build_levels(ck)?;
         Ok(model)
+    }
+
+    /// Two-way tables (bead SAT-playground-d96.87): a set of L exactly-one
+    /// groups (the rows) and L constraint clauses (the columns) such that
+    /// every column holds one member of every row, as that member's own
+    /// literal, and every member of every row lies in exactly one column.
+    /// Then rows that hold L different columns satisfy every column, and a
+    /// swap of two rows' columns keeps it so. A column is any constraint
+    /// clause of L literals over L different exactly-one groups of size L;
+    /// the first one over a set of groups no table holds makes those groups
+    /// a table's rows, and a later one over exactly those rows is another
+    /// column. A clause over the rows of a table and other groups, or of
+    /// two tables, is a constraint like any other. A table with other than
+    /// L columns, or a member in two columns, is not read, and its rows are
+    /// moved as the walk moves any group.
+    ///
+    /// The whole reading is paid for before it starts, in one piece, and
+    /// only when it costs at most `limit` ticks (`freewalkswapreadticks`) and the
+    /// build's budget also covers `rest` (what the build has still to pay,
+    /// the tables' holders at most included); otherwise, or when the memory
+    /// guard (src/room.rs) has no room for its tables, nothing is read or
+    /// charged, and the walk is the walk without swap moves. The guard is
+    /// asked without a "no" being counted (`room::would_fit`): a counted "no"
+    /// would stop the structure stage around the walk, and the walk without
+    /// the option would have run.
+    fn read_tables(&mut self, ck: &mut Clock, rest: u64, limit: u64, room: &dyn Fn(u64) -> bool) -> Result<(), NoWalk> {
+        let (nv, ng, nc, nm) = (self.nv, self.ngroups(), self.ncons(), self.g_lit.len());
+        // a look at every member and every constraint literal (twice), the
+        // tables per variable, group, member and constraint
+        let cost = 4 * nm as u64 + 2 * self.c_lit.len() as u64 + 4 * ng as u64 + 2 * nc as u64 + nv as u64 + 1;
+        let ticks = cost.div_ceil(BUILD_UNITS_PER_TICK);
+        if ticks > limit || !ck.fits(ticks, rest) {
+            return Ok(());
+        }
+        // a u32 per variable, two per member, one per constraint, and per
+        // group nine at most (its table twice, its mark, its row twice, the
+        // tentative tables' starts, counts and new numbers, and a flag)
+        let bytes = 4 * (nv as u64 + 1) + 8 * nm as u64 + 4 * nc as u64 + 40 * (ng as u64 + 1);
+        if !room(bytes) {
+            return Ok(());
+        }
+        ck.pay_ticks(ticks).ok_or(NoWalk::Budget)?;
+        self.t_read = true;
+        self.t_work = ticks;
+        let started = std::time::Instant::now();
+        let read = self.read_tables_paid(ck, nv, ng, nc, nm).and_then(|()| self.read_classes(ck, rest, limit - ticks, room));
+        self.t_us = started.elapsed().as_micros() as u64;
+        read
+    }
+
+    /// The rows of a table that read alike (bead SAT-playground-d96.87):
+    /// rows r and s of one class have, in every column, members whose
+    /// variables are read by the same OR nodes, helper clauses and constraint
+    /// clauses, each with the same sign relative to the member literal, and
+    /// by no gate. Those readers count their true inputs, so a swap of r and
+    /// s changes no count the walk keeps: no node's inputs, no clause's true
+    /// literals; the two slots of one group in a golfer week. The walk does
+    /// not try it. A gate reads its inputs by position, so a row a gate
+    /// reads is a class of its own. Rows of one class are found by
+    /// a hash of their members' readers, column by column, and checked
+    /// entry by entry against the first row of the class; a row whose check
+    /// fails is a class of its own. One piece, paid in whole ticks before it
+    /// starts (two looks at every reader of every member of a table), and
+    /// only when the reading's limit and the rest of the build allow it, and
+    /// the memory guard has room; otherwise every row is a class of its own
+    /// and every swap is tried.
+    fn read_classes(&mut self, ck: &mut Clock, rest: u64, limit: u64, room: &dyn Fn(u64) -> bool) -> Result<(), NoWalk> {
+        if self.t_rows.is_empty() {
+            return Ok(());
+        }
+        let ng = self.ngroups();
+        let mut entries = self.t_rows.len() as u64;
+        for &g in &self.t_rows {
+            let a = self.g_start[g as usize] as usize;
+            for j in 0..self.gsize(g as usize) {
+                let v = lvar(self.g_lit[a + j]);
+                entries += (self.r_start[v + 1] - self.r_start[v]) as u64 + 1;
+            }
+        }
+        let ticks = (2 * entries + 2 * ng as u64 + 1).div_ceil(BUILD_UNITS_PER_TICK);
+        let mut class: Vec<u32> = Vec::new();
+        if ticks <= limit && ck.fits(ticks, rest) && room(4 * ng as u64 + 16 * self.t_rows.len() as u64) {
+            ck.pay_ticks(ticks).ok_or(NoWalk::Budget)?;
+            self.t_work += ticks;
+            class = (0..ng as u32).collect();
+            for t in 0..self.ntables() {
+                let (a, b) = (self.t_start[t] as usize, self.t_start[t + 1] as usize);
+                let ncol = b - a;
+                // a hash a row: its members' readers, column by column
+                let mut keyed: Vec<(u64, u32)> = Vec::with_capacity(ncol);
+                for i in a..b {
+                    ck.poll(i).ok_or(NoWalk::Budget)?;
+                    let g = self.t_rows[i] as usize;
+                    let ga = self.g_start[g] as usize;
+                    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+                    let mut gated = false;
+                    for c in 0..ncol {
+                        let j = self.c_mem[ga + c] as usize;
+                        for (tg, kn, aux) in self.member_readers(g, j) {
+                            gated |= kn & 3 == R_GATE;
+                            for x in [tg as u64, kn as u64, aux as u64] {
+                                h ^= x;
+                                h = h.wrapping_mul(0x0000_0100_0000_01b3);
+                            }
+                        }
+                        h ^= 0xff;
+                        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+                    }
+                    // a gate reads its inputs by position (its truth table),
+                    // so a row whose member a gate reads is a class of its
+                    // own (Codex review round 3: two such rows had read alike,
+                    // and every swap was skipped)
+                    if !gated {
+                        keyed.push((h, g as u32));
+                    }
+                }
+                keyed.sort_unstable();
+                let mut i = 0;
+                while i < keyed.len() {
+                    let first = keyed[i].1 as usize;
+                    let mut k = i + 1;
+                    while k < keyed.len() && keyed[k].0 == keyed[i].0 {
+                        let g = keyed[k].1 as usize;
+                        let (fa, ga) = (self.g_start[first] as usize, self.g_start[g] as usize);
+                        let alike = (0..ncol).all(|c| self.member_readers(first, self.c_mem[fa + c] as usize).eq(self.member_readers(g, self.c_mem[ga + c] as usize)));
+                        if alike {
+                            class[g] = first as u32;
+                        }
+                        k += 1;
+                    }
+                    i = k;
+                }
+            }
+        }
+        self.t_class = class;
+        Ok(())
+    }
+
+    /// The readers of member j of group g: (target, kind with the sign
+    /// relative to the member literal, helper node).
+    fn member_readers(&self, g: usize, j: usize) -> impl Iterator<Item = (u32, u8, u32)> + '_ {
+        let c = self.g_lit[self.g_start[g] as usize + j];
+        let (v, flip) = (lvar(c), lneg(c));
+        (self.r_start[v] as usize..self.r_start[v + 1] as usize).map(move |p| (self.r_tgt[p], self.r_kn[p] ^ (flip << 2), self.r_aux[p]))
+    }
+
+    /// Are rows g and g2 of one class (`read_classes`)?
+    #[inline]
+    fn alike(&self, g: usize, g2: usize) -> bool {
+        !self.t_class.is_empty() && self.t_class[g] == self.t_class[g2]
+    }
+
+    /// `read_tables` once paid for.
+    fn read_tables_paid(&mut self, ck: &mut Clock, nv: usize, ng: usize, nc: usize, nm: usize) -> Result<(), NoWalk> {
+        // the member index of every group variable
+        let mut pos = vec![u32::MAX; nv + 1];
+        for g in 0..ng {
+            let a = self.g_start[g] as usize;
+            for j in 0..self.gsize(g) {
+                pos[lvar(self.g_lit[a + j])] = j as u32;
+            }
+        }
+        // the columns: each to its tentative table (rows as its first column found them)
+        let mut t_of = vec![NO_TABLE; ng];
+        let mut col_t = vec![NO_TABLE; nc];
+        let mut rs: Vec<u32> = Vec::with_capacity(ng + 1); // tentative table t's rows: rows[rs[t]..rs[t + 1]]
+        let mut cnt: Vec<u32> = Vec::with_capacity(ng); // and its columns
+        let mut rows: Vec<u32> = Vec::with_capacity(ng);
+        let mut mark = vec![0u32; ng];
+        let mut epoch = 0u32;
+        for ci in 0..nc {
+            ck.poll(ci).ok_or(NoWalk::Budget)?;
+            let (a, b) = (self.c_start[ci] as usize, self.c_start[ci + 1] as usize);
+            let l = b - a;
+            if l < 2 {
+                continue;
+            }
+            epoch += 1;
+            let mut ok = true;
+            let mut tab = NO_TABLE;
+            let mut fresh = 0usize;
+            for &c in &self.c_lit[a..b] {
+                let v = lvar(c);
+                if self.kind[v] != K_CHOICE {
+                    ok = false;
+                    break;
+                }
+                let g = self.var_group[v] as usize;
+                if self.g_none[g] != 0 || self.gsize(g) != l || mark[g] == epoch || self.g_lit[self.g_start[g] as usize + pos[v] as usize] != c {
+                    ok = false;
+                    break;
+                }
+                mark[g] = epoch;
+                if t_of[g] == NO_TABLE {
+                    fresh += 1;
+                } else if tab == NO_TABLE {
+                    tab = t_of[g];
+                } else if tab != t_of[g] {
+                    ok = false;
+                    break;
+                }
+            }
+            if !ok {
+                continue;
+            }
+            if fresh == l {
+                let t = cnt.len() as u32;
+                rs.push(rows.len() as u32);
+                cnt.push(1);
+                for &c in &self.c_lit[a..b] {
+                    let g = self.var_group[lvar(c)];
+                    t_of[g as usize] = t;
+                    rows.push(g);
+                }
+                col_t[ci] = t;
+            } else if fresh == 0 {
+                // every literal in a row of one table, one in each: a column
+                cnt[tab as usize] += 1;
+                col_t[ci] = tab;
+            }
+        }
+        let nt = cnt.len();
+        rs.push(rows.len() as u32);
+        // a table holds as many columns as rows, and every member is in one column
+        let mut good: Vec<bool> = (0..nt).map(|t| cnt[t] == rs[t + 1] - rs[t]).collect();
+        let mut m_col = vec![NO_TABLE; nm];
+        let mut next = vec![0u32; nt];
+        for ci in 0..nc {
+            ck.poll(ci).ok_or(NoWalk::Budget)?;
+            let t = col_t[ci];
+            if t == NO_TABLE || !good[t as usize] {
+                continue;
+            }
+            let k = next[t as usize];
+            next[t as usize] += 1;
+            for &c in &self.c_lit[self.c_start[ci] as usize..self.c_start[ci + 1] as usize] {
+                let v = lvar(c);
+                let i = self.g_start[self.var_group[v] as usize] as usize + pos[v] as usize;
+                if m_col[i] != NO_TABLE {
+                    good[t as usize] = false;
+                }
+                m_col[i] = k;
+            }
+        }
+        // the tables that check out, numbered anew; every other group is no table's
+        let mut t_start = Vec::with_capacity(nt + 1);
+        t_start.push(0u32);
+        let mut t_rows = Vec::with_capacity(rows.len());
+        let mut c_mem = vec![NO_TABLE; nm];
+        let mut new_of = vec![NO_TABLE; nt];
+        for t in 0..nt {
+            if !good[t] {
+                continue;
+            }
+            new_of[t] = (t_start.len() - 1) as u32;
+            for &g in &rows[rs[t] as usize..rs[t + 1] as usize] {
+                let a = self.g_start[g as usize] as usize;
+                for j in 0..self.gsize(g as usize) {
+                    c_mem[a + m_col[a + j] as usize] = j as u32;
+                }
+                t_rows.push(g);
+            }
+            t_start.push(t_rows.len() as u32);
+        }
+        for g in 0..ng {
+            let t = t_of[g];
+            t_of[g] = if t == NO_TABLE { NO_TABLE } else { new_of[t as usize] };
+            if t_of[g] == NO_TABLE {
+                let a = self.g_start[g] as usize;
+                for j in 0..self.gsize(g) {
+                    m_col[a + j] = NO_TABLE;
+                }
+            }
+        }
+        if t_rows.is_empty() {
+            return Ok(());
+        }
+        self.t_of = t_of;
+        self.t_start = t_start;
+        self.t_rows = t_rows;
+        self.m_col = m_col;
+        self.c_mem = c_mem;
+        Ok(())
     }
 
     /// Every input of every node, helper clause and constraint, with its kind.
@@ -566,6 +913,10 @@ struct Cand {
     dw: i64,    // weighted cost change
     dn: i64,    // false clause count change
     br: i64,    // weight of the clauses it makes false (its break)
+    // a swap in a table: the row that holds the column the group moves to
+    // (NO_TABLE for a plain move) and the member it takes in return
+    partner: u32,
+    pvalue: u32,
 }
 
 struct State {
@@ -595,6 +946,9 @@ struct State {
     con_mark: Vec<u32>,
     epoch: u32,
     touched: Vec<(u32, bool)>,
+    /// Per table and column (indexed like `Model::t_rows`): the row that
+    /// holds it. Every table is a permutation at every step.
+    holder: Vec<u32>,
 }
 
 impl State {
@@ -627,6 +981,7 @@ impl State {
             con_mark: vec![0u32; nc],
             epoch: 0,
             touched: Vec::new(),
+            holder: vec![NO_TABLE; m.t_rows.len()],
         };
         for v in 1..=nv {
             if m.kind[v] == K_FIXED {
@@ -634,7 +989,24 @@ impl State {
             }
         }
         for g in 0..m.ngroups() {
-            s.g_cur[g] = rng.below(m.gvalues(g)) as u32;
+            if m.table(g) == NO_TABLE {
+                s.g_cur[g] = rng.below(m.gvalues(g)) as u32;
+            }
+        }
+        // a table's rows take a random permutation of its columns
+        for t in 0..m.ntables() {
+            let (a, b) = (m.t_start[t] as usize, m.t_start[t + 1] as usize);
+            for i in a..b {
+                s.holder[i] = m.t_rows[i];
+            }
+            for i in (a + 1..b).rev() {
+                let j = a + rng.below(i - a + 1);
+                s.holder.swap(i, j);
+            }
+            for c in 0..b - a {
+                let g = s.holder[a + c] as usize;
+                s.g_cur[g] = m.c_mem[m.g_start[g] as usize + c];
+            }
         }
         for &v in &m.free {
             s.val[v as usize] = (rng.next() >> 63) as u8;
@@ -735,6 +1107,7 @@ impl State {
             con_mark: Vec::new(),
             epoch: 0,
             touched: Vec::new(),
+            holder: Vec::new(),
         };
         t.recompute(m);
         for v in 1..=m.nv {
@@ -762,6 +1135,17 @@ impl State {
         for (i, &c) in self.fl.iter().enumerate() {
             if self.fpos[c as usize] != i as u32 || self.con_cnt[c as usize] != 0 {
                 return Err("the false list is out of step".into());
+            }
+        }
+        // every table a permutation: each row's column held by that row
+        for t in 0..m.ntables() {
+            let a = m.t_start[t] as usize;
+            for i in a..m.t_start[t + 1] as usize {
+                let g = m.t_rows[i] as usize;
+                let c = m.m_col[m.g_start[g] as usize + self.g_cur[g] as usize] as usize;
+                if self.holder[a + c] != g as u32 {
+                    return Err(format!("table {t}: row {g} holds column {c}, the holder says {}", self.holder[a + c]));
+                }
             }
         }
         Ok(())
@@ -888,14 +1272,7 @@ impl State {
     /// Make the move and everything it changes; returns the old group value
     /// (0 for a free bit). The flipped variables are on the trail.
     fn apply(&mut self, m: &Model, src: Src, value: u32) -> u32 {
-        self.trail.clear();
-        self.touched.clear();
-        if self.epoch == u32::MAX {
-            self.units += self.con_mark.len() as u64;
-            self.con_mark.iter_mut().for_each(|x| *x = 0);
-            self.epoch = 0;
-        }
-        self.epoch += 1;
+        self.begin_move();
         let old;
         match src {
             Src::Group(g) => {
@@ -924,6 +1301,55 @@ impl State {
         }
         self.propagate(m);
         old
+    }
+
+    /// A move begins: no flip on the trail, no constraint touched yet.
+    #[inline]
+    fn begin_move(&mut self) {
+        self.trail.clear();
+        self.touched.clear();
+        if self.epoch == u32::MAX {
+            self.units += self.con_mark.len() as u64;
+            self.con_mark.iter_mut().for_each(|x| *x = 0);
+            self.epoch = 0;
+        }
+        self.epoch += 1;
+    }
+
+    /// A swap in a table: row g takes member b, whose column row g2 holds,
+    /// and row g2 takes member b2, in the column g held. Both rows' members
+    /// change in one move, so its break counts only clauses true before both
+    /// changes and false after. Returns the rows' old members.
+    fn apply_swap(&mut self, m: &Model, g: usize, b: u32, g2: usize, b2: u32) -> (u32, u32) {
+        self.begin_move();
+        let (old, old2) = (self.g_cur[g], self.g_cur[g2]);
+        for (r, from, to) in [(g, old, b), (g2, old2, b2)] {
+            let a = m.g_start[r] as usize;
+            let v = lvar(m.g_lit[a + from as usize]);
+            self.trail.push(v as u32);
+            self.flip(m, v, true);
+            let v = lvar(m.g_lit[a + to as usize]);
+            self.trail.push(v as u32);
+            self.flip(m, v, true);
+            self.g_cur[r] = to;
+        }
+        let ts = m.t_start[m.t_of[g] as usize] as usize;
+        self.holder[ts + m.m_col[m.g_start[g] as usize + b as usize] as usize] = g as u32;
+        self.holder[ts + m.m_col[m.g_start[g2] as usize + b2 as usize] as usize] = g2 as u32;
+        self.propagate(m);
+        (old, old2)
+    }
+
+    /// Undo a swap: the trail back, both rows and their columns' holders.
+    fn undo_swap(&mut self, m: &Model, g: usize, old: u32, g2: usize, old2: u32) {
+        while let Some(v) = self.trail.pop() {
+            self.flip(m, v as usize, false);
+        }
+        self.g_cur[g] = old;
+        self.g_cur[g2] = old2;
+        let ts = m.t_start[m.t_of[g] as usize] as usize;
+        self.holder[ts + m.m_col[m.g_start[g] as usize + old as usize] as usize] = g as u32;
+        self.holder[ts + m.m_col[m.g_start[g2] as usize + old2 as usize] as usize] = g2 as u32;
     }
 
     /// The weight of the constraint clauses the last move made false that
@@ -1112,6 +1538,16 @@ pub struct Params {
     /// The check mode: recompute and compare the state every `check` steps
     /// and every trial's break (0 off; tests only).
     pub check: u64,
+    /// Swap moves on two-way tables (option `freewalkswap`): the build reads
+    /// the tables, and a table's row moves by swapping columns with another.
+    pub swap: bool,
+    /// After a swap neither row may take back the column it gave up for
+    /// swap_tenure / 2 plus up to swap_tenure steps (0: no tabu).
+    pub swap_tenure: u32,
+    /// The most the table reading may cost, in ticks (`freewalkswapreadticks`):
+    /// a reading that would cost more is not done (the walk is then the walk
+    /// without swaps).
+    pub swap_ticks: u64,
 }
 
 impl Params {
@@ -1133,6 +1569,9 @@ impl Params {
             bump_best: false,
             phase,
             check: 0,
+            swap: false,
+            swap_tenure: 10,
+            swap_ticks: 100_000_000,
         }
     }
 
@@ -1145,6 +1584,9 @@ impl Params {
         p.cands = (o.freewalkcands as usize).max(1);
         p.wmode = o.freewalkweights as u8;
         p.smooth = o.freewalksmooth as u64;
+        p.swap = o.freewalkswap != 0;
+        p.swap_tenure = o.freewalkswaptenure as u32;
+        p.swap_ticks = (o.freewalkswapreadticks as u64).saturating_mul(1000);
         p
     }
 }
@@ -1188,6 +1630,11 @@ pub struct Walk {
     start_false: usize,
     /// Ticks charged to the work clock so far: `s.units / UNITS_PER_TICK`.
     charged: u64,
+    /// Swaps tried, tried and found to change nothing (left out of the
+    /// moves), and taken (swap moves on two-way tables).
+    swap_trials: u64,
+    null_swaps: u64,
+    swaps: u64,
 }
 
 /// What the reading looks like to the file test.
@@ -1236,8 +1683,14 @@ impl Walk {
     /// stop at), every table paid for before it is made: the walk's tables,
     /// its state and the first assignment from the seed.
     pub fn build(r: &Reading, p: Params, budget: u64, ticks: &mut u64, stop: &AtomicBool) -> Result<Walk, NoWalk> {
+        Walk::build_with_room(r, p, budget, ticks, stop, &crate::room::would_fit)
+    }
+
+    /// `build`, with the memory guard's question for the tables of the swap
+    /// moves given (a test can say no).
+    fn build_with_room(r: &Reading, p: Params, budget: u64, ticks: &mut u64, stop: &AtomicBool, room: &dyn Fn(u64) -> bool) -> Result<Walk, NoWalk> {
         let mut ck = Clock::new(ticks, budget, stop);
-        let m = Model::build(r, &mut ck)?;
+        let mut m = Model::build(r, &mut ck)?;
         let (nv, nn, nc, nh) = (m.nv as u64, m.nnodes() as u64, m.ncons() as u64, m.hc_node.len() as u64);
         let mut tot = 0usize;
         for g in 0..m.ngroups() {
@@ -1246,9 +1699,28 @@ impl Walk {
         let nf = m.free.len();
         // the state's tables, the search's tables per group value, free bit
         // and constraint, then the first assignment computed from the sources
-        ck.pay(2 * (nv + 1) + 7 * nn + nh + 7 * nc + m.max_level as u64 + 1).ok_or(NoWalk::Budget)?;
-        ck.pay(3 * (tot as u64 + nf as u64) + m.ngroups() as u64 + 2).ok_or(NoWalk::Budget)?;
-        ck.pay(m.g_lit.len() as u64 + m.n_in.len() as u64 + m.hc_lit.len() as u64 + m.c_lit.len() as u64 + nn + nc).ok_or(NoWalk::Budget)?;
+        let state = [
+            2 * (nv + 1) + 7 * nn + nh + 7 * nc + m.max_level as u64 + 1,
+            3 * (tot as u64 + nf as u64) + m.ngroups() as u64 + 2,
+            m.g_lit.len() as u64 + m.n_in.len() as u64 + m.hc_lit.len() as u64 + m.c_lit.len() as u64 + nn + nc,
+        ];
+        if p.swap {
+            // the two-way tables, only when the rest of the build fits too
+            // (the holders of every group at most): a reading the limit
+            // does not cover leaves the walk without swap moves, not unbuilt
+            let holders = (3 * m.ngroups() as u64).div_ceil(BUILD_UNITS_PER_TICK) * BUILD_UNITS_PER_TICK;
+            m.read_tables(&mut ck, state.iter().sum::<u64>() + holders + BUILD_UNITS_PER_TICK, p.swap_ticks, room)?;
+        }
+        for cost in state {
+            ck.pay(cost).ok_or(NoWalk::Budget)?;
+        }
+        if !m.t_rows.is_empty() {
+            // the tables' holders and their first permutations, in whole
+            // ticks: with the reading, the work the option adds to the build
+            let t = (3 * m.t_rows.len() as u64).div_ceil(BUILD_UNITS_PER_TICK);
+            ck.pay_ticks(t).ok_or(NoWalk::Budget)?;
+            m.t_work += t;
+        }
         let mut rng = Rng::new(p.seed);
         let s = State::new(&m, &mut rng);
         let mut g_tabu_start = Vec::with_capacity(m.ngroups() + 1);
@@ -1276,6 +1748,9 @@ impl Walk {
             moves: Vec::new(),
             start_false,
             charged: 0,
+            swap_trials: 0,
+            null_swaps: 0,
+            swaps: 0,
             m,
             s,
             rng,
@@ -1328,7 +1803,7 @@ impl Walk {
 
     /// One step of the prototype's search.
     fn step(&mut self) {
-        let Walk { m, s, rng, p, g_tabu_start, g_tabu, f_tabu, tried, best, best_step, steps, trials, bumps, cands, heavy, heavy_pos, weights_on, moves, .. } = self;
+        let Walk { m, s, rng, p, g_tabu_start, g_tabu, f_tabu, tried, best, best_step, steps, trials, bumps, cands, heavy, heavy_pos, weights_on, moves, swap_trials, null_swaps, swaps, .. } = self;
         let steps = *steps;
         s.units += 1;
         let ci = s.fl[rng.below(s.fl.len())] as usize;
@@ -1352,6 +1827,7 @@ impl Walk {
                 Src::Group(g) => {
                     let cur = s.g_cur[g as usize];
                     let base = g_tabu_start[g as usize];
+                    let table = m.table(g as usize);
                     for b in 0..m.gvalues(g as usize) as u32 {
                         s.units += 1;
                         if b == cur || (p.target_only && want.is_some_and(|j| j != b)) {
@@ -1361,6 +1837,37 @@ impl Walk {
                             continue;
                         }
                         tried[base + b as usize] = steps;
+                        if table != NO_TABLE {
+                            // a row of a table: it swaps columns with the row
+                            // that holds the column of member b (that row's
+                            // side of the same swap is not tried again)
+                            let gi = g as usize;
+                            let ga = m.g_start[gi] as usize;
+                            let ts = m.t_start[table as usize] as usize;
+                            let g2 = s.holder[ts + m.m_col[ga + b as usize] as usize] as usize;
+                            let b2 = m.c_mem[m.g_start[g2] as usize + m.m_col[ga + cur as usize] as usize];
+                            tried[g_tabu_start[g2] + b2 as usize] = steps;
+                            if m.alike(gi, g2) {
+                                // two rows that read alike: the swap changes no
+                                // count the walk keeps, so it is no move
+                                *null_swaps += 1;
+                                continue;
+                            }
+                            let (c0, n0) = (s.cost as i64, s.fl.len() as i64);
+                            let before = if p.check > 0 { Some(s.true_now()) } else { None };
+                            let (old, old2) = s.apply_swap(m, gi, b, g2, b2);
+                            let (dw, dn, br) = (s.cost as i64 - c0, s.fl.len() as i64 - n0, s.last_break());
+                            if let Some(bf) = &before {
+                                if let Err(e) = s.check_break(bf, br) {
+                                    panic!("free-choice walk, check mode, step {steps}: {e}");
+                                }
+                            }
+                            s.undo_swap(m, gi, old, g2, old2);
+                            *trials += 1;
+                            *swap_trials += 1;
+                            moves.push(Cand { src, value: b, dw, dn, br, partner: g2 as u32, pvalue: b2 });
+                            continue;
+                        }
                         let (c0, n0) = (s.cost as i64, s.fl.len() as i64);
                         let before = if p.check > 0 { Some(s.true_now()) } else { None };
                         let old = s.apply(m, src, b);
@@ -1372,7 +1879,7 @@ impl Walk {
                         }
                         s.undo(m, src, old);
                         *trials += 1;
-                        moves.push(Cand { src, value: b, dw, dn, br });
+                        moves.push(Cand { src, value: b, dw, dn, br, partner: NO_TABLE, pvalue: 0 });
                     }
                 }
                 Src::Free(f) => {
@@ -1392,7 +1899,7 @@ impl Walk {
                     }
                     s.undo(m, src, old);
                     *trials += 1;
-                    moves.push(Cand { src, value: 0, dw, dn, br });
+                    moves.push(Cand { src, value: 0, dw, dn, br, partner: NO_TABLE, pvalue: 0 });
                 }
             }
         }
@@ -1402,7 +1909,10 @@ impl Walk {
         s.units += moves.len() as u64;
         let tabu = |c: &Cand| -> bool {
             match c.src {
-                Src::Group(g) => g_tabu[g_tabu_start[g as usize] + c.value as usize] > steps,
+                Src::Group(g) => {
+                    g_tabu[g_tabu_start[g as usize] + c.value as usize] > steps
+                        || (c.partner != NO_TABLE && g_tabu[g_tabu_start[c.partner as usize] + c.pvalue as usize] > steps)
+                }
                 Src::Free(f) => f_tabu[f as usize] > steps,
             }
         };
@@ -1441,12 +1951,25 @@ impl Walk {
                 None => moves[rng.below(moves.len())],
             }
         };
-        let old = s.apply(m, chosen.src, chosen.value);
-        s.trail.clear();
-        let ten = p.tenure as u64 + if p.tenure_rand > 0 { rng.below(p.tenure_rand as usize + 1) as u64 } else { 0 };
-        match chosen.src {
-            Src::Group(g) => g_tabu[g_tabu_start[g as usize] + old as usize] = steps + ten,
-            Src::Free(f) => f_tabu[f as usize] = steps + ten,
+        if chosen.partner != NO_TABLE {
+            // a swap: neither row takes back the column it gave up for a while
+            let (Src::Group(g), g2) = (chosen.src, chosen.partner as usize) else { unreachable!("a swap moves a group") };
+            let (old, old2) = s.apply_swap(m, g as usize, chosen.value, g2, chosen.pvalue);
+            s.trail.clear();
+            *swaps += 1;
+            if p.swap_tenure > 0 {
+                let ten = (p.swap_tenure / 2) as u64 + rng.below(p.swap_tenure as usize + 1) as u64;
+                g_tabu[g_tabu_start[g as usize] + old as usize] = steps + ten;
+                g_tabu[g_tabu_start[g2] + old2 as usize] = steps + ten;
+            }
+        } else {
+            let old = s.apply(m, chosen.src, chosen.value);
+            s.trail.clear();
+            let ten = p.tenure as u64 + if p.tenure_rand > 0 { rng.below(p.tenure_rand as usize + 1) as u64 } else { 0 };
+            match chosen.src {
+                Src::Group(g) => g_tabu[g_tabu_start[g as usize] + old as usize] = steps + ten,
+                Src::Free(f) => f_tabu[f as usize] = steps + ten,
+            }
         }
         let no_gain = if p.bump_best { moves.iter().all(|c| c.dw >= 0) } else { chosen.dw >= 0 };
         if no_gain && *weights_on {
@@ -1559,8 +2082,27 @@ impl Walk {
         h
     }
 
-    /// The counters of the report line.
+    /// The counters of the report line; with swap moves also the tables
+    /// read (`tables`, their rows) and the swaps tried and taken.
     fn counters(&self) -> String {
+        let mut line = self.plain_counters();
+        if self.p.swap {
+            line.push_str(&format!(
+                " tables={} table_rows={} table_read={} table_work={} table_us={} swap_trials={} null_swaps={} swaps={}",
+                self.m.ntables(),
+                self.m.t_rows.len(),
+                self.m.t_read as u8,
+                self.m.t_work,
+                self.m.t_us,
+                self.swap_trials,
+                self.null_swaps,
+                self.swaps
+            ));
+        }
+        line
+    }
+
+    fn plain_counters(&self) -> String {
         format!(
             "vars={} steps={} trials={} flips={} updates={} pushes={} best={} best_step={} start_false={} false={} units={} work={} groups={} free={} nodes={} constraints={}",
             self.m.nv,
@@ -1750,16 +2292,36 @@ pub fn first(solver: &mut Solver, budget: u64, original: &[i32]) -> bool {
     walk_until(solver, budget, original)
 }
 
+/// The budget of placement 1, in K: `freewalkswapticks` for a walk that read
+/// a table (swap moves on), when that is set; `freewalkticks` otherwise.
+pub fn first_ticks(solver: &Solver) -> i32 {
+    let tables = solver.freewalk.walk.as_ref().is_some_and(|w| w.m.ntables() > 0);
+    if tables && solver.options.freewalkswapticks > 0 {
+        solver.options.freewalkswapticks
+    } else {
+        solver.options.freewalkticks
+    }
+}
+
 /// The walk's work so far, in ticks.
 fn walk_work(solver: &Solver) -> u64 {
     solver.freewalk.walk.as_ref().map_or(0, |w| w.charged)
 }
 
+/// The work clock as the walk's share counts it: the work clock less the
+/// ticks of the walk's table reading (swap moves), so that where no table is
+/// read the turns come due where they would without the option.
+fn share_clock(solver: &Solver) -> u64 {
+    let reading = solver.freewalk.walk.as_ref().map_or(0, |w| w.m.t_work);
+    solver.statistics.work_clock().saturating_sub(reading)
+}
+
 /// The share of the work clock the walk is owed now: the ticks d with
-/// w + d = share x (W + d), W the work clock and w the walk's work.
+/// w + d = share x (W + d), W the work clock (less the table reading,
+/// `share_clock`) and w the walk's work.
 fn owed(solver: &Solver) -> u64 {
     let share = solver.options.freewalkshare.clamp(1, 990) as u128;
-    let total = solver.statistics.work_clock() as u128;
+    let total = share_clock(solver) as u128;
     let w = walk_work(solver) as u128;
     let num = (share * total).saturating_sub(1000 * w);
     (num / (1000 - share)).min(u64::MAX as u128) as u64
@@ -1787,7 +2349,7 @@ fn budget_for(solver: &Solver, d: u64) -> u64 {
 /// Placement 2: is a turn due? (One bool when off.)
 #[inline]
 pub fn turn_due(solver: &Solver) -> bool {
-    solver.freewalk.turns && solver.statistics.work_clock() >= solver.freewalk.next_turn
+    solver.freewalk.turns && share_clock(solver) >= solver.freewalk.next_turn
 }
 
 /// Placement 2: the walk's turn, until it has its share again; true when it
@@ -2168,6 +2730,430 @@ mod tests {
         assert!(!defs_only.admits(1) && !defs_only.admits(2) && defs_only.admits(3));
         let nothing = Shape { free: 30, helpers: 4, ..Shape::default() };
         assert!(!nothing.admits(1) && !nothing.admits(2) && !nothing.admits(3));
+    }
+
+    // ---- swap moves on two-way tables (bead SAT-playground-d96.87) ----
+
+    /// A social golfer formula written as the 2023 table models are: `g`
+    /// groups of `p` players for `w` weeks. Variables: a meeting q(week,
+    /// pair) per week and pair, a membership y(week, group, player) and a
+    /// slot x(week, group, position, player). Per week, a slot row "this
+    /// slot holds exactly one player" (a clause and its pairwise
+    /// exclusions) and a player column "this player holds a slot" (one
+    /// clause); y is the OR of the player's slots in the group, a player is
+    /// in one group a week, two players in one group meet, and a pair meets
+    /// in one week at most. A defect in the last week: 1 leaves out the
+    /// column of player 0, 2 writes it with its first literal negated, 3 adds
+    /// one more clause with one cell of every row (a block with a column
+    /// more than rows).
+    fn golfer(g: usize, p: usize, w: usize, defect: u8) -> String {
+        let (drop, flip) = (defect == 1, defect == 2);
+        let n = g * p;
+        let pairs: Vec<(usize, usize)> = (0..n).flat_map(|a| (a + 1..n).map(move |b| (a, b))).collect();
+        let nq = w * pairs.len();
+        let q = |wk: usize, a: usize, b: usize| (1 + wk * pairs.len() + pairs.iter().position(|&x| x == (a.min(b), a.max(b))).unwrap()) as i64;
+        let y = |wk: usize, gr: usize, pl: usize| (nq + 1 + (gr * w + wk) * n + pl) as i64;
+        let x = |wk: usize, gr: usize, pos: usize, pl: usize| (nq + w * g * n + 1 + ((pos * g + gr) * w + wk) * n + pl) as i64;
+        let mut cl: Vec<Vec<i64>> = Vec::new();
+        for wk in 0..w {
+            for gr in 0..g {
+                for pos in 0..p {
+                    let lits: Vec<i64> = (0..n).map(|pl| x(wk, gr, pos, pl)).collect();
+                    cl.push(lits.clone());
+                    for i in 0..n {
+                        for j in i + 1..n {
+                            cl.push(vec![-lits[i], -lits[j]]);
+                        }
+                    }
+                }
+                for pl in 0..n {
+                    let mut c = vec![-y(wk, gr, pl)];
+                    for pos in 0..p {
+                        c.push(x(wk, gr, pos, pl));
+                        cl.push(vec![-x(wk, gr, pos, pl), y(wk, gr, pl)]);
+                    }
+                    cl.push(c);
+                }
+                for &(a, b) in &pairs {
+                    cl.push(vec![-y(wk, gr, a), -y(wk, gr, b), q(wk, a, b)]);
+                }
+            }
+            for pl in 0..n {
+                let mut col: Vec<i64> = (0..g).flat_map(|gr| (0..p).map(move |pos| (gr, pos))).map(|(gr, pos)| x(wk, gr, pos, pl)).collect();
+                let last = wk == w - 1 && pl == 0;
+                if !(last && drop) {
+                    if last && flip {
+                        col[0] = -col[0];
+                    }
+                    cl.push(col);
+                }
+                for g1 in 0..g {
+                    for g2 in g1 + 1..g {
+                        cl.push(vec![-y(wk, g1, pl), -y(wk, g2, pl)]);
+                    }
+                }
+            }
+        }
+        for &(a, b) in &pairs {
+            for w1 in 0..w {
+                for w2 in w1 + 1..w {
+                    cl.push(vec![-q(w1, a, b), -q(w2, a, b)]);
+                }
+            }
+        }
+        if defect == 3 {
+            // slot k of the last week, player k + 1 (every row once, no column)
+            let slots: Vec<(usize, usize)> = (0..g).flat_map(|gr| (0..p).map(move |pos| (gr, pos))).collect();
+            cl.push(slots.iter().enumerate().map(|(k, &(gr, pos))| x(w - 1, gr, pos, (k + 1) % n)).collect());
+        }
+        let nv = nq + w * g * n + w * g * p * n;
+        let mut text = format!("p cnf {} {}\n", nv, cl.len());
+        for c in &cl {
+            for l in c {
+                text.push_str(&format!("{} ", l));
+            }
+            text.push_str("0\n");
+        }
+        text
+    }
+
+    fn swap_params(seed: u64) -> Params {
+        let mut p = Params::prototype(seed, 0);
+        p.swap = true;
+        p
+    }
+
+    /// The walk on DIMACS text: (its literals, the reading, the walk).
+    fn walk_text(text: &str, p: Params) -> (Vec<i32>, Reading, Walk) {
+        let (lits, mv) = literals(text);
+        let r = read_all(&formula(&lits, mv)).expect("the formula is read");
+        let w = build_all(&r, p);
+        (lits, r, w)
+    }
+
+    #[test]
+    fn the_tables_of_a_golfer_formula_are_read() {
+        for (g, p, w) in [(2, 2, 3), (3, 2, 5), (2, 3, 2), (3, 3, 4)] {
+            let n = g * p;
+            let (_lits, _r, walk) = walk_text(&golfer(g, p, w, 0), swap_params(0));
+            assert_eq!(walk.m.ntables(), w, "{g}-{p}-{w}: a table a week");
+            assert_eq!(walk.m.t_rows.len(), w * n, "{g}-{p}-{w}: every slot a row");
+            assert!(walk.m.t_read);
+            // and every table starts as a permutation
+            walk.check_state().unwrap_or_else(|e| panic!("{g}-{p}-{w}: {e}"));
+            // without the option nothing is read
+            let (_lits, _r, plain) = walk_text(&golfer(g, p, w, 0), Params::prototype(0, 0));
+            assert_eq!(plain.m.ntables(), 0);
+            assert!(!plain.m.t_read);
+        }
+    }
+
+    #[test]
+    fn a_table_that_does_not_check_out_is_not_read() {
+        // a missing column, a column with a negated literal, one clause more
+        // over the last week's rows: that week is no table, the others are
+        for defect in [1u8, 2, 3] {
+            let (_lits, _r, walk) = walk_text(&golfer(3, 2, 5, defect), swap_params(0));
+            assert_eq!(walk.m.ntables(), 4, "defect {defect}");
+            assert_eq!(walk.m.t_rows.len(), 4 * 6, "defect {defect}");
+            walk.check_state().unwrap();
+            // and the walk on what is read still keeps its tables
+            let mut par = swap_params(1);
+            par.check = 1;
+            let (_lits, _r, mut walk) = walk_text(&golfer(3, 2, 5, defect), par);
+            run_all(&mut walk, 2_000);
+            walk.check_state().unwrap_or_else(|e| panic!("defect {defect}: {e}"));
+        }
+    }
+
+    #[test]
+    fn swaps_keep_every_table_a_permutation_and_find_a_model() {
+        // every one has a schedule: four players in pairs (3 weeks), six (5) and
+        // eight (7) in pairs (round-robins), nine in threes for 4 weeks (the
+        // affine plane of order 3)
+        for (g, p, w, seed) in [(2, 2, 3, 1), (3, 2, 5, 2), (3, 3, 4, 3), (4, 2, 7, 4)] {
+            let mut par = swap_params(seed);
+            par.check = 1;
+            let (lits, r, mut walk) = walk_text(&golfer(g, p, w, 0), par);
+            assert!(walk.m.ntables() > 0);
+            let stop = run_all(&mut walk, 2_000_000);
+            assert_eq!(stop, Stop::Found, "{g}-{p}-{w}: a model within 2M steps");
+            walk.check_state().unwrap_or_else(|e| panic!("{g}-{p}-{w}: {e}"));
+            assert!(satisfies(&walk.assignment(), &lits), "{g}-{p}-{w}: the model satisfies every input clause");
+            agrees(&r, &walk).unwrap_or_else(|e| panic!("{g}-{p}-{w}: {e}"));
+            assert!(walk.swaps > 0 && walk.swap_trials >= walk.swaps + walk.null_swaps);
+            // two slots of one group swap players and nothing else changes:
+            // tried, and left out of the moves
+            assert!(walk.null_swaps > 0, "{g}-{p}-{w}: swaps within a group are no moves");
+        }
+    }
+
+    #[test]
+    fn weighted_swap_walks_keep_the_weighted_cost_exact() {
+        // the 3-2-5 schedule (six players in pairs, five weeks: every pair once)
+        for (wmode, smooth, tenure) in [(1u8, 5u64, 10u32), (2, 3, 0), (2, 3, 30)] {
+            let mut p = swap_params(5);
+            p.check = 1;
+            p.noise = 0.2;
+            p.wmode = wmode;
+            p.smooth = smooth;
+            p.swap_tenure = tenure;
+            let (lits, _r, mut walk) = walk_text(&golfer(3, 2, 5, 0), p);
+            assert_eq!(run_all(&mut walk, 2_000_000), Stop::Found, "weights {wmode} smooth {smooth} tenure {tenure}");
+            assert!(satisfies(&walk.assignment(), &lits));
+        }
+    }
+
+    #[test]
+    fn without_a_table_the_swap_option_is_the_walk_without_it() {
+        let mut none = 0;
+        for name in SELFTEST.iter().chain(["unsat", "break"].iter()) {
+            let t = toy(name);
+            for seed in 0..3 {
+                let (_l, _r, mut on) = walk_on(&t, swap_params(seed));
+                let (_l, _r, mut off) = walk_on(&t, Params::prototype(seed, 0));
+                if on.m.ntables() > 0 {
+                    continue;
+                }
+                none += 1;
+                assert!(on.m.t_read, "{name}: the tables were looked for");
+                let (s1, s2) = (run_all(&mut on, 3_000), run_all(&mut off, 3_000));
+                assert_eq!(s1, s2, "{name} seed {seed}");
+                assert_eq!((on.steps(), on.trials, on.s.flips, on.best, on.best_step, on.hash(), on.work()), (off.steps(), off.trials, off.s.flips, off.best, off.best_step, off.hash(), off.work()), "{name} seed {seed}: step for step");
+                assert_eq!(on.swap_trials, 0);
+            }
+        }
+        assert!(none >= 20, "the toys without a table ({none})");
+    }
+
+    #[test]
+    fn the_table_reading_is_refused_whole_past_the_budget() {
+        let text = golfer(3, 2, 5, 0);
+        let (lits, mv) = literals(&text);
+        let r = read_all(&formula(&lits, mv)).expect("read");
+        let stop = AtomicBool::new(false);
+        let (mut full0, mut full1) = (0u64, 0u64);
+        Walk::build(&r, Params::prototype(0, 0), u64::MAX, &mut full0, &stop).expect("builds");
+        let w1 = Walk::build(&r, swap_params(0), u64::MAX, &mut full1, &stop).expect("builds");
+        assert!(w1.m.ntables() == 5 && !w1.m.t_class.is_empty() && full1 > full0, "{full0} {full1}");
+        // below the build without the reading: no walk, nothing past the budget
+        for budget in [0, full0 / 2, full0 - 1] {
+            let mut ticks = 0u64;
+            assert_eq!(Walk::build(&r, swap_params(0), budget, &mut ticks, &stop).err(), Some(NoWalk::Budget));
+            assert!(ticks <= budget);
+        }
+        // every budget from the build without the reading to past the build
+        // with it: the walk without tables at the work without the reading,
+        // then the tables without their classes, then both at the whole
+        // work, in that order; never no walk, never past the budget
+        let mut stage = 0;
+        for budget in full0..full1 + 3 * w1.m.ngroups() as u64 + 4 {
+            let mut ticks = 0u64;
+            let w = Walk::build(&r, swap_params(0), budget, &mut ticks, &stop).expect("a walk at every budget from the build without the reading");
+            assert!(ticks <= budget);
+            let now = match (w.m.ntables(), w.m.t_class.is_empty()) {
+                (0, _) => {
+                    assert_eq!((w.m.t_read, ticks), (false, full0), "budget {budget}: the walk without the reading");
+                    0
+                }
+                (5, true) => 1,
+                (5, false) => {
+                    assert_eq!(ticks, full1, "budget {budget}: the whole build");
+                    2
+                }
+                (n, _) => panic!("budget {budget}: {n} tables"),
+            };
+            assert!(now >= stage, "budget {budget}: the outcomes in order");
+            stage = now;
+        }
+        assert_eq!(stage, 2, "the sweep reached the whole build");
+    }
+
+    #[test]
+    fn the_table_reading_stops_at_its_own_limit_and_nowhere_else() {
+        let text = golfer(3, 3, 4, 0);
+        let (lits, mv) = literals(&text);
+        let r = read_all(&formula(&lits, mv)).expect("read");
+        let stop = AtomicBool::new(false);
+        let mut t0 = 0u64;
+        let plain = Walk::build(&r, Params::prototype(0, 0), u64::MAX, &mut t0, &stop).expect("builds");
+        let mut t1 = 0u64;
+        let full = Walk::build(&r, swap_params(0), u64::MAX, &mut t1, &stop).expect("builds");
+        let cost = full.m.t_work;
+        assert!(cost > 100 && !full.m.t_class.is_empty(), "the reading and its classes cost something ({cost} ticks)");
+        assert_eq!(t1 - t0, cost, "the run is ahead by the reading's ticks exactly");
+        // every limit from nothing to a little past the reading's cost: below
+        // a first boundary nothing is read and the build is the build without
+        // it; from there the four tables are read; from a second boundary
+        // their classes too, at the whole cost
+        let (mut tables_from, mut classes_from) = (None, None);
+        for limit in 0..cost + 4 {
+            let mut p = swap_params(0);
+            p.swap_ticks = limit;
+            let mut ticks = 0u64;
+            let w = Walk::build(&r, p, u64::MAX, &mut ticks, &stop).expect("builds");
+            // the holders of the tables are the walk's own state, outside the reading's limit
+            let holders = if w.m.ntables() > 0 { (3 * w.m.t_rows.len() as u64).div_ceil(BUILD_UNITS_PER_TICK) } else { 0 };
+            assert!(w.m.t_work - holders <= limit, "limit {limit}: the reading paid {} ticks", w.m.t_work - holders);
+            assert_eq!(ticks - t0, w.m.t_work, "limit {limit}: ahead by what the option paid");
+            if !w.m.t_read {
+                assert!(tables_from.is_none(), "limit {limit}: refused after a limit that read");
+                assert_eq!((w.m.ntables(), ticks, w.hash()), (0, t0, plain.hash()), "limit {limit}: the build without the reading");
+                continue;
+            }
+            assert_eq!(w.m.ntables(), 4, "limit {limit}");
+            tables_from.get_or_insert(limit);
+            if w.m.t_class.is_empty() {
+                assert!(classes_from.is_none(), "limit {limit}: classes refused after a limit that read them");
+            } else {
+                classes_from.get_or_insert(limit);
+                assert_eq!(w.m.t_work, cost);
+            }
+        }
+        let (a, b) = (tables_from.expect("a limit that reads"), classes_from.expect("a limit that reads the classes"));
+        let holders = (3 * full.m.t_rows.len() as u64).div_ceil(BUILD_UNITS_PER_TICK);
+        assert!(a < b && b == cost - holders, "the boundaries {a} and {b}, the reading's whole cost {}", cost - holders);
+    }
+
+    #[test]
+    fn a_swap_that_changes_only_counts_is_a_move() {
+        // Codex review round 2: a 6 x 6 table, y and z the ORs of its two
+        // diagonal 3 x 3 blocks, and (-y | -z). Rows 0-2 read alike, and rows
+        // 3-5: a swap within those is no move. A swap across them lowers the
+        // count of y and of z and changes no clause until the last cell
+        // leaves a block: it has to be a move
+        let x = |r: usize, c: usize| (r * 6 + c + 1) as i64;
+        let (y, z) = (37i64, 38i64);
+        let mut cl: Vec<Vec<i64>> = Vec::new();
+        for r in 0..6 {
+            let row: Vec<i64> = (0..6).map(|c| x(r, c)).collect();
+            cl.push(row.clone());
+            for i in 0..6 {
+                for j in i + 1..6 {
+                    cl.push(vec![-row[i], -row[j]]);
+                }
+            }
+        }
+        for c in 0..6 {
+            cl.push((0..6).map(|r| x(r, c)).collect());
+        }
+        for (o, lo) in [(y, 0usize), (z, 3)] {
+            let cells: Vec<i64> = (lo..lo + 3).flat_map(|r| (lo..lo + 3).map(move |c| x(r, c))).collect();
+            let mut def = vec![-o];
+            def.extend(&cells);
+            cl.push(def);
+            for &v in &cells {
+                cl.push(vec![-v, o]);
+            }
+        }
+        cl.push(vec![-y, -z]);
+        let mut text = format!("p cnf 38 {}\n", cl.len());
+        for c in &cl {
+            text.push_str(&c.iter().map(|l| l.to_string()).collect::<Vec<_>>().join(" "));
+            text.push_str(" 0\n");
+        }
+        for seed in 0..5 {
+            let mut p = swap_params(seed);
+            p.check = 1;
+            let (lits, _r, mut walk) = walk_text(&text, p);
+            assert_eq!((walk.m.ntables(), walk.m.t_rows.len()), (1, 6));
+            let distinct: std::collections::BTreeSet<u32> = walk.m.t_rows.iter().map(|&g| walk.m.t_class[g as usize]).collect();
+            assert_eq!(distinct.len(), 2, "two classes of three rows");
+            assert_eq!(run_all(&mut walk, 100_000), Stop::Found, "seed {seed}: a model");
+            assert!(satisfies(&walk.assignment(), &lits));
+            assert!(walk.swaps > 0);
+        }
+    }
+
+    #[test]
+    fn without_room_for_its_tables_the_walk_is_the_walk_without_them() {
+        let text = golfer(3, 3, 4, 0);
+        let (lits, mv) = literals(&text);
+        let r = read_all(&formula(&lits, mv)).expect("read");
+        let stop = AtomicBool::new(false);
+        let (mut t0, mut t1) = (0u64, 0u64);
+        let mut plain = Walk::build(&r, Params::prototype(7, 0), u64::MAX, &mut t0, &stop).expect("builds");
+        let asked = std::cell::Cell::new(0u64);
+        let no = |bytes: u64| {
+            asked.set(bytes);
+            false
+        };
+        let mut refused = Walk::build_with_room(&r, swap_params(7), u64::MAX, &mut t1, &stop, &no).expect("builds");
+        assert!(asked.get() > 0, "the guard was asked");
+        assert_eq!((refused.m.t_read, refused.m.ntables(), t1), (false, 0, t0), "nothing read, nothing charged");
+        assert_eq!(run_all(&mut plain, 2_000), run_all(&mut refused, 2_000));
+        assert_eq!((plain.steps(), plain.hash(), plain.work()), (refused.steps(), refused.hash(), refused.work()), "step for step");
+    }
+
+    #[test]
+    fn rows_a_gate_reads_are_classes_of_their_own() {
+        // Codex review round 3: a 4 x 4 table whose columns are the inputs,
+        // in row order, of a four-input gate y = ab | cd | a-b-c-d (17 to 20),
+        // and the clauses (17 | 18) (17 | -18). With one cell of a column
+        // true, y is true only when row 0 holds the column: rows are read by
+        // position, and a swap of any two of them changes the gate
+        let x = |r: usize, c: usize| (1 + 4 * r + c) as i64;
+        let mut cl: Vec<Vec<i64>> = Vec::new();
+        for r in 0..4 {
+            let row: Vec<i64> = (0..4).map(|c| x(r, c)).collect();
+            cl.push(row.clone());
+            for i in 0..4 {
+                for j in i + 1..4 {
+                    cl.push(vec![-row[i], -row[j]]);
+                }
+            }
+        }
+        for c in 0..4 {
+            let ins: Vec<i64> = (0..4).map(|r| x(r, c)).collect();
+            cl.push(ins.clone());
+            for bits in 0..16u32 {
+                let v: Vec<bool> = (0..4).map(|k| bits >> k & 1 == 1).collect();
+                let y = (v[0] && v[1]) || (v[2] && v[3]) || (v[0] && !v[1] && !v[2] && !v[3]);
+                let mut clause: Vec<i64> = ins.iter().zip(&v).map(|(&l, &b)| if b { -l } else { l }).collect();
+                clause.push(if y { 17 + c as i64 } else { -(17 + c as i64) });
+                cl.push(clause);
+            }
+        }
+        cl.push(vec![17, 18]);
+        cl.push(vec![17, -18]);
+        let mut text = format!("p cnf 20 {}\n", cl.len());
+        for c in &cl {
+            text.push_str(&c.iter().map(|l| l.to_string()).collect::<Vec<_>>().join(" "));
+            text.push_str(" 0\n");
+        }
+        for seed in 0..6 {
+            let mut p = swap_params(seed);
+            p.check = 1;
+            let (lits, _r, mut walk) = walk_text(&text, p);
+            assert_eq!(walk.m.ntables(), 1, "seed {seed}: the table is read");
+            for &g in &walk.m.t_rows {
+                assert_eq!(walk.m.t_class[g as usize], g, "seed {seed}: row {g} a class of its own");
+            }
+            assert_eq!(run_all(&mut walk, 2_000), Stop::Found, "seed {seed}: a model within 2,000 steps");
+            assert!(satisfies(&walk.assignment(), &lits));
+            assert_eq!(walk.null_swaps, 0);
+        }
+    }
+
+    #[test]
+    fn a_swap_walk_resumes_where_it_stopped() {
+        let text = golfer(3, 3, 4, 0);
+        let (_l, _r, mut one) = walk_text(&text, swap_params(6));
+        let (_l, _r, mut many) = walk_text(&text, swap_params(6));
+        let stop = AtomicBool::new(false);
+        let (mut t1, mut t2) = (0u64, 0u64);
+        one.p.max_steps = 500;
+        let s1 = one.run(u64::MAX, &mut t1, &stop);
+        many.p.max_steps = 500;
+        let s2 = loop {
+            let budget = t2 + 40;
+            let s = many.run(budget, &mut t2, &stop);
+            if s != Stop::Budget {
+                break s;
+            }
+        };
+        assert_eq!(s1, s2);
+        assert_eq!((one.steps(), one.hash(), one.swaps, t1), (many.steps(), many.hash(), many.swaps, t2));
     }
 
     #[test]
