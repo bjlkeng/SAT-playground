@@ -175,15 +175,18 @@ arithmetic pass, `structarithunfuse` and `structkara`, since
 because tests and tools turn `card` back on alone on top of the list).
 Since 2026-12-07 the matching pass is on, since 2026-12-11 cutting planes
 and circuit enumeration, since 2026-12-14 wide gates and subsumed XOR
-clauses, and since 2026-12-20 the parts pass `structparts`
-(`src/structparts.rs`). Disable both extensions explicitly when testing the
+clauses, since 2026-12-20 the parts pass `structparts`
+(`src/structparts.rs`), and since 2026-12-23 the five steps of 2026-12-21:
+`structexcl`, `factortwin`, `structpartscut`, `freewalkswap` and
+`carddemandcover` (3, both parts). Disable both extensions explicitly when testing the
 original circuit or parity engine on its own. The stock kissat path is
 `--structsym=0 --structparity=0 --structcount=0 --structarith=0
 --structsort=0 --structdiv=0 --structdd=0 --gauss=0 --card=0
 --structpoints=0 --freewalk=0 --ctlsplit=0 --structarithunfuse=0
 --structkara=0 --factorsize=5 --factoreffort=50 --structpair=0
 --carddemand=0 --structmatch=0 --structplanes=0 --structenum=0
---structenumwide=0 --gausssubsumed=0 --structparts=0`, which
+--structenumwide=0 --gausssubsumed=0 --structparts=0 --structexcl=0
+--factortwin=0 --structpartscut=0 --freewalkswap=0 --carddemandcover=0`, which
 `tools/parity.py`
 adds unless told `--structure` and the test helpers' `run`/`run_with_proof`
 add always
@@ -289,7 +292,7 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   Cards grew by plain doubling and a formula with 5,000 grids died in the
   stage under 28 MiB (`the_cover_choice_costs_no_run_its_life`).
 - **The demand check's caps chosen to make the bound smallest
-  (`src/cardcover.rs`; option `carddemandcover`, off by default, a bit mask:
+  (`src/cardcover.rs`; option `carddemandcover`, 3 by default since 2026-12-23, a bit mask:
   1 the maximal cliques, a greedy cover and a helper solver's cover, 2 the
   count reader's at-most-one constraints as caps; its own limit
   `carddemandcoverticks`; bead `SAT-playground-d96.51`; README, "Clique
@@ -557,7 +560,7 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   before the change.
 - **The matching with implied "not both" clauses (`src/structexcl.rs`, the
   probing; `src/structmatch.rs` `excl_work`, the rest; option `structexcl`,
-  off by default, with its own limit `structexclticks`; bead
+  on by default since 2026-12-23, with its own limit `structexclticks`; bead
   `SAT-playground-d96.47`; README, "Implied 'not both' clauses for the
   matching pass").** A step of the stage right behind the matching pass,
   with a guard of its own, skipped where an earlier pass refuted the
@@ -827,7 +830,7 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   on the same formulas.
 - **The split bound (`src/structparts.rs`: `cut_part`, `solve_cut`,
   `refute_cut`, `write_counter`, `Lifted`, `write_lifted`; option
-  `structpartscut`, off by default; bead `SAT-playground-d96.48`; README,
+  `structpartscut`, on by default since 2026-12-23; bead `SAT-playground-d96.48`; README,
   "The split bound").** Where every set of counted literals the parts pass
   tried ends in one part (or one that holds most of the formula), the part
   with the most clauses is cut along breadth-first layers and the clauses
@@ -1089,7 +1092,7 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   anchor sorts). A guessed matrix that fails is retried once with the
   refinement before the guesses, never used unverified.
 
-## The twin-block step (`src/twin.rs`, `factortwin`, off by default) — BINDING
+## The twin-block step (`src/twin.rs`, `factortwin`, on by default since 2026-12-23) — BINDING
 
 Not in kissat (bead `SAT-playground-d96.49`; README, "Twin blocks written
 with new variables"). A *short* clause has at most `factortwinsize` (3)
@@ -1155,7 +1158,13 @@ step's own line in mode 1 is what decides.
   of them is a clause of the formula or of an earlier accepted definition
   (its source says why that keeps the formula satisfiable), then drat-trim on
   the rest. Check a refutation through the step with it; `tools/proof_gate.py`
-  stays right and is only slow. Moving can change the check of a line that
+  stays right and is only slow. The harness does so by itself since 2026-12-23
+  (`tools/feature_ablation.py`, `_check_refutation`): a run whose output has a
+  `c factortwin` line with `blocks=` above 0 goes to `twin_gate.py`, every
+  other one to `proof_gate.py`. The rule reads `blocks=`, not the status: a
+  step that ends with `limit`, `no-room` or `stopped` after a round has
+  written blocks. So keep that field on the line, and its meaning.
+  `tools/smoke_test.sh` and `bench.sh` keep the plain gate. Moving can change the check of a line that
   stays (Codex review round 4): a RAT step on p is checked against every
   clause that holds -p, so the tool moves no definition with a literal m
   whose complement -m is the first literal of a line that stays before it
@@ -1204,7 +1213,7 @@ step's own line in mode 1 is what decides.
   (`log/twin-2026-12-21/seeds.py`), and `log/twin-2026-12-21/census.py` on a
   frozen build.
 
-## The swap moves of the free-choice walk (`src/freewalk.rs`: `read_tables`, `read_classes`, `apply_swap`, `undo_swap`, `share_clock`; `freewalkswap`, off by default) — BINDING
+## The swap moves of the free-choice walk (`src/freewalk.rs`: `read_tables`, `read_classes`, `apply_swap`, `undo_swap`, `share_clock`; `freewalkswap`, on by default since 2026-12-23) — BINDING
 
 Not in kissat (bead `SAT-playground-d96.87`; README, "Swap moves in the
 free-choice walk"). A *table* is a set of L exactly-one groups of the
@@ -1264,9 +1273,10 @@ of 18 with the walk's own rule of one false clause and 5% random moves).
   `freewalkswapreadticks` (100,000 K) and the build's budget also covers what the
   build has still to pay (the holders of every group at most); otherwise
   nothing is read or charged (`table_read=0`). (The reading's limit is
-  `freewalkswapreadticks`; `freewalkswapticks`, 0 by default, is the walk's
-  budget before the search when it read a table, in place of `freewalkticks`:
-  `freewalk::first_ticks`.) Its tables are asked of the
+  `freewalkswapreadticks`; `freewalkswapticks`, 46G ticks by default since
+  2026-12-23, is the walk's
+  budget before the search when it read a table, in place of `freewalkticks`,
+  and 0 gives it `freewalkticks`: `freewalk::first_ticks`.) Its tables are asked of the
   memory guard with `room::would_fit`, which counts no "no": a counted "no"
   raises the stop flag of the stage around the walk and would end the walk
   that runs without the option. In practice the stage's own question (a

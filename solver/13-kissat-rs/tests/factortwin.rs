@@ -1,5 +1,5 @@
 //! Twin blocks written with new variables (bead SAT-playground-d96.49,
-//! src/twin.rs, `--factortwin`, off by default): complete blocks of short
+//! src/twin.rs, `--factortwin`, on by default since 2026-12-23): complete blocks of short
 //! clauses read as twin classes of literals, each written with one new
 //! variable in kissat's initial preprocessing, before its own variable
 //! addition.
@@ -142,13 +142,20 @@ struct Limits<'a> {
 
 /// Run the solver with a model printed and the statistics. `stock`: on the
 /// stock kissat path (the step then runs among kissat's own steps alone);
-/// otherwise the binary's defaults.  The step is off unless `options` turn
-/// it on (it is off by default).
+/// otherwise the binary's defaults.
+///
+/// The step is off unless `options` turn it on, in both kinds of run: the
+/// stock list names `--factortwin=0`, and a run with the binary's defaults
+/// is given it here (the step is on by default since 2026-12-23, and these
+/// tests compare a run with the step to the same run without it). The later
+/// option wins. `the_step_is_on_by_default` runs the binary with no option.
 fn solve(cnf: &Path, options: &[&str], stock: bool, limits: Limits) -> Outcome {
     let mut cmd = Command::new(solver_bin());
     cmd.arg("-s");
     if stock {
         cmd.args(common::STOCK_PATH);
+    } else {
+        cmd.arg("--factortwin=0");
     }
     cmd.args(options).arg(cnf);
     if let Some(proof) = limits.proof {
@@ -358,6 +365,58 @@ fn without_a_block_the_search_is_the_one_without_the_step() {
             assert_same_search(&on, &off, on.number("work"), &what);
         }
     }
+}
+
+/// Run the binary with nothing but `options`, the formula and a proof file.
+fn shipped(cnf: &Path, proof: &Path, options: &[&str]) -> Outcome {
+    let mut cmd = Command::new(solver_bin());
+    cmd.arg("-s");
+    for key in common::SOLVER_ENV_VARS {
+        cmd.env_remove(key);
+    }
+    let out = cmd.args(options).arg(cnf).arg(proof).output().expect("run sat-solver");
+    Outcome { stdout: String::from_utf8_lossy(&out.stdout).into_owned(), stderr: String::from_utf8_lossy(&out.stderr).into_owned(), code: out.status.code().unwrap_or(-1) }
+}
+
+#[test]
+fn the_step_is_on_by_default() {
+    // (since 2026-12-23, the owner's call after the run of the five steps on
+    // the three tracks; bead SAT-playground-d96.105)  With no option at all
+    // the step runs: a toy with blocks is rewritten, with the answer, the
+    // step's line, the work and the proof of a run that is given
+    // --factortwin=1, and the gate accepts the proof; on a random formula
+    // the search is the one of a run with --factortwin=0, the work higher by
+    // the step's own. With the 0 there is no line.
+    let fx = Fixture::new("twin-default");
+    let told = |o: &Outcome| -> Vec<String> {
+        // (the step's line without its wall time)
+        let line = |l: &str| l.split_whitespace().filter(|kv| !kv.starts_with("ms=")).collect::<Vec<_>>().join(" ");
+        o.stdout.lines().filter(|l| l.starts_with("s ") || l.starts_with("c factortwin ") || l.starts_with("c workclock ")).map(line).collect()
+    };
+    for (m, k) in [(4usize, 0usize), (5, 0), (5, 2)] {
+        let what = format!("hierarchical({}, {}), no option", m, k);
+        let (vars, clauses) = hierarchical(m, k);
+        let cnf = fx.path("h.cnf");
+        write_cnf(&cnf, vars, &clauses);
+        let (plain, given, off) = (fx.path("plain.drat"), fx.path("given.drat"), fx.path("off.drat"));
+        let a = shipped(&cnf, &plain, &[]);
+        let b = shipped(&cnf, &given, &["--factortwin=1"]);
+        let c = shipped(&cnf, &off, &["--factortwin=0"]);
+        assert_eq!(a.field("status"), "rewritten", "{}: {:?}", what, a.line());
+        assert_eq!(told(&a), told(&b), "{}", what);
+        assert_eq!(fs::read(&plain).unwrap(), fs::read(&given).unwrap(), "{}: the proof", what);
+        assert_eq!(a.answer(), "UNSATISFIABLE", "{}", what);
+        assert_eq!(gate(&cnf, &plain), "ok", "{}: the gate", what);
+        assert!(c.line().is_none(), "{}: a line with --factortwin=0", what);
+        assert_eq!(c.answer(), "UNSATISFIABLE", "{}: the run with the step off", what);
+    }
+    let clauses = random_3sat(200, 852, 2);
+    let cnf = fx.path("r.cnf");
+    write_cnf(&cnf, 200, &clauses);
+    let a = shipped(&cnf, &fx.path("ra.drat"), &[]);
+    let c = shipped(&cnf, &fx.path("rc.drat"), &["--factortwin=0"]);
+    assert_eq!(a.field("status"), "none", "{:?}", a.line());
+    assert_same_search(&a, &c, a.number("work"), "random 3-SAT, no option");
 }
 
 #[test]

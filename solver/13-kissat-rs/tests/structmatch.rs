@@ -169,14 +169,17 @@ struct Limits<'a> {
 /// The pass is off unless `options` turn it on: the stock list names it, and
 /// a run with the shipped defaults is given `--structmatch=0` here (the pass
 /// is on by default since 2026-12-07, and these tests compare a run with the
-/// pass to the same run without it). The later option wins.
+/// pass to the same run without it). So is `--structexcl=0`: that step is on
+/// by default since 2026-12-23, comes right behind this pass and makes the
+/// same argument with implied pairs too, so it would refute these seatings in
+/// the runs that are meant to be without the pass. The later option wins.
 /// `the_pass_is_on_by_default` runs the binary with no option.
 fn solve(cnf: &Path, options: &[&str], stock: bool, limits: Limits) -> Outcome {
     let mut cmd = Command::new(solver_bin());
     if stock {
         cmd.args(common::STOCK_PATH);
     } else {
-        cmd.arg("--structmatch=0");
+        cmd.args(["--structmatch=0", "--structexcl=0"]);
     }
     cmd.args(options).arg(cnf);
     if let Some(proof) = limits.proof {
@@ -340,7 +343,7 @@ fn with_the_shipped_defaults_the_pass_refutes_what_the_others_leave() {
     // a seating the other passes of the shipped defaults do not refute in
     // the stage (the ring they do: the counting pass comes first there, and
     // this pass then says so): the pass does, with every other pass and
-    // engine on
+    // engine on but `structexcl`, which `solve` turns off
     let fx = Fixture::new("match-shipped");
     for (guests, chairs) in [(5usize, 4usize), (9, 8)] {
         let (vars, clauses) = twice(guests, chairs);
@@ -384,8 +387,12 @@ fn the_pass_is_on_by_default() {
     let told = |o: &Outcome| -> Vec<String> {
         o.stdout.lines().filter(|l| l.starts_with("s ") || l.starts_with("c structmatch ") || l.starts_with("c workclock ")).map(str::to_string).collect()
     };
-    // (small enough for the search: the run with the pass off has to refute
-    // the seating by itself)
+    // (small enough that the run with the pass off refutes the seating too,
+    // by other means: the cutting-planes pass on by default since 2026-12-11,
+    // or kissat's own preprocessing. `structexcl`, the step behind the pass,
+    // makes the same argument as the pass, so it is off in that run; where
+    // the seating fits it stays on, since the two searches and their work are
+    // compared)
     for (guests, chairs) in [(5usize, 4usize), (4, 4), (7, 6), (6, 6)] {
         let what = format!("{} guests, two variables a chair, {} chairs, no option", guests, chairs);
         let (vars, clauses) = twice(guests, chairs);
@@ -395,7 +402,8 @@ fn the_pass_is_on_by_default() {
         let (plain, given, off) = (fx.path(&format!("{}.plain.drat", name)), fx.path(&format!("{}.given.drat", name)), fx.path(&format!("{}.off.drat", name)));
         let a = shipped(&cnf, &plain, &[]);
         let b = shipped(&cnf, &given, &["--structmatch=1"]);
-        let c = shipped(&cnf, &off, &["--structmatch=0"]);
+        let without: &[&str] = if guests > chairs { &["--structmatch=0", "--structexcl=0"] } else { &["--structmatch=0"] };
+        let c = shipped(&cnf, &off, without);
         assert!(a.line().is_some(), "{}: no line of the pass", what);
         assert!(c.line().is_none(), "{}: a line with --structmatch=0", what);
         assert_eq!(told(&a), told(&b), "{}", what);

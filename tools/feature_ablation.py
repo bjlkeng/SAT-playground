@@ -382,7 +382,13 @@ def preflight(args) -> None:
     if getattr(args, "verify", False):
         drat = "yes" if DRAT_TRIM else "MISSING (UNSAT->no-checker; run tools/setup_checkers.sh)"
         sat_ok = "yes" if VERIFY_SAT.is_file() else "MISSING"
-        print(f"[preflight] verify=on  sat_checker={sat_ok}  drat_trim={drat}", flush=True)
+        # built here once, not by the first of many jobs that need it
+        try:
+            twin = "yes" if twin_gate.tool() else "MISSING"
+        except Exception as e:
+            twin = (f"NOT BUILT ({e.__class__.__name__}; tools/twin-check): a refutation after a block "
+                    "rewriting is checked by proof_gate.py alone and may end as checker-timeout")
+        print(f"[preflight] verify=on  sat_checker={sat_ok}  drat_trim={drat}  twin_check={twin}", flush=True)
     else:
         print("[preflight] verify=off (--no-verify): answers trusted, proofs deleted unchecked", flush=True)
 
@@ -924,6 +930,7 @@ def pick_baseline(tags: list[str], explicit: str) -> str:
 VERIFY_SAT = ROOT / "tools" / "verify_sat.py"
 sys.path.insert(0, str(ROOT / "tools"))
 import proof_gate  # noqa: E402  (the UNSAT checker, shared with validate_solver_result.py)
+import twin_gate  # noqa: E402  (the same checks for a refutation after a block rewriting)
 
 
 def _find_drat_trim() -> str | None:
@@ -934,6 +941,30 @@ def _find_drat_trim() -> str | None:
 
 
 DRAT_TRIM = _find_drat_trim()
+# solver 13's line for a run in which the twin-block step (option factortwin) wrote a block with a
+# new variable: status=rewritten, or, when a later round was cut, limit, no-room or stopped
+REWRITTEN = re.compile(r"^c factortwin status=\S.* blocks=[1-9]", re.M)
+
+
+def _check_refutation(cnf_path: Path, proof: Path, stdout_text: str, timeout: float) -> str:
+    """The proof check of an UNSATISFIABLE answer: tools/proof_gate.py's verdict.
+
+    One kind of run goes through tools/twin_gate.py instead: a run whose own output says that the
+    twin-block step rewrote its formula (REWRITTEN). Its proof defines a new variable for every
+    block, and drat-trim walks every clause it holds for each of those definitions, hours on a
+    formula of 13 million clauses. twin_gate checks the definitions itself, moves them into the
+    formula and hands the rest to drat-trim; its verdicts are the gate's. Every other run is
+    checked as before (the owner's call of 2026-12-22: "only for those instances"; bead
+    SAT-playground-d96.91). When twin_gate could not run (checker-error: its helper program is not
+    built, say), the gate itself gets the time that is left.
+    """
+    if REWRITTEN.search(stdout_text or ""):
+        started = time.monotonic()
+        verdict, _line = twin_gate.check(cnf_path, proof, timeout=timeout)
+        if not verdict.startswith("checker-error"):
+            return verdict
+        timeout = max(1.0, timeout - (time.monotonic() - started))
+    return proof_gate.check_unsat(cnf_path, proof, timeout=timeout)
 
 
 def _verify_result(result: str, cnf_path: Path, odir: Path, stdout_text: str,
@@ -945,7 +976,9 @@ def _verify_result(result: str, cnf_path: Path, odir: Path, stdout_text: str,
              budget of 2x the solver's wall limit (verification runs off the timed path, so a
              slow-to-check-but-valid proof costs checker wall, not the cell's time_s; the 2x
              cap still bounds a sweep's tail and still surfaces pathological proofs as
-             checker-timeout = correctness failure).
+             checker-timeout = correctness failure). A run whose formula solver 13's twin-block
+             step rewrote is checked by tools/twin_gate.py, in the same budget
+             (_check_refutation).
     Anything else (TIMEOUT / UNKNOWN_rc*) has nothing to check.
 
     Returns one of: ok | FAIL | no-proof | no-checker | checker-timeout | checker-error | skip.
@@ -963,7 +996,7 @@ def _verify_result(result: str, cnf_path: Path, odir: Path, stdout_text: str,
             # tools/proof_gate.py: drat-trim on a stock proof; with the structure
             # pass's artifacts next to it, VeriPB on the pass's proof and drat-trim
             # on the extended formula (plan section 11, 2026-10-07)
-            verdict = proof_gate.check_unsat(cnf_path, odir / "proof.out", timeout=2 * solver_timeout)
+            verdict = _check_refutation(cnf_path, odir / "proof.out", stdout_text, 2 * solver_timeout)
             if verdict == "ok" or verdict in ("no-proof", "no-checker", "checker-timeout"):
                 return verdict
             if verdict.startswith("checker-error"):
@@ -1419,6 +1452,42 @@ def selftest() -> int:
             end_to_end = f"the answer check of a real run starts on its job's core ({solver_dir})"
         else:
             end_to_end = f"no built solver in {solver_dir}, the end-to-end check was skipped"
+        # which checker a refutation goes to: tools/twin_gate.py only when the run's output says the
+        # twin-block step rewrote the formula, and the plain gate when twin_gate could not run
+        saved_gates = twin_gate.check, proof_gate.check_unsat
+        try:
+            asked = []
+            twin_says = ["ok"]
+
+            def fake_twin(cnf, proof, timeout=0, workdir=None):
+                asked.append(("twin", timeout))
+                return twin_says[0], ""
+
+            def fake_plain(cnf, proof, timeout=0, **kw):
+                asked.append(("plain", timeout))
+                return "FAIL:the plain gate"
+
+            twin_gate.check, proof_gate.check_unsat = fake_twin, fake_plain
+            unsat = "s UNSATISFIABLE\n"
+            line = "c factortwin status=%s size=3 read=120 candidates=2 rounds=1 blocks=%d removed=0\n" + unsat
+            wrote = line % ("rewritten", 12)
+            for text, says, want, order in (
+                    (wrote, "ok", "ok", ["twin"]),
+                    (wrote, "checker-timeout", "checker-timeout", ["twin"]),
+                    (wrote, "FAIL:drat-trim rejected the proof", "FAIL", ["twin"]),
+                    (wrote, "checker-error:twin-check ()", "FAIL", ["twin", "plain"]),
+                    (line % ("limit where=classes", 3), "ok", "ok", ["twin"]),   # cut after a round
+                    (line % ("limit where=verify", 0), "ok", "FAIL", ["plain"]),
+                    (line % ("none where=share", 0), "ok", "FAIL", ["plain"]),
+                    (line % ("report", 0), "ok", "FAIL", ["plain"]),
+                    (unsat, "ok", "FAIL", ["plain"])):
+                asked.clear()
+                twin_says[0] = says
+                got = saved_verify("UNSATISFIABLE", Path("x.cnf"), Path("."), text, 100)
+                assert got == want and [a[0] for a in asked] == order, (text, says, got, asked)
+                assert asked[0][1] == 200 and all(199 <= a[1] <= 200 for a in asked), asked
+        finally:
+            twin_gate.check, proof_gate.check_unsat = saved_gates
         # one more try with more memory: a stand-in solver that dies as a solver does on a failed
         # allocation while its address-space limit is under 20 GB, and answers above it
         saved_retry = dict(MEM_RETRY)
@@ -1462,7 +1531,8 @@ def selftest() -> int:
         CORES, _verify_result = saved_cores, saved_verify
     print(f"selftest ok: a job's processes keep to its core's threads "
           f"({', '.join(f'{c}: {sorted(core_threads(c))}' for c in numa_balanced_cores(2))}); {end_to_end}; "
-          f"a run that dies on memory is run once more with the larger limit and recorded")
+          f"a run that dies on memory is run once more with the larger limit and recorded; "
+          f"a refutation goes to tools/twin_gate.py after a block rewriting and to tools/proof_gate.py otherwise")
     return 0
 
 
@@ -1482,7 +1552,9 @@ def main() -> int:
     ap.add_argument("--half", default="", help="restrict --seedgate to 'easy' or 'hard' half")
     ap.add_argument("--verify", action=argparse.BooleanOptionalAction, default=True,
                     help="independently verify each answer before deleting its scratch: SAT models via "
-                         "tools/verify_sat.py, UNSAT DRAT proofs via drat-trim; records a 'verified' TSV "
+                         "tools/verify_sat.py, UNSAT DRAT proofs via tools/proof_gate.py (drat-trim, and "
+                         "VeriPB for the structure passes' part), or via tools/twin_gate.py for a run whose "
+                         "formula the twin-block step rewrote; records a 'verified' TSV "
                          "column and flags FAILs. --no-verify skips it for max throughput (default: on).")
     ap.add_argument("--suite", default=None,
                     help="benchmark suite for --seedgate/--arm: a name ('sat-comp-2025-medium'), a "

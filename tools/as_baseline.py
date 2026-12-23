@@ -84,8 +84,9 @@ FIELDS = ["cell"] + EXACT_FIELDS + ["ncounters", "maxrss_kb", "wall_s"]
 SECTION_RE = re.compile(r"^c ---- \[ (.+?) \] -+$")
 STAT_RE = re.compile(r"^c ([a-z_0-9]+):\s+(\d+)")
 ROW_TIME_RE = re.compile(r"^\d+\.\d\d$")
-# a wall time on an exit line (the free-choice walk prints walk_ms and build_ms)
-MS_RE = re.compile(r"^([a-z_]+_ms)=\d+$")
+# a wall time on an exit line (the free-choice walk prints walk_ms, build_ms and table_us, the
+# twin-block step and the input enumeration a plain ms)
+MS_RE = re.compile(r"^((?:[a-z_]+_)?[mu]s)=\d+$")
 
 
 def stock_options():
@@ -631,6 +632,9 @@ def cmd_selftest(_args):
     wide = [line.replace("seconds switched rate", "seconds   switched  rate") for line in a]
     assert normalize(wide, ["/x/p.out", "/x/a.cnf"]) == na, "header spacing must not show"
     assert normalize(["c freewalk steps=5 walk_ms=12 forms=3"], []) == ["c freewalk steps=5 walk_ms=<t> forms=3"]
+    assert normalize(["c factortwin status=none work=617000 ms=12"], []) == ["c factortwin status=none work=617000 ms=<t>"]
+    assert normalize(["c freewalk table_work=46 table_us=27 bonus=3 terms=12"], []) \
+        == ["c freewalk table_work=46 table_us=<t> bonus=3 terms=12"], "only the wall time goes"
     assert na != nc, "a changed counter must show"
     assert counters_of(a) == {"conflicts": 7} and counters_of(c) == {"conflicts": 8}
     assert any("structure pass" in line for line in na), "pass lines stay"
@@ -682,7 +686,8 @@ def cmd_selftest(_args):
     opts = stock_options()
     assert "--gauss=0" in opts and "--card=0" in opts and "--freewalk=0" in opts and "--ctlsplit=0" in opts, opts
     # kissat's own value of an option whose default the solver changed (2026-12-04)
-    assert "--factorsize=5" in opts and "--factoreffort=50" in opts and "--structkara=0" in opts and "--structarithunfuse=0" in opts and "--structpair=0" in opts and "--carddemand=0" in opts and "--structmatch=0" in opts and "--structplanes=0" in opts and "--structenum=0" in opts and "--structenumwide=0" in opts and "--gausssubsumed=0" in opts and "--structparts=0" in opts, opts
+    assert "--factorsize=5" in opts and "--factoreffort=50" in opts and "--structkara=0" in opts and "--structarithunfuse=0" in opts and "--structpair=0" in opts and "--carddemand=0" in opts and "--structmatch=0" in opts and "--structplanes=0" in opts and "--structenum=0" in opts and "--structenumwide=0" in opts and "--gausssubsumed=0" in opts and "--structparts=0" in opts
+    assert all(x in opts for x in ("--structexcl=0", "--factortwin=0", "--structpartscut=0", "--freewalkswap=0", "--carddemandcover=0")), opts
     print(f"selftest ok ({len(opts)} stock options: {' '.join(opts)})")
     return 0
 

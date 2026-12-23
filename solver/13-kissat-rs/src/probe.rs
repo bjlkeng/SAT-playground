@@ -95,7 +95,8 @@ fn probe_initially_round(solver: &mut Solver) {
         crate::substitute::substitute(solver, false);
     }
     // Not in kissat: twin blocks written with new variables, before
-    // kissat's own variable addition (src/twin.rs; off by default)
+    // kissat's own variable addition (src/twin.rs; on by default since
+    // 2026-12-23, off on the stock path)
     if solver.options.factortwin != 0 {
         crate::twin::twin(solver);
     }

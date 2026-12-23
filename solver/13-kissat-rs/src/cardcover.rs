@@ -1,6 +1,7 @@
-//! Not in kissat (bead SAT-playground-d96.51; option `carddemandcover`, off by
-//! default). The at-most-one constraints of the count engine's demand check
-//! (src/card.rs, `build_demand`), chosen to make the bound smallest.
+//! Not in kissat (bead SAT-playground-d96.51; option `carddemandcover`, on by
+//! default since 2026-12-23, both parts, the owner's call). The at-most-one
+//! constraints of the count engine's demand check (src/card.rs,
+//! `build_demand`), chosen to make the bound smallest.
 //!
 //! The demand check adds a recovered cardinality constraint "at least `need` of
 //! these literals" up against at-most-one constraints over its literals, its

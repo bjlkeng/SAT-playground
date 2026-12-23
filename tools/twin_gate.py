@@ -108,7 +108,7 @@ def check(cnf, proof, timeout: float = 3600.0, workdir=None) -> tuple[str, str]:
                 with pg.open_cnf(cnf) as src, open(base, "wb") as dst:
                     shutil.copyfileobj(src, dst)
             fplus, pplus = os.path.join(d, "fplus.cnf"), os.path.join(d, "pplus.proof")
-            p = subprocess.run([tool(), base, str(proof), fplus, pplus], capture_output=True, text=True, timeout=timeout)
+            p = subprocess.run([tool(), base, str(proof), fplus, pplus], capture_output=True, text=True, timeout=left())
             line = (p.stdout or "").strip().splitlines()[-1] if (p.stdout or "").strip() else ""
             if p.returncode != 0 or " binary=" not in line:
                 return f"checker-error:twin-check ({(p.stderr or '').strip()[:120]})", line

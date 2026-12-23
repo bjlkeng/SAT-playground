@@ -1,5 +1,5 @@
 //! Not in kissat: swap moves on two-way tables in the free-choice walk
-//! (`freewalkswap`, off by default; src/freewalk.rs `read_tables` and
+//! (`freewalkswap`, on by default since 2026-12-23; src/freewalk.rs `read_tables` and
 //! `apply_swap`; bead SAT-playground-d96.87; solver README "Swap moves in the
 //! free-choice walk"). Off, the run is the run without the option. On, where
 //! no table is read, the walk and the search are the ones without it, step
@@ -186,8 +186,8 @@ fn walk_fields(stdout: &str) -> BTreeMap<String, String> {
     walk_line(stdout).into_iter().filter(|(k, _)| !k.ends_with("_ms") && !k.ends_with("_us")).collect()
 }
 
-/// With the option off (its default), the walk's line carries none of the
-/// option's fields. (That the build with the option off is the build before
+/// With the option off (the stock list these tests run on gives the 0), the
+/// walk's line carries none of the option's fields. (That the build with the option off is the build before
 /// it is shown by `tools/as_baseline.py`, old binary against new, every exact
 /// field: `log/swapwalk-2026-12-21/asb/`; a test of one binary cannot.)
 #[test]
@@ -198,10 +198,39 @@ fn off_the_walk_line_has_no_field_of_the_option() {
     write(&cnf, vars, &clauses);
     let none = run(&cnf, &["--freewalk=1"], &[]);
     let off = run(&cnf, &["--freewalk=1", "--freewalkswap=0"], &[]);
-    common::assert_same_trajectory(&none, &off, "freewalkswap=0 v no option");
+    common::assert_same_trajectory(&none, &off, "freewalkswap=0 v the stock list");
     assert_eq!(walk_fields(&none.stdout), walk_fields(&off.stdout));
     // and the walk's line has no field of the option
     let line = walk_line(&off.stdout);
+    assert!(!line.contains_key("tables") && !line.contains_key("swaps"), "{:?}", line);
+}
+
+#[test]
+fn the_swap_moves_are_on_by_default() {
+    // (since 2026-12-23, the owner's call after the run of the five steps on
+    // the three tracks; bead SAT-playground-d96.105)  The binary's defaults
+    // without the cutting-planes pass, which comes before the walk and finds
+    // a model of a toy this small: the walk reads a table a week, moves by
+    // swaps and answers the golfer formula, step for step the run that is
+    // given --freewalkswap=1; with the 0 the walk's line has no field of the
+    // option.
+    let fx = Fixture::new("swap-default");
+    let (vars, clauses) = golfer(3, 3, 4);
+    let cnf = fx.path("golfer.cnf");
+    write(&cnf, vars, &clauses);
+    let plain = solve(&cnf, &["--structplanes=0"], false, None);
+    check_model(&plain.stdout, &clauses, vars, "no option");
+    let line = walk_line(&plain.stdout);
+    assert_eq!((line["status"].as_str(), num(&line, "tables")), ("found", 4), "{:?}", line);
+    assert!(num(&line, "swaps") > 0, "{:?}", line);
+    let given = solve(&cnf, &["--structplanes=0", "--freewalkswap=1"], false, None);
+    assert_eq!(walk_fields(&plain.stdout), walk_fields(&given.stdout), "no option v --freewalkswap=1");
+    let work = |o: &Outcome| o.stdout.lines().rev().find(|l| l.starts_with("c workclock ")).map(str::to_string);
+    assert!(work(&plain).is_some());
+    assert_eq!(work(&plain), work(&given), "the work clock");
+    let zero = solve(&cnf, &["--structplanes=0", "--freewalkswap=0"], false, None);
+    check_model(&zero.stdout, &clauses, vars, "--freewalkswap=0");
+    let line = walk_line(&zero.stdout);
     assert!(!line.contains_key("tables") && !line.contains_key("swaps"), "{:?}", line);
 }
 

@@ -977,8 +977,8 @@ fn where_the_readers_limit_cut_the_reading_short_the_pass_reads_again() {
 }
 
 // ---------------------------------------------------------------------------
-// The split bound (option `structpartscut`, off by default; bead
-// SAT-playground-d96.48). Where the constraint's literals lie in one part, the
+// The split bound (option `structpartscut`, on by default since 2026-12-23;
+// bead SAT-playground-d96.48). Where the constraint's literals lie in one part, the
 // part is cut along breadth-first layers, the clauses across are left out, and
 // the sides are bounded as parts are. A refutation's proof is in two places:
 // the counters and the sum in the stage's VeriPB file, the helper's lines in
@@ -992,9 +992,10 @@ fn cut_text(stdout: &str) -> Option<String> {
 }
 
 #[test]
-fn the_split_bound_is_off_by_default() {
-    // the path of 16 under "at least 9": one part, and without the option no
-    // cut is looked for; the 0 is the run with no option, field for field
+fn off_the_split_bound_looks_for_no_cut_and_it_is_on_by_default() {
+    // the path of 16 under "at least 9": one part. The stock list of these
+    // tests gives --structpartscut=0: no cut is looked for, and the run is
+    // the one that is given the 0 once more, field for field
     let fx = Fixture::new("cut-off");
     let (n, cl) = formula(&[path(1, 16)], 16, 9, false);
     let cnf = fx.path("p.cnf");
@@ -1003,11 +1004,21 @@ fn the_split_bound_is_off_by_default() {
     assert_eq!(pass_status(&plain.stdout), "one-part", "{}", pass_line(&plain.stdout));
     assert_eq!(cut_text(&plain.stdout), None, "a cut field without the option");
     let zero = run(&cnf, &["--card=1", ON, "--structpartscut=0"], &[]);
-    common::assert_same_trajectory(&plain, &zero, "--structpartscut=0 against no option");
+    common::assert_same_trajectory(&plain, &zero, "--structpartscut=0 against the stock list");
     assert_eq!(pass_line(&plain.stdout), pass_line(&zero.stdout));
-    // the binary's defaults have it off too
+    // on by default since 2026-12-23, the owner's call (bead d96.105): the
+    // binary's defaults (without the cutting-planes pass, which comes before
+    // this one and refutes a formula this small) cut the path and refute the
+    // formula, and are the run that is given the option
     let shipped = run_shipped(&cnf, &["--structplanes=0"], &[]);
-    assert_eq!(cut_text(&shipped.stdout), None, "{}", pass_line(&shipped.stdout));
+    assert_eq!(pass_status(&shipped.stdout), "refuted", "{}", pass_line(&shipped.stdout));
+    assert_eq!(cut_text(&shipped.stdout).as_deref(), Some("taken"), "{}", pass_line(&shipped.stdout));
+    let named = run_shipped(&cnf, &["--structplanes=0", CUT], &[]);
+    common::assert_same_trajectory(&shipped, &named, "no option against --structpartscut=1");
+    assert_eq!(pass_line(&shipped.stdout), pass_line(&named.stdout));
+    // and with the 0 they look for no cut
+    let off = run_shipped(&cnf, &["--structplanes=0", "--structpartscut=0"], &[]);
+    assert_eq!(cut_text(&off.stdout), None, "{}", pass_line(&off.stdout));
 }
 
 #[test]

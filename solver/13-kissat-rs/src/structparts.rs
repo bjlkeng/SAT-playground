@@ -82,7 +82,8 @@
 //! written; CONVENTIONS, "The parts pass", (8)). A charge the limit does
 //! not cover ends the pass with nothing derived.
 //!
-//! The split bound (option `structpartscut`, off by default; bead
+//! The split bound (option `structpartscut`, on by default since
+//! 2026-12-23, the owner's call; bead
 //! SAT-playground-d96.48). Where every set of counted literals that was
 //! tried ends in one part, or in a part that holds most of the formula, the
 //! part with the most clauses is cut (`cut_part`): a breadth-first search over
@@ -166,6 +167,7 @@ const HELPER: &[(&str, i32)] = &[
     ("preprocess", 0),
     ("factor", 0),
     ("preprocessfactor", 0),
+    ("factortwin", 0),
     ("structsym", 0),
     ("structsymext", 0),
     ("structpoints", 0),

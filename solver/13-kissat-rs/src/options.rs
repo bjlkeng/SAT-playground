@@ -121,12 +121,19 @@ kissat_options! {
     (carddemand, 1, 0, 1, "card engine: counts as rows against at-most-one groups, read once at the root"),
     // Not in kissat (bead SAT-playground-d96.51, 2026-12-21; src/cardcover.rs):
     // the at-most-one constraints of that read chosen to make the bound
-    // smallest. A bit mask, off by default: 1 the maximal cliques of the "not
+    // smallest. A bit mask: 1 the maximal cliques of the "not
     // both" clauses over the counts' literals, a greedy cover, and where that
     // cover is not short a helper solver's cover by fewer cliques; 2 the count
     // reader's at-most-one constraints as caps too. carddemandcoverticks is
     // the work limit of the clique search and the helper's questions.
-    (carddemandcover, 0, 0, 3, "card engine: caps of that read chosen to make the bound smallest (1 cliques, 2 the reader's at-most-one constraints)"),
+    // Both parts are on by default since 2026-12-23, the owner's call of
+    // 2026-12-22 ("1. All 5 on by default"; bead d96.105) after the run of
+    // the five steps of 2026-12-21 together on the 1,169 formulas of the
+    // 2023, 2024 and 2025 tracks (bead d96.104, README "The five steps of
+    // 2026-12-21 together"): 1,016 solved against 995; of the 21 gains with a
+    // cause 2 are this step's, for 0.2G work units of its own over them all.
+    // The stock path gives --carddemandcover=0.
+    (carddemandcover, 3, 0, 3, "card engine: caps of that read chosen to make the bound smallest (1 cliques, 2 the reader's at-most-one constraints)"),
     (carddemandcoverticks, 20_000, 0, i32::MAX, "card engine: work limit of that choice (K)"),
     (carddemandticks, 20_000, 0, i32::MAX, "card engine: work limit of that read (K)"),
     (cardeffort, 50, 0, 100_000, "card engine work cap (per mille of search ticks, 0 none)"),
@@ -254,14 +261,20 @@ kissat_options! {
     // Not in kissat (src/twin.rs; bead SAT-playground-d96.49): complete
     // blocks of short clauses read as twin classes of literals and written
     // with one new variable each, in the initial preprocessing right before
-    // kissat's own variable addition; off by default. 1 writes them, 2 only
-    // screens and reports (for a census). It runs only with factor on.
+    // kissat's own variable addition. 1 writes them, 2 only screens and
+    // reports (for a census). It runs only with factor on. On by default
+    // since 2026-12-23, the owner's call after the run of the five steps
+    // (see carddemandcover): 6 of the 21 gains, a search changed on 23 of the
+    // 1,169 formulas, and at most 9.3 s where it writes nothing (107 million
+    // short clauses). A refutation after a rewrite may need
+    // tools/twin_gate.py in place of tools/proof_gate.py to be checked in
+    // reasonable time. The stock path gives --factortwin=0.
     // factortwinmin is the fewest clauses a block must remove,
     // factortwinrounds the most rounds, factortwinshare the share of the
     // short clauses (per mille) the screen's blocks must remove before any
     // is written, factortwinsize the longest clause read, factortwinticks
     // its own work limit in thousands of ticks
-    (factortwin, 0, 0, 2, "twin blocks written with new variables (2 = report only)"),
+    (factortwin, 1, 0, 2, "twin blocks written with new variables (2 = report only)"),
     (factortwinmin, 16, 1, i32::MAX, "twin blocks: fewest clauses a block removes"),
     (factortwinrounds, 16, 1, 1000, "twin blocks: most rounds"),
     (factortwinshare, 100, 0, i32::MAX, "twin blocks: least share of short clauses removed (per mille)"),
@@ -324,8 +337,10 @@ kissat_options! {
     (freewalksmooth, 3, 0, 1_000_000, "free-choice walk weight smoothing interval"),
     (freewalksteps, 0, 0, i32::MAX, "free-choice walk step limit (0 none)"),
     // Not in kissat (2026-12-21, bead SAT-playground-d96.87): swap moves on
-    // two-way tables in the free-choice walk, off by default. With it the
-    // walk's build reads tables: exactly-one groups as rows and constraint
+    // two-way tables in the free-choice walk; on by default since
+    // 2026-12-23, the owner's call after the run of the five steps (see
+    // carddemandcover): 7 of the 21 gains, all social golfer tables. With it
+    // the walk's build reads tables: exactly-one groups as rows and constraint
     // clauses as columns, each column holding one member of every row, every
     // member in one column, as many columns as rows (the social golfer
     // tables: per week, slots and players). Each table starts as a
@@ -341,12 +356,19 @@ kissat_options! {
     // higher by the reading's work exactly. freewalkswapreadticks is the most
     // the reading may cost (K); a reading that would cost more is not done.
     // freewalkswapticks is the walk's budget before the search (placement 1)
-    // when it read a table, in K; 0 (the default) gives it freewalkticks, as
-    // any walk.
-    (freewalkswap, 0, 0, 1, "free-choice walk swap moves on two-way tables"),
+    // when it read a table, in K: 46G ticks, 30 to 32 minutes at the 23.9 to
+    // 25.1 million ticks a second such walks did in the run of the five steps
+    // (32 runs at a time); the owner's call of 2026-12-22 ("Set the time limit
+    // for swap search to 30 mins"). So in a run of 30 minutes the walk has the
+    // whole run, as it had there, and in a longer one the search gets its turn
+    // after it. 0 gives such a walk freewalkticks, as any walk. Of 21 runs of
+    // the seven hard golfer tables 17 find a model with 40G ticks and with
+    // the whole run, 10 with freewalkticks. The stock path gives
+    // --freewalkswap=0, and without a table the option is not used.
+    (freewalkswap, 1, 0, 1, "free-choice walk swap moves on two-way tables"),
     (freewalkswapreadticks, 100_000, 0, i32::MAX, "free-choice walk table reading work limit (K)"),
     (freewalkswaptenure, 10, 0, 1_000_000, "free-choice walk swap tabu tenure (steps)"),
-    (freewalkswapticks, 0, 0, i32::MAX, "free-choice walk budget with tables read (K, 0 freewalkticks)"),
+    (freewalkswapticks, 46_000_000, 0, i32::MAX, "free-choice walk budget with tables read (K, 0 freewalkticks)"),
     (freewalktest, 1, 1, 3, "free-choice walk cells: 1 strict, 2 loose, 3 broad"),
     (freewalkticks, 7_200_000, 0, i32::MAX, "free-choice walk budget run first (K)"),
     (freewalkturn, 10_000, 1, i32::MAX, "free-choice walk turn length (K)"),
@@ -584,10 +606,13 @@ kissat_options! {
     // matching is not short, by the most neighbours among the open
     // candidates. A shortage is refuted with the implied pairs as rup lines
     // of the VeriPB proof, each derived again by propagation over the whole
-    // input first. Off by default, a step after the matching pass;
-    // structexclticks is its own work limit, counted from where the earlier
-    // passes stopped
-    (structexcl, 0, 0, 1, "structure pass: the matching with exclusions implied by propagation"),
+    // input first. A step after the matching pass, on by default since
+    // 2026-12-23, the owner's call after the run of the five steps (see
+    // carddemandcover): 5 of the 21 gains, and where it finds nothing 18 ms
+    // in the middle and 8.4 s at the most. structexclticks is its own work
+    // limit, counted from where the earlier passes stopped. The stock path
+    // gives --structexcl=0
+    (structexcl, 1, 0, 1, "structure pass: the matching with exclusions implied by propagation"),
     (structexclticks, 20_000, 0, i32::MAX, "structure pass: implied-pairs work limit (K)"),
     (structkara, 1, 0, 1, "structure pass: a Karatsuba side for the arithmetic pass"),
     // the matching pass (bead SAT-playground-d96.24, 2026-12-06,
@@ -653,7 +678,11 @@ kissat_options! {
     (structparts, 1, 0, 1, "structure pass: a cardinality constraint over separate parts, bounded part by part"),
     // Not in kissat (bead SAT-playground-d96.48, 2026-12-21; src/structparts.rs,
     // `cut_part`, `solve_cut`): the split bound, an extension of the parts
-    // pass, off by default.
+    // pass; on by default since 2026-12-23, the owner's call after the run of
+    // the five steps (see carddemandcover): 1 of the 21 gains
+    // (1-ZC-512-K-67), and its whole limit, 8 to 10 minutes, on five
+    // formulas that neither arm solved. The stock path gives
+    // --structpartscut=0.
     // Where the parts pass finds the constraint's literals in one part (or in
     // a part that holds most of the formula), that part is cut along the
     // layers of a breadth-first search over its variables: the clauses that
@@ -669,7 +698,7 @@ kissat_options! {
     // question gets three quarters of what is left), and on formulas whose
     // bound needs a question the helper does not answer it is what the step
     // costs.
-    (structpartscut, 0, 0, 1, "structure pass: parts, the split bound across a small breadth-first cut"),
+    (structpartscut, 1, 0, 1, "structure pass: parts, the split bound across a small breadth-first cut"),
     (structpartscutticks, 30_000_000, 0, i32::MAX, "structure pass: parts, work limit of the split bound (K)"),
     (structpartsreadticks, 400_000, 0, i32::MAX, "structure pass: parts, work limit of its own reading of constraints (K)"),
     (structpartsticks, 1_000_000, 0, i32::MAX, "structure pass: parts work limit (K)"),
@@ -1253,19 +1282,21 @@ mod tests {
     }
 
     #[test]
-    fn the_swap_moves_of_the_walk_are_off_by_default() {
-        // 2026-12-21 (bead SAT-playground-d96.87): built as an option that is
-        // off; the owner decides after the benchmark of the three tracks
+    fn the_swap_moves_of_the_walk_are_on_by_default() {
+        // 2026-12-23, the owner's calls of 2026-12-22 (bead
+        // SAT-playground-d96.105): on, and a walk that read a table has a
+        // budget of 30 minutes (46G ticks), any other walk the 7.2G it had
         let options = Options::default();
-        assert_eq!((options.freewalkswap, options.freewalkswapticks), (0, 0));
+        assert_eq!((options.freewalkswap, options.freewalkswapticks, options.freewalkticks), (1, 46_000_000, 7_200_000));
     }
 
     #[test]
-    fn the_twin_block_step_is_off_by_default() {
-        // 2026-12-21 (bead SAT-playground-d96.49): built as an option that is
-        // off; the owner decides after the benchmark of the three tracks
+    fn the_twin_block_step_is_on_by_default() {
+        // 2026-12-23, the owner's call of 2026-12-22 (bead
+        // SAT-playground-d96.105), with the settings that were measured
         let options = Options::default();
-        assert_eq!(options.factortwin, 0);
+        assert_eq!((options.factortwin, options.factortwinmin, options.factortwinrounds), (1, 16, 16));
+        assert_eq!((options.factortwinshare, options.factortwinsize, options.factortwinticks), (100, 3, 1_000_000));
     }
 
     #[test]
@@ -1349,12 +1380,11 @@ mod tests {
     }
 
     #[test]
-    fn the_implied_pairs_are_off_by_default() {
-        // 2026-12-21 (bead SAT-playground-d96.47): built and measured as an
-        // option that is off; the owner decides after the run on the three
-        // tracks
+    fn the_implied_pairs_are_on_by_default() {
+        // 2026-12-23, the owner's call of 2026-12-22 (bead
+        // SAT-playground-d96.105), with the limit that was measured
         let options = Options::default();
-        assert_eq!((options.structexcl, options.structexclticks), (0, 20_000));
+        assert_eq!((options.structexcl, options.structexclticks), (1, 20_000));
     }
 
     #[test]
@@ -1366,11 +1396,11 @@ mod tests {
     }
 
     #[test]
-    fn the_split_bound_is_off_by_default() {
-        // bead SAT-playground-d96.48: an option of the parts pass, off until
-        // the owner decides
+    fn the_split_bound_is_on_by_default() {
+        // 2026-12-23, the owner's call of 2026-12-22 (bead
+        // SAT-playground-d96.105), with the limit that was measured
         let options = Options::default();
-        assert_eq!((options.structpartscut, options.structpartscutticks), (0, 30_000_000));
+        assert_eq!((options.structpartscut, options.structpartscutticks), (1, 30_000_000));
     }
 
     #[test]
@@ -1381,11 +1411,12 @@ mod tests {
     }
 
     #[test]
-    fn the_demand_checks_cover_choice_is_off_by_default() {
-        // 2026-12-21 (bead SAT-playground-d96.51): built as an option that is
-        // off, for the owner to decide on after the full benchmark
+    fn the_demand_checks_cover_choice_is_on_by_default() {
+        // 2026-12-23, the owner's call of 2026-12-22 (bead
+        // SAT-playground-d96.105): both parts, with the limit that was
+        // measured
         let options = Options::default();
-        assert_eq!((options.carddemandcover, options.carddemandcoverticks), (0, 20_000));
+        assert_eq!((options.carddemandcover, options.carddemandcoverticks), (3, 20_000));
     }
 
     #[test]

@@ -1,8 +1,8 @@
 // Not in kissat: complete blocks of clauses read as twin classes of
 // literals and written with one new variable each, before kissat's own
-// variable addition in preprocessing (option `factortwin`, off by default;
-// bead SAT-playground-d96.49; solver README, "Twin blocks written with new
-// variables").
+// variable addition in preprocessing (option `factortwin`, on by default
+// since 2026-12-23, the owner's call; bead SAT-playground-d96.49; solver
+// README, "Twin blocks written with new variables").
 //
 // Terms.  A *short* clause has at most `factortwinsize` literals (3 by
 // default).  The *remainders* of a literal l are the short clauses that

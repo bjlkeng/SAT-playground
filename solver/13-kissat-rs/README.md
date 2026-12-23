@@ -163,18 +163,21 @@ the search is the one without it, 0.25 s longer in the middle where it
 runs. The stock path gives `--structparts=0`. Details: "The parts pass" and,
 in it, "On by default since 2026-12-20".
 
-**Five steps built on 2026-12-21, all off by default** (options `structexcl`,
-`factortwin`, `structpartscut`, `freewalkswap`, `carddemandcover`; beads
-`d96.47`, `d96.49`, `d96.48`, `d96.87`, `d96.51`). Each gives an argument or a
-search the solver already had the constraints it missed on formulas the
-structure map had read. On the clock together (2026-12-22, seed 0, 1,800 s,
-both arms side by side; bead `d96.104`): **1,016 solved runs of 1,169 against
-995 for the default** (339 v 323 on 2023, 330 v 326 on 2024, 347 v 346 on
-2025), no answer that failed its check; 21 of the 23 gains have a cause, the
+**Five steps built on 2026-12-21, on by default since 2026-12-23, the owner's
+call** (options `structexcl`, `factortwin`, `structpartscut`, `freewalkswap`,
+`carddemandcover`; beads `d96.47`, `d96.49`, `d96.48`, `d96.87`, `d96.51`, the
+flip `d96.105`). Each gives an argument or a search the solver already had the
+constraints it missed on formulas the structure map had read. On the clock
+together (2026-12-22, seed 0, 1,800 s, both arms side by side; bead
+`d96.104`): **1,016 solved runs of 1,169 against 995 for the default before**
+(339 v 323 on 2023, 330 v 326 on 2024, 347 v 346 on 2025), no answer that
+failed its check; 21 of the 23 gains have a cause, the
 other two and the two losses are formulas cut at the time limit, and the
-search is the same everywhere no step acts. Which of them go on by default is
-the owner's call. Details: "The five steps of 2026-12-21 together" and the
-five sections before it.
+search is the same everywhere no step acts. A local search that reads a table
+may run for about 30 minutes (46G ticks) before the search starts. The stock
+path gives `--structexcl=0 --factortwin=0 --structpartscut=0 --freewalkswap=0
+--carddemandcover=0`. Details: "The five steps of 2026-12-21 together" and, in
+it, "On by default since 2026-12-23"; the five sections before it.
 
 **Work clock (plan step A′, 2026-09-15).** The binary prints one extra
 line at every exit, after the `[ resources ]` section:
@@ -362,7 +365,7 @@ clock with both: 986 solved runs of 1,169 against 965, every gained run an answe
 every other formula keeps its search and pays the looking; "Theory engines", "On by default since
 2026-12-11" below). The stock kissat path is `--structsym=0 --structparity=0
 --structcount=0 --structarith=0 --structsort=0 --structdiv=0
---structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, since 2026-12-06 `--factoreffort=50` and `--carddemand=0`, since 2026-12-07 `--structmatch=0`, since 2026-12-11 `--structplanes=0 --structenum=0`, since 2026-12-14 `--structenumwide=0 --gausssubsumed=0`, and since 2026-12-20 `--structparts=0`), which `tools/parity.py` passes unless
+--structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, since 2026-12-06 `--factoreffort=50` and `--carddemand=0`, since 2026-12-07 `--structmatch=0`, since 2026-12-11 `--structplanes=0 --structenum=0`, since 2026-12-14 `--structenumwide=0 --gausssubsumed=0`, since 2026-12-20 `--structparts=0`, and since 2026-12-23 `--structexcl=0 --factortwin=0 --structpartscut=0 --freewalkswap=0 --carddemandcover=0`), which `tools/parity.py` passes unless
 told `--structure`, and the test helpers' `run` too
 (`tests/common/mod.rs`, `STOCK_PATH`). A promoted configuration is
 exactly the measured one:
@@ -19088,7 +19091,7 @@ three tracks under work limits.
 `answered.tsv`, `merge.py`, `checks/`. Default build
 `solver/13-j100-partson-snapshot` (5e4fc69f).
 
-## Swap moves in the free-choice walk for tables of exactly-one constraints (2026-12-21; bead `SAT-playground-d96.87`; `--freewalkswap`, off by default)
+## Swap moves in the free-choice walk for tables of exactly-one constraints (2026-12-21; bead `SAT-playground-d96.87`; `--freewalkswap`, on by default since 2026-12-23)
 
 **The question.** The free-choice walk (a local search before the search,
 over the choices the free-choice reading recovers, sections "Free choices"
@@ -19175,7 +19178,8 @@ the walk does not try it.
    Dotú and Van Hentenryck's k - 1. The first search with 300 s a run on all
    seven formulas found 19 of 21 (`TableSymModel_output_6_5_6` at one seed, in
    258 s; `proto-dvh`).
-3. *The build* (`--freewalkswap=1`, off by default).
+3. *The build* (`--freewalkswap=1`; an option that was off in everything
+   measured here).
    - *The reading*, when the walk is built: a column is a constraint clause of
      L literals, each the member literal of a different exactly-one group of
      L members; the first such clause over groups no table holds makes them a
@@ -19198,8 +19202,10 @@ the walk does not try it.
    - A model is answered only after it satisfied every clause of the input,
      as before. Where no table is read the walk is the walk without the
      option step for step, with the work clock higher by the reading's work.
-   - `--freewalkswapticks` (0 by default) is a budget of its own for a walk
-     that read a table; 0 gives it the walk's budget, 7.2G ticks.
+   - `--freewalkswapticks` is a budget of its own for a walk
+     that read a table; 0 gives it the walk's budget, 7.2G ticks. (0 was the
+     default of the runs below; since 2026-12-23 it is 46G ticks, about 30
+     minutes, the owner's call.)
 4. *The checks*: off against the build before; on, where no table is read,
    the same search; the census of the three tracks; the targets at three
    seeds; the Codex review (four rounds; the fixes are named where they
@@ -19333,8 +19339,9 @@ slower than a dedicated count; bead `d96.103`).
   variants above), so a count of models at 1,800 s moves by one or two with
   the seed.
 - The walk's budget decides most of the reach (above). A budget of its own
-  for walks that read a table (`--freewalkswapticks`) is there and 0 (the
-  walk's own budget). With the whole run as that budget the search never
+  for walks that read a table (`--freewalkswapticks`) is there. In these runs
+  it was 0, the walk's own budget; since 2026-12-23 it is 46G ticks, about 30
+  minutes. With the whole run as that budget the search never
   starts on a table formula, so a table formula without a model would never
   be refuted; under the strict test the three tracks have none (the walk
   has now found a model of every one of the 13).
@@ -19358,9 +19365,10 @@ slower than a dedicated count; bead `d96.103`).
   not tried; repeated pairs alone were enough in the prototype.
 - The 2026 holdout was not read.
 
-**Names.** Options `freewalkswap` (off by default), `freewalkswapreadticks`
-(100,000 K, the reading's limit), `freewalkswaptenure` (10), `freewalkswapticks`
-(0: the walk's own `freewalkticks`); `src/freewalk.rs` (`Model::read_tables`,
+**Names.** Options `freewalkswap` (on by default since 2026-12-23),
+`freewalkswapreadticks` (100,000 K, the reading's limit), `freewalkswaptenure`
+(10), `freewalkswapticks` (46,000,000 K since 2026-12-23; 0, as here, is the
+walk's own `freewalkticks`); `src/freewalk.rs` (`Model::read_tables`,
 `read_classes`, `State::apply_swap`, `undo_swap`, `share_clock`,
 `first_ticks`), `src/room.rs` (`would_fit`), `src/structure.rs` (the first
 placement's budget); `tests/freewalk_swap.rs`; the prototype
@@ -19381,7 +19389,7 @@ prototype runs), `targets.py` and `targets-j141/`, `walkonly.py`,
 `d96.103` (the walk's step rate on tables); `d96.80`, `d96.79` (the unused
 pairs, the designs).
 
-## The split bound: a cardinality constraint over one part, cut along breadth-first layers (2026-12-21; bead `SAT-playground-d96.48`; `--structpartscut`, off by default)
+## The split bound: a cardinality constraint over one part, cut along breadth-first layers (2026-12-21; bead `SAT-playground-d96.48`; `--structpartscut`, on by default since 2026-12-23)
 
 **The question.** The structure map (the section above) found four formulas of the 2024 track,
 `1-ZC-512-K-63`, `K-64`, `K-65` and `K-67` ("the Z-channel graph on 9 bits has an independent
@@ -19633,7 +19641,8 @@ vertex 1) costs exactly the unit of slack K-65 would need.
    made.
 8. The 2026 holdout was not read.
 
-Options: `structpartscut` (0, off), `structpartscutticks` (30,000,000K). Tools:
+Options: `structpartscut` (on by default since 2026-12-23), `structpartscutticks`
+(30,000,000K). Tools:
 `tools/parts_toy_proof.py` (the cut and its proof in its selftest). Scripts and raw output:
 `log/splitcut-2026-12-21/` (not in the repository): `helper/` (the open question), `proto/`
 (the toy proof), `census.py`, `same.py`, `same3.py`, `analyse.py`, `targets135.sh`,
@@ -19648,7 +19657,7 @@ limit (50G there), a second split of the set and the place of the DRAT lines; j1
 only where a set has no part with clauses (it is then not kept for the cut), so on every formula
 with a look the two do the same, step for step.
 
-## Implied "not both" clauses for the matching pass (2026-12-21; bead `SAT-playground-d96.47`; `--structexcl`, off by default)
+## Implied "not both" clauses for the matching pass (2026-12-21; bead `SAT-playground-d96.47`; `--structexcl`, on by default since 2026-12-23)
 
 **The question.** The structure map found ten hard formulas, five of them
 unsolved by the default, where the matching pass (Hall's test before the
@@ -19853,7 +19862,7 @@ tried as columns (bead `d96.51` builds that for the demand check); they
 would not help `satch2ways`, whose at-most-one constraints go through gates,
 not counters. The 2026 holdout was not read.
 
-**Names.** Option `structexcl` (off by default) and its limit
+**Names.** Option `structexcl` (on by default since 2026-12-23) and its limit
 `structexclticks` (20,000K); `src/structexcl.rs` (the probing),
 `src/structmatch.rs` (`excl_work`, `graph`, `cover_grow`, `recheck`, and the
 matching pass's `rows`, `columns`, `cover` split out of its `read`),
@@ -19871,7 +19880,7 @@ beads: `d96.88` (the cost on large formulas), `d96.89` (rows with implied
 partners only), `d96.90` (the pairs for the counting pass and the demand
 check).
 
-## Twin blocks written with new variables (2026-12-21; bead `SAT-playground-d96.49`; `--factortwin`, off by default)
+## Twin blocks written with new variables (2026-12-21; bead `SAT-playground-d96.49`; `--factortwin`, on by default since 2026-12-23)
 
 The structure map (above) found that Goerdt's modified
 pigeonhole formulas (`reg-n`, the `REGRandom-K4-L*` files) are made of
@@ -19990,7 +19999,7 @@ No solver default changed. The 2026 holdout was not read.
 2. *Toy proofs by hand* (`log/twin-2026-12-21/toy/make_toys.py`): the two toys above, written
    as the step writes them, pass drat-trim and the gate; the toy with one clause of the block
    missing is rejected at the RAT step that should fail.
-3. *Tests*: 13 unit tests in `src/twin.rs`, one in `src/options.rs` (off by default) and 10
+3. *Tests*: 13 unit tests in `src/twin.rs`, one in `src/options.rs` (the default) and 10
    in `tests/factortwin.rs` (the toys with their proofs through the gate, models from a
    rewritten formula checked against every input clause, formulas without a block, blocks
    below the share and the report mode as the same search, no line and no work with the
@@ -20190,11 +20199,11 @@ saves about a quarter of the time, and it brings no other formula under the
 limit with a cause. Its general rule finds no block worth writing on 842 of
 the 863 formulas it reads, and there it costs 4 ms in the middle.
 
-The option stays off. Whether it goes on by default is the owner's call,
-after the full run on the three tracks. If it goes on, the harness has to
-check the refutations of these formulas with `tools/twin_gate.py` (bead
-`SAT-playground-d96.91`): `tools/proof_gate.py` does not finish on `L2` to
-`L4`, and the answers would count as unverified.
+The option is on by default since 2026-12-23, the owner's call after the full
+run on the three tracks. The harness checks the refutation of a formula the
+step rewrote with `tools/twin_gate.py`, and every other refutation as before
+(bead `SAT-playground-d96.91`): `tools/proof_gate.py` finishes on neither `L3`
+nor `L4`, and those answers would count as unverified.
 
 ### Caveats
 
@@ -20256,7 +20265,7 @@ is `13-j100-partson-snapshot` (5e4fc69f).
 `benchmarks/rl/twin_census_2026-12-21.tsv` and
 `benchmarks/rl/twin_seeds_2026-12-21.tsv`.
 
-## Clique covers chosen to make the bound smallest in the demand check (2026-12-21; bead `SAT-playground-d96.51`; `--carddemandcover`, off by default)
+## Clique covers chosen to make the bound smallest in the demand check (2026-12-21; bead `SAT-playground-d96.51`; `--carddemandcover`, on by default since 2026-12-23)
 
 **The question.** The structure map (above) found two unsolved formulas that
 ask for a large independent set in a graph and that one sum at the root
@@ -20551,7 +20560,8 @@ badly. Bit 2 changes nothing on the three tracks.
 ### Names
 
 Option `carddemandcover` (0 off, 1 the cliques, a greedy cover and the
-helper's question, 2 the reader's at-most-one constraints, 3 both) and its
+helper's question, 2 the reader's at-most-one constraints, 3 both, the
+default since 2026-12-23) and its
 limit `carddemandcoverticks` (20,000K); `src/cardcover.rs`, `src/card.rs`
 (`demand_covered`, `push_card`, `push_net`, `col_terms`), the line `c card
 demandcover ...`; tests `tests/carddemandcover.rs`, the unit tests of
@@ -20566,7 +20576,7 @@ baseline); the build before `13-j137-checkc-snapshot` (main at 3a6942e).
 `baseline.sh`, `baseline/`, `hole/`, `review-r1.txt` to `review-r3.txt`.
 Bead `SAT-playground-d96.51`; found on the way `d96.99`.
 
-## The five steps of 2026-12-21 together: the full run on the three tracks (2026-12-22; bead `SAT-playground-d96.104`; a run, no solver code; all five options off by default)
+## The five steps of 2026-12-21 together: the full run on the three tracks (2026-12-22; bead `SAT-playground-d96.104`; a run, no solver code; all five on by default since 2026-12-23)
 
 **The question.** The structure map and its follow-up found hard formulas
 where the solver already has the right argument and does not see the
@@ -20678,6 +20688,18 @@ the sum of the seconds is 0.45% higher (213,444 against 212,489 s), of which
 the steps' own work explains about 0.26; two runs of one build differ by as
 much as the rest.
 
+In seconds, on quiet cores, where a step finds nothing (from the five
+sections above): the implied clauses 0.02 s in the middle and 8.4 s at the
+most, the block rewriting 4 ms and 9.3 s, a cut that is looked at and not
+taken 0.1 s and 1.7 s, the covers 0.2 s at the most, the tables nothing that
+shows. One formula seems to say otherwise: `32_350` (2024; 104.6 million
+clauses, 2.4 GB of text), where the block rewriting does 200M ticks of its
+own and rewrites nothing, took 109 s in one arm of the run and 168 s in the
+other. Timed again side by side on two quiet cores it takes 118.9 and 124.0
+s, and 119.9 and 123.3 s with the cores swapped (`64_200`, of the same size:
+122.2 and 127.3 s, 121.8 and 125.8 s): the step costs it 3 to 5 s, and the
+rest was the loaded machine.
+
 **5. The checks, as numbers of their own.**
 
 | arm | answers | confirmed | not finished by the checker | failed |
@@ -20695,10 +20717,11 @@ arm's options (the same conflicts and work as in the full run), each proof
 through `tools/twin_gate.py`, which moves the definitions into the formula
 before drat-trim runs (`log/fullrun-2026-12-22/read/twin-recheck/`): the five
 `REGRandom-K4` `L2` to `L4` and `ncc_none_7047` are accepted, the longest
-check 430 s (`L4-Seed10`, 3.7 million definitions moved). The checks of
-`ncc_none_2_17` (about an hour and a half when it was built), and of
-`ncc_none_21015` and `cfi-rigid-s2-0064`, which the harness's checker finishes
-in neither arm, were still running when this was written.
+check 430 s (`L4-Seed10`, 3.7 million definitions moved). `ncc_none_2_17` and
+`cfi-rigid-s2-0064` are accepted too, after 82 and 102 minutes, which is more
+than the hour the harness gives a checker. The check of `ncc_none_21015`,
+which the harness's checker finishes in neither arm, was still running when
+this was written.
 
 **6. The default itself.** Against the two default runs of 2026-12-16 (the
 same seed, limit and harness) the default has the same conflict count on 983
@@ -20758,21 +20781,147 @@ formulas).
   the five formulas where that happens is solved without it; a formula the
   search would solve in the time left would be lost.
 
-### Decisions asked
+### Decisions asked, and the owner's answers of 2026-12-22
 
-1. Which of the five go on by default. Recommended: all five.
+1. Which of the five go on by default. Recommended: all five. **"1. All 5 on
+   by default"**.
 2. The budget of a walk that read a table: the walk's own (7.2G ticks, about
    300 s; 10 of the 21 runs of the seven hard formulas), 40G ticks (about
    1,550 s; 17 of 21) or the whole run (17 of 21, and the search never starts).
    Recommended: 40G, which at a longer limit leaves the search its turn on a
-   table formula without a model.
+   table formula without a model. **"Set the time limit for swap search to 30
+   mins. That's our benchmark time limit but in real competition we would get
+   5000s, so normal solving would start"**: 46G ticks (next section).
 3. Whether the harness checks refutations after a block rewriting with
    `tools/twin_gate.py` (bead `d96.91`). Recommended: yes, for those runs
-   only.
+   only. **"Turn on new checker just for those instances"**.
 
-No default was changed.
+### On by default since 2026-12-23 (bead `SAT-playground-d96.105`)
 
-**Reproduce, and names.** `log/fullrun-2026-12-22/` (not in the repository):
+What follows is a check of the wiring, not a new measurement: the measurement
+is the full run above, and the new default has to be its arm `new`, with one
+difference, the walk's budget.
+
+What was done, in order:
+
+1. `structexcl` 1, `factortwin` 1, `structpartscut` 1, `freewalkswap` 1 and
+   `carddemandcover` 3 (both parts) in `src/options.rs`.
+2. `freewalkswapticks` 46,000,000 (thousands of ticks; it was 0, the walk's
+   own 7.2G ticks, and the full run gave the walk the whole run). The solver's
+   limits count work and not seconds, so that a run can be repeated. The long
+   walks on tables did 23.9 to 25.1 million ticks a second in the full run (32
+   runs at a time) and 23.3 to 26.3 million in the other runs of the finished
+   step, so 46G ticks are 30 to 32 minutes there, and 29 to 33 over all of
+   them. In a run of 1,800 s that is the whole run, as it was measured; in a
+   longer one (the competition's 5,000 s) the main search gets the rest.
+   Checked with no option but the seed, for 2,400 s, on two table formulas at
+   seeds where the walk finds no model: the walk of `TableModel_output_8_4_8`
+   (seed 2) ended at 46.0G ticks after 30.8 minutes and that of
+   `TableSymModel_output_6_5_6` (seed 1) after 33.3, and in what was left the
+   main search made 10.2 and 7.7 million conflicts.
+3. The five zeros were added to every stock option list: `tools/parity.py`
+   (the list and its help text), the test helpers' `STOCK_PATH`, the tools at
+   the repository root that hold the list, and `tests/room_steps.rs`. The
+   helper solvers of the control split and of the divider, arithmetic,
+   sorter, cutting-planes and parts passes name `factortwin` 0 as well, and
+   so does the incremental test mode (`--inccnf=1`): it runs in the first
+   round of probing, which a helper solver has too. The other four run inside
+   passes and engines that those lists turn off already.
+4. The harness's check of a refutation (`tools/feature_ablation.py`, bead
+   `d96.91`): a run whose own output says that blocks were written (`c
+   factortwin ... blocks=` above 0) is checked with `tools/twin_gate.py`,
+   every other run as before with `tools/proof_gate.py`. When the first
+   cannot give a verdict for a reason of its own (`checker-error`), the
+   second is asked in the time left. The rule reads the count of blocks and
+   not the status, since a step that ends at its limit after a round has
+   written blocks too. On the 873 lines of the step in the full run it picks
+   exactly the 23 runs with written blocks; `python3
+   tools/feature_ablation.py --selftest` checks the routing.
+   `tools/smoke_test.sh` and `bench.sh` keep the plain gate, which is right
+   on such a proof too, and slow only on large ones.
+5. A test with no option for each step (`the_step_is_on_by_default` in
+   `tests/structexcl.rs` and `tests/factortwin.rs`,
+   `off_the_split_bound_looks_for_no_cut_and_it_is_on_by_default` in
+   `tests/structparts.rs`, `the_swap_moves_are_on_by_default` in
+   `tests/freewalk_swap.rs`, `both_parts_of_the_choice_are_on_by_default` in
+   `tests/carddemandcover.rs`), and one unit test of each default in
+   `src/options.rs`. The helpers of the steps' own tests give the 0 by name
+   when a test means "without the step". Tests in four files of other steps
+   had to change; only two of them failed.
+   - `the_pass_is_on_by_default` in `tests/structplanes.rs` runs the
+     cutting-planes pass on `php18-mixed-15percent-blocked` with the binary's
+     defaults. `structexcl` comes before that pass and now refutes the formula
+     first (in the full run in 0.09 s, against 0.33 s), so the test is given
+     `--structexcl=0` by name.
+   - `the_shipped_defaults_walk_first_with_the_strict_test` in
+     `tests/freewalk.rs` takes the walk's own options out of the stock list by
+     their first letters and counted one; there are two now.
+   - `tests/structmatch.rs` and `tests/structpair.rs` still passed. They
+     compare a run with their pass to a run without it, and on some formulas
+     `structexcl` now refuted the second run before the search. So the runs
+     without the matching pass were answered by the step that makes the same
+     argument, and one test of the pairing pass, "a formula it leaves alone
+     gets the same search", compared two runs that made no search. Those runs
+     are given `--structexcl=0` by name.
+
+   The last two were found with a work copy of the solver that writes a line
+   to a log, with the command line, whenever one of the five steps answers or
+   rewrites, over the whole test suite: 447 lines, 438 of them in the steps'
+   own tests. The other nine are in six tests of `tests/card.rs`,
+   `tests/structpair.rs` and `tests/structweigh.rs`, which still test what
+   they say: they name the check they are about, or compare two runs that are
+   rewritten alike, or accept a refutation by any step. The first version of
+   the log had no line at all for the split bound, since the line was written
+   at the two refutations made without a cut. The step's own tests, which
+   have to leave lines, showed it.
+6. The wiring check (`log/fiveon-2026-12-22/check.sh`; the old build is the
+   frozen build of the full run, `d61df070`, the new one `81fe611f`;
+   `tools/as_baseline.py` on the 100 medium formulas of 2025 under 2G of
+   work, every exact field: answer, work-clock line, counters, model, the
+   sizes and hashes of the three proof files):
+
+   | comparison | formulas | identical |
+   |---|---|---|
+   | old given the five options against new with no option | 100 | 100 |
+   | new given the five zeros against old with no option | 100 | 100 |
+   | new against old on the stock path | 9 | 9 |
+
+   The stock path is at parity with the C kissat on the corpus of
+   `tools/parity.py` (9 of 9, phase by phase) and on three real formulas to
+   30,000 conflicts (`mp1-Nb7T46`, `case9`, `bp4_CSO_IXA_ZR`; 80 counters
+   each). The gates: `tools/smoke_test.sh` 9 of 9; the test suite 749
+   passed, none failed, 3 ignored.
+
+   And the new build with no option on the formulas of the full run that a
+   step answered (36 entries) or whose search the block rewriting changed
+   (23), through the harness at 2,400 s: 55 formulas for 57 of the 59 entries
+   (two formulas are in the 2024 and the 2025 track; left out are
+   `sudoku-N30-16` and `-23`, which had no answer in the full run). 52 of the
+   55 runs give the full run's answer, conflict count and work, and the
+   harness's checks accepted all 52 answers (15 models, 37 refutations). The
+   other three, `ncc_none_2_17`, `ncc_none_21015` and `cfi-rigid-s2-0064`,
+   wrote the full run's proof byte for byte, so what was found for those
+   proofs holds here too ("The checks, as numbers of their own", above): two
+   are accepted, after 82 and 102 minutes, and the check of `ncc_none_21015`
+   was still running when this was written.
+
+**Review.** Codex, two rounds, no findings: the first on the options, the
+lists, the harness and the tests written for the steps, the second on the
+final tree with the corrected tests of the other steps.
+
+**Not done.** No track was run on the clock again. The 2026 holdout has not
+been run with this default, nor with the defaults of 2026-12-04 to 12-20; the
+last look was on 2026-11-12/13.
+
+**Names of the flip.** `log/fiveon-2026-12-22/` (not in the repository):
+`check.sh` (unit `fiveoncheck`), `rows.py`, `rows_live.py` and `rows.tsv`,
+`same-proofs.txt`, `handover.sh`, the logging copy `13-j153-answerlog-work`
+with `suite_each.py` (every test a process of its own, in parallel),
+`answers3.log` and `answers_read.py`, `review-r*.txt`; frozen build
+`solver/13-j152-fiveon-snapshot`; beads `d96.105` and `d96.91`.
+
+**Reproduce the full run, and names.** `log/fullrun-2026-12-22/` (not in the
+repository):
 `fullrun.sh` (unit `fullrun`), `EXPECT.md`, `read/analyse.py totals checks
 differ same cost cross expect table`, `read/extra.py`, `read/twin-recheck.sh`,
 `read/near-limit.sh`, `read/walk-budget.sh`. Harness folders
@@ -21816,7 +21965,9 @@ What was done, in order:
    `php18-mixed-15percent-blocked` is refuted with the answer, the pass's
    line, the work and the proof files of a run given `--structplanes=1`,
    the proof through the gate, and no line of the pass with
-   `--structplanes=0`) and `tests/structenum.rs`
+   `--structplanes=0`; since 2026-12-23 every run of it is given
+   `--structexcl=0`, a step that refutes the formula before this pass) and
+   `tests/structenum.rs`
    (`the_step_is_on_by_default`: on three small ciphers the run that does
    not name the step is the run given `--structenum=1`, line for line, and
    no line of the step with `--structenum=0`).

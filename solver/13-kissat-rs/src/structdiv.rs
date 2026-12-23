@@ -950,6 +950,7 @@ fn new_sub() -> Box<crate::internal::Solver> {
         ("quiet", 1),
         ("factor", 0),
         ("preprocessfactor", 0),
+        ("factortwin", 0),
         ("structsym", 0),
         ("structsymext", 0),
         ("structpoints", 0),

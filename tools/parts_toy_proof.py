@@ -96,7 +96,7 @@ STOCK = ["--structsym=0", "--structparity=0", "--structcount=0", "--structarith=
          "--structdd=0", "--gauss=0", "--card=0", "--structpoints=0", "--freewalk=0", "--ctlsplit=0",
          "--structarithunfuse=0", "--structkara=0", "--factorsize=5", "--factoreffort=50", "--structpair=0",
          "--carddemand=0", "--structmatch=0", "--structplanes=0", "--structenum=0", "--structenumwide=0",
-         "--gausssubsumed=0", "--structparts=0"]
+         "--gausssubsumed=0", "--structparts=0", "--structexcl=0", "--factortwin=0", "--structpartscut=0", "--freewalkswap=0", "--carddemandcover=0"]
 # the helper: no simplification and no variable addition, so every proof line is a clause unit propagation gives
 HELPER = STOCK + ["--simplify=0", "--preprocess=0", "--factor=0", "--preprocessfactor=0"]
 COUNT = re.compile(r"^c cardread (\w+) n=(\d+) need=(-?\d+) lits=\[(.*)\]$")

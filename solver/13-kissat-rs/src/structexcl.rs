@@ -1,7 +1,7 @@
 //! Not in kissat. "Not both" clauses implied by unit propagation, for the
-//! matching pass (bead SAT-playground-d96.47; option `structexcl`, off by
-//! default; solver README, "Implied 'not both' clauses for the matching
-//! pass").
+//! matching pass (bead SAT-playground-d96.47; option `structexcl`, on by
+//! default since 2026-12-23, the owner's call; solver README, "Implied 'not
+//! both' clauses for the matching pass").
 //!
 //! The matching pass (src/structmatch.rs) reads a row's literals as excluding
 //! each other only where the file has a two-literal clause (-a v -b). Many

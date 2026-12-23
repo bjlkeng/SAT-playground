@@ -1,6 +1,6 @@
 //! The matching with "not both" clauses implied by unit propagation (bead
 //! SAT-playground-d96.47; src/structexcl.rs, src/structmatch.rs `excl_work`;
-//! `--structexcl`, off by default): every literal of the matching pass's rows
+//! `--structexcl`, on by default since 2026-12-23): every literal of the matching pass's rows
 //! is probed by unit propagation, the rows' literals that come out false give
 //! implied pairs, the columns are made from the file's pairs and the implied
 //! ones, and one matching of rows to columns is tested before the search.
@@ -170,12 +170,19 @@ struct Limits<'a> {
 
 /// Run the solver with a model printed. `stock`: the structure passes and
 /// engines of the shipped defaults off (the step alone in the stage);
-/// otherwise the shipped defaults. The step is off unless `options` turn it
-/// on (it is off by default).
+/// otherwise the shipped defaults.
+///
+/// The step is off unless `options` turn it on, in both kinds of run: the
+/// stock list names `--structexcl=0`, and a run with the shipped defaults is
+/// given it here (the step is on by default since 2026-12-23, and these
+/// tests compare a run with the step to the same run without it). The later
+/// option wins. `the_step_is_on_by_default` runs the binary with no option.
 fn solve(cnf: &Path, options: &[&str], stock: bool, limits: Limits) -> Outcome {
     let mut cmd = Command::new(solver_bin());
     if stock {
         cmd.args(common::STOCK_PATH);
+    } else {
+        cmd.arg("--structexcl=0");
     }
     cmd.args(options).arg(cnf);
     if let Some(proof) = limits.proof {
@@ -319,10 +326,62 @@ fn hidden_columns_are_refuted_with_a_checked_proof_and_a_fit_is_left_alone() {
             assert_eq!(o.field("status"), "none", "{}, the shipped defaults: {:?}", what, o.line());
             assert_model(&o, clauses, what);
         }
-        // off (the default): no line
+        // off: no line, with the stock list and with the shipped defaults
         for stock in [true, false] {
             let off = solve(&cnf, &[], stock, Limits::default());
             assert!(off.line().is_none(), "{}: a line with the option off", what);
+        }
+    }
+}
+
+/// Run the binary with nothing but `options`, the formula and a proof file.
+fn shipped(cnf: &Path, proof: &Path, options: &[&str]) -> Outcome {
+    let mut cmd = Command::new(solver_bin());
+    for key in common::SOLVER_ENV_VARS {
+        cmd.env_remove(key);
+    }
+    let out = cmd.args(options).arg(cnf).arg(proof).output().expect("run sat-solver");
+    Outcome { stdout: String::from_utf8_lossy(&out.stdout).into_owned(), stderr: String::from_utf8_lossy(&out.stderr).into_owned(), code: out.status.code().unwrap_or(-1) }
+}
+
+#[test]
+fn the_step_is_on_by_default() {
+    // (since 2026-12-23, the owner's call after the run of the five steps on
+    // the three tracks; bead SAT-playground-d96.105)  With no option at all
+    // the step runs: pigeons in holes whose "at most one" constraints are
+    // written with auxiliary variables are refuted by it, with the answer,
+    // the step's line, the work and the proof files of a run that is given
+    // --structexcl=1, and the gate accepts the proof; where the pigeons fit
+    // the step has its line, and the search is the one of a run with
+    // --structexcl=0, the work higher by the step's own. With the 0 there is
+    // no line.
+    let fx = Fixture::new("excl-default");
+    let told = |o: &Outcome| -> Vec<String> {
+        o.stdout.lines().filter(|l| l.starts_with("s ") || l.starts_with("c structexcl ") || l.starts_with("c workclock ")).map(str::to_string).collect()
+    };
+    for (pigeons, holes_n) in [(6usize, 5usize), (9, 8), (8, 8)] {
+        let what = format!("{} pigeons, {} holes, no option", pigeons, holes_n);
+        let (vars, clauses) = mixed(pigeons, holes_n);
+        let cnf = fx.path(&format!("p{}h{}.cnf", pigeons, holes_n));
+        write_cnf(&cnf, vars, &clauses);
+        let (plain, given, off) = (fx.path("plain.drat"), fx.path("given.drat"), fx.path("off.drat"));
+        let a = shipped(&cnf, &plain, &[]);
+        let b = shipped(&cnf, &given, &["--structexcl=1"]);
+        let c = shipped(&cnf, &off, &["--structexcl=0"]);
+        assert!(a.line().is_some(), "{}: no line of the step", what);
+        assert!(c.line().is_none(), "{}: a line with --structexcl=0", what);
+        assert_eq!(told(&a), told(&b), "{}", what);
+        if pigeons > holes_n {
+            for tail in ["", ".pbp", ".derived.cnf"] {
+                let file = |p: &Path| fs::read(format!("{}{}", p.display(), tail)).unwrap_or_else(|e| panic!("{}: proof file {:?}: {}", what, tail, e));
+                assert_eq!(file(&plain), file(&given), "{}: proof file {:?}", what, tail);
+            }
+            assert_refuted(&a, &cnf, &plain, &what);
+            assert_eq!(c.answer(), "UNSATISFIABLE", "{}: the run with the step off", what);
+        } else {
+            assert_eq!(a.field("status"), "none", "{}: {:?}", what, a.line());
+            assert_model(&a, &clauses, &what);
+            assert_same_search(&a, &c, a.number("work"), &what);
         }
     }
 }

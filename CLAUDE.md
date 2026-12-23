@@ -92,7 +92,7 @@ work is **solver 13** and the RL scheduler on top of it.
   (`structsym` and `structparity` are on by default since 2026-10-10,
   `structcount` since 2026-10-13, `gauss` since 2026-10-18, `structarith`
   since 2026-10-20, `structsort` since 2026-10-27, `structdiv` since
-  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11, wide gates `structenumwide` and subsumed XOR clauses `gausssubsumed` since 2026-12-14, the parts pass `structparts` since 2026-12-20; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
+  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11, wide gates `structenumwide` and subsumed XOR clauses `gausssubsumed` since 2026-12-14, the parts pass `structparts` since 2026-12-20, the five steps of 2026-12-21, `structexcl`, `factortwin`, `structpartscut`, `freewalkswap` and `carddemandcover`, since 2026-12-23; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
   engine"), as do the test helpers. **One kissat option has a default
   that is not kissat's: since 2026-12-06 `factoreffort` is 0 (kissat: 50),
   so variable addition runs in its first round only, on clauses of kissat's
@@ -102,8 +102,10 @@ work is **solver 13** and the RL scheduler on top of it.
   `--structarithunfuse=0 --structkara=0`, `--structpair=0` since
   2026-12-05, `--carddemand=0` since 2026-12-06, `--structmatch=0`
   since 2026-12-07, `--structplanes=0 --structenum=0` since 2026-12-11,
-  `--structenumwide=0 --gausssubsumed=0` since 2026-12-14, and
-  `--structparts=0` since 2026-12-20). Keep
+  `--structenumwide=0 --gausssubsumed=0` since 2026-12-14,
+  `--structparts=0` since 2026-12-20, and `--structexcl=0 --factortwin=0
+  --structpartscut=0 --freewalkswap=0 --carddemandcover=0` since
+  2026-12-23). Keep
   those options in every stock list, including tests that turn one parent
   option back on. Search the tools for `--factorsize=5`.
 - **Netlist recovery (epic `SAT-playground-skz`, 2026-10-19)** — the next
@@ -1547,8 +1549,9 @@ work is **solver 13** and the RL scheduler on top of it.
   agent that reads cryptographic families can be stopped by the model's safeguards: give those
   families no agent, and say so in the report**.
 - **Five steps that hand an argument we have the constraints it missed (beads
-  `SAT-playground-d96.47`, `d96.48`, `d96.49`, `d96.51`, `d96.87`; the full run `d96.104`;
-  2026-12-21/22; five options, all off by default, the owner's call)** — the owner on the structure
+  `SAT-playground-d96.47`, `d96.48`, `d96.49`, `d96.51`, `d96.87`; the full run `d96.104`, the
+  default flip `d96.105`; 2026-12-21 to 23; five options, on by default since 2026-12-23, the
+  owner's call)** — the owner on the structure
   map and its follow-up: "Work on all items found where we have an existing pass but where it
   doesn't find the structure yet. For all others record the ideas down for later in beads. Once
   done, run full benchmark on 2023-2025 and report back changes from default." (solver README, the
@@ -1574,24 +1577,39 @@ work is **solver 13** and the RL scheduler on top of it.
   957 entries where no step acts the conflicts are equal and the work is higher by the steps' own
   work exactly (0.26%); the split bound spends 8 to 10 minutes on each of five formulas that neither
   arm solves. The harness's checker does not finish four of the six gained refutations after a block
-  rewriting in 3,600 s; `tools/twin_gate.py` accepts `L3` and `L4` in at most 430 s. The run gave
-  the swap walk the whole run as its budget; with 40G ticks (about 1,550 s) it finds the same 17
-  models in 21 runs of the seven hard formulas, and the search still gets its turn; with the walk's
-  own 7.2G it was 10. Put to the owner: all five on, a budget of 40G ticks for the swap walk, and
-  the harness checking the blocks' refutations with `tools/twin_gate.py` (bead `d96.91`). The 2026
-  holdout was not read. Rules: **when a formula falls to an argument the solver already makes, print
-  what the pass was given on that formula before building anything** (all five items were a reading,
-  a cover, a cut or a move, never a new argument); **a DRAT proof that defines many variables costs
-  drat-trim a walk over every clause for each definition**: write each block's deletions right after
-  its additions and check with `tools/twin_gate.py`, and remember that a definition moved into the
-  formula can break a RAT line that stays; **ask a helper solver for the bound the refutation needs,
-  not for the maximum plus one**, which is its hardest question; **a step asks the memory guard for
-  everything it holds before its first change to the solver** (a later "no" changed the search);
-  **in a local search leave out the moves that change nothing** (swaps of two rows that every
-  constraint reads alike: 6 of 21 runs with them, 10 without); **write down before a run which
-  formulas it should gain, by name**: then what is not on the list stands out; **two arms with equal
-  conflict counts, one of them cut near the limit: run both to the end on a quiet machine before
-  saying "no cause"**.
+  rewriting in 3,600 s; `tools/twin_gate.py` accepts `L3` and `L4` in at most 430 s and the `ncc` one in
+  82 minutes. The run gave the swap walk the whole run as its budget; with 40G ticks (about 1,550 s) it
+  finds the same 17 models in 21 runs of the seven hard formulas, and the search still gets its turn;
+  with the walk's own 7.2G it was 10. **The owner's answers of 2026-12-22: "1. All 5 on by default",
+  "D2: leave limit as 30 mins", "D3: ok ok but only for those instances".** So the five are on
+  (`carddemandcover` 3, both parts); a walk that read a table gets 46G ticks before the search
+  (`freewalkswapticks`; 30 to 32 minutes at the 24 to 25 million ticks a second it does in a 32-job run,
+  so in our 1,800 s runs the whole run, as in the full run, and in a run of the competition's 5,000 s
+  the main search gets the rest); and the harness checks a refutation with `tools/twin_gate.py` when the
+  run's own output says that blocks were written (`c factortwin ... blocks=` above 0; bead `d96.91`),
+  and every other one as before. Under work limits the new default is the full run's build given the
+  five options on 100 of 100 medium formulas, and with the five zeros it is the default before on 100 of
+  100, every exact field; the stock path is as it was (9 of 9) and at parity with the C kissat. With no
+  option it gives the full run's answer on all 55 formulas that a step answered or whose search the
+  blocks changed: 52 with the same conflicts and work, each answer checked, and the other three with the
+  full run's proof byte for byte (`tools/twin_gate.py` accepts two of those, after 82 and 102 minutes;
+  the third, `ncc_none_21015`, was still being checked). The 2026 holdout was not read. Rules: **when a
+  formula falls to an argument the solver already makes, print what the pass was given on that formula
+  before building anything** (all five items were a reading, a cover, a cut or a move, never a new
+  argument); **a DRAT proof that defines many variables costs drat-trim a walk over every clause for
+  each definition**: write each block's deletions right after its additions and check with
+  `tools/twin_gate.py`, and remember that a definition moved into the formula can break a RAT line that
+  stays; **ask a helper solver for the bound the refutation needs, not for the maximum plus one**, which
+  is its hardest question; **a step asks the memory guard for everything it holds before its first
+  change to the solver** (a later "no" changed the search); **in a local search leave out the moves that
+  change nothing** (swaps of two rows that every constraint reads alike: 6 of 21 runs with them, 10
+  without); **write down before a run which formulas it should gain, by name**: then what is not on the
+  list stands out; **two arms with equal conflict counts, one of them cut near the limit: run both to
+  the end on a quiet machine before saying "no cause"**; **when a step goes on by default, look at the
+  tests of other steps that still pass**: the run a pass is compared with can now be answered by the new
+  step (two test files here), and only a log of the steps' answers over the whole suite shows it; read
+  that log for the new steps' own tests first, since a step with no line there is not being logged (the
+  split bound was not, at first).
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

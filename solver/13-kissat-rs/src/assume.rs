@@ -615,14 +615,17 @@ pub fn parse_inccnf(bytes: &[u8]) -> Result<Inccnf, String> {
 
 /// The options the test mode cannot run with, each turned off (with a
 /// message when it was on): the structure stage, the engines, the
-/// free-choice walk and the control options.
+/// free-choice walk, the control options, and the twin-block step in
+/// front of kissat's variable addition (it leaves frozen variables alone
+/// and stands aside under assumptions, but was never tested on a formula
+/// that is asked again).
 pub fn inccnf_options(solver: &mut Solver) {
     let mut turned_off: Vec<&str> = Vec::new();
     for name in [
         "structsym", "structsymext", "structpoints", "structparity", "structcount", "structcsp", "structdd", "structnum", "structpair", "structmatch", "structexcl", "structweigh",
         "structplanes", "structparts", "structenum", "structenumwide", "gausssubsumed", "cuts",
         "structarith", "structsort", "structdiv", "gauss", "card", "freewalk", "freeread", "ctlfirst", "ctlsplit",
-        "rolecount", "guide", "roleread", "modeselect",
+        "rolecount", "guide", "roleread", "modeselect", "factortwin",
     ] {
         if crate::internal::get_option(solver, name) != 0 {
             crate::internal::set_option(solver, name, 0);

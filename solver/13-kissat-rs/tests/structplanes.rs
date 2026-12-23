@@ -622,12 +622,14 @@ fn shipped(cnf: &Path, proof: &Path, options: &[&str]) -> (String, String) {
 #[test]
 fn the_pass_is_on_by_default() {
     // (since 2026-12-11, the owner's call after the run of the three tracks
-    // on the clock; bead SAT-playground-d96.31.15)  With no option at all
-    // the pass runs: the target formula of 2023, which the search does not
-    // refute, is refuted by it, with the answer, the pass's line, the work
-    // and the proof files of a run that is given --structplanes=1, and the
-    // gate accepts the proof. With --structplanes=0 there is no line of the
-    // pass.
+    // on the clock; bead SAT-playground-d96.31.15)  With the binary's
+    // defaults the pass runs: the target formula of 2023, which the search
+    // does not refute, is refuted by it, with the answer, the pass's line,
+    // the work and the proof files of a run that is given --structplanes=1,
+    // and the gate accepts the proof. With --structplanes=0 there is no line
+    // of the pass. Every run is given --structexcl=0: that step is on by
+    // default since 2026-12-23, comes before this pass and refutes the
+    // formula first.
     let fx = Fixture::new("planes-default");
     let told = |out: &str| -> Vec<String> {
         out.lines().filter(|l| l.starts_with("s ") || l.starts_with("c structplanes ") || l.starts_with("c workclock ")).map(str::to_string).collect()
@@ -636,11 +638,11 @@ fn the_pass_is_on_by_default() {
     let cnf = fx.path("php18.cnf");
     write_cnf(&cnf, vars, &clauses);
     let (plain, given) = (fx.path("php18.plain.proof"), fx.path("php18.given.proof"));
-    let (status, a) = shipped(&cnf, &plain, &[]);
-    let (_, b) = shipped(&cnf, &given, &["--structplanes=1"]);
+    let (status, a) = shipped(&cnf, &plain, &["--structexcl=0"]);
+    let (_, b) = shipped(&cnf, &given, &["--structexcl=0", "--structplanes=1"]);
     assert_eq!(status, "UNSATISFIABLE");
-    assert_eq!(pass_status(&a), "refuted", "no option: {:?}", told(&a));
-    assert_eq!(told(&a), told(&b), "no option against the option given");
+    assert_eq!(pass_status(&a), "refuted", "the option not given: {:?}", told(&a));
+    assert_eq!(told(&a), told(&b), "the option not given against the option given");
     for tail in ["", ".pbp", ".derived.cnf"] {
         let file = |p: &Path| fs::read(format!("{}{}", p.display(), tail)).ok();
         assert!(!tail.is_empty() || file(&plain).is_some(), "no proof file");
@@ -650,7 +652,7 @@ fn the_pass_is_on_by_default() {
     // (the formula is not refuted without the pass, so the run with the
     // pass off ends at a conflict limit of zero, right after the stage)
     let off = fx.path("php18.off.proof");
-    let (status, c) = shipped(&cnf, &off, &["--structplanes=0", "--conflicts=0"]);
+    let (status, c) = shipped(&cnf, &off, &["--structexcl=0", "--structplanes=0", "--conflicts=0"]);
     assert_eq!(status, "UNKNOWN");
     assert!(!c.contains("c structplanes "), "a line of the pass with --structplanes=0");
 }

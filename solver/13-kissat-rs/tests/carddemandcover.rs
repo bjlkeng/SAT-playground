@@ -1,5 +1,6 @@
 // The demand check's caps chosen to make the bound smallest (option
-// carddemandcover, off by default; bead SAT-playground-d96.51; src/cardcover.rs).
+// carddemandcover, on by default since 2026-12-23; bead SAT-playground-d96.51;
+// src/cardcover.rs).
 //
 // The count engine's demand check (option carddemand, on by default since
 // 2026-12-06) adds a recovered cardinality constraint "at least need of these
@@ -13,8 +14,9 @@
 // Every formula here asks for an independent set: an edge (x_i v x_j) says "not
 // both x_i and x_j false", and "at least need of the ~x" asks for need false x
 // (written as "at most n - need of the x", a sequential counter). The stock
-// option list of these tests gives --card=0 --carddemand=0, so each test turns
-// the engine and the read back on by name.
+// option list of these tests gives --card=0 --carddemand=0 --carddemandcover=0,
+// so each test turns the engine and the read back on by name, and the choice
+// where it wants it; the last test runs the binary with no option.
 mod common;
 
 use common::{run, Fixture, Run};
@@ -293,9 +295,9 @@ fn the_choice_stays_inside_its_own_limit() {
 }
 
 #[test]
-fn the_option_is_off_unless_given() {
-    // the binary's defaults: no line of the choice, and the demand line of a run
-    // given --carddemandcover=0
+fn off_there_is_no_line_of_the_choice() {
+    // the stock list of these tests gives --carddemandcover=0: no line of the
+    // choice, and the run of the list is the run with the 0 given once more
     let fx = Fixture::new("cover-off");
     let cnf = fx.path("toy-8.cnf");
     toy(8, 17).write(&cnf);
@@ -305,4 +307,34 @@ fn the_option_is_off_unless_given() {
     assert_eq!(plain.stats, zero.stats);
     assert_eq!(plain.workclock, zero.workclock);
     assert_eq!(demand(&plain), demand(&zero));
+}
+
+#[test]
+fn both_parts_of_the_choice_are_on_by_default() {
+    // (since 2026-12-23, the owner's call after the run of the five steps on
+    // the three tracks; bead SAT-playground-d96.105)  The binary's defaults
+    // without the two passes of the stage that refute a toy this small first
+    // (cutting planes, and the bound over separate parts): the choice has its
+    // line, the read is short and refutes the formula, and the run is the
+    // one that is given --carddemandcover=3. With the 0 there is no line, and
+    // the read is not short.
+    let fx = Fixture::new("cover-default");
+    let cnf = fx.path("toy-8.cnf");
+    toy(8, 17).write(&cnf);
+    let others = ["--structplanes=0", "--structparts=0", "--conflicts=1000"];
+    let with = |extra: &[&str]| {
+        let mut options: Vec<&str> = others.to_vec();
+        options.extend_from_slice(extra);
+        common::run_shipped(&cnf, &options, &[])
+    };
+    let plain = with(&[]);
+    assert_eq!(plain.status, "UNSATISFIABLE", "{}", plain.stdout);
+    assert_eq!(demand(&plain)["short"], 1, "{}", plain.stdout);
+    assert!(conflicts(&plain) <= 1, "{}", plain.stdout);
+    let given = with(&["--carddemandcover=3"]);
+    common::assert_same_trajectory(&plain, &given, "no option v --carddemandcover=3");
+    assert_eq!((demand(&plain), cover(&plain)), (demand(&given), cover(&given)));
+    let zero = with(&["--carddemandcover=0"]);
+    assert!(!zero.stdout.contains("c card demandcover"), "{}", zero.stdout);
+    assert_eq!(demand(&zero)["short"], 0, "{}", zero.stdout);
 }
