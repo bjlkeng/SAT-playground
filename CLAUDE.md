@@ -1546,6 +1546,52 @@ work is **solver 13** and the RL scheduler on top of it.
   fail), **and run its proof through the gate; say which step no tool checked**; **a brief for an
   agent that reads cryptographic families can be stopped by the model's safeguards: give those
   families no agent, and say so in the report**.
+- **Five steps that hand an argument we have the constraints it missed (beads
+  `SAT-playground-d96.47`, `d96.48`, `d96.49`, `d96.51`, `d96.87`; the full run `d96.104`;
+  2026-12-21/22; five options, all off by default, the owner's call)** — the owner on the structure
+  map and its follow-up: "Work on all items found where we have an existing pass but where it
+  doesn't find the structure yet. For all others record the ideas down for later in beads. Once
+  done, run full benchmark on 2023-2025 and report back changes from default." (solver README, the
+  five sections from "Swap moves in the free-choice walk" to "Clique covers chosen to make the bound
+  smallest", and "The five steps of 2026-12-21 together"; CONVENTIONS has the rules of each,
+  binding.) `structexcl`: the clauses "not both" that unit propagation gives when one literal is set
+  true go to the matching pass. `factortwin`: two literals whose short clauses are the same once the
+  literal is taken out are found by a hash, and a complete block of such clauses is written with one
+  new variable, before kissat's own variable addition. `structpartscut`: the parts pass leaves out
+  the few clauses between two halves and bounds each half with its helper solver. `freewalkswap`: in
+  the free-choice walk two rows of a table of exactly-one constraints exchange their columns in one
+  move. `carddemandcover`: the demand check covers its literals with maximal cliques of "not both"
+  clauses. *The full run* (one frozen build, seed 0, 1,800 s, the default beside the default with
+  all five, `benchmarks/rl/fullrun_2026-12-22.tsv`): **1,016 of 1,169 solved against 995** (2023:
+  339 v 323, 2024: 330 v 326, 2025: 347 v 346; 996 against 976 of the 1,146 different formulas),
+  wall PAR-2 0.911, no contradiction, no failed check (961 and 944 answers confirmed, 55 and 51 not
+  finished by the checker). 21 of the 23 gains have a cause, and 20 of them were named in writing
+  before the run: the swap moves 7 (social golfer tables), the blocks 6 (`REGRandom-K4` `L2` to
+  `L4`, one `ncc` near the limit), the implied clauses 5 (`satch2ways16w`, four `mchess`), the
+  covers 2 (`dubois50...mis-99`, `urqh1c5x5...mis-103`), the split bound 1 (`1-ZC-512-K-67`). The
+  other two gains and both losses are one search cut at the limit in one arm: run to the end on a
+  quiet machine, both arms answer all four at the same conflict count, in 1,208 to 1,540 s. On the
+  957 entries where no step acts the conflicts are equal and the work is higher by the steps' own
+  work exactly (0.26%); the split bound spends 8 to 10 minutes on each of five formulas that neither
+  arm solves. The harness's checker does not finish four of the six gained refutations after a block
+  rewriting in 3,600 s; `tools/twin_gate.py` accepts `L3` and `L4` in at most 430 s. The run gave
+  the swap walk the whole run as its budget; with 40G ticks (about 1,550 s) it finds the same 17
+  models in 21 runs of the seven hard formulas, and the search still gets its turn; with the walk's
+  own 7.2G it was 10. Put to the owner: all five on, a budget of 40G ticks for the swap walk, and
+  the harness checking the blocks' refutations with `tools/twin_gate.py` (bead `d96.91`). The 2026
+  holdout was not read. Rules: **when a formula falls to an argument the solver already makes, print
+  what the pass was given on that formula before building anything** (all five items were a reading,
+  a cover, a cut or a move, never a new argument); **a DRAT proof that defines many variables costs
+  drat-trim a walk over every clause for each definition**: write each block's deletions right after
+  its additions and check with `tools/twin_gate.py`, and remember that a definition moved into the
+  formula can break a RAT line that stays; **ask a helper solver for the bound the refutation needs,
+  not for the maximum plus one**, which is its hardest question; **a step asks the memory guard for
+  everything it holds before its first change to the solver** (a later "no" changed the search);
+  **in a local search leave out the moves that change nothing** (swaps of two rows that every
+  constraint reads alike: 6 of 21 runs with them, 10 without); **write down before a run which
+  formulas it should gain, by name**: then what is not on the list stands out; **two arms with equal
+  conflict counts, one of them cut near the limit: run both to the end on a quiet machine before
+  saying "no cause"**.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

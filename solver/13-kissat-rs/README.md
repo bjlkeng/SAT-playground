@@ -163,6 +163,19 @@ the search is the one without it, 0.25 s longer in the middle where it
 runs. The stock path gives `--structparts=0`. Details: "The parts pass" and,
 in it, "On by default since 2026-12-20".
 
+**Five steps built on 2026-12-21, all off by default** (options `structexcl`,
+`factortwin`, `structpartscut`, `freewalkswap`, `carddemandcover`; beads
+`d96.47`, `d96.49`, `d96.48`, `d96.87`, `d96.51`). Each gives an argument or a
+search the solver already had the constraints it missed on formulas the
+structure map had read. On the clock together (2026-12-22, seed 0, 1,800 s,
+both arms side by side; bead `d96.104`): **1,016 solved runs of 1,169 against
+995 for the default** (339 v 323 on 2023, 330 v 326 on 2024, 347 v 346 on
+2025), no answer that failed its check; 21 of the 23 gains have a cause, the
+other two and the two losses are formulas cut at the time limit, and the
+search is the same everywhere no step acts. Which of them go on by default is
+the owner's call. Details: "The five steps of 2026-12-21 together" and the
+five sections before it.
+
 **Work clock (plan step A′, 2026-09-15).** The binary prints one extra
 line at every exit, after the `[ resources ]` section:
 
@@ -20552,6 +20565,224 @@ baseline); the build before `13-j137-checkc-snapshot` (main at 3a6942e).
 `variants.py`, `variants/`, `same_jobs.py`, `same.sh`, `same/`, `compare.py`,
 `baseline.sh`, `baseline/`, `hole/`, `review-r1.txt` to `review-r3.txt`.
 Bead `SAT-playground-d96.51`; found on the way `d96.99`.
+
+## The five steps of 2026-12-21 together: the full run on the three tracks (2026-12-22; bead `SAT-playground-d96.104`; a run, no solver code; all five options off by default)
+
+**The question.** The structure map and its follow-up found hard formulas
+where the solver already has the right argument and does not see the
+constraints it needs. Five steps were built for them (the five sections
+above), each measured on its own targets. The owner, on 2026-12-21: "Once
+done, run full benchmark on 2023-2025 and report back changes from
+default." What do the five steps gain and cost together, on the clock?
+
+**The five steps, in standard terms.**
+
+| option | what it does |
+|---|---|
+| `structexcl=1` | sets literals true one at a time and collects by unit propagation the clauses "not both" that the file only implies (at-most-one constraints written with auxiliary variables or through gates), and gives them to the matching pass, which refutes a formula when k clauses that share no literal draw on fewer than k at-most-one constraints |
+| `factortwin=1` | bounded variable addition on whole blocks: when every literal of a set L stands with every remainder of a set R in a clause of at most three literals, the \|L\| x \|R\| clauses become \|L\| + \|R\| clauses with one new variable |
+| `structpartscut=1` | bounds a cardinality constraint ("at least K of these literals") by leaving out the few clauses between two halves of the formula and asking a helper solver how many of each half's literals can be true |
+| `freewalkswap=1`, `freewalkswapticks=2147483647` | in the local search before the search: where the choices form a table (every row and every column holds exactly one), a move exchanges the columns of two rows, so that no row or column constraint breaks; such a walk may take the whole run |
+| `carddemandcover=3` | in the count engine's check at the root: covers the literals of a cardinality constraint with maximal cliques of "not both" clauses, few enough to contradict it when that is possible |
+
+**The run.** One frozen build of main at d40401b (`13-j150-fullrun-snapshot`,
+d61df070) and two arms started side by side for every formula by
+`tools/feature_ablation.py`: `default` (no option) and `new` (all five). The
+388 formulas of the 2023 track, the 381 of 2024 and the 400 of 2025, 1,169
+entries, 1,146 different formulas (the formulas of the 2026 holdout are in
+none); seed 0, 1,800 s, 32 processes of 16,000 MiB, one more try at 30,000
+MiB for a run that dies on memory, every answer handed to the checkers
+(3,600 s a proof). What it should show was written before it started
+(`log/fullrun-2026-12-22/EXPECT.md`): 17 to 20 formulas gained with a cause,
+each by name, and no loss with a cause.
+
+**Result: the default solves 995 of the 1,169 entries, the default with the
+five steps 1,016: 23 gained and 2 lost, no contradiction, no answer that
+failed its check. All 20 formulas named before the run are in; a twenty-first
+gain has a cause as well. The other two gains and both losses are formulas
+at the time limit on which the two arms ran the same search.**
+
+| track | `default` | `new` | gained | lost | wall PAR-2 | tick PAR-2 |
+|---|---|---|---|---|---|---|
+| 2023 | 323 of 388 (132 models, 191 refutations) | 339 (139, 200) | 16 | 0 | 0.811 | 0.743 |
+| 2024 | 326 of 381 (151, 175) | 330 (152, 178) | 5 | 1 | 0.950 | 0.949 |
+| 2025 | 346 of 400 (147, 199) | 347 (147, 200) | 2 | 1 | 0.985 | 0.984 |
+| all | 995 of 1,169 (430, 565) | 1,016 (438, 578) | 23 | 2 | 0.911 | 0.892 |
+| each formula once | 976 of 1,146 | 996 | 22 | 2 | | |
+
+(PAR-2: the seconds of a solved formula, twice the limit for an unsolved
+one; the ratio is `new` over `default`. 22 formulas are in more than one track,
+among them `hcp_CP18_18`: gained on 2024, and solved by both arms on 2025.)
+
+**1. What was gained, by the step that did it.**
+
+| step | formulas gained | seconds with it | the checker |
+|---|---|---|---|
+| swap moves (7) | the seven hard table formulas of social golfer (2023): `TableModel` 6_4_6, 6_3_8, 8_4_8; `TableSymModel` 6_3_8, 6_4_6, 8_4_8, 6_5_6 | 10, 236, 1,106; 65, 715, 970, 1,073 | 7 models ok |
+| block rewriting (6) | `REGRandom-K4` `L2-Seed20`, `L3-Seed15`, `L4-Seed10` (2023), `L2-Seed35`, `L3-Seed40` (2024); `ncc_none_2_17_4_3_0_0_435991723` (2025) | 24, 21, 92; 24, 22; 1,519 | 2 ok (`L2`), 4 not finished in 3,600 s; checked again below |
+| implied "not both" clauses (5) | `satch2ways16w`, `mchess20-mixed-35percent`, `mchess22-mixed-25percent`, `-35percent`, `-45percent` (2023) | 3.4; 0.1 each | 5 proofs ok |
+| clique covers (2) | `urqh1c5x5...mis-103` (2024), `dubois50.cnf.mis-99` (2025) | 3.1, 3.3 | 2 proofs ok |
+| split bound (1) | `1-ZC-512-K-67` (2024) | 421 | proof ok |
+| none (2) | `hash_table_find_safety_size_22` (2023), `hcp_CP18_18` (2024) | 1,508, 1,767 | 1 not finished, 1 ok |
+
+The `ncc` formula was not on the list of 20: at three seeds the step had
+refuted it three times and the default once, near the limit. Here the step
+rewrites 786,426 of its clauses into 262,166 and the run ends at 1,519 s;
+the default has no answer.
+
+**2. Two gains and two losses are the time limit.** On four formulas no step
+fired, both arms make the same search, and one arm was stopped shortly
+before the answer:
+
+| formula | `default` | `new` | conflicts at the answer |
+|---|---|---|---|
+| `hash_table_find_safety_size_22` (2023) | stopped at 19,887 conflicts | refuted at 1,508 s | 19,996 |
+| `hcp_CP18_18` (2024) | stopped at 7,316,631 | model at 1,767 s | 7,507,096 |
+| `af-synthesis_stb_50_140_1_unsat` (2024) | refuted at 1,758 s | stopped at 9,169,487 | 9,229,788 |
+| `valves-gates-1-k617-unsat` (2025) | refuted at 1,741 s | stopped at 2,218,207 | 2,280,259 |
+
+Run again on the quiet machine, the two arms side by side with 3,600 s, all
+four are answered in both arms at that conflict count, in 1,208 to 1,540 s,
+the two arms within 1.1% of each other, and the work of `new` is higher by
+exactly the steps' own work (1.8M to 146M ticks;
+`log/fullrun-2026-12-22/read/near-limit/`). So no step won or lost them. In a
+run of 32 processes they need from 1,500 to over 1,800 s, and the core an arm
+gets decides.
+
+**3. Formulas both arms solve: 993.** On 21 a step gives the answer: 6,653 s
+of the default become 101 s (`mchess20-mixed-25percent` 1,700 to 0.1 s,
+`satch2ways15u` 1,295 to 3.8 s, `php18-mixed-35percent` 842 to 0.2 s, four
+more `mchess` formulas of 208 to 808 s to 0.1 s; the six easier golfer table
+formulas 512 to 96 s together). On 15 the block rewriting changes the search:
+4,494 to 3,694 s, between 0.50 and 1.13 of the default's time, 0.74 in the
+middle; the one clearly slower is `cfi-rigid-s2-0064-04-or_2` (1,450 to 1,635
+s). On the other 957 the conflict count is equal, and the work of `new` is
+higher by exactly the five steps' own work, on every one.
+
+**4. What the steps cost.**
+
+| step | its own work over the 1,169 entries | of the tick PAR-2 sum | the largest |
+|---|---|---|---|
+| implied "not both" clauses | 4.8G ticks | 0.02% | 20M (its limit) |
+| block rewriting | 6.9G | 0.03% | 565M (`cfi-rigid-s2-0064-04-or_2`) |
+| split bound | 150.5G | 0.75% | 27.9G (`1-ZC-512-K-65`) |
+| reading the tables | 0.002G | 0.00% | 0.4M |
+| clique covers | 0.2G | 0.00% | 10M |
+
+The split bound's work is 118G on five formulas that neither arm solves
+(`1-ZC-512-K-63`, `-64`, `-65`, `1-ZC-1024-K-116`, `-117`: 22.5G to 27.9G
+each, 480 to 585 s on a quiet machine), 18G on the one it refutes, and 14G
+everywhere else. On the 957 formulas with the same search the five steps
+together add 0.26% of work (16.2G of 6,270G ticks, 0.4M in the middle), and
+the sum of the seconds is 0.45% higher (213,444 against 212,489 s), of which
+the steps' own work explains about 0.26; two runs of one build differ by as
+much as the rest.
+
+**5. The checks, as numbers of their own.**
+
+| arm | answers | confirmed | not finished by the checker | failed |
+|---|---|---|---|---|
+| `default` | 995 | 944 (429 models, 515 proofs) | 51 (50 proofs, 1 model) | 0 |
+| `new` | 1,016 | 961 (437 models, 524 proofs) | 55 (54 proofs, 1 model) | 0 |
+
+The 36 answers that a step gave itself are all confirmed (20 of the implied
+clauses, 13 models of the walk, 2 of the covers, 1 of the split bound). Of
+the 21 answers after the block rewriting the harness confirmed 14; its
+checker, drat-trim, walks every clause for each definition of a new variable
+("What the proof check needed", above).
+So nine of these refutations were run again with the frozen build and the
+arm's options (the same conflicts and work as in the full run), each proof
+through `tools/twin_gate.py`, which moves the definitions into the formula
+before drat-trim runs (`log/fullrun-2026-12-22/read/twin-recheck/`): the five
+`REGRandom-K4` `L2` to `L4` and `ncc_none_7047` are accepted, the longest
+check 430 s (`L4-Seed10`, 3.7 million definitions moved). The checks of
+`ncc_none_2_17` (about an hour and a half when it was built), and of
+`ncc_none_21015` and `cfi-rigid-s2-0064`, which the harness's checker finishes
+in neither arm, were still running when this was written.
+
+**6. The default itself.** Against the two default runs of 2026-12-16 (the
+same seed, limit and harness) the default has the same conflict count on 983
+of the 990 entries both solve; the other seven are formulas of the parts
+pass, on by default since 2026-12-20, which also brings five formulas that
+run did not solve (`1-ET-256-K-55`, `1-ET-512-K-96`, `-K-102`, `-K-110`,
+`-K-120`). What else changed sides is at the limit (`hash_table` 22 and 27,
+`af-synthesis_stb_50_40_9`, `rbsat-v945c61409g3`, `hcp_CP18_18`,
+`ER_400_20_7`).
+
+**7. The swap walk's budget.** The run let a walk that read a table take the
+whole run. Then the search never starts on such a formula, and one without a
+model could not be refuted.
+So the seven hard table formulas were run once more at seeds 0, 1 and 2 with
+a budget of 40G ticks for such a walk (`--freewalkswapticks=40000000`, the
+other options as in the run): the same 17 models in 21 runs, at the same
+steps, as with the whole run (the last one after 36.6G ticks, at 1,415 s),
+every model checked; in the other four runs the walk ends after 1,523 to
+1,642 s and the search starts, and makes 3.2 to 5.8 million conflicts in what
+is left of the 1,800 s. With the walk's own budget of 7.2G ticks it was 10 of
+21 ("Swap moves in the free-choice walk", above).
+
+### What it means
+
+Every one of the five steps does on the clock what its own measurements said,
+and nothing else moves. Each gives an argument or a search the solver already
+had what it was missing: the at-most-one constraints, the whole block, the
+place to cut, the move, the better cover. For the owner's two hypotheses about
+the unsolved formulas (some need a stronger theory, some a better search or
+technique) this is evidence for the second: these formulas needed no new
+theory, only a better reading of the constraints or, in the local search, a
+better move. The reach is the families the structure map named: of the 21, ten
+are variants of the pigeonhole formulas or mutilated chessboards, seven are
+one puzzle's tables, three are independent-set questions, one is the `ncc`
+formula. 153 entries stay unsolved with the five steps on (150 different
+formulas).
+
+### Caveats
+
+- One seed. The gains with a cause were measured before at three seeds each
+  (30 of 30 runs for the implied clauses, 15 of 15 for the `REGRandom`
+  formulas, 3 of 3 for the split bound, 6 of 6 for the covers, 17 of 21 for
+  the swap moves), so for them the seed matters only in the swap walk: of its
+  seven formulas `TableSymModel` 6_5_6 and the two 8_4_8 miss at one or two
+  seeds of three.
+- The five ran together, not as arms of their own. Each gain is traced to one
+  step by that step's own line, and every formula a step gained alone in its
+  own measurements it gains here with the others on.
+- The steps were built for formulas the structure map had read on these three
+  tracks, and 15 of the 21 gains are on 2023. So the run shows that they work
+  where they were aimed and cost little elsewhere, not what they gain on
+  formulas nobody looked at. The 2026 holdout was not read.
+- The block rewriting's refutations need `tools/twin_gate.py`; with drat-trim
+  alone the largest would take hours to days (an estimate), which matters for
+  a competition's checker too.
+- The split bound spends its limit where its question is too hard. None of
+  the five formulas where that happens is solved without it; a formula the
+  search would solve in the time left would be lost.
+
+### Decisions asked
+
+1. Which of the five go on by default. Recommended: all five.
+2. The budget of a walk that read a table: the walk's own (7.2G ticks, about
+   300 s; 10 of the 21 runs of the seven hard formulas), 40G ticks (about
+   1,550 s; 17 of 21) or the whole run (17 of 21, and the search never starts).
+   Recommended: 40G, which at a longer limit leaves the search its turn on a
+   table formula without a model.
+3. Whether the harness checks refutations after a block rewriting with
+   `tools/twin_gate.py` (bead `d96.91`). Recommended: yes, for those runs
+   only.
+
+No default was changed.
+
+**Reproduce, and names.** `log/fullrun-2026-12-22/` (not in the repository):
+`fullrun.sh` (unit `fullrun`), `EXPECT.md`, `read/analyse.py totals checks
+differ same cost cross expect table`, `read/extra.py`, `read/twin-recheck.sh`,
+`read/near-limit.sh`, `read/walk-budget.sh`. Harness folders
+`log/abtest-fullrun-2023-2026-12-22-02-58-35`,
+`-2024-2026-12-22-09-30-27`, `-2025-2026-12-22-15-25-00` and
+`log/abtest-walkbudget-2026-12-22-22-03-26`. Table:
+`benchmarks/rl/fullrun_2026-12-22.tsv` (one row a formula, an arm and a
+track; the steps' own work in ticks). Beads: `d96.104` (this run), `d96.47`,
+`d96.48`, `d96.49`, `d96.51`, `d96.87` (the steps), `d96.91` (the harness's
+check).
 
 ## Choosing between focused and stable search
 

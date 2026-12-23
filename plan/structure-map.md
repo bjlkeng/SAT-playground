@@ -6,7 +6,8 @@ default changed. The 2026 holdout was not read. The per-formula table is
 `log/structmap-2026-12-20/` (not in the repository). A follow-up on scheduling, exact cover and
 list colouring is `plan/structure-map-followup.md` (2026-12-21, bead `d96.75`); the build round of
 2026-12-21 (beads `d96.47` to `d96.51`, `d96.87`) and the ideas filed for later (`d96.52` to `d96.86`)
-follow from both.
+follow from both. What the five steps of that round gain on the clock is in the solver README, "The five
+steps of 2026-12-21 together" (2026-12-22, bead `d96.104`).
 
 ## The question
 
