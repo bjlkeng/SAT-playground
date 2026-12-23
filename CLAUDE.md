@@ -1590,11 +1590,11 @@ work is **solver 13** and the RL scheduler on top of it.
   and every other one as before. Under work limits the new default is the full run's build given the
   five options on 100 of 100 medium formulas, and with the five zeros it is the default before on 100 of
   100, every exact field; the stock path is as it was (9 of 9) and at parity with the C kissat. With no
-  option it gives the full run's answer on all 55 formulas that a step answered or whose search the
-  blocks changed: 52 with the same conflicts and work, each answer checked, and the other three with the
-  full run's proof byte for byte (`tools/twin_gate.py` accepts two of those, after 82 and 102 minutes;
-  the third, `ncc_none_21015`, was still being checked). The 2026 holdout was not read. Rules: **when a
-  formula falls to an argument the solver already makes, print what the pass was given on that formula
+  option it gives the full run's answer, conflicts and work on all 55 formulas that a step answered or
+  whose search the blocks changed; 54 of the 55 answers are confirmed (two proofs took
+  `tools/twin_gate.py` 82 and 102 minutes, over the hour the harness gives), and the proof of
+  `ncc_none_21015` had no verdict after 7 hours 47 minutes. The 2026 holdout was not read. Rules: **when
+  a formula falls to an argument the solver already makes, print what the pass was given on that formula
   before building anything** (all five items were a reading, a cover, a cut or a move, never a new
   argument); **a DRAT proof that defines many variables costs drat-trim a walk over every clause for
   each definition**: write each block's deletions right after its additions and check with

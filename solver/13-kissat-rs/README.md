@@ -20719,9 +20719,10 @@ before drat-trim runs (`log/fullrun-2026-12-22/read/twin-recheck/`): the five
 `REGRandom-K4` `L2` to `L4` and `ncc_none_7047` are accepted, the longest
 check 430 s (`L4-Seed10`, 3.7 million definitions moved). `ncc_none_2_17` and
 `cfi-rigid-s2-0064` are accepted too, after 82 and 102 minutes, which is more
-than the hour the harness gives a checker. The check of `ncc_none_21015`,
-which the harness's checker finishes in neither arm, was still running when
-this was written.
+than the hour the harness gives a checker. The check of `ncc_none_21015`
+gave no verdict in 7 hours 47 minutes, its whole limit. The harness's checker
+does not finish that formula's proof in the default arm either, so the
+refutation is unconfirmed with the blocks and without them.
 
 **6. The default itself.** Against the two default runs of 2026-12-16 (the
 same seed, limit and harness) the default has the same conflict count on 983
@@ -20896,14 +20897,13 @@ What was done, in order:
    step answered (36 entries) or whose search the block rewriting changed
    (23), through the harness at 2,400 s: 55 formulas for 57 of the 59 entries
    (two formulas are in the 2024 and the 2025 track; left out are
-   `sudoku-N30-16` and `-23`, which had no answer in the full run). 52 of the
-   55 runs give the full run's answer, conflict count and work, and the
-   harness's checks accepted all 52 answers (15 models, 37 refutations). The
-   other three, `ncc_none_2_17`, `ncc_none_21015` and `cfi-rigid-s2-0064`,
-   wrote the full run's proof byte for byte, so what was found for those
-   proofs holds here too ("The checks, as numbers of their own", above): two
-   are accepted, after 82 and 102 minutes, and the check of `ncc_none_21015`
-   was still running when this was written.
+   `sudoku-N30-16` and `-23`, which had no answer in the full run). All 55
+   runs give the full run's answer, conflict count and work. The checks,
+   with 4,800 s each, accepted 53 of the answers (15 models, 38 refutations)
+   and did not finish two. Those two runs wrote the full run's proof byte for
+   byte, so what was found for these proofs holds here too ("The checks, as
+   numbers of their own", above): `cfi-rigid-s2-0064` is accepted, after 102
+   minutes, and `ncc_none_21015` gave no verdict in 7 hours 47 minutes.
 
 **Review.** Codex, two rounds, no findings: the first on the options, the
 lists, the harness and the tests written for the steps, the second on the
