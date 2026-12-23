@@ -1587,6 +1587,23 @@ UNSAT answer whose DRAT depended on clauses the dropped sidecars no
 longer proved); the table of row sets counts with the matrix against
 `gausslimit`. Review: two Codex rounds, the second clean.
 
+*A lost proof with the engine left on, fixed on 2026-12-23 (bead
+`SAT-playground-d96.98`).* One case was open. A pass refutes the formula after
+its XOR constraints were read, and then the stage's proof file cannot be
+finished (a full disk, a file-size limit). The stage dropped the refutation, as
+it should, but left the XOR constraints in place, so the search ran the parity
+engine with a DRAT file and no VeriPB file beside it. The answer was right, and
+the gate rejected its proof: the units the engine derives stood in neither file.
+Now the constraints go with the lost proof, and the engine does not start in a
+run that writes a DRAT file without the VeriPB stream (the count engine always
+had that check). The test (`tests/gauss.rs`,
+`a_refutation_whose_proof_is_lost_takes_the_xor_constraints_with_it`): ten
+pigeons in nine holes, which the matching pass refutes, beside a small XOR system
+without a solution on variables of its own, in a process that may write one byte
+less than the stage's proof needs. Before the fix the gate said "drat-trim
+rejected the proof"; now it says "ok", with either of the two changes alone too.
+Review: one Codex round, no finding.
+
 **Cost of checking.** A parity-learning formula of 3,250 variables
 refuted in 0.4 s with 914 engine clauses: 113K proof lines, the gate
 3.3 s. par32-2 itself (satisfiable, 6 s with the proof written, 80K

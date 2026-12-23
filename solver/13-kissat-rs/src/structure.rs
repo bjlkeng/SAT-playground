@@ -1161,6 +1161,11 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
                         // variables of the F' that is dropped)
                         lifted.clear();
                         k = 0;
+                        // (and what the engines were given, as above: a pass that
+                        // refuted after the XOR reading left its constraints here,
+                        // and the parity engine has no stream now)
+                        solver.gauss.xors = Vec::new();
+                        solver.card.clear_for_lost_proof();
                         let _ = std::fs::remove_file(&pbp);
                         let _ = std::fs::remove_file(&der);
                     }

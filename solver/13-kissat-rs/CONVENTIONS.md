@@ -262,7 +262,11 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   conflict from the engine goes through `propsearch::engine_conflict`, as one from
   propagation does. Root literals mark their networks in `card::flushing`, before they
   leave the trail. A run with a proof file has the engine only while the stream is
-  alive. The proof budget is decided the same with a proof file or without one.
+  alive (`card::start`; the parity engine has the same check since 2026-12-23,
+  `gauss::init`, bead `SAT-playground-d96.98`), and every branch of the stage that
+  drops the proof clears what the engines were given: `solver.gauss.xors` and
+  `card.clear_for_lost_proof()`. The proof budget is decided the same with a proof
+  file or without one.
   *Networks with counts as rows* (option `carddemand`, on by default since
   2026-12-06, the owner's call; beads `SAT-playground-d96.19` and `d96.21`;
   the stock option lists give `--carddemand=0`): a recovered count that wants two or more is a row

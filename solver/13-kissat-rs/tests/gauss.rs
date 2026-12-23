@@ -391,6 +391,89 @@ fn a_refutation_at_the_build_passes_the_gate() {
     assert_eq!(gate(&cnf, &proof), "ok");
 }
 
+/// The clauses of "every pigeon has a hole, no hole two pigeons", with the
+/// variables 1, 2, ...
+fn pigeons(n: usize, holes: usize) -> (usize, Vec<Vec<i64>>) {
+    let var = |p: usize, h: usize| (p * holes + h + 1) as i64;
+    let mut clauses: Vec<Vec<i64>> = (0..n).map(|p| (0..holes).map(|h| var(p, h)).collect()).collect();
+    for h in 0..holes {
+        for a in 0..n {
+            for b in a + 1..n {
+                clauses.push(vec![-var(a, h), -var(b, h)]);
+            }
+        }
+    }
+    (n * holes, clauses)
+}
+
+/// Like `run_with_proof_options`, in a process that may write `bytes` bytes to
+/// a file and no more: a write past them fails with an error.
+fn run_with_file_limit(cnf: &Path, proof: &Path, options: &[&str], bytes: u64) -> String {
+    use std::os::unix::process::CommandExt as _;
+    let mut cmd = std::process::Command::new(common::solver_bin());
+    cmd.arg("-n").args(common::STOCK_PATH).args(options).arg(cnf).arg(proof);
+    for key in common::SOLVER_ENV_VARS {
+        cmd.env_remove(key);
+    }
+    unsafe {
+        cmd.pre_exec(move || {
+            // an error instead of a signal that ends the process
+            libc::signal(libc::SIGXFSZ, libc::SIG_IGN);
+            let r = libc::rlimit { rlim_cur: bytes as libc::rlim_t, rlim_max: bytes as libc::rlim_t };
+            if libc::setrlimit(libc::RLIMIT_FSIZE, &r) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    let out = cmd.output().unwrap();
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+/// A pass refutes the formula after its XOR constraints were read, and the
+/// stage's proof file cannot be finished (here: its last byte is one too many
+/// for the process's file-size limit). The refutation is dropped, the search
+/// has the say, and the parity engine stays off: what it derives would stand in
+/// the DRAT proof with no VeriPB stream beside it, and the gate would reject a
+/// right answer (bead SAT-playground-d96.98).
+#[test]
+fn a_refutation_whose_proof_is_lost_takes_the_xor_constraints_with_it() {
+    let fx = Fixture::new("gauss-lost-proof");
+    let cnf = fx.path("both.cnf");
+    let proof = fx.path("proof.out");
+    // ten pigeons in nine holes for the matching pass; on variables of its own a
+    // small XOR system with no solution for the parity engine (without the 40
+    // clauses mixed into it: preprocessing would refute it with them)
+    let (pigeon_vars, mut clauses) = pigeons(10, 9);
+    let mut rng = Rng(20261223);
+    let (edges, system) = tseitin_mixed(10, &mut rng);
+    clauses.extend(system[..system.len() - 40].iter().map(|c| c.iter().map(|&l| l + l.signum() * pigeon_vars as i64).collect::<Vec<i64>>()));
+    write(&cnf, pigeon_vars + edges, &clauses);
+    let options = ["--structmatch=1", "--gauss=1", "--gausseffort=0"];
+    // nothing in the way: the pass refutes, and its file is the whole proof
+    let out = run_with_proof_options(&cnf, &proof, &options);
+    assert!(out.contains("c structmatch status=refuted"), "the test needs the pass's refutation:\n{}", out);
+    assert_eq!(gate(&cnf, &proof), "ok");
+    let limit = std::fs::metadata(fx.path("proof.out.pbp")).unwrap().len() - 1;
+    // without the pass the engine refutes the XOR system, with a stream
+    let out = run_with_proof_options(&cnf, &proof, &["--gauss=1", "--gausseffort=0"]);
+    assert!(out.contains("XOR system is inconsistent"), "the test needs the engine's refutation:\n{}", out);
+    assert_eq!(gate(&cnf, &proof), "ok");
+    // the limit is for every file: the search's own proof has to fit under it
+    let out = run_with_proof_options(&cnf, &proof, &[]);
+    assert!(out.lines().any(|l| l == "s UNSATISFIABLE"), "{}", out);
+    let drat = std::fs::metadata(&proof).unwrap().len();
+    assert!(drat < limit, "the test needs a search proof of under {} bytes, not {}", limit, drat);
+    // the pass's file one byte short
+    let out = run_with_file_limit(&cnf, &proof, &options, limit);
+    assert!(out.contains("c structmatch status=refuted"), "{}", out);
+    assert!(out.contains("structure pass dropped"), "the test needs the failure:\n{}", out);
+    assert!(!fx.path("proof.out.pbp").exists() && !fx.path("proof.out.derived.cnf").exists(), "half a proof left behind");
+    assert!(!out.contains("parity engine"), "the parity engine runs without its proof stream:\n{}", out);
+    assert!(out.lines().any(|l| l == "s UNSATISFIABLE"), "{}", out);
+    assert_eq!(gate(&cnf, &proof), "ok", "{}", out);
+}
+
 /// A satisfiable run leaves finished sidecars too (the harness ignores
 /// them), and the model holds.
 #[test]

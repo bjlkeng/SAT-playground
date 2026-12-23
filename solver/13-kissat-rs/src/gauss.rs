@@ -281,9 +281,13 @@ fn fits(solver: &Solver, rows: usize, cols: usize) -> bool {
 /// matrix is built after it over the variables that are left (an XOR
 /// variable preprocessing removed is pivoted out and its row dropped).
 pub fn init(solver: &mut Solver) {
+    // a run that writes a DRAT proof has the engine only with its VeriPB stream
+    // beside it (as src/card.rs `start` has it): without the stream the gate
+    // would reject what the engine derives
+    let unproved = solver.proof.is_some() && !solver.gaussproof.active();
     let g = &mut solver.gauss;
     g.on = false;
-    if solver.options.gauss == 0 || g.xors.len() < 2 {
+    if solver.options.gauss == 0 || g.xors.len() < 2 || unproved {
         g.xors = Vec::new();
         g.mixed = Vec::new();
         return;
