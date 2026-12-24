@@ -700,6 +700,32 @@ kissat_options! {
     // costs.
     (structpartscut, 1, 0, 1, "structure pass: parts, the split bound across a small breadth-first cut"),
     (structpartscutticks, 30_000_000, 0, i32::MAX, "structure pass: parts, work limit of the split bound (K)"),
+    // Not in kissat (bead SAT-playground-d96.94, 2026-12-23; src/structparts.rs,
+    // `equal_inputs`, `write_swaps`): OFF by default. A recovered cardinality
+    // constraint can count a literal of its own encoding where the formula
+    // has an input literal equal to it: on the 1-ZC files the reader returns
+    // "at least K of x2..x512 and -x513", and x513, the first state of the
+    // file's counter, is "x1 is false". The parts pass then finds -x513 in no
+    // clause of a part, counts it as true and leaves x1's clauses out with the
+    // encoding, which costs its bound one unit. With the option, for a set of
+    // counted literals that was not the shape, the pass looks for an input
+    // literal x that such a literal l implies (and that implies l, when the
+    // constraint over the negated literals is used too), by one clause of
+    // two literals or a chain of two, and counts x in l's place; the
+    // constraint over the exchanged literals is a line of the stage's proof
+    // (the link by `rup`, one `pol` step). The count reader's result is not
+    // changed: the exchange is the parts pass's own. When the set with the
+    // literals exchanged gives no cut, the exchange is undone and the set as
+    // read is tried. structpartsequivticks is the option's own work limit
+    // (two scans of the formula at the most, and the look for a cut on an
+    // exchanged set that is undone); what it charges is given to the pass
+    // on top of its own limit, so that where no literal stays exchanged the
+    // pass does what it does without the option. 400M ticks: on the two
+    // 1-ZC-1024 files (6.6M clauses) the scans take 41M and the look for a
+    // cut on the exchanged set did not fit the rest of 100M, so the
+    // exchange was found there and then undone (2026-12-24).
+    (structpartsequiv, 0, 0, 1, "structure pass: parts, an input literal counted in place of an equal literal of the encoding"),
+    (structpartsequivticks, 400_000, 0, i32::MAX, "structure pass: parts, work limit of the exchange of equal input literals (K)"),
     (structpartsreadticks, 400_000, 0, i32::MAX, "structure pass: parts, work limit of its own reading of constraints (K)"),
     (structpartsticks, 1_000_000, 0, i32::MAX, "structure pass: parts work limit (K)"),
     // Not in kissat (bead SAT-playground-d96.31.3; src/structplanes.rs): the
@@ -1278,7 +1304,8 @@ mod tests {
         // freewalkswap, freewalkswapreadticks, freewalkswaptenure,
         // freewalkswapticks (2026-12-21, bead d96.87)
         // carddemandcover, carddemandcoverticks (2026-12-21, bead d96.51)
-        assert_eq!(OPTION_TABLE.len(), 158 + 141);
+        // structpartsequiv, structpartsequivticks (2026-12-23, bead d96.94)
+        assert_eq!(OPTION_TABLE.len(), 158 + 143);
     }
 
     #[test]
@@ -1393,6 +1420,14 @@ mod tests {
         // limits that were measured
         let options = Options::default();
         assert_eq!((options.structparts, options.structpartsreadticks, options.structpartsticks), (1, 400_000, 1_000_000));
+    }
+
+    #[test]
+    fn the_equal_input_exchange_is_off_by_default() {
+        // 2026-12-23 (bead SAT-playground-d96.94): built and measured as an
+        // option that is off; no default of the solver changes
+        let options = Options::default();
+        assert_eq!((options.structpartsequiv, options.structpartsequivticks), (0, 400_000));
     }
 
     #[test]

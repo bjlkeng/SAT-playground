@@ -1039,7 +1039,14 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
                         allowance: (solver.options.structpartscutticks as u64).saturating_mul(1000),
                         ceiling: cap(u64::MAX, solver),
                     });
-                    let model = crate::structparts::run(&formula, again.as_mut().unwrap_or(&mut reading), &mut derived, (readers, read_again), own, &mut solver.statistics.ticks, stop_ref, &|| guard.short(), cut, &mut lifted);
+                    // an input literal counted in place of an equal literal
+                    // of the encoding (bead SAT-playground-d96.94; off by
+                    // default): the look's own allowance, and the same ceiling
+                    let equiv = (solver.options.structpartsequiv != 0).then(|| crate::structparts::EquivLimit {
+                        allowance: (solver.options.structpartsequivticks as u64).saturating_mul(1000),
+                        ceiling: cap(u64::MAX, solver),
+                    });
+                    let model = crate::structparts::run(&formula, again.as_mut().unwrap_or(&mut reading), &mut derived, (readers, read_again), own, &mut solver.statistics.ticks, stop_ref, &|| guard.short(), cut, equiv, &mut lifted);
                     drop(guard);
                     if let Some(model) = model {
                         solver.freewalk.model = Some(model);

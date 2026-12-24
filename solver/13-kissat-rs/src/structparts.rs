@@ -120,8 +120,61 @@
 //! stood when the cut was taken; it only refutes, and where it does not, the
 //! pass ends as `open where=cut` with nothing derived.
 //!
+//! An input literal counted in place of an equal literal of the encoding
+//! (option `structpartsequiv`, off by default; bead SAT-playground-d96.94).
+//! A recovered constraint can count a literal l that is a node of its own
+//! encoding where the formula has an input literal x equal to it. The 1-ZC
+//! files write "exactly K of x1..x512" as a counter whose first two states
+//! are x513, "x1 is false", and x514, "x1 is true", and the count reader
+//! returns "at least K of x2..x512 and -x513". The split then finds -x513 in
+//! no clause that is kept: it counts as true whatever the parts say, and the
+//! clauses of x1 (its edges) are left out with the encoding, so the bound is
+//! one more than it has to be. With the option, for a set of counted
+//! literals that was not the shape, once every set was tried as it is
+//! (`equal_inputs`): for a counted literal l in no kept clause (at most
+//! `MAX_FREE` of them), a literal x of a variable that is not counted is
+//! looked for with
+//!   - "l implies x" a clause of two literals, or a chain of two such
+//!     clauses through a literal of another variable that is not counted;
+//!   - "x implies l" the same way, when the constraint over the negated
+//!     literals is used too (then the two are equal);
+//!   - a clause that holds x's variable, counted variables that lie in kept
+//!     clauses, and nothing else (x's own clause among the inputs: with x
+//!     counted that clause is kept, so x lies in a part).
+//! x is then counted in l's place, and the split bound goes on with the set
+//! as it does with any: the split, the cut, the questions. (The exchange is
+//! made for the split bound only, so the option acts with `structpartscut`
+//! on. Where a set is the shape the pass answers as it does without the
+//! option, with nothing exchanged.) When the set with the literals
+//! exchanged gives no cut (none is taken, or the look does not fit what is
+//! left of the option's own limit), the exchange is undone and the set as
+//! read gets its look, as without the option: x's own clauses can cross a
+//! boundary that the set as read is cut along, so the exchange alone could
+//! lose a refutation that the pass makes without it.
+//! Toy: the path x1 - x2 - .. - x16, "at least 9 of x2..x16 and -x17", and
+//! the clauses (x1 v x17), (-x1 v x18), (x17 v x18), (-x17 v -x18). As
+//! read, -x17 is free and the path x2..x16 allows 8: 8 + 1 = 9, no
+//! refutation. With x1 in the place of -x17 the path of 16 is cut in the
+//! middle, each half allows 4, and 4 + 4 < 9.
+//! Soundness: a refutation uses "at least need of the exchanged literals",
+//! which follows from the constraint as read and the clause "l implies x"
+//! (for the negated literals: "x implies l") by one addition, and both are
+//! lines of the proof (`write_swaps`): the link by `rup`, the sum by `pol`,
+//! and a check that the result is the constraint meant (`e`). The links
+//! are read off the formula's own clauses, so without a proof file the
+//! exchange is as sound. A model is checked against every clause as before.
+//! What the count reader returns is not changed: the exchange is in this
+//! pass's own copy of the literals (`Group::lits`, `Group::swaps`).
+//! The option has a work limit of its own (`structpartsequivticks`): at most
+//! two scans of the formula, and the look for a cut on an exchanged set when
+//! that look is undone. What it charges is added to the pass's limit: where
+//! no literal stays exchanged the pass then does exactly what it does
+//! without the option, with the work clock higher by the option's own work
+//! (the line's `equiv_ticks`).
+//!
 //! With `structparts=0` nothing here runs; with `structpartscut=0` the pass
-//! is the pass without the cut, step for step.
+//! is the pass without the cut, step for step; with `structpartsequiv=0` no
+//! literal is looked at or exchanged.
 
 use crate::cardread::Reading;
 use crate::structproof::Writer;
@@ -157,6 +210,27 @@ pub struct CutLimit {
     pub allowance: u64,
     pub ceiling: u64,
 }
+
+/// The limit of the option `structpartsequiv`: its own allowance in ticks
+/// for the whole pass (the look for equal input literals, and a look for a
+/// cut on an exchanged set that is undone), and the solver's own work limit
+/// as for the cut.
+pub struct EquivLimit {
+    pub allowance: u64,
+    pub ceiling: u64,
+}
+
+/// The most counted literals in no kept clause for which an equal input
+/// literal is looked for (option `structpartsequiv`); a set with more of them
+/// is not looked at.
+const MAX_FREE: usize = 64;
+/// The most implications kept for one such literal, in each direction and at
+/// each distance (one clause, a chain of two), the first ones in the order of
+/// the formula's clauses.
+const MAX_LINKS: usize = 8;
+/// The most clauses of two literals between a linked variable and a variable
+/// with a clause among the inputs that the look's second scan takes up.
+const MAX_HITS: u64 = 4096;
 
 /// The helper: no inprocessing and no variable addition, so that every line
 /// of its captured proof is a clause that unit propagation gives; no other
@@ -425,6 +499,212 @@ fn split(f: &Formula, lits: &[i32]) -> Split {
     // (a stable sort: parts of one size stay in the order of the constraint's literals)
     parts.sort_by(|a, b| b.lits.len().cmp(&a.lits.len()));
     Split { parts, free, blocks_out, vars_out, clauses_out, blocks_large }
+}
+
+/// What the look for equal input literals found (option `structpartsequiv`),
+/// for the line: the last set looked at, and the work of every look.
+#[derive(Clone, Copy, Default)]
+struct EquivInfo {
+    /// "taken": a literal was exchanged; "none": none was found; "many": more
+    /// than `MAX_FREE` literals in no kept clause, not looked at; "limit":
+    /// the option's limit did not cover the first scan; "back": literals
+    /// were exchanged, the set with them gave no cut, and the exchange was
+    /// undone; "cut-limit": literals were exchanged, the look for a cut on
+    /// the set with them did not fit what was left of the option's limit
+    /// (or the run was told to stop), and the exchange was undone.
+    why: &'static str,
+    /// The counted literals in no kept clause.
+    free: usize,
+    /// Of them, those with a clause of two literals to a variable that is not
+    /// counted.
+    linked: usize,
+    /// The exchanges found (with "back" and "cut-limit": found and undone).
+    swapped: usize,
+    /// The option's own work: the scans, and a look for a cut on an
+    /// exchanged set that was undone.
+    ticks: u64,
+}
+
+/// A few literals, the first `MAX_LINKS` that were pushed.
+#[derive(Clone, Copy, Default)]
+struct Short {
+    n: u8,
+    q: [i32; MAX_LINKS],
+}
+
+impl Short {
+    fn push(&mut self, l: i32) {
+        if (self.n as usize) < MAX_LINKS && !self.has(l) {
+            self.q[self.n as usize] = l;
+            self.n += 1;
+        }
+    }
+    fn has(&self, l: i32) -> bool {
+        self.q[..self.n as usize].contains(&l)
+    }
+    fn iter(&self) -> impl Iterator<Item = i32> + '_ {
+        self.q[..self.n as usize].iter().copied()
+    }
+}
+
+/// The implications found for a counted literal l in no kept clause: `fwd`
+/// holds literals q with "l implies q" a clause, `bwd` literals q with "q
+/// implies l" a clause; `fwd2` and `bwd2` the same by a chain of two clauses.
+#[derive(Clone, Copy, Default)]
+struct Links {
+    fwd: Short,
+    bwd: Short,
+    fwd2: Short,
+    bwd2: Short,
+}
+
+/// What the first scan of `equal_inputs` costs, in ticks and in bytes, known
+/// before it runs; the second scan is charged when it is made
+/// (`equiv_again`).
+fn equiv_cost(f: &Formula, n: usize, free: usize) -> (u64, u64) {
+    let nv = f.vars.max(0) as u64 + 2;
+    // two bytes a variable, the links of every free literal, and the list of
+    // the exchanges; the scan, the tables' fill, and a walk over the counted
+    // literals for every exchange
+    (f.lits.len() as u64 + f.len() as u64 + 2 * nv + (free as u64 + 1) * (n as u64 + MAX_FREE as u64), 2 * nv + (std::mem::size_of::<Links>() as u64 + 16) * free as u64 + 64)
+}
+
+/// The second scan: every clause's length, the clauses of two literals, and
+/// at most `MAX_HITS` of them compared with every free literal's links.
+fn equiv_again(f: &Formula, free: usize) -> u64 {
+    f.lits.len() as u64 + f.len() as u64 + MAX_HITS * 4 * (free as u64 + 1)
+}
+
+/// The look for equal input literals (option `structpartsequiv`; module
+/// text). `lits` are the counted literals as read, `free` those of them that
+/// the split found in no kept clause (at most `MAX_FREE`), `both` says that
+/// the constraint over the negated literals is used too. Returns the
+/// exchanges (l, x), each l of `free` at most once and each variable of an x
+/// once, and how many free literals had a link at all. The caller has
+/// charged `equiv_cost` and asked for its room; `left` is what may still be
+/// charged, and the second scan is made only when `equiv_again` fits it (the
+/// charge is added to `work` here, before the scan).
+///
+/// Every exchange rests on clauses of the formula alone: "l implies x" is
+/// the clause (-l v x), or two clauses (-l v y), (-y v x); "x implies l" is
+/// (l v -x), or (-x v y), (-y v l).
+fn equal_inputs(f: &Formula, lits: &[i32], free: &[i32], both: bool, work: &mut u64, left: u64) -> (Vec<(i32, i32)>, usize) {
+    const ANCHOR: u8 = 1;
+    const LINKED: u8 = 2;
+    const TAKEN: u8 = 4;
+    let nv = f.vars.max(0) as usize;
+    // 0: not counted; 1: counted; 2: counted and in no kept clause
+    let mut kind = vec![0u8; nv + 1];
+    for &l in lits {
+        kind[l.unsigned_abs() as usize] = 1;
+    }
+    // of the variables that are not counted: has a clause with counted
+    // variables of kept clauses and nothing else (ANCHOR), is in a clause of
+    // two literals with a free literal (LINKED), is counted now (TAKEN); of
+    // a free literal's variable: its place in `free` (at most `MAX_FREE`)
+    let mut mark = vec![0u8; nv + 1];
+    for (k, &l) in free.iter().enumerate() {
+        kind[l.unsigned_abs() as usize] = 2;
+        mark[l.unsigned_abs() as usize] = k as u8;
+    }
+    let mut links = vec![Links::default(); free.len()];
+    for i in 0..f.len() {
+        if f.taut[i] {
+            continue;
+        }
+        let c = f.clause(i);
+        let (mut un, mut cn, mut fr) = (0usize, 0usize, 0usize);
+        let (mut uv, mut fl) = (0i32, 0i32);
+        for &l in c {
+            match kind[l.unsigned_abs() as usize] {
+                0 => {
+                    un += 1;
+                    uv = l;
+                }
+                1 => cn += 1,
+                _ => {
+                    fr += 1;
+                    fl = l;
+                }
+            }
+        }
+        if un != 1 {
+            continue;
+        }
+        if fr == 0 && cn >= 1 {
+            mark[uv.unsigned_abs() as usize] |= ANCHOR;
+        }
+        if c.len() == 2 && fr == 1 {
+            let k = mark[fl.unsigned_abs() as usize] as usize;
+            if fl == -free[k] {
+                // (-l v q): l implies q
+                links[k].fwd.push(uv);
+            } else {
+                // (l v q): -q implies l
+                links[k].bwd.push(-uv);
+            }
+            mark[uv.unsigned_abs() as usize] |= LINKED;
+        }
+    }
+    // x for the k-th free literal: implied by it, with a clause among the
+    // inputs, not counted yet, and implying it where that is needed
+    let pick = |k: usize, links: &[Links], mark: &[u8]| -> Option<i32> {
+        links[k].fwd.iter().chain(links[k].fwd2.iter()).find(|&q| {
+            let m = mark[q.unsigned_abs() as usize];
+            m & ANCHOR != 0 && m & TAKEN == 0 && (!both || links[k].bwd.has(q) || links[k].bwd2.has(q))
+        })
+    };
+    let linked = (0..free.len()).filter(|&k| links[k].fwd.n > 0 || links[k].bwd.n > 0).count();
+    // the second scan, where a free literal has a link and no x yet: the
+    // clauses of two literals between a linked variable and a variable with
+    // a clause among the inputs, each read as two implications
+    let open = (0..free.len()).any(|k| (links[k].fwd.n > 0 || links[k].bwd.n > 0) && pick(k, &links, &mark).is_none());
+    let again = equiv_again(f, free.len());
+    if open && again <= left {
+        *work += again;
+        let mut hits = 0u64;
+        for i in 0..f.len() {
+            if f.taut[i] {
+                continue;
+            }
+            let c = f.clause(i);
+            if c.len() != 2 {
+                continue;
+            }
+            let (a, b) = (c[0], c[1]);
+            let (va, vb) = (a.unsigned_abs() as usize, b.unsigned_abs() as usize);
+            if kind[va] != 0 || kind[vb] != 0 || va == vb {
+                continue;
+            }
+            let (ma, mb) = (mark[va], mark[vb]);
+            if !((ma & ANCHOR != 0 && mb & LINKED != 0) || (mb & ANCHOR != 0 && ma & LINKED != 0)) {
+                continue;
+            }
+            hits += 1;
+            if hits > MAX_HITS {
+                break;
+            }
+            // (a v b): -a implies b, and -b implies a
+            for (p, r) in [(-a, b), (-b, a)] {
+                for link in links.iter_mut() {
+                    if link.fwd.has(p) && mark[r.unsigned_abs() as usize] & ANCHOR != 0 {
+                        link.fwd2.push(r);
+                    }
+                    if link.bwd.has(r) && mark[p.unsigned_abs() as usize] & ANCHOR != 0 {
+                        link.bwd2.push(p);
+                    }
+                }
+            }
+        }
+    }
+    let mut swaps: Vec<(i32, i32)> = Vec::with_capacity(free.len());
+    for k in 0..free.len() {
+        if let Some(x) = pick(k, &links, &mark) {
+            mark[x.unsigned_abs() as usize] |= TAKEN;
+            swaps.push((free[k], x));
+        }
+    }
+    (swaps, linked)
 }
 
 /// What the look for a cut found (option `structpartscut`), for the line.
@@ -1219,6 +1499,10 @@ struct Report {
     /// The look for a cut, with `structpartscut` on and a set tried that
     /// was not the shape (the last one looked at).
     cut: Option<CutInfo>,
+    /// The look for equal input literals, with `structpartsequiv` on and a
+    /// set that was not the shape and has a counted literal in no kept
+    /// clause.
+    equiv: Option<EquivInfo>,
 }
 
 impl Report {
@@ -1231,8 +1515,12 @@ impl Report {
                 c.why, c.clauses, c.lits, c.layers, c.at, c.across, c.sides[0], c.sides[1]
             ),
         };
+        let equiv = match &self.equiv {
+            None => String::new(),
+            Some(e) => format!(" equiv={} equiv_free={} equiv_linked={} equiv_swapped={} equiv_ticks={}", e.why, e.free, e.linked, e.swapped, e.ticks),
+        };
         format!(
-            "sets={} lits={} need={} need_negated={} parts={} free={} largest={} blocks_out={} vars_out={} clauses_out={} blocks_large={} sum={} sum_negated={} questions={} conflicts={} readers={} read_again={} ticks={}{}",
+            "sets={} lits={} need={} need_negated={} parts={} free={} largest={} blocks_out={} vars_out={} clauses_out={} blocks_large={} sum={} sum_negated={} questions={} conflicts={} readers={} read_again={} ticks={}{}{}",
             self.sets,
             self.lits,
             need(self.need[0]),
@@ -1251,7 +1539,8 @@ impl Report {
             self.readers,
             self.read_again,
             *cx.work - before,
-            cut
+            cut,
+            equiv
         )
     }
 }
@@ -1259,8 +1548,18 @@ impl Report {
 /// A constraint of the reading and the ones over the same literals or their
 /// negations: `idx[d]` is the strongest in direction d.
 struct Group {
+    /// The counted literals: the constraint's as read, and with
+    /// `structpartsequiv` each l of `swaps` replaced by its x, in l's place.
     lits: Vec<i32>,
     idx: [Option<usize>; 2],
+    /// (`structpartsequiv`.) The literals the first split found in no kept
+    /// clause, when the set was not the shape and they are at most
+    /// `MAX_FREE`; when they are more, `many` is their number.
+    free: Vec<i32>,
+    many: usize,
+    /// The exchanges made: (l, x), l a literal of the constraint as read and
+    /// x the literal counted in its place (`equal_inputs`).
+    swaps: Vec<(i32, i32)>,
 }
 
 /// The pass. `budget` is the work-clock count it may reach, `work` the
@@ -1269,7 +1568,9 @@ struct Group {
 /// engine and no other pass uses it, and a second reading. `cut` is the
 /// split bound's limit with `structpartscut` on (None with it off); a
 /// refutation after a cut with a proof file leaves its DRAT lines in
-/// `lifted`, for the stage to write once its own files are complete.
+/// `lifted`, for the stage to write once its own files are complete. `equiv`
+/// is the limit of the look for equal input literals with `structpartsequiv`
+/// on (None with it off).
 #[allow(clippy::too_many_arguments)]
 pub fn run(
     f: &Formula,
@@ -1281,6 +1582,7 @@ pub fn run(
     stop: &AtomicBool,
     short: &dyn Fn() -> bool,
     cut: Option<CutLimit>,
+    equiv: Option<EquivLimit>,
     lifted: &mut Vec<Lifted>,
 ) -> Option<Vec<bool>> {
     let before = *work;
@@ -1344,7 +1646,7 @@ pub fn run(
         for &l in &reading.found[r].lits {
             sign[l.unsigned_abs() as usize] = if l > 0 { 1 } else { -1 };
         }
-        let mut group = Group { lits: reading.found[r].lits.clone(), idx: [Some(r), None] };
+        let mut group = Group { lits: reading.found[r].lits.clone(), idx: [Some(r), None], free: Vec::new(), many: 0, swaps: Vec::new() };
         used[first] = true;
         for (k, &i) in order.iter().enumerate() {
             if used[k] || reading.found[i].lits.len() != n {
@@ -1407,69 +1709,183 @@ pub fn run(
             // set's split asks for its room as without the option, and the
             // cut splits again, charged; review of 2026-12-21). A set with no
             // part that has clauses has nothing to cut, and is not kept.
+            // With `structpartsequiv` the set's counted literals in no kept
+            // clause are kept with it when they are few (a list of at most
+            // `MAX_FREE` literals, taken out of the split).
             if cut.is_some() && !sp.parts.is_empty() {
+                if equiv.is_some() {
+                    if sp.free.len() <= MAX_FREE {
+                        group.free = sp.free;
+                    } else {
+                        group.many = sp.free.len();
+                    }
+                }
                 not_shaped.push(group);
             }
             continue;
         }
         return solve(f, reading, derived, &group, sp, &mut cx, &mut rep, before, &ended);
     }
-    // the split bound (option `structpartscut`): the sets in the order tried
+    // the split bound (option `structpartscut`): the sets in the order tried,
+    // each with an input literal counted in place of an equal literal of the
+    // encoding first where there is one (option `structpartsequiv`)
     if let Some(limit) = &cut {
-        for group in not_shaped {
-            let (ticks, bytes) = split_cost(f, group.lits.len());
-            if cx.over(ticks) || !cx.room(bytes) {
-                ended(&cx, &rep, "cut");
-                return None;
+        let mut equiv_ticks = 0u64;
+        for mut group in not_shaped {
+            if let (Some(own), true) = (&equiv, group.many != 0 || !group.free.is_empty()) {
+                let mut info = EquivInfo { why: "none", free: group.free.len().max(group.many), ..EquivInfo::default() };
+                let (ticks, bytes) = equiv_cost(f, group.lits.len(), group.free.len());
+                // what the option may still charge: its own allowance, and
+                // never past the solver's own limit
+                let left = own.allowance.saturating_sub(equiv_ticks).min(own.ceiling.saturating_sub(*cx.work));
+                if group.many != 0 {
+                    info.why = "many";
+                } else if cx.stop.load(Ordering::Relaxed) {
+                    rep.equiv = Some(EquivInfo { ticks: equiv_ticks, ..info });
+                    ended(&cx, &rep, "equiv");
+                    return None;
+                } else if ticks > left {
+                    info.why = "limit";
+                } else if !cx.room(bytes) {
+                    rep.equiv = Some(EquivInfo { ticks: equiv_ticks, ..info });
+                    ended(&cx, &rep, "equiv");
+                    return None;
+                } else {
+                    let at = *cx.work;
+                    *cx.work += ticks;
+                    let (swaps, linked) = equal_inputs(f, &group.lits, &group.free, group.idx[1].is_some(), cx.work, left - ticks);
+                    info.linked = linked;
+                    info.swapped = swaps.len();
+                    for &(l, x) in &swaps {
+                        if let Some(at) = group.lits.iter().position(|&y| y == l) {
+                            group.lits[at] = x;
+                        }
+                    }
+                    if !swaps.is_empty() {
+                        info.why = "taken";
+                    }
+                    group.swaps = swaps;
+                    // the look's work is its own: the pass's limit moves
+                    // with it, so that what follows has what it has
+                    // without the option
+                    let spent = *cx.work - at;
+                    equiv_ticks += spent;
+                    cx.budget = own.ceiling.min(cx.budget.saturating_add(spent));
+                }
+                rep.equiv = Some(EquivInfo { ticks: equiv_ticks, ..info });
             }
-            *cx.work += ticks;
-            let sp = split(f, &group.lits);
-            let Some(k) = (0..sp.parts.len()).rev().max_by_key(|&k| sp.parts[k].clauses.len()) else {
-                continue;
-            };
-            // the part's literals are counted first, a step a clause, and
-            // then the cut is paid in one piece
-            let count = sp.parts[k].clauses.len() as u64;
-            if cx.over(count) {
-                ended(&cx, &rep, "cut");
-                return None;
+            // the look for a cut. A set with literals exchanged is tried
+            // first, inside what is left of the option's own limit; when
+            // that gives no cut the exchange is undone and the set as read
+            // is tried, with the limit it has without the option
+            loop {
+                let exchanged = !group.swaps.is_empty();
+                let (at, whole) = (*cx.work, cx.budget);
+                if let (Some(own), true) = (&equiv, exchanged) {
+                    cx.budget = whole.min(at.saturating_add(own.allowance.saturating_sub(equiv_ticks)));
+                }
+                let look = cut_look(f, &group.lits, &mut cx);
+                cx.budget = whole;
+                if let (Some(own), true) = (&equiv, exchanged && !cx.no_room && !matches!(look, CutLook::Taken(..))) {
+                    for &(l, x) in &group.swaps {
+                        if let Some(p) = group.lits.iter().position(|&y| y == x) {
+                            group.lits[p] = l;
+                        }
+                    }
+                    group.swaps.clear();
+                    let spent = *cx.work - at;
+                    equiv_ticks += spent;
+                    cx.budget = own.ceiling.min(whole.saturating_add(spent));
+                    if let Some(info) = &mut rep.equiv {
+                        info.why = if matches!(look, CutLook::Short) { "cut-limit" } else { "back" };
+                        info.ticks = equiv_ticks;
+                    }
+                    continue;
+                }
+                match look {
+                    CutLook::Short => {
+                        ended(&cx, &rep, "cut");
+                        return None;
+                    }
+                    CutLook::NoPart => break,
+                    CutLook::No(info) => {
+                        rep.cut = Some(info);
+                        break;
+                    }
+                    CutLook::Taken(sp, info, largest) => {
+                        rep.cut = Some(info);
+                        // the line's numbers are this set's, after the cut
+                        rep.lits = group.lits.len();
+                        rep.need = [group.idx[0].map(|i| reading.found[i].need as usize), group.idx[1].map(|i| reading.found[i].need as usize)];
+                        rep.parts = sp.parts.len();
+                        rep.free = sp.free.len();
+                        rep.blocks_out = sp.blocks_out;
+                        rep.vars_out = sp.vars_out;
+                        rep.clauses_out = sp.clauses_out;
+                        rep.blocks_large = sp.blocks_large;
+                        rep.largest = largest;
+                        // the cut's own limit, from here, never past the solver's
+                        cx.budget = limit.ceiling.min(cx.work.saturating_add(limit.allowance));
+                        return solve_cut(f, reading, derived, &group, sp, &mut cx, &mut rep, before, &ended, lifted);
+                    }
+                }
             }
-            *cx.work += count;
-            let lits: u64 = sp.parts[k].clauses.iter().map(|&i| f.clause(i as usize).len() as u64).sum();
-            let (ticks, bytes) = cut_cost(f, lits, count, sp.parts[k].lits.len());
-            if cx.over(ticks) || !cx.room(bytes) {
-                ended(&cx, &rep, "cut");
-                return None;
-            }
-            *cx.work += ticks;
-            let (sp, taken, mut info) = cut_part(f, sp, k);
-            let largest = sp.parts.iter().map(|p| p.clauses.len() as u64).max().unwrap_or(0);
-            if taken && !(sp.parts.len() >= 2 && CUT_PART * largest <= f.len() as u64) {
-                info.why = "unshaped";
-            }
-            rep.cut = Some(info);
-            if info.why != "taken" {
-                continue;
-            }
-            // the line's numbers are this set's, after the cut
-            rep.lits = group.lits.len();
-            rep.need = [group.idx[0].map(|i| reading.found[i].need as usize), group.idx[1].map(|i| reading.found[i].need as usize)];
-            rep.parts = sp.parts.len();
-            rep.free = sp.free.len();
-            rep.blocks_out = sp.blocks_out;
-            rep.vars_out = sp.vars_out;
-            rep.clauses_out = sp.clauses_out;
-            rep.blocks_large = sp.blocks_large;
-            rep.largest = largest;
-            // the cut's own limit, from here, never past the solver's
-            cx.budget = limit.ceiling.min(cx.work.saturating_add(limit.allowance));
-            return solve_cut(f, reading, derived, &group, sp, &mut cx, &mut rep, before, &ended, lifted);
         }
     }
     // not the shape: fewer than two parts with clauses, or one of them is
     // most of the formula
     println!("c structparts status={} {}", if rep.parts >= 2 { "one-large-part" } else { "one-part" }, rep.text(&cx, before));
     None
+}
+
+/// What the look for a cut on one set of counted literals gave (`cut_look`).
+enum CutLook {
+    /// A piece of the look does not fit the limit, the run is told to stop,
+    /// or there is no room for its tables.
+    Short,
+    /// The split has no part with clauses.
+    NoPart,
+    /// A cut was looked at and is not taken (`CutInfo::why` says why).
+    No(CutInfo),
+    /// A cut is taken: the split after it, and the clauses of its largest
+    /// part.
+    Taken(Split, CutInfo, u64),
+}
+
+/// The split of a set of counted literals and the look for a cut in its part
+/// with the most clauses (option `structpartscut`). Each piece is charged
+/// before it is made: the split, the part's literals counted (a step a
+/// clause), and the cut in one piece.
+fn cut_look(f: &Formula, lits: &[i32], cx: &mut Ctx) -> CutLook {
+    let (ticks, bytes) = split_cost(f, lits.len());
+    if cx.over(ticks) || !cx.room(bytes) {
+        return CutLook::Short;
+    }
+    *cx.work += ticks;
+    let sp = split(f, lits);
+    let Some(k) = (0..sp.parts.len()).rev().max_by_key(|&k| sp.parts[k].clauses.len()) else {
+        return CutLook::NoPart;
+    };
+    let count = sp.parts[k].clauses.len() as u64;
+    if cx.over(count) {
+        return CutLook::Short;
+    }
+    *cx.work += count;
+    let part_lits: u64 = sp.parts[k].clauses.iter().map(|&i| f.clause(i as usize).len() as u64).sum();
+    let (ticks, bytes) = cut_cost(f, part_lits, count, sp.parts[k].lits.len());
+    if cx.over(ticks) || !cx.room(bytes) {
+        return CutLook::Short;
+    }
+    *cx.work += ticks;
+    let (sp, taken, mut info) = cut_part(f, sp, k);
+    let largest = sp.parts.iter().map(|p| p.clauses.len() as u64).max().unwrap_or(0);
+    if taken && !(sp.parts.len() >= 2 && CUT_PART * largest <= f.len() as u64) {
+        info.why = "unshaped";
+    }
+    if info.why != "taken" {
+        return CutLook::No(info);
+    }
+    CutLook::Taken(sp, info, largest)
 }
 
 /// Steps 3 to 5 for a group whose split has two or more parts.
@@ -1601,6 +2017,45 @@ fn prepare(f: &Formula, derived: &mut Derived, sp: &Split, cx: &mut Ctx, rep: &R
     Ok(states)
 }
 
+/// What `write_swaps` writes, in terms and in bytes (option
+/// `structpartsequiv`): nothing where no literal was exchanged.
+fn swaps_cost(group: &Group) -> (u64, u64) {
+    if group.swaps.is_empty() {
+        return (0, 0);
+    }
+    let (n, k) = (group.lits.len() as u64, group.swaps.len() as u64);
+    // a link of three terms and its place in the sum for every exchange, the
+    // sum's own line, and the check's line over every counted literal; the
+    // bytes: the list of the literals, and the two lines, a term of at most
+    // 24 bytes in a string that grows by doubling
+    (5 * k + n + 4, 48 * (k + n + 4) + 8 * n)
+}
+
+/// The constraint of direction d over the exchanged literals (module text,
+/// "An input literal counted in place of an equal literal of the encoding";
+/// the checked reference is tools/parts_toy_proof.py, `prove_swap`). For
+/// every exchange (l, x) the clause "l implies x" (for the negated literals:
+/// "x implies l") is a `rup` line, which unit propagation over the formula's
+/// clauses gives; the constraint as read (`card`) and the links are added up
+/// in one `pol` line, in which l and its negation cancel; and an `e` line
+/// checks that the sum is "at least `need` of the group's literals", the
+/// constraint every later line is written for. Returns the id of that
+/// constraint; without an exchange that is `card`, and nothing is written.
+fn write_swaps(w: &mut Writer, card: u64, group: &Group, d: usize, need: i64) -> std::io::Result<u64> {
+    if group.swaps.is_empty() {
+        return Ok(card);
+    }
+    let mut expr = format!("{}", card);
+    for &(l, x) in &group.swaps {
+        let id = if d == 0 { w.rup(&[-l, x])? } else { w.rup(&[l, -x])? };
+        expr.push_str(&format!(" {} +", id));
+    }
+    let id = w.pol(&expr)?;
+    let lits: Vec<i32> = group.lits.iter().map(|&l| if d == 0 { l } else { -l }).collect();
+    w.equals_card(&lits, need, id)?;
+    Ok(id)
+}
+
 /// A part whose own clauses have no model: the helper's lines, by the
 /// formula's variable numbers, refute the formula.
 fn refute_part(derived: &mut Derived, st: &State, lines: Vec<Vec<i32>>, cx: &mut Ctx, rep: &Report, before: u64) -> Option<Vec<bool>> {
@@ -1658,6 +2113,8 @@ fn refute(
     let idx = group.idx[d].expect("a direction without a constraint is never pushed");
     // the proof is work of the pass and has to fit its limit: its terms are
     // counted first, and it is charged with a proof file or without one
+    // (a literal is exchanged only for the split bound: `refute_cut`)
+    debug_assert!(group.swaps.is_empty());
     let mut cost = reading.terms(idx).saturating_add(group.lits.len() as u64 + 8);
     for st in states {
         cost = cost.saturating_add(match &st.dir[d].rec {
@@ -2021,8 +2478,9 @@ fn refute_cut(
     // `write_bound` counts them, a term for every literal of the helper's
     // steps (and the lifted one and the end), the hashes of the helper's
     // input, and the sum
-    let mut cost = reading.terms(idx).saturating_add(group.lits.len() as u64 + 8);
-    let mut bytes = 48 * (group.lits.len() as u64 + states.len() as u64 + 2);
+    let (swap_terms, swap_bytes) = swaps_cost(group);
+    let mut cost = reading.terms(idx).saturating_add(group.lits.len() as u64 + 8).saturating_add(swap_terms);
+    let mut bytes = (48 * (group.lits.len() as u64 + states.len() as u64 + 2)).saturating_add(swap_bytes);
     for st in states.iter() {
         cost = cost.saturating_add(match &st.dir[d].rec {
             Some(rec) => {
@@ -2066,6 +2524,8 @@ fn refute_cut(
         let Some(card) = reading.prove(idx, &mut w, &mut next_var, u64::MAX, &mut counted) else {
             return Ok(false);
         };
+        // (with `structpartsequiv`: the constraint over the exchanged literals)
+        let card = write_swaps(&mut w, card, group, d, reading.found[idx].need as i64)?;
         let mut expr = format!("{}", card);
         let mut tops: Vec<i32> = Vec::new();
         for st in states.iter_mut() {
@@ -2654,5 +3114,178 @@ mod tests {
         let f = formula(&clauses);
         let sp = split(&f, &[1, 2, 3, 4]);
         assert_eq!(sp.parts.len(), 1);
+    }
+
+    /// The path x1 - .. - x16 whose first vertex stands behind the first two
+    /// states of a counter, as in the 1-ZC files: x17 is "x1 is false", x18
+    /// is "x1 is true", and both go on into the counter's second layer (x19
+    /// to x21) with x2. A block that reaches every counted variable stands
+    /// for the rest of the counter (x22).
+    fn first_state() -> Vec<Vec<i32>> {
+        let mut c = path(1, 16);
+        c.extend([vec![1, 17], vec![-1, 18], vec![17, 18], vec![-17, -18]]);
+        c.extend([vec![-17, -2, 20], vec![-17, 2, 19], vec![-18, -2, 21], vec![-18, 2, 20]]);
+        c.push(vec![19, 20, 21]);
+        for v in 2..=16 {
+            c.push(vec![-v, 19, 22]);
+        }
+        c.push(vec![17, 22]);
+        c
+    }
+
+    fn counted() -> Vec<i32> {
+        let mut lits: Vec<i32> = (2..=16).collect();
+        lits.push(-17);
+        lits
+    }
+
+    #[test]
+    fn the_first_state_of_a_counter_is_free_and_its_input_is_left_out() {
+        // what the pass has without the option: -x17 in no kept clause, and
+        // x1 with its edge to x2 in the block that is left out
+        let f = formula(&first_state());
+        let sp = split(&f, &counted());
+        assert_eq!(sp.free, vec![-17]);
+        assert_eq!(sp.parts.len(), 1);
+        assert_eq!(sp.parts[0].lits, (2..=16).collect::<Vec<i32>>());
+        // the edge (-x1 v -x2) is left out: 14 edges are kept
+        assert_eq!(sp.parts[0].clauses.len(), 14);
+    }
+
+    #[test]
+    fn an_equal_input_literal_is_found_behind_the_first_state() {
+        let f = formula(&first_state());
+        let lits = counted();
+        // "-x17 implies x1" is the clause (x1 v x17); "x1 implies -x17" is the
+        // chain x1 -> x18 -> -x17, which the second scan finds
+        let (mut work, left) = (0u64, u64::MAX);
+        let (swaps, linked) = equal_inputs(&f, &lits, &[-17], true, &mut work, left);
+        assert_eq!((swaps, linked), (vec![(-17, 1)], 1));
+        assert_eq!(work, equiv_again(&f, 1), "the second scan was made, and charged");
+        // with x1 counted in its place the path of 16 is one part, and no
+        // literal is free
+        let mut lits = lits;
+        lits[15] = 1;
+        let sp = split(&f, &lits);
+        assert!(sp.free.is_empty());
+        assert_eq!(sp.parts.len(), 1);
+        assert_eq!(sp.parts[0].clauses.len(), 15);
+        let (sp, taken, info) = cut_part(&f, sp, 0);
+        assert!(taken, "{}", info.why);
+        assert_eq!(info.sides, [8, 8]);
+        assert_eq!(sp.parts.len(), 2);
+    }
+
+    #[test]
+    fn the_constraint_as_read_alone_needs_one_implication() {
+        // without (-x1 v x18) the literal x1 does not imply -x17: for the
+        // constraint as read "-x17 implies x1" is enough, for its twin over
+        // the negated literals it is not
+        let clauses: Vec<Vec<i32>> = first_state().into_iter().filter(|c| c != &vec![-1, 18]).collect();
+        let f = formula(&clauses);
+        let lits = counted();
+        let mut work = 0u64;
+        assert_eq!(equal_inputs(&f, &lits, &[-17], false, &mut work, u64::MAX).0, vec![(-17, 1)]);
+        assert_eq!(work, 0, "found by the first scan");
+        assert!(equal_inputs(&f, &lits, &[-17], true, &mut work, u64::MAX).0.is_empty());
+    }
+
+    #[test]
+    fn a_chain_is_not_followed_when_the_second_scan_does_not_fit() {
+        let f = formula(&first_state());
+        let lits = counted();
+        let mut work = 0u64;
+        let (swaps, linked) = equal_inputs(&f, &lits, &[-17], true, &mut work, equiv_again(&f, 1) - 1);
+        assert!(swaps.is_empty());
+        assert_eq!((linked, work), (1, 0));
+    }
+
+    #[test]
+    fn a_state_of_the_counter_is_not_taken_for_an_input() {
+        // without x1's own clauses x18 is still equal to -x17, by (x17 v x18)
+        // and (-x17 v -x18); it has no clause among the inputs, and is left
+        let clauses: Vec<Vec<i32>> = first_state().into_iter().filter(|c| !c.contains(&1) && !c.contains(&-1)).collect();
+        let f = formula(&clauses);
+        let mut work = 0u64;
+        let (swaps, linked) = equal_inputs(&f, &counted(), &[-17], true, &mut work, u64::MAX);
+        assert!(swaps.is_empty());
+        assert_eq!(linked, 1);
+    }
+
+    #[test]
+    fn an_input_with_no_clause_among_the_kept_inputs_is_left() {
+        // x1's edge goes to x23, which is not counted: x1 is equal to -x17
+        // and has no clause that would be kept with it counted
+        let clauses: Vec<Vec<i32>> = first_state().into_iter().map(|c| if c == vec![-1, -2] { vec![-1, -23] } else { c }).collect();
+        let f = formula(&clauses);
+        let mut work = 0u64;
+        assert!(equal_inputs(&f, &counted(), &[-17], true, &mut work, u64::MAX).0.is_empty());
+        // a clause with another free literal is no such clause either
+        let clauses: Vec<Vec<i32>> = first_state().into_iter().map(|c| if c == vec![-1, -2] { vec![-1, -24] } else { c }).collect();
+        let f = formula(&clauses);
+        let mut lits = counted();
+        lits.push(24);
+        assert!(equal_inputs(&f, &lits, &[-17, 24], true, &mut work, u64::MAX).0.is_empty());
+    }
+
+    #[test]
+    fn an_input_is_counted_for_one_literal_only() {
+        // two free literals, -x17 and -x25, both equal to x1 by clauses of
+        // two literals: the first in the constraint's order gets it
+        let mut clauses = first_state();
+        clauses.extend([vec![1, 25], vec![-1, -25]]);
+        let f = formula(&clauses);
+        let mut lits = counted();
+        lits.push(-25);
+        let mut work = 0u64;
+        let (swaps, linked) = equal_inputs(&f, &lits, &[-17, -25], true, &mut work, u64::MAX);
+        assert_eq!((swaps, linked), (vec![(-17, 1)], 2));
+        let (swaps, _) = equal_inputs(&f, &lits, &[-25, -17], true, &mut work, u64::MAX);
+        assert_eq!(swaps, vec![(-25, 1)]);
+    }
+
+    #[test]
+    fn an_input_two_clauses_away_is_found_both_ways() {
+        // -x17 -> x18 -> x1 and x1 -> x18 -> -x17: the counter's first layer
+        // with the clause (x1 v x17) written as (x1 v -x18)
+        let clauses: Vec<Vec<i32>> = first_state().into_iter().map(|c| if c == vec![1, 17] { vec![1, -18] } else { c }).collect();
+        let f = formula(&clauses);
+        let mut work = 0u64;
+        let (swaps, _) = equal_inputs(&f, &counted(), &[-17], true, &mut work, u64::MAX);
+        assert_eq!(swaps, vec![(-17, 1)]);
+    }
+
+    #[test]
+    fn the_exchanged_constraint_is_one_addition_away() {
+        // the lines of `write_swaps` for both directions, as the toy proof
+        // has them (tools/parts_toy_proof.py, `prove_swap`)
+        let dir = std::env::temp_dir().join(format!("structparts-swaps-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("swaps.pbp");
+        let mut w = Writer::create(path.to_str().unwrap(), 10).unwrap();
+        let group = Group { lits: vec![2, 3, 1], idx: [Some(0), Some(1)], free: vec![-17], many: 0, swaps: vec![(-17, 1)] };
+        let same = Group { lits: vec![2, 3, -17], idx: [Some(0), None], free: Vec::new(), many: 0, swaps: Vec::new() };
+        assert_eq!(write_swaps(&mut w, 7, &same, 0, 2).unwrap(), 7, "nothing exchanged: the constraint as read");
+        let a = write_swaps(&mut w, 7, &group, 0, 2).unwrap();
+        let b = write_swaps(&mut w, 8, &group, 1, 1).unwrap();
+        w.flush().unwrap();
+        drop(w);
+        let text = std::fs::read_to_string(&path).unwrap();
+        let lines: Vec<&str> = text.lines().filter(|l| l.starts_with("rup") || l.starts_with("pol") || l.starts_with("e ")).collect();
+        assert_eq!(
+            lines,
+            vec![
+                "rup 1 x17 1 x1 >= 1 ;",
+                "pol 7 11 + ;",
+                "e 1 x2 1 x3 1 x1 >= 2 : 12 ;",
+                "rup 1 ~x17 1 ~x1 >= 1 ;",
+                "pol 8 13 + ;",
+                "e 1 ~x2 1 ~x3 1 ~x1 >= 1 : 14 ;",
+            ]
+        );
+        assert_eq!((a, b), (12, 14));
+        assert_eq!(swaps_cost(&same), (0, 0));
+        std::fs::remove_file(&path).ok();
+        std::fs::remove_dir(&dir).ok();
     }
 }

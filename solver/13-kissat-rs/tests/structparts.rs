@@ -1288,3 +1288,547 @@ fn short_of_memory_the_cut_steps_aside() {
     assert!(refuted >= 3, "{} survived: {} refuted, {} stepped aside", survived, refuted, aside);
     assert!(with_proof >= 3, "refuted with a proof file at {} limits only", with_proof);
 }
+
+// ---------------------------------------------------------------------------
+// An input literal counted in place of an equal literal of the encoding
+// (option `structpartsequiv`, off by default; bead SAT-playground-d96.94).
+//
+// What must hold: where the count reader returns a state of the counter in
+// place of the input it stands for, the pass with the option counts the
+// input, and a formula the split bound missed by that one unit is refuted
+// with a proof the gate accepts, from either side of the "exactly"; a
+// formula with a model keeps it; the answer on random formulas is the answer
+// without the pass; where no literal is exchanged the search is the one
+// without the option, with the work clock higher by the look's own work
+// exactly; the look stays inside its limit; without the split bound, and by
+// default, nothing is looked at; and under a tight memory limit no run dies.
+
+const EQUIV: &str = "--structpartsequiv=1";
+
+/// "Exactly k of x1..xn" as the 1-ZC files of the 2024 track write it (the
+/// clauses of 1-ZC-512-K-65 that are no edge are these, as a set, for n = 512
+/// and k = 65: log/zcread-2026-12-23/zc_encoding.py). A state s(i, c) says
+/// "after x1..xi exactly c of them are true", i = 1..n, c = 0..min(i, k),
+/// numbered from n + 1 in the order i, then c. The first layer is the two
+/// clauses (x1 v s(1,0)) and (-x1 v s(1,1)); a step from a = s(i-1, c) with
+/// x = xi to lo = s(i, c) and hi = s(i, c+1) is six clauses; in each layer
+/// the states from which k can still be reached are one at most and one at
+/// least; the last state s(n, k) is a unit clause, and so is the negation of
+/// every state from which k can no longer be reached. The count reader reads
+/// it as "at least k of x2..xn and -s(1,0)" and "at least n - k" of their
+/// negations: s(1,0) is "x1 is false". Returns the last variable.
+fn automaton(n: i64, k: i64, out: &mut Vec<Vec<i64>>) -> i64 {
+    assert!(k >= 1 && k <= n);
+    let mut s: HashMap<(i64, i64), i64> = HashMap::new();
+    let mut top = n;
+    for i in 1..=n {
+        for c in 0..=i.min(k) {
+            top += 1;
+            s.insert((i, c), top);
+        }
+    }
+    out.push(vec![1, s[&(1, 0)]]);
+    out.push(vec![-1, s[&(1, 1)]]);
+    for i in 2..=n {
+        let x = i;
+        for c in 0..=(i - 1).min(k) {
+            let a = s[&(i - 1, c)];
+            let lo = s[&(i, c)];
+            match s.get(&(i, c + 1)) {
+                Some(&hi) => out.extend([vec![-a, -x, hi], vec![-a, x, lo], vec![-hi, -x, a], vec![-lo, x, a], vec![-hi, -a, x], vec![-lo, -a, -x]]),
+                None => {
+                    // the count is at k already: one more is not allowed
+                    let below = s[&(i - 1, c - 1)];
+                    out.extend([vec![-a, -x], vec![-a, lo], vec![-lo, -x, below], vec![-lo, x, a], vec![-lo, -below, x], vec![-lo, -a, -x]]);
+                }
+            }
+        }
+    }
+    let dead = |i: i64, c: i64| c + (n - i) < k;
+    for i in 1..=n {
+        let row: Vec<i64> = (0..=i.min(k)).filter(|&c| !dead(i, c)).map(|c| s[&(i, c)]).collect();
+        for a in 0..row.len() {
+            for b in a + 1..row.len() {
+                out.push(vec![-row[a], -row[b]]);
+            }
+        }
+        out.push(row);
+    }
+    out.push(vec![s[&(n, k)]]);
+    let mut gone: Vec<i64> = Vec::new();
+    for i in 1..=n {
+        for c in 0..=i.min(k) {
+            if dead(i, c) {
+                gone.push(s[&(i, c)]);
+            }
+        }
+    }
+    gone.sort();
+    out.extend(gone.into_iter().map(|v| vec![-v]));
+    top
+}
+
+/// Clauses over x1..xn and "exactly k of x1..xn" as that counter.
+fn zc(graph: Vec<Vec<i64>>, n: i64, k: i64) -> (usize, Vec<Vec<i64>>) {
+    let mut cl = graph;
+    let top = automaton(n, k, &mut cl);
+    (top as usize, cl)
+}
+
+fn equiv_text(stdout: &str) -> Option<String> {
+    pass_text(stdout, "equiv")
+}
+
+#[test]
+fn the_counter_of_the_test_formulas_means_exactly_k() {
+    // with every state set to what it means (s(i, c) is true exactly when c
+    // of x1..xi are true), the counter's clauses hold for the assignments of
+    // x1..x5 with exactly two true, and for no other
+    let mut cl: Vec<Vec<i64>> = Vec::new();
+    let top = automaton(5, 2, &mut cl);
+    for bits in 0u32..32 {
+        let mut model: Vec<i64> = (1..=5).map(|v| if bits >> (v - 1) & 1 == 1 { v } else { -v }).collect();
+        let mut var = 5;
+        for i in 1..=5i64 {
+            let count = (0..i).filter(|b| bits >> b & 1 == 1).count() as i64;
+            for c in 0..=i.min(2) {
+                var += 1;
+                model.push(if c == count { var } else { -var });
+            }
+        }
+        assert_eq!(var, top);
+        assert_eq!(satisfies(&cl, &model), bits.count_ones() == 2, "x = {:05b}", bits);
+    }
+}
+
+#[test]
+fn an_input_behind_the_counters_first_state_is_counted_and_the_path_is_refuted() {
+    let fx = Fixture::new("equiv-path");
+    for (len, need) in [(16i64, 9i64), (24, 13), (40, 21)] {
+        let (n, cl) = zc(path(1, len), len, need);
+        let cnf = fx.path(&format!("p{}.cnf", len));
+        write_cnf(&cnf, n, &cl);
+        // without the option the first state of the counter is counted, in no
+        // kept clause: the path x2..x_len is cut, its halves allow (len - 2) / 2
+        // together, and with that literal the sum is what is needed
+        let without = run(&cnf, &["--card=1", ON, CUT], &[]);
+        assert_eq!(without.status, "UNSATISFIABLE", "the search refutes it");
+        assert_eq!(pass_status(&without.stdout), "open", "{}", pass_line(&without.stdout));
+        assert_eq!(pass_field(&without.stdout, "free"), Some(1), "{}", pass_line(&without.stdout));
+        assert_eq!(pass_field(&without.stdout, "lits"), Some(len as u64));
+        assert_eq!(equiv_text(&without.stdout), None, "a field of the option without it");
+        // with it x1 is counted: the path of len is cut in the middle and each
+        // half allows len / 4
+        let proof = fx.path(&format!("p{}.proof", len));
+        let (status, out) = run_proof(&cnf, &proof, &["--card=1", ON, CUT, EQUIV]);
+        assert_eq!(status, "UNSATISFIABLE", "{}", pass_line(&out));
+        assert_eq!(pass_status(&out), "refuted", "{}", pass_line(&out));
+        assert_eq!(pass_text(&out, "where").as_deref(), Some("cut"));
+        assert_eq!(equiv_text(&out).as_deref(), Some("taken"), "{}", pass_line(&out));
+        assert_eq!((pass_field(&out, "equiv_free"), pass_field(&out, "equiv_linked"), pass_field(&out, "equiv_swapped")), (Some(1), Some(1), Some(1)));
+        assert_eq!(pass_field(&out, "free"), Some(0), "{}", pass_line(&out));
+        assert_eq!(pass_text(&out, "cut_sides"), Some(format!("{}/{}", len / 2, len / 2)), "{}", pass_line(&out));
+        assert_eq!(pass_field(&out, "sum"), Some(need as u64 - 1), "{}", pass_line(&out));
+        let conflicts: u64 = out.lines().find_map(|l| l.strip_prefix("c conflicts:")).and_then(|t| t.split_whitespace().next()).and_then(|t| t.parse().ok()).unwrap_or(0);
+        assert!(conflicts <= 1, "path of {}: the search ran ({} conflicts)", len, conflicts);
+        assert_eq!(gate(&cnf, &proof), "ok", "path of {}", len);
+        // the exchange is a line of the proof: the link, and the check of
+        // the constraint over the exchanged literals
+        let pbp = fs::read_to_string(format!("{}.pbp", proof.display())).expect("the stage's proof");
+        let first = len + 1;
+        assert!(pbp.lines().any(|l| l == format!("rup 1 x{} 1 x1 >= 1 ;", first)), "no link line for x{}", first);
+        assert!(pbp.lines().any(|l| l.starts_with("e ") && l.contains(" 1 x1 ") && l.contains(&format!(">= {} :", need)) && !l.contains(&format!("x{} ", first))), "no check of the exchanged constraint");
+        // without a proof file the answer and the work are the same
+        let with = run(&cnf, &["--card=1", ON, CUT, EQUIV], &[]);
+        assert_eq!(with.status, "UNSATISFIABLE");
+        assert_eq!(pass_status(&with.stdout), "refuted");
+        assert_eq!(pass_field(&with.stdout, "ticks"), pass_field(&out, "ticks"), "the work with a proof file and without one");
+    }
+}
+
+#[test]
+fn a_formula_with_a_model_keeps_it_with_the_exchange() {
+    // the path of 16 has an independent set of 8: "exactly 8" has a model,
+    // and with x1 counted the halves' models reach it
+    let fx = Fixture::new("equiv-model");
+    let (n, cl) = zc(path(1, 16), 16, 8);
+    let cnf = fx.path("m.cnf");
+    write_cnf(&cnf, n, &cl);
+    let proof = fx.path("m.proof");
+    let (status, out) = run_proof(&cnf, &proof, &["--card=1", ON, CUT, EQUIV]);
+    assert_eq!(status, "SATISFIABLE", "{}", pass_line(&out));
+    assert_eq!(equiv_text(&out).as_deref(), Some("taken"), "{}", pass_line(&out));
+    assert_eq!(pass_status(&out), "open", "{}", pass_line(&out));
+    assert!(satisfies(&cl, &model_of(&out)));
+}
+
+#[test]
+fn the_negated_direction_is_refuted_with_the_exchange_too() {
+    // "one of the two" along a path of 16 needs 8 true literals; "exactly 7"
+    // is refuted from the side of "at most 7": 9 false, where each half
+    // allows 4. Without the option the state "x1 is false" counts as one
+    // more false literal, and 4 + 4 + 1 reach the 9. For this side the link
+    // is "x1 implies that state's negation", a chain of two clauses.
+    let fx = Fixture::new("equiv-negated");
+    let (n, cl) = zc(cover(1, 16), 16, 7);
+    let cnf = fx.path("c.cnf");
+    write_cnf(&cnf, n, &cl);
+    let without = run(&cnf, &["--card=1", ON, CUT], &[]);
+    assert_eq!(without.status, "UNSATISFIABLE");
+    assert_eq!(pass_status(&without.stdout), "open", "{}", pass_line(&without.stdout));
+    let proof = fx.path("c.proof");
+    let (status, out) = run_proof(&cnf, &proof, &["--card=1", ON, CUT, EQUIV]);
+    assert_eq!(status, "UNSATISFIABLE");
+    assert_eq!(pass_status(&out), "refuted", "{}", pass_line(&out));
+    assert_eq!(pass_text(&out, "where").as_deref(), Some("cut"));
+    assert_eq!(equiv_text(&out).as_deref(), Some("taken"));
+    assert_eq!(pass_field(&out, "sum_negated"), Some(8), "{}", pass_line(&out));
+    assert_eq!(gate(&cnf, &proof), "ok");
+    let pbp = fs::read_to_string(format!("{}.pbp", proof.display())).expect("the stage's proof");
+    assert!(pbp.lines().any(|l| l == "rup 1 ~x17 1 ~x1 >= 1 ;"), "no link line for the negated side");
+}
+
+#[test]
+fn where_no_literal_is_exchanged_the_search_is_the_one_without_the_option() {
+    let fx = Fixture::new("equiv-same");
+    // (1) no counted literal in no kept clause: nothing is looked at, and
+    // the run is the run without the option, field for field
+    let (n, cl) = formula(&[path(1, 16)], 16, 8, false);
+    let cnf = fx.path("a.cnf");
+    write_cnf(&cnf, n, &cl);
+    let plain = run(&cnf, &["--card=1", ON, CUT], &[]);
+    let with = run(&cnf, &["--card=1", ON, CUT, EQUIV], &[]);
+    common::assert_same_trajectory(&plain, &with, "no free literal");
+    assert_eq!(pass_line(&plain.stdout), pass_line(&with.stdout));
+    // (2) a counted literal in no clause but the constraint's own, with no
+    // input behind it: the look is made, nothing is exchanged, and the
+    // search is the same with the work higher by the look's own work
+    for (name, (n, cl), free) in [("open", formula(&[path(1, 15)], 16, 8, false), 1), ("refuted", formula(&[path(1, 16)], 17, 10, false), 1), ("few", formula(&[triangle(1), vec![vec![-3, -4]]], 9, 2, false), 5)] {
+        let cnf = fx.path(&format!("b-{}.cnf", name));
+        write_cnf(&cnf, n, &cl);
+        let plain = run(&cnf, &["--card=1", ON, CUT], &[]);
+        let with = run(&cnf, &["--card=1", ON, CUT, EQUIV], &[]);
+        assert_eq!(equiv_text(&plain.stdout), None);
+        assert_eq!(equiv_text(&with.stdout).as_deref(), Some("none"), "{}: {}", name, pass_line(&with.stdout));
+        assert_eq!((pass_field(&with.stdout, "equiv_free"), pass_field(&with.stdout, "equiv_swapped")), (Some(free), Some(0)), "{}", name);
+        assert_eq!(pass_status(&plain.stdout), pass_status(&with.stdout), "{}", name);
+        assert_eq!(plain.status, with.status, "{}", name);
+        assert_eq!(plain.stats, with.stats, "{}: the -s counters differ", name);
+        assert_eq!(plain.workclock["search_ticks"], with.workclock["search_ticks"], "{}", name);
+        let spent = pass_field(&with.stdout, "equiv_ticks").unwrap();
+        assert!(spent > 0, "{}: the look costs something", name);
+        assert_eq!(pass_field(&with.stdout, "ticks").unwrap(), pass_field(&plain.stdout, "ticks").unwrap() + spent, "{}: the pass's work", name);
+        assert_eq!(with.workclock["work"], plain.workclock["work"] + spent, "{}: the work clock", name);
+        // every other field of the line is the same
+        let cut = |line: String| line.split(" equiv=").next().unwrap().split(" ticks=").next().unwrap().to_string();
+        assert_eq!(cut(pass_line(&plain.stdout)), cut(pass_line(&with.stdout)), "{}", name);
+    }
+    // (3) more such literals than the look takes up: no work
+    let (n, cl) = formula(&[path(1, 16)], 16 + 70, 12, false);
+    let cnf = fx.path("c.cnf");
+    write_cnf(&cnf, n, &cl);
+    let plain = run(&cnf, &["--card=1", ON, CUT], &[]);
+    let with = run(&cnf, &["--card=1", ON, CUT, EQUIV], &[]);
+    common::assert_same_trajectory(&plain, &with, "many free literals");
+    assert_eq!(equiv_text(&with.stdout).as_deref(), Some("many"), "{}", pass_line(&with.stdout));
+    assert_eq!((pass_field(&with.stdout, "equiv_free"), pass_field(&with.stdout, "equiv_ticks")), (Some(70), Some(0)));
+    // (4) where the pass answers without a cut, the option changes nothing:
+    // three triangles and two free literals (refuted), and a model
+    for need in [6usize, 5] {
+        let (n, cl) = formula(&[triangle(1), triangle(4), triangle(7)], 11, need, false);
+        let cnf = fx.path(&format!("d{}.cnf", need));
+        write_cnf(&cnf, n, &cl);
+        let plain = run(&cnf, &["--card=1", ON, CUT], &[]);
+        let with = run(&cnf, &["--card=1", ON, CUT, EQUIV], &[]);
+        common::assert_same_trajectory(&plain, &with, "three triangles with the option");
+        assert_eq!(pass_line(&plain.stdout), pass_line(&with.stdout));
+    }
+}
+
+#[test]
+fn without_the_split_bound_and_by_default_nothing_is_looked_at() {
+    let fx = Fixture::new("equiv-off");
+    let (n, cl) = zc(path(1, 16), 16, 9);
+    let cnf = fx.path("p.cnf");
+    write_cnf(&cnf, n, &cl);
+    // the option acts with the split bound only
+    let plain = run(&cnf, &["--card=1", ON], &[]);
+    let with = run(&cnf, &["--card=1", ON, EQUIV], &[]);
+    common::assert_same_trajectory(&plain, &with, "the option without the split bound");
+    assert_eq!(pass_line(&plain.stdout), pass_line(&with.stdout));
+    assert_eq!(equiv_text(&with.stdout), None);
+    // off by default: the binary's defaults (without the cutting-planes pass,
+    // which refutes a formula this small before this pass) are the run that
+    // is given the 0, and exchange nothing
+    let shipped = run_shipped(&cnf, &["--structplanes=0"], &[]);
+    assert_eq!(equiv_text(&shipped.stdout), None, "{}", pass_line(&shipped.stdout));
+    assert_eq!(pass_status(&shipped.stdout), "open", "{}", pass_line(&shipped.stdout));
+    let zero = run_shipped(&cnf, &["--structplanes=0", "--structpartsequiv=0"], &[]);
+    common::assert_same_trajectory(&shipped, &zero, "no option against --structpartsequiv=0");
+    assert_eq!(pass_line(&shipped.stdout), pass_line(&zero.stdout));
+    // and with the option they refute it
+    let on = run_shipped(&cnf, &["--structplanes=0", EQUIV], &[]);
+    assert_eq!(on.status, "UNSATISFIABLE");
+    assert_eq!(pass_status(&on.stdout), "refuted", "{}", pass_line(&on.stdout));
+    assert_eq!(equiv_text(&on.stdout).as_deref(), Some("taken"));
+}
+
+#[test]
+fn the_looks_work_stays_inside_its_limit() {
+    // Whatever the option's limit, its work stays inside it: with too little
+    // for the first scan nothing is looked at and the run is the run without
+    // the option; with too little for the second scan the chain "x1 implies
+    // the state's negation" is not found and nothing is exchanged; with too
+    // little left for the look for a cut on the exchanged set the exchange
+    // is undone (`equiv=cut-limit`), and the pass does what it does without
+    // the option; with enough the formula is refuted, with a proof the gate
+    // accepts.
+    let fx = Fixture::new("equiv-limit");
+    let (n, cl) = zc(path(1, 16), 16, 9);
+    let cnf = fx.path("l.cnf");
+    write_cnf(&cnf, n, &cl);
+    let plain = run(&cnf, &["--card=1", ON, CUT], &[]);
+    let full = run(&cnf, &["--card=1", ON, CUT, EQUIV], &[]);
+    assert_eq!(equiv_text(&full.stdout).as_deref(), Some("taken"), "{}", pass_line(&full.stdout));
+    let need = pass_field(&full.stdout, "equiv_ticks").unwrap();
+    assert!(need > 0);
+    // (the pass's whole work in that run is more than the scans and the
+    // exchanged set's look for a cut together)
+    let top = pass_field(&full.stdout, "ticks").unwrap() / 1000 + 2;
+    assert!(top > need / 1000 + 2);
+    // the line without its work and without the option's fields
+    let rest = |line: String| line.split(" equiv=").next().unwrap().split(" ticks=").next().unwrap().to_string();
+    let (mut limit, mut none, mut back, mut taken) = (0u64, 0u64, 0u64, 0u64);
+    let mut first_taken = None;
+    for k in 0..=top {
+        let option = format!("--structpartsequivticks={}", k);
+        let proof = fx.path(&format!("l-{}.proof", k));
+        let (status, out) = run_proof(&cnf, &proof, &["--card=1", ON, CUT, EQUIV, &option]);
+        assert_eq!(status, "UNSATISFIABLE", "limit {}K", k);
+        let spent = pass_field(&out, "equiv_ticks").unwrap();
+        assert!(spent <= k * 1000, "limit {}K: the option did {} ticks", k, spent);
+        match equiv_text(&out).as_deref() {
+            Some("limit") => {
+                limit += 1;
+                assert_eq!(spent, 0);
+                assert_eq!((none, back, taken), (0, 0, 0), "limit {}K: a look that does not fit after one that did", k);
+                // the run without the option, with one more field on the line
+                let same = run(&cnf, &["--card=1", ON, CUT, EQUIV, &option], &[]);
+                common::assert_same_trajectory(&plain, &same, "a look that did not fit");
+            }
+            Some("none") => {
+                none += 1;
+                assert_eq!((back, taken), (0, 0), "limit {}K: one scan after two", k);
+                assert!(spent > 0 && spent < need, "limit {}K: {} of {}", k, spent, need);
+                assert_eq!(pass_status(&out), "open", "{}", pass_line(&out));
+            }
+            Some("cut-limit") => {
+                back += 1;
+                assert_eq!(taken, 0, "limit {}K: an exchange undone after one that was kept", k);
+                // both scans were made, and the pieces of the look for a cut
+                // that fitted; the pass then does what it does without the
+                // option: the same line, the same search, the work higher by
+                // the option's own work
+                assert!(spent >= need, "limit {}K: {} of {}", k, spent, need);
+                assert_eq!(pass_status(&out), "open", "{}", pass_line(&out));
+                let same = run(&cnf, &["--card=1", ON, CUT, EQUIV, &option], &[]);
+                assert_eq!(equiv_text(&same.stdout).as_deref(), Some("cut-limit"));
+                assert_eq!(pass_field(&same.stdout, "equiv_ticks"), Some(spent));
+                assert_eq!(rest(pass_line(&plain.stdout)), rest(pass_line(&same.stdout)), "limit {}K", k);
+                assert_eq!(pass_field(&same.stdout, "ticks").unwrap(), pass_field(&plain.stdout, "ticks").unwrap() + spent, "limit {}K: the pass's work", k);
+                assert_eq!(plain.status, same.status);
+                assert_eq!(plain.stats, same.stats, "limit {}K: the -s counters differ", k);
+                assert_eq!(plain.workclock["search_ticks"], same.workclock["search_ticks"], "limit {}K", k);
+                assert_eq!(same.workclock["work"], plain.workclock["work"] + spent, "limit {}K: the work clock", k);
+            }
+            Some("taken") => {
+                taken += 1;
+                first_taken.get_or_insert(k);
+                assert_eq!(spent, need);
+                assert_eq!(pass_status(&out), "refuted", "{}", pass_line(&out));
+            }
+            other => panic!("limit {}K: {:?} ({})", k, other, pass_line(&out)),
+        }
+        if k % 8 == 0 || first_taken.map(|t| k <= t + 2).unwrap_or(false) || k == top {
+            assert_eq!(gate(&cnf, &proof), "ok", "limit {}K", k);
+        }
+    }
+    assert!(limit >= 1 && none >= 1 && back >= 1 && taken >= 2, "{} limit, {} none, {} cut-limit, {} taken", limit, none, back, taken);
+}
+
+/// Two random graphs of "not both" clauses joined by one or two edges, and
+/// "exactly k" of their vertices as the 1-ZC counter, k near what they allow.
+fn random_zc(seed: u64) -> (usize, Vec<Vec<i64>>) {
+    let mut r = Lcg(seed.wrapping_mul(0x2545_f491_4f6c_dd1d) | 1);
+    let a = 8 + r.below(6) as i64;
+    let b = 8 + r.below(6) as i64;
+    let n = a + b;
+    let mut cl: Vec<Vec<i64>> = Vec::new();
+    for (lo, hi) in [(1, a), (a + 1, n)] {
+        for v in lo..hi {
+            cl.push(vec![-v, -(v + 1)]);
+        }
+        for v in lo..=hi {
+            for w in v + 2..=hi {
+                if r.chance(10) {
+                    cl.push(vec![-v, -w]);
+                }
+            }
+        }
+    }
+    cl.push(vec![-a, -(a + 1)]);
+    if r.chance(50) {
+        cl.push(vec![-(1 + r.below(a as u64) as i64), -(a + 1 + r.below(b as u64) as i64)]);
+    }
+    let k = n / 3 + r.below(7) as i64;
+    zc(cl, n, k)
+}
+
+#[test]
+fn random_formulas_behind_that_counter_keep_their_answer() {
+    let fx = Fixture::new("equiv-random");
+    let (mut taken, mut refuted, mut gained) = (0, 0, 0);
+    for seed in 1..=60u64 {
+        let (n, cl) = random_zc(seed);
+        let cnf = fx.path(&format!("r{}.cnf", seed));
+        write_cnf(&cnf, n, &cl);
+        let plain = run(&cnf, &[], &[]);
+        let without = run(&cnf, &["--card=1", ON, CUT], &[]);
+        let proof = fx.path(&format!("r{}.proof", seed));
+        let (status, out) = run_proof(&cnf, &proof, &["--card=1", ON, CUT, EQUIV]);
+        assert_eq!(status, plain.status, "seed {}: {}", seed, pass_line(&out));
+        if status == "UNSATISFIABLE" {
+            assert_eq!(gate(&cnf, &proof), "ok", "seed {} ({})", seed, pass_line(&out));
+        } else {
+            assert!(satisfies(&cl, &model_of(&out)), "seed {}", seed);
+        }
+        if equiv_text(&out).as_deref() == Some("taken") {
+            taken += 1;
+        }
+        if pass_status(&out) == "refuted" {
+            refuted += 1;
+            if pass_status(&without.stdout) != "refuted" {
+                gained += 1;
+            }
+        }
+    }
+    assert!(taken >= 20, "a literal was exchanged on {} of 60 formulas", taken);
+    assert!(refuted >= 5 && gained >= 2, "{} refuted by the pass, {} of them only with the exchange", refuted, gained);
+}
+
+#[test]
+fn short_of_memory_the_look_costs_no_run_its_life() {
+    // Under an address-space limit a megabyte apart: a run that the solver
+    // with the split bound survives must not die with the option on top, and
+    // must not answer wrongly; a refutation's proof passes the gate.
+    let mut own = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+    if unsafe { libc::getrlimit(libc::RLIMIT_AS, &mut own) } != 0 || own.rlim_cur != libc::RLIM_INFINITY {
+        eprintln!("skipped: this process runs under an address-space limit");
+        return;
+    }
+    let fx = Fixture::new("equiv-room");
+    // a path of 64: halves of 32 allow 16 each, and 33 are asked for
+    let (n, cl) = zc(path(1, 64), 64, 33);
+    let cnf = fx.path("m.cnf");
+    write_cnf(&cnf, n, &cl);
+    let base = ["--card=1", "--conflicts=2000", ON, CUT];
+    let (mut survived, mut refuted, mut aside, mut with_proof) = (0, 0, 0, 0);
+    for mb in 8..=64u64 {
+        let bytes = mb << 20;
+        let (plain, plain_out) = limited(&cnf, &base, bytes);
+        if !(plain == 0 || plain == 20) || !(plain_out.contains("s UNKNOWN") || plain_out.contains("s UNSATISFIABLE")) {
+            continue;
+        }
+        survived += 1;
+        let mut opts: Vec<&str> = base.to_vec();
+        opts.push(EQUIV);
+        let (code, out) = limited(&cnf, &opts, bytes);
+        assert!(code == 0 || code == 20, "{} MiB: the run died (exit code {}) {}", mb, code, pass_line(&out));
+        assert!(!out.contains("s SATISFIABLE"), "{} MiB: a model of a formula without one", mb);
+        match pass_status(&out).as_str() {
+            "refuted" => refuted += 1,
+            "no-room" => aside += 1,
+            // (the plain run's own ending, where the stage itself had no room)
+            other if other == pass_status(&plain_out) => aside += 1,
+            other => panic!("{} MiB: {} ({})", mb, other, pass_line(&out)),
+        }
+        let proof = fx.path(&format!("m-{}.proof", mb));
+        let (plain_code, _) = limited_proof(&cnf, Some(&proof), &base, bytes);
+        if plain_code == 0 || plain_code == 20 {
+            let (code, out) = limited_proof(&cnf, Some(&proof), &opts, bytes);
+            assert!(code == 0 || code == 20, "{} MiB, with a proof file: the run died (exit code {}) {}", mb, code, pass_line(&out));
+            if pass_status(&out) == "refuted" {
+                with_proof += 1;
+                if with_proof <= 2 {
+                    assert_eq!(gate(&cnf, &proof), "ok", "{} MiB", mb);
+                }
+            }
+        }
+    }
+    assert!(survived >= 10, "only {} limits left the plain solver alive", survived);
+    assert!(refuted >= 3, "{} survived: {} refuted, {} stepped aside", survived, refuted, aside);
+    assert!(with_proof >= 3, "refuted with a proof file at {} limits only", with_proof);
+}
+
+#[test]
+fn an_exchange_that_loses_the_cut_is_undone() {
+    // x1 next to every vertex of the path x2 - .. - x16. An independent set
+    // has at most 8 vertices, so "exactly 10" has no model. As read, x1 is
+    // counted through the counter's first state and its fifteen edges are
+    // left out with the counter: the path of 15 is cut in the middle, its
+    // halves allow 4 and 4, and with the free literal the sum is 9 < 10.
+    // With x1 counted its edges are kept, and they cross every boundary: no
+    // cut is taken. The exchange is then undone and the set as read gets its
+    // cut, so the pass refutes the formula as it does without the option:
+    // the same line but for the work, which is higher by the option's own
+    // work exactly, and the same two proof files.
+    let fx = Fixture::new("equiv-back");
+    let mut graph = path(2, 15);
+    graph.extend((2..=16i64).map(|v| vec![-1, -v]));
+    let (n, cl) = zc(graph, 16, 10);
+    let cnf = fx.path("star.cnf");
+    write_cnf(&cnf, n, &cl);
+    let off_proof = fx.path("off.proof");
+    let (status, off) = run_proof(&cnf, &off_proof, &["--card=1", ON, CUT]);
+    assert_eq!(status, "UNSATISFIABLE");
+    assert_eq!(pass_status(&off), "refuted", "{}", pass_line(&off));
+    assert_eq!(pass_text(&off, "where").as_deref(), Some("cut"));
+    assert_eq!(pass_field(&off, "free"), Some(1), "{}", pass_line(&off));
+    assert_eq!(equiv_text(&off), None);
+    let on_proof = fx.path("on.proof");
+    let (status, on) = run_proof(&cnf, &on_proof, &["--card=1", ON, CUT, EQUIV]);
+    assert_eq!(status, "UNSATISFIABLE");
+    assert_eq!(pass_status(&on), "refuted", "{}", pass_line(&on));
+    assert_eq!(equiv_text(&on).as_deref(), Some("back"), "{}", pass_line(&on));
+    assert_eq!((pass_field(&on, "equiv_free"), pass_field(&on, "equiv_swapped")), (Some(1), Some(1)), "{}", pass_line(&on));
+    let own = pass_field(&on, "equiv_ticks").expect("the option's own work");
+    assert!(own > 0);
+    // the line without the option, the work higher by the option's own
+    let cut_off = |line: &str| line.split(" equiv=").next().unwrap_or("").to_string();
+    let with_ticks = |line: &str, t: u64| {
+        line.split_whitespace().map(|kv| if kv.starts_with("ticks=") { format!("ticks={}", t) } else { kv.to_string() }).collect::<Vec<_>>().join(" ")
+    };
+    let ticks_off = pass_field(&off, "ticks").expect("the pass's work");
+    assert_eq!(with_ticks(&cut_off(&pass_line(&on)), ticks_off), with_ticks(&pass_line(&off), ticks_off));
+    assert_eq!(pass_field(&on, "ticks"), Some(ticks_off + own), "the work is higher by the option's own work");
+    assert_eq!(gate(&cnf, &on_proof), "ok");
+    assert_eq!(fs::read(&on_proof).expect("DRAT"), fs::read(&off_proof).expect("DRAT"), "the DRAT file");
+    for suffix in [".pbp", ".derived.cnf"] {
+        let name = |p: &Path| format!("{}{}", p.display(), suffix);
+        assert_eq!(fs::read(name(&on_proof)).expect("a stage file"), fs::read(name(&off_proof)).expect("a stage file"), "{}", suffix);
+    }
+    // with "exactly 9" the set as read is left open by its cut (4 + 4 + 1),
+    // and so it is with the option
+    let (n, cl) = zc({
+        let mut graph = path(2, 15);
+        graph.extend((2..=16i64).map(|v| vec![-1, -v]));
+        graph
+    }, 16, 9);
+    let cnf = fx.path("star9.cnf");
+    write_cnf(&cnf, n, &cl);
+    let off = run(&cnf, &["--card=1", ON, CUT], &[]);
+    let on = run(&cnf, &["--card=1", ON, CUT, EQUIV], &[]);
+    assert_eq!((pass_status(&off.stdout).as_str(), pass_status(&on.stdout).as_str()), ("open", "open"), "{}", pass_line(&on.stdout));
+    assert_eq!(equiv_text(&on.stdout).as_deref(), Some("back"));
+    assert_eq!((off.status.as_str(), on.status.as_str()), ("UNSATISFIABLE", "UNSATISFIABLE"));
+}

@@ -935,6 +935,82 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   the gate (`log/splitcut-2026-12-21/`), the same-search check of the
   option on and off on the formulas where a cut is looked at, and the
   parts pass's own checks (its entry above), since the cut is in its code.
+- **An input literal counted in place of an equal literal of the encoding
+  (`src/structparts.rs`: `equal_inputs`, `write_swaps`, `EquivLimit`;
+  options `structpartsequiv`, off by default, and `structpartsequivticks`;
+  bead `SAT-playground-d96.94`; README, "An input literal counted in place
+  of an equal literal of the encoding").** The count reader can return a
+  constraint that counts a literal l of the encoding's own where the
+  formula has an input literal x equal to it (the 1-ZC files: `-x513`, the
+  first state of the file's counter, for the vertex `x1`). The split then
+  finds l in no kept clause, counts it as true and leaves x's clauses out
+  with the encoding, which costs the bound one unit. With the option the
+  split bound counts x in l's place. (1) *The reader is not changed.* Five
+  steps that are on by default read what `cardread` returns (the count
+  engine, counts as rows, the clique covers of the demand check, the
+  cutting-planes pass, this pass): the exchange is made in this pass's own copy of the
+  literals (`Group::lits`, the pairs in `Group::swaps`), never in
+  `Reading::found`. (2) *Off means off, and only for the split bound*:
+  with the option at 0 no line of it runs and the pass's line has no
+  `equiv` field. With it on, the first loop over the sets is the loop
+  without it (a set's free literals are kept with the set when they are at
+  most `MAX_FREE`, 64: a list moved, not copied); the look is made in the
+  second loop, on a set that was not the shape and goes to the cut, so
+  where the pass answers today nothing is looked at, and with
+  `structpartscut=0` the option does nothing. An exchange on a set with
+  separate parts is not built (bead `SAT-playground-d96.112`; `refute`
+  asserts that it gets no exchanged set). *An exchange that gives no cut
+  is undone*: with x counted its own clauses are kept, and they can cross
+  the boundary the set as read is cut along (a vertex next to every other:
+  `refuted` without the option, no cut with the exchange). So the set with
+  the literals exchanged gets its look for a cut first (`cut_look`), inside
+  what is left of the option's own limit, and when no cut is taken there
+  the exchange is undone (`equiv=back`; `equiv=cut-limit` when that look
+  did not fit what was left of the option's limit) and the set as read gets
+  its look, with the limit it has without the option. (3) *What an exchange rests on*:
+  clauses of the formula alone. "l implies x" is the clause (-l v x) or two
+  clauses (-l v y), (-y v x) with y not counted; when the constraint over
+  the negated literals is used too (`both`), "x implies l" the same way.
+  The constraint over the exchanged literals is the constraint as read
+  plus one link for every exchange, and that is what the proof writes
+  (`write_swaps`, called from `refute_cut` only): each link a `rup` line,
+  one `pol` line that adds them to the reader's constraint, and an `e`
+  line that checks the sum to be "at least need of the group's literals",
+  the constraint every later line is written for. A change that lets
+  `pick` take an x without the implication the direction needs makes a
+  refutation wrong, and only a run with a proof file would show it:
+  `tools/parts_toy_proof.py` has the three lines (`prove_swap`) and a toy
+  of a false exchange that VeriPB has to reject. The link lines are not
+  deleted (a deletion would have to come after the `pol` line, and they
+  are two-literal clauses). (4) *The rule for x's own clause decides
+  usefulness, never soundness*: x needs a clause whose other variables are
+  all counted and lie in kept clauses, so that with x counted that clause
+  is kept and x lies in a part. Each x is taken for one l. (5) *Work*:
+  both scans are charged before they are made (`equiv_cost`,
+  `equiv_again`; the second scan only when a linked literal has no x yet
+  and it fits), against a limit of the option's own
+  (`structpartsequivticks`, 400,000K for the whole pass, never past the
+  solver's; with 100,000K the exchange on the two 1-ZC-1024 files, 6.6M
+  clauses, was found and then undone: the scans take 41M ticks there), which also holds the look for a cut on an exchanged set when
+  that look ends without a cut; the pass's limit is moved by what the
+  option charged, so that everything after it has what it has without the
+  option: where no literal stays exchanged (`equiv` is `none`, `many`,
+  `limit`, `back` or `cut-limit`) the pass's line is the line without the option with
+  `ticks` higher by `equiv_ticks` exactly, and so is the run's work clock. The
+  three proof lines are charged in `refute_cut` (`swaps_cost`), with a
+  proof file or without one. (6) *Memory*: two bytes a variable and the
+  links of the free literals, asked of `room` before the look; a "no" ends
+  the pass (`no-room where=equiv`), as any "no" does. A set with more than
+  `MAX_FREE` free literals is not looked at (`equiv=many`, no work), and a
+  literal keeps at most `MAX_LINKS` (8) implications of each kind, the
+  first in the order of the clauses, and the second scan takes up at most
+  `MAX_HITS` (4,096) clauses: fixed sizes, so nothing here grows with what
+  is found. After any change: the checks of the parts pass and of the
+  split bound (the two entries above), `python3 tools/parts_toy_proof.py
+  selftest`, `1-ZC-512-K-65` with `--structpartsequiv=1
+  --structpartscutticks=60000000` and `K-67` with `--structpartsequiv=1`
+  through the gate, and `census.py` and `same.py` of
+  `log/zcread-2026-12-23/` on a frozen build.
 - **Input enumeration (`src/structenum.rs`, `structenum`, on by default
   since 2026-12-11, and the stock option lists give `--structenum=0`; beads
   `SAT-playground-d96.31.6` and `d96.31.15`).** With the cutting-planes

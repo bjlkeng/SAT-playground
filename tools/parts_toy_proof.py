@@ -73,6 +73,27 @@ shared out by the parts' sizes. Its proof is in two files (`prove_cut`):
     DRAT     each part's helper lines and deletions with -s(m,J) added, then
              -s(m,J) alone; then the empty clause
 and the gate (tools/proof_gate.py) checks both.
+
+An equal input literal counted in place of an auxiliary literal
+(`--structpartsequiv`, bead SAT-playground-d96.94; the solver's `equal_inputs`
+and `write_swaps`). A recovered constraint can count a literal l of the
+encoding's own where the formula has an input literal x equal to it (in the
+1-ZC files the first state of the counter, -s(1,0), stands for the vertex x1).
+The split then finds l in no clause of a part, counts it as true, and leaves
+x's clauses out with the encoding. With "l implies x" a clause of the formula,
+or a chain of two of its two-literal clauses, the constraint over the
+exchanged literals is one cutting-planes step away:
+    link     rup  ~l + x >= 1                     (unit propagation gives it)
+    swap     pol  constraint + link               l + ~l cancels: ... + x >= need
+    check    e    sum of the exchanged literals >= need : swap
+and everything after it (the split, the questions, the bounds, the sum) is
+made over the exchanged literals. For the twin "at least need' of the negated
+literals" the link is "x implies l" (~x + l >= 1).
+The solver makes the exchange only for a set of counted literals that goes to
+the split bound (one part, cut along layers), and the toys of the path below
+are that case. The toy of the four edges writes the same three lines before
+the bounds of separate parts: the proof is as valid there, and the solver does
+not make the exchange there (bead SAT-playground-d96.112).
 """
 import argparse
 import itertools
@@ -485,6 +506,10 @@ class Pbp:
         self.n += 1 + len(clauses) + 1
         return self.n
 
+    def equals(self, lits, need, cid):
+        """A check, no derivation: constraint `cid` is exactly "at least `need` of `lits`"."""
+        self.out.write("e " + " ".join(f"1 {lit(l)}" for l in lits) + f" >= {need} : {cid} ;\n")
+
     def delete(self, ids):
         if ids:
             self.out.write("del id " + " ".join(map(str, ids)) + " ;\n")
@@ -685,7 +710,7 @@ def toy(groups, need, negate=False, extra=()):
     """Clauses of the groups (each a list of clauses over its own variables), a count "at least `need` of the
     counted literals" written as a sequential counter over their negations, and the counted literals."""
     nv = max(abs(l) for g in groups for c in g["clauses"] for l in c) if any(g["clauses"] for g in groups) else 0
-    nv = max([nv] + [abs(l) for g in groups for l in g["lits"]])
+    nv = max([nv] + [abs(l) for g in groups for l in g["lits"]] + [abs(l) for c in extra for l in c])
     lits = [l for g in groups for l in g["lits"]]
     enc = T.Enc(nv)
     for g in groups:
@@ -696,8 +721,27 @@ def toy(groups, need, negate=False, extra=()):
     return enc, root, lits
 
 
-def refute_toy(args, name, groups, need, want, claim_bad=False):
-    enc, root, lits = toy(groups, need)
+def exchanged(lits, swap):
+    """The counted literals with every pair (l, x) of `swap` exchanged, each in l's place."""
+    to = dict(swap)
+    return [to.get(l, l) for l in lits]
+
+
+def prove_swap(pbp, card, lits, need, swap):
+    """The solver's `write_swaps`: for every pair (l, x) the clause "l implies x" by `rup`, the
+    constraint and the links added up in one `pol` line, and the check that the result is "at
+    least `need` of the exchanged literals". Returns the id of that constraint."""
+    if not swap:
+        return card
+    links = [pbp.rup([-l, x]) for l, x in swap]
+    cid = pbp.pol(str(card) + "".join(f" {k} +" for k in links))
+    pbp.equals(exchanged(lits, swap), need, cid)
+    return cid
+
+
+def refute_toy(args, name, groups, need, want, claim_bad=False, extra=(), swap=()):
+    enc, root, lits0 = toy(groups, need, extra=extra)
+    lits = exchanged(lits0, swap)
     with tempfile.TemporaryDirectory() as d:
         cnf = os.path.join(d, "f.cnf")
         write_cnf(cnf, enc.nv, enc.c)
@@ -711,6 +755,7 @@ def refute_toy(args, name, groups, need, want, claim_bad=False):
         pbp.out = open(pbp_path, "a")
         pbp.n = p.n
         pbp.terms = 0
+        card = prove_swap(pbp, card, lits0, need, swap)
         next_var = enc.nv
         bounds, total, free = [], 0, []
         verdict = "refuted"
@@ -752,11 +797,13 @@ def refute_toy(args, name, groups, need, want, claim_bad=False):
         return good
 
 
-def cut_toy(args, name, groups, need, want, tamper=None, ask=None):
+def cut_toy(args, name, groups, need, want, tamper=None, ask=None, extra=(), swap=()):
     """A toy whose counted literals lie in one part: the split bound's cut, its questions and its
     two-file proof through the gate. `ask` puts the questions for another need (a false proof
-    for the selftest: with `ask` above `need` the bounds do not refute the formula)."""
-    enc, root, lits = toy(groups, need)
+    for the selftest: with `ask` above `need` the bounds do not refute the formula). `swap`:
+    pairs (l, x), a counted literal l and the input literal x counted in its place (module text)."""
+    enc, root, lits0 = toy(groups, need, extra=extra)
+    lits = exchanged(lits0, swap)
     with tempfile.TemporaryDirectory() as d:
         cnf = os.path.join(d, "f.cnf")
         write_cnf(cnf, enc.nv, enc.c)
@@ -778,6 +825,7 @@ def cut_toy(args, name, groups, need, want, tamper=None, ask=None):
                 pbp.out = open(drat + ".pbp", "a")
                 pbp.n = p.n
                 pbp.terms = 0
+                card = prove_swap(pbp, card, lits0, need, swap)
                 free = [l for plits, pcl in cut if not pcl for l in plits]
                 ids, kept, top = prove_cut(pbp, card, st, free, enc.nv, drat, tamper)
                 pbp.out.write("core id " + " ".join(map(str, ids)) + " ;\n")
@@ -836,6 +884,26 @@ def selftest(args):
                     ("refuted", "FAIL:drat-trim"), tamper="lift")
     good &= cut_toy(args, "the split bound: bounds of 'at least 9' written for 'at least 8' are rejected", [path(1, 16)], 8,
                     ("refuted", "FAIL:VeriPB"), ask=9)
+    # an equal input literal counted in place of an auxiliary literal (module text): the path 1..16
+    # whose first vertex the constraint counts through -17 (x17 is "x1 is false", x18 "x1 is true",
+    # as the first two states of the 1-ZC files' counter). Counted as it stands, -17 is in no edge
+    # clause; with x1 in its place the path of 16 is cut in the middle and each half allows 4
+    alias = [[1, 17], [-1, 18], [17, 18], [-17, -18]]
+    first = {"lits": list(range(2, 17)) + [-17], "clauses": [[-v, -v - 1] for v in range(2, 16)]}
+    good &= cut_toy(args, "an equal input literal: a path of 16 counted through -x17, at least 9", [first], 9,
+                    ("refuted", "ok"), extra=[[-1, -2]] + alias, swap=[(-17, 1)])
+    good &= cut_toy(args, "an equal input literal: the same path, at least 8 (a model exists)", [first], 8,
+                    ("open", "-"), extra=[[-1, -2]] + alias, swap=[(-17, 1)])
+    # separate parts: four edges, the fourth one's first vertex (x7) counted through -9
+    edges = [{"lits": [a, a + 1], "clauses": [[-a, -a - 1]]} for a in (1, 3, 5)]
+    last = {"lits": [-9, 8], "clauses": []}
+    alias7 = [[7, 9], [-7, 10], [9, 10], [-9, -10]]
+    good &= refute_toy(args, "an equal input literal: four edges, one vertex counted through -x9, at least 5",
+                       edges + [last], 5, ("refuted", True), extra=[[-7, -8]] + alias7, swap=[(-9, 7)])
+    # a false exchange has to be rejected: without the clause (x1 or x17), -x17 does not imply x1,
+    # and the formula has a model (x17 false, x1 false, eight of the path 2..16)
+    good &= cut_toy(args, "an equal input literal: a literal that is not implied is rejected", [first], 9,
+                    ("refuted", "FAIL:VeriPB"), extra=[[-1, -2]] + alias[1:], swap=[(-17, 1)])
     # the counter's clauses, for every small m and J: exactly the assignments with at least J trues set s(m,J)
     for m in range(1, 7):
         for J in range(1, m + 1):
