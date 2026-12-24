@@ -15068,6 +15068,55 @@ python3 tools/as_baseline.py compare $D/old $D/off
 python3 tools/as_baseline.py compare $D/off $D/on --ignore-lines 'structarithunfuse|structkara|structweigh'
 ```
 
+### Measured again on today's default (2026-12-23/24; the owner's "build and test all three"; the option stays off until the owner decides)
+
+The owner asked for the three single-family passes to be measured on their
+formulas, with the cost on every other formula, before deciding whether to
+turn them on. For this pass nothing was built; three measurements on the
+frozen default of 2026-12-23 (`solver/13-j152-fiveon-snapshot`).
+
+1. *On the clock.* The twenty weighing formulas of 2025, seeds 0 to 2,
+   1,800 s, the default beside the default with `--structweigh=1`, eight
+   jobs on idle cores, every answer checked: **60 of 60 solved runs with
+   the pass against 38 of 60**, no contradiction, every answer confirmed
+   (default: 8 models and 30 refutations; with the pass: 30 models and 30
+   refutations).
+
+   | ten formulas with a model | default | with the pass |
+   |---|---|---|
+   | solved runs of 30 | 8 | 30 |
+   | formulas solved at some seed | 4 (`oddball_112_5_ttf` 3 of 3 in 456 to 915 s, `_52` 1 of 3, `_53` and `_56` 2 of 3) | 10, at every seed |
+   | seconds | 126 to 1,080 | 1.7 to 9.8 |
+
+   The ten without a model are refuted by the pairing pass in 1.1 to 6.0 s
+   in both arms; the weighing pass reads them, finds that its plan cannot
+   be completed, says nothing, and adds 31,330 to 195,645 ticks (2 ms).
+2. *Every other formula.* The pass alone on the stock path, to the end of
+   the stage before the search, on the 1,146 formulas of the three tracks:
+   on 1,093 it stops at its first test on the first two clauses with no
+   work at all (`not-the-puzzle at=first-clauses work=0`); 32 are over its
+   limit of 50 million clauses and are not looked at; 10 are built (5.3M to
+   37.2M ticks) and 10 are the weighing formulas without a model;
+   `17.normalised` dies while it is read under 16 GB, as without the pass.
+   Its work summed over the three tracks is 198M ticks, all of it on the
+   twenty weighing formulas. The three tracks hold no weighing formula
+   outside 2025.
+3. *The same search.* The 100 medium formulas of 2025 under 2G ticks, the
+   default with the pass against the default: 94 identical in every exact
+   field apart from the pass's own line, 3 over the size limit differ by
+   its comment line, two weighing formulas without a model have the same
+   search with the work higher by the pass's 117,410 and 166,635 ticks
+   exactly, and `oddball_80_5_tto_zp` is answered by the pass where the
+   default has no answer in 2G ticks.
+
+So the pass turns six formulas of 2025 that the default solves at no seed,
+and four it solves at some, into answers in seconds, and costs nothing
+measurable anywhere else. It is written for one generator: it knows the
+order in which that generator numbers its variables, and a weighing puzzle
+encoded another way is declined at the first test. Names:
+`log/nextsteps-2026-12-23/weigh-census.tsv`, `weigh-same-compare.txt`,
+`log/abtest-weigh20b-2026-12-24-02-15-12` (unit `nsweigh2b`).
+
 ## Pairs and an odd count: the weighing formulas refuted by a reading that knows no puzzle (2026-12-02; bead `SAT-playground-d96.17`; tools only, nothing in the solver)
 
 ### In plain words
@@ -21045,6 +21094,188 @@ differ same cost cross expect table`, `read/extra.py`, `read/twin-recheck.sh`,
 track; the steps' own work in ticks). Beads: `d96.104` (this run), `d96.47`,
 `d96.48`, `d96.49`, `d96.51`, `d96.87` (the steps), `d96.91` (the harness's
 check).
+
+## Fast variable elimination before the search, on the three tracks (2026-12-23/24; bead `SAT-playground-d96.50`; runs, no solver code; `--fastel` stays off)
+
+**The question.** The structure map found that kissat's fast variable
+elimination before the search (`--fastel=1`; on in kissat 4.0.0, off in
+kissat 4.0.4 and here)
+refutes the nine hash-table formulas of 2023 in 211 to 388 s at one seed,
+where the default needs 1,200 s or more or gives no answer. Does it hold at
+more seeds, and what does the switch do to every other formula of the three
+tracks? The owner's "Go" of 2026-12-23 was for that run, and for a second
+seed only if the first came out level.
+
+**Terms.** *Variable elimination* removes a variable x by replacing every
+clause that holds x or -x with their resolvents, each clause with x
+resolved against each clause with -x, tautologies dropped. kissat runs it
+during the search, in rounds scheduled by conflicts. *Fast* elimination is
+one pass over the input before the first decision with fixed limits: x and
+-x occur in at most 100 clauses together, and x is removed when the
+positive count times the negative count is at most 8 or at most 8
+resolvents are no tautology, in up to four rounds.
+
+**What was done.**
+
+1. One frozen build (`solver/13-j150-fullrun-snapshot` with the five
+   options of 2026-12-21, which is today's default), seed 0, 1,800 s, 32
+   jobs: the arm with `--fastel=1` on the 1,169 entries of the three
+   tracks, read beside the default arm of the full run of 2026-12-22 (the
+   same build, seed, limit and harness; the two arms did not run side by
+   side, so only solved counts, conflict counts and causes are read from
+   the pair, and times only where they differ by several times).
+2. What should change was written down before the run (`EXPECT2.md`): the
+   hash tables 23, 26, 27, 29 and 30 gained and 21, 22, 24, 25 faster.
+3. Every formula that changed sides was read for a cause in the solver's
+   own lines.
+4. A follow-up with both arms side by side on eight idle cores, seeds 0 to
+   2: the hash tables 21 to 27, and the three `brent` formulas in four
+   arms, with and without the parity engine (the XOR constraints of the
+   input held as rows of a matrix and propagated by Gaussian elimination).
+5. The proofs of the hash-table refutations were checked on their own,
+   with no time limit (the harness's 3,600 s do not finish them).
+
+**A toy, by hand.** Two XOR constraints that share z, each written as four
+clauses:
+
+| constraint | clauses with z | clauses with -z |
+|---|---|---|
+| x xor y xor z = 0 | `(x -y z)`, `(-x y z)` | `(x y -z)`, `(-x -y -z)` |
+| z xor u xor v = 0 | `(z u -v)`, `(z -u v)` | `(-z u v)`, `(-z -u -v)` |
+
+z occurs in 8 clauses, 4 times 4 pairs. The 4 pairs inside each constraint
+give tautologies (`(x -y z)` with `(x y -z)` gives `(x -y y)`). The 8 pairs
+across give 8 clauses of four literals, for example `(x -y z)` with
+`(-z u v)` gives `(x -y u v)`; together they forbid the 8 assignments of
+x, y, u, v with an odd number of ones, so they say x xor y xor u xor v = 0.
+Eight resolvents is within the limit, so fast elimination removes z: the
+two constraints of three variables are one of four, in longer clauses. Now
+let z also occur in `(z a)` and `(-z b)`, with only the first constraint
+present. z has 3 times 3 pairs and 5 resolvents that are no tautology:
+`(x -y b)`, `(-x y b)`, `(x y a)`, `(-x -y a)`, `(a b)`. z is removed, and
+no XOR constraint is left to read in the clauses. So a step that runs
+before our readers' engines are built takes variables of the constraints
+they recovered. During the search that does not happen: the parity engine
+keeps its variables out of variable elimination.
+
+**Result.** With the switch the three tracks give **1,011 solved runs of
+1,169 against 1,016** (990 against 996 of the 1,146 different formulas), no
+contradiction, no answer that failed its check.
+
+| track | default | `--fastel=1` |
+|---|---|---|
+| 2023 | 339 of 388 | 335 |
+| 2024 | 330 of 381 | 328 |
+| 2025 | 347 of 400 | 348 |
+| all | 1,016 of 1,169 | 1,011 |
+| answers confirmed / check not finished | 961 / 55 | 956 / 55 |
+| wall PAR-2 (thousands of seconds) | 777.6 | 779.5 (1.0024) |
+
+16 runs are gained and 21 lost. Seven of the 37 have a cause:
+
+| formula | default | `--fastel=1` | cause |
+|---|---|---|---|
+| hash tables 23, 26, 27 | no answer | refuted in 302, 287, 473 s | 11.4M to 14.6M variables removed in 46 to 62 s (81% of them on size 23, where the search then makes 79 conflicts a second in place of 15) |
+| `brent_9_0`, `brent_13_0.1` | refuted in 257, 371 s | no answer | the parity engine; the follow-up below |
+| `dubois50.cnf.mis-99.debugged` | refuted in 3.3 s, 1 conflict | no answer, 27.2M conflicts | the count engine's check at the root (counts as rows) finds the shortage in the default (`short=1`); after 10,890 variables are removed it does not (`short=0`) |
+| `oisc-subrv-and-nested-15` | refuted in 1,294 s by the control split | no answer | 8.45M variables removed first; the split stops with 63 of 64 cases refuted and one without an answer. Why was not found; the formula runs at the memory limit |
+
+The other 13 gains (12 models and one refutation at 1,765 s) and 17 losses
+(9 models, 8 refutations) have no cause that was found: the switch changes
+the search on most formulas (of the 995 runs both arms solve, 367 have the
+same conflict count), and one seed moves a track by that much. Five of the
+17 are the `satcoin` refutations of 2023 (default 893 to 1,754 s); that
+family is counted and was not studied, and the parity engine is off on it
+in both arms (its matrix is over the engine's size limit).
+
+*The hash tables at three seeds* (both arms side by side, no proof check in
+this run). Solved runs: **default 17 of 21, with the switch 21 of 21**.
+
+| size | default, seconds at seeds 0, 1, 2 | `--fastel=1` |
+|---|---|---|
+| 21 | 609, 648, 725 | 288, 225, 302 |
+| 22 | 1,298, 1,573, none | 227, 262, 204 |
+| 23 | 1,607, 1,748, 1,452 | 241, 306, 256 |
+| 24 | 1,572, 1,473, 986 | 252, 280, 230 |
+| 25 | 1,433, 991, 978 | 234, 209, 198 |
+| 26 | none, 1,602, 1,578 | 198, 270, 252 |
+| 27 | none, none, 1,739 | 347, 519, 297 |
+
+So the gain holds at every seed and is mostly time: on idle cores the
+default refutes sizes 23 and 26 near the limit, which it missed in the
+32-job run. An earlier run of the same kind (2026-12-23) gave 14 of 21
+against 21 of 21. Sizes 10 to 20 are level (90 to 250 s in both arms).
+Sizes 29 and 30 get no fast elimination under the 16,000 MiB limit: the
+memory guard refuses the step. With 30,000 MiB (six runs at a time, outside
+the 16 GB rule on purpose) the switch refutes size 29 at 3 of 3 seeds in
+538 to 571 s and size 30 at 3 of 3 in 385 to 452 s; the default refutes
+size 29 at 3 of 3 in 972 to 1,184 s and size 30 at no seed. Ten proofs
+written with the switch at seed 0 were checked on their own and accepted:
+sizes 21 to 27 and 30 of the runs under 16,000 MiB in 4,402 to 7,832 s
+each, sizes 29 and 30 of the runs with 30,000 MiB in 17,065 and 5,927 s.
+In the harness run the checker does not finish the proofs of sizes 12 to
+14 with the switch in 3,600 s, which it does for the default.
+
+*The `brent` formulas in four arms* (seeds 0 to 2, every answer checked).
+
+| formula | default | `--fastel=1` | default, `--gauss=0` | `--fastel=1 --gauss=0` |
+|---|---|---|---|---|
+| `brent_13_0.1`, seconds | 282, 296, 343 | none, none, none | 517, 440, 515 | 415, 380, 390 |
+| conflicts, millions | 2.3 to 2.7 | 13.3 to 20.0 at the limit | 8.5 to 9.4 | 7.4 to 8.1 |
+| `brent_9_0`, seconds | 213, 135, 181 | 1,483, 846, 1,229 | 1,374, 976, 881 | 157, 734, 1,301 |
+| conflicts, millions | 1.4 to 2.0 | 10.1 to 14.3 | 10.2 to 17.4 | 4.9 to 14.4 |
+
+Without the engine the two arms are level. With it the default needs 5 to 7
+times fewer conflicts, and after fast elimination that gain is gone; on
+`brent_13_0.1` the engine built from what is left is worse than no engine.
+The engine's own line shows the difference: on `brent_9_0` it reads 2,916
+XOR constraints in both arms and reports "729 fixed, 0 gone" in the default
+and "729 fixed, 729 gone" with the switch (a variable is gone when it was
+eliminated before the matrix was built); to 500,000 conflicts it then
+propagates 112,889 literals in the default and 52,413 with the switch. The
+third formula, `brent_67_0.05`, has a model, is over the engine's size
+limit and is found in 5 to 26 s in every arm.
+
+**Cost where nothing is gained.** The step takes 1,384, 825 and 1,243 s
+summed over a track (0.5% to 0.9% of the arm's process time; 0.08 to 0.30 s
+in the middle), over 10 s on 76 runs and 174 s on each of three
+`crusti_g2io_175` formulas, where it removes nothing. On the 686 formulas
+both arms solve in 10 s or more the time with the switch is 0.951 of the
+default's in the geometric mean and 1.003 in the middle (hash tables 0.605;
+scheduling, timetabling and social golfer 1.18 to 1.20).
+
+**What it means.** As it stands the switch is not a candidate for the
+default: it is behind at seed 0, its three gains are one family that the
+default refutes near the limit on a quiet machine, and its four losses with
+a cause are refutations of steps of ours, which another seed does not bring
+back. A second seed of the whole run would not change that, so it was not
+run. What the measurement points to is the order of the steps: the hash
+tables have no XOR constraint and no cardinality constraint that our
+readers recover, and three of the four losses come from eliminating
+variables of constraints that an engine of ours holds. A fast elimination
+that runs after the readers and skips the variables of recovered
+constraints (or runs only where nothing was recovered) is not built and not
+measured; because the switch moves the search on most formulas, it would
+need the three tracks at two seeds before it could be believed.
+
+**Caveats.** One seed for the whole tracks, and the two arms of that pair
+ran on different days under the same load. The cause on
+`oisc-subrv-and-nested-15` was not found. The `satcoin` losses were counted
+and not studied. Which 729 variables are gone on `brent_9_0` was not read
+from the file (the numbers fit one helper variable of each of the 729 long
+XOR constraints, as in the toy). The 2026 holdout was not read.
+
+**Names.** `log/fastel-2026-12-23/` (not in the repository): `tracks2.sh`
+(units `fasteltracks`, `fasteltracks2`), `EXPECT2.md`, `read/analyse.py
+totals checks differ both expect cost table`, `hash-gates.tsv`, `follow.sh`
+(unit `fastelfollow`), `hash.tsv` (the earlier three seeds);
+`log/nextsteps-2026-12-23/hash30g.tsv` and `gate.tsv` (sizes 29 and 30
+with 30,000 MiB). Harness folders `log/abtest-fastel0-2023-2026-12-23-15-06-40`,
+`-2024-`, `-2025-2026-12-23-22-25-52`, the default arm in
+`log/abtest-fullrun-*` (arm `new`), `log/abtest-fastelhash7-2026-12-24-04-00-28`,
+`log/abtest-fastelbrent3-2026-12-24-05-27-54`. Table:
+`benchmarks/rl/fastel_2026-12-23.tsv` (one row a formula, an arm and a
+track).
 
 ## Choosing between focused and stable search
 
