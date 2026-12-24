@@ -20926,6 +20926,466 @@ track; the steps' own work in ticks). Beads: `d96.104` (this run), `d96.47`,
 `d96.48`, `d96.49`, `d96.51`, `d96.87` (the steps), `d96.91` (the harness's
 check).
 
+## The tensor rank pass: a rank bound for a table of bits written as a sum of products (2026-12-23/24; bead `SAT-playground-d96.53`; `--structtensor`, off by default)
+
+**The question.** Two formulas of one generator have no answer from the
+default at 1,800 s or at 5,000 s: `Nb44T6` (2024 track) and `Nb54T6` (2025
+track). Ten sequential solvers of the 2024 competition refuted the first,
+the fastest in 1,390 s of 5,000. The structure map (above) found by script
+that an argument on constants refutes both: each formula says that a fixed
+table of bits is a sum of six products, and the table has a part that no
+sum of six products can make. Can a pass of the stage before the search
+read such a formula, make that argument on a few of the formula's own
+clauses, and cost nothing on every other formula? The owner, on 2026-12-23:
+"Build and test all three on relevant formulas (and unsure minimal overhead
+for others), explain each pass with an example, let me decide to turn them
+on after seeing results."
+
+**Result. With the option, both formulas are refuted before the search, at
+seeds 0, 1 and 2, in 19 to 22 s, every proof accepted by the gate; the
+default beside them has no answer in 1,800 s at any of the three seeds. The
+pass picks 112 of the formula's equations (4,480 of its 6.7 and 12.5
+million clauses) and a helper solver refutes those in 516,000 to 573,000
+conflicts. On the 1,146 formulas of the three tracks it does no work at all
+on 1,022, makes one walk over the clause lengths on 117 more (1,376 ticks in
+the middle, 1.3 million at the most, which is 66 ms), reads the form on 7,
+and answers the two targets; on the other 122 formulas where it does any
+work the search is the one without it, with the work clock higher by the
+pass's own work exactly (122 of 122 compared).** It is off by default: the
+owner decides.
+
+### Terms
+
+- **GF(2)**: arithmetic on bits, where the sum is XOR and the product is
+  AND.
+- A **tensor** here is a three-way table of bits T(i, j, k). A **rank-one
+  tensor** is a table of the form a(i) b(j) c(k), for three vectors of bits
+  a, b and c. The **rank** of T is the least number t of rank-one tensors
+  whose XOR is T.
+- The formulas (`Nb<n>T<t>`) ask "is the rank of T at most t?". There is a
+  variable for every a(i,l), b(j,l) and c(k,l), l = 1 .. t (the **factor
+  variables**: three **classes**, t **terms**), and for every triple
+  (i, j, k) the equation
+
+      a(i,1) b(j,1) c(k,1) xor ... xor a(i,t) b(j,t) c(k,t) = T(i, j, k)
+
+  In CNF a **product** is an auxiliary variable p with p <-> (x and y and
+  z): the clauses (¬p x), (¬p y), (¬p z) and (p ¬x ¬y ¬z). The XOR of a
+  triple's t products is a chain of XOR gates over three variables, four
+  clauses of three literals each, through t − 3 more auxiliary variables
+  (the **chain variables**); the last gate carries the constant T(i, j, k).
+  A triple has 8 (t − 1) clauses.
+- In these files T is the multiplication of two polynomials with n
+  coefficients each: T(i, j, k) = 1 exactly when i + j = k, a table of
+  n x n x (2n − 1) bits. `Nb44T6` has 44 x 44 x 87 = 168,432 triples and
+  six terms.
+- A **flattening** of T is T written as a matrix: the indices of one class
+  are the columns, the pairs of indices of the other two are the rows.
+- The **rank of a matrix over GF(2)** is the largest number of its columns
+  of which no XOR of some of them is zero (linearly independent columns).
+  Gaussian elimination finds it.
+- A **helper solver** is a second solver object inside the process, given
+  some clauses and a work limit. **DRAT** is the proof format of the
+  solver: the learned clauses in the order they were derived, each of which
+  the checker (drat-trim) tests by unit propagation, and the deletions.
+
+### The argument
+
+Take the flattening M with the k as columns. In a model, term l alone
+contributes the matrix whose entry at row (i, j) and column k is
+[a(i,l) and b(j,l)] and c(k,l): a column of bits times a row of bits. All
+its columns are the same vector or zero, so its rank is at most one. M is
+the XOR of t such matrices, so the rank of M is at most t, and so is the
+rank of every part of M (some of its rows, some of its columns). But M is
+made of constants. If t + 1 of its columns are linearly independent, there
+is no model, and the equations of those columns in the rows where one of
+them has a 1 are unsatisfiable on their own: that part of M still has rank
+t + 1.
+
+The smallest case shows the conflict. "The 2 x 2 identity matrix is one
+product": a0 c0 = 1, a1 c1 = 1, a0 c1 = 0, a1 c0 = 0, as the clauses (a0),
+(c0), (a1), (c1), (¬a0 ¬c1), (¬a1 ¬c0). Unit propagation sets all four
+variables true and the fifth clause is false. The identity has rank two and
+one product has rank one.
+
+### What the pass does
+
+On the input as parsed, before the solver has the formula and before every
+other pass of the stage:
+
+1. **The first test**, not charged: the number of clauses is a multiple of
+   eight (a triple has 8 (t − 1)) and at least sixteen, and each of the
+   first eight clauses has two, three or four literals. Nearly every
+   formula ends here.
+2. **The lengths**, one walk over the clauses: every clause has two, three
+   or four literals, and the three counts fit the form (three two-literal
+   clauses for every four-literal one; from P products and G gates,
+   E = (P − G) / 2 equations of t = P / E >= 3 terms each).
+3. **The reading, by meaning.** No variable number and no place of a clause
+   in the file is used. A product is a four-literal clause one of whose
+   literals, negated, stands in exactly three two-literal clauses, with the
+   negations of the other three. A gate is four clauses over one set of
+   three variables, all with an even or all with an odd number of
+   negations. An equation is the gates joined through chain variables, each
+   of which is in exactly two gates; every product is in exactly one gate.
+   The terms are the groups of factor variables that share no product, and
+   every equation has one product of each. The three classes come from
+   colouring the first term (the variables of one product get three
+   different colours). Every variable of another term is matched to the one
+   variable of the first term that stands in the first term's product of
+   every equation it is in. Then an equation is one triple, with its
+   constant. Anything that does not fit, and the pass declines.
+4. **The rank test.** For each of the three flattenings, Gaussian
+   elimination over GF(2) on the constants picks linearly independent
+   columns, those with the fewest ones first, and stops at t + 1 of them.
+   No flattening with t + 1: the bound says nothing, the pass ends.
+5. **The core**: the equations of those t + 1 columns in every row where
+   one of them has a 1, from the flattening that needs the fewest rows. Its
+   clauses are taken from the input by one walk: every clause whose
+   variables are all variables of those equations. So the core is a set of
+   clauses of the formula, whatever the reading made of them.
+6. **A helper solver** with no preprocessing and no inprocessing is asked
+   for the core, under seven eighths of what is left of the pass's work
+   limit (`structtensorticks`, 5,000,000 thousand ticks; the last eighth is
+   kept for writing the proof). No refutation within it: nothing is
+   derived.
+7. **Refuted**: the helper's learned clauses go into the solver's DRAT
+   proof with the formula's variable numbers, and the solver is handed the
+   empty clause. Before them the proof deletes every clause outside the
+   core that holds a variable of the core (deleting is always allowed in
+   DRAT), so that the checker's unit propagation stays inside the core: a
+   factor variable of `Nb44T6` is in 3,828 products and at most 28 of them
+   are in the core.
+
+**What a refutation rests on.** Not on the reading and not on the rank
+test: they only choose which clauses the helper sees. A refutation of a
+subset of the formula's clauses refutes the formula, and with a proof file
+every line is tested by the checker against the formula. A wrong reading
+could only pick a core that the helper cannot refute.
+
+**What the pass may do to a run**: refute it, and nothing else. In every
+other case it derives nothing and writes nothing, and the search is the one
+without the pass, with the work clock higher by the pass's own work.
+
+### The toy by hand
+
+Two indices i, two indices j, four indices k, and T(i, j, k) = 1 exactly
+when k = 2i + j: a table that names the pair (i, j). Is it a sum of three
+products? 24 factor variables (a(i,l): 1 to 6, b(j,l): 7 to 12, c(k,l): 13
+to 24), 48 products, no chain variable (t − 3 = 0), 72 variables and 256
+clauses (`tools/tensor_read.py gen look 2 2 3 toy.cnf`). The first triple,
+(0, 0, 0), with its products 25, 26 and 27:
+
+    (¬25 1) (¬25 7) (¬25 13) (25 ¬1 ¬7 ¬13)        25 <-> a(0,1) b(0,1) c(0,1)
+    (¬26 2) (¬26 8) (¬26 14) (26 ¬2 ¬8 ¬14)        26 <-> a(0,2) b(0,2) c(0,2)
+    (¬27 3) (¬27 9) (¬27 15) (27 ¬3 ¬9 ¬15)        27 <-> a(0,3) b(0,3) c(0,3)
+    (25 26 27) (¬25 ¬26 27) (¬25 26 ¬27) (25 ¬26 ¬27)      25 xor 26 xor 27 = 1
+
+| step | what the pass looks at | what comes out |
+|---|---|---|
+| 1 | 256 clauses; the first eight have two or four literals | go on |
+| 2 | 144 clauses of two literals, 64 of three, 48 of four | 48 products, 16 gates, (48 − 16) / 2 = 16 equations, 48 / 16 = 3 terms |
+| 3 | (25 ¬1 ¬7 ¬13): ¬25 stands in exactly three two-literal clauses, with 1, 7 and 13 | the product 25 of 1, 7 and 13; 48 such |
+| 3 | the four clauses over {25, 26, 27}, each with an even number of negations | the gate 25 xor 26 xor 27 = 1; 16 such, one equation each |
+| 3 | which factor variables share a product | three groups of eight: {1, 4, 7, 10, 13, 16, 19, 22} and so on, one term each |
+| 3 | colours in the first group, from the product of 1, 7 and 13 | classes {1, 4}, {7, 10} and {13, 16, 19, 22}: 2 x 2 x 4 |
+| 3 | the constants of the 16 equations | the table below |
+| 4 | the flattening with the four k as columns | four independent columns, and three terms |
+| 5 | the equations of those four columns in the rows with a 1 | all 16 equations here: 256 clauses, 72 variables |
+| 6 | the helper on those clauses | refuted after 88 conflicts |
+| 7 | the proof | 168 lines; drat-trim accepts it |
+
+The flattening of step 4, rows (i, j), columns k:
+
+| (i, j) | k = 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| (0, 0) | 1 | 0 | 0 | 0 |
+| (0, 1) | 0 | 1 | 0 | 0 |
+| (1, 0) | 0 | 0 | 1 | 0 |
+| (1, 1) | 0 | 0 | 0 | 1 |
+
+Its rank is four. Three products give a matrix of rank at most three, so
+the formula has no model. The pass's line:
+
+    c structtensor status=refuted conflicts=88 helper=17804 steps=168 proof=341 terms=3 dims=2x2x4 axis=2 columns=4 rows=4 equations=16 clauses=256 vars=72 work=19461 ms=0
+
+With the two other flattenings (columns i or j) the rank is two, which says
+nothing against three terms: the pass tries all three and takes one that
+has t + 1 independent columns, the one that needs the fewest rows.
+
+In the toy the core is the whole formula. In `Nb44T6` it is a small part:
+the flattening with the 87 sums k as columns has rank 87, the seven columns
+with the fewest ones are k = 0, 1, 2, 3 and 84, 85, 86 (one, two, three and
+four pairs (i, j) with i + j = k at one end, one, two and three at the
+other), 16 rows, so 7 x 16 = 112 of the 168,432 equations, 4,480 of the
+6,737,280 clauses and 1,134 of the 1,516,938 variables. The default's
+search works on all of them at once.
+
+### The two targets on the clock
+
+Twelve runs started at the same moment, each on a core of its own with the
+core's second hardware thread idle: the default (the frozen build of the
+defaults of 2026-12-23) and the build of this work with `--structtensor=1`,
+seeds 0, 1 and 2, 1,800 s, 16 GB, every answer checked. Written down before
+the run was read: the arm with the pass refutes both formulas at the three
+seeds with no conflict of the search and with the helper's conflict counts
+of the runs made while building; the default has no answer in any of its
+six runs.
+
+| formula | seed | the default | with the pass | helper conflicts | the pass's work, ticks | proof | proof check |
+|---|---|---|---|---|---|---|---|
+| `Nb44T6` | 0 | no answer (434,310 conflicts) | refuted in 21.0 s | 572,838 | 1,039,688,894 | 66.3 MB | ok, 34 s |
+| `Nb44T6` | 1 | no answer (381,973) | refuted in 20.5 s | 547,095 | 991,542,631 | 64.8 MB | ok, 35 s |
+| `Nb44T6` | 2 | no answer (291,616) | refuted in 19.0 s | 515,918 | 938,314,834 | 60.1 MB | ok, 31 s |
+| `Nb54T6` | 0 | no answer (94,292) | refuted in 22.0 s | 572,838 | 1,067,820,861 | 89.2 MB | ok, 41 s |
+| `Nb54T6` | 1 | no answer (116,849) | refuted in 21.5 s | 547,095 | 1,019,674,598 | 87.3 MB | ok, 41 s |
+| `Nb54T6` | 2 | no answer (123,872) | refuted in 20.0 s | 515,918 | 966,446,801 | 81.3 MB | ok, 37 s |
+
+All twelve runs came out as written down. With the pass the search makes no
+conflict: the stage hands over the empty clause. The pass's own time is
+17.4 to 19.5 s of each run, the rest is reading the file. The run with the
+pass peaks at 456 to 538 MB of memory, the default's at 1.6 to 1.8 GB.
+
+Twenty more seeds on `Nb44T6` with the pass (seeds 3 to 22, the same
+conditions, no default beside them): refuted twenty times in 17.5 to 23.0
+s, every proof accepted. The helper needs 488,294 to 612,864 conflicts and
+the pass 852 to 1,147 million ticks, so over the 23 seeds the pass's work
+stays within 0.85 to 1.15 thousand million ticks, under a quarter of its
+limit.
+
+The helper's counts are the same for the two formulas at a seed: the core
+is the same 4,480 clauses up to the names of the variables, and the helper
+gets them with its own numbering. `Nb54T6` has 12.5 million clauses, more
+than the stage's clause limit (`structclauses`, 10 million), so there the
+stage runs for this pass alone (its own limit is `structtensorclauses`, 50
+million). The pass's work is the helper's plus one walk over the formula
+for the reading and one for the proof's deletion lines, which is why the
+larger formula costs 28 million ticks more.
+
+### Older files of the same generator
+
+Four files that are in none of the three tracks (two of the 2021 and 2022
+anthologies with six terms, two smaller ones), the final build with the
+pass, seed 0, a core each:
+
+| file | table | terms | the pass | helper conflicts | the pass's work, ticks | the run | proof check |
+|---|---|---|---|---|---|---|---|
+| `Nb51T6` | 51 x 51 x 101 | 6 | refuted | 572,838 | 1,058,159,260 | 23.0 s | ok, 39 s |
+| `Nb52T6` | 52 x 52 x 103 | 6 | refuted | 572,838 | 1,061,257,143 | 23.5 s | ok, 40 s |
+| `mp1-Nb6T06` | 6 x 6 x 11 | 6 | refuted | 527,689 | 926,380,271 | 18.5 s | ok, 25 s |
+| `mp1-Nb6T07` | 6 x 6 x 11 | 7 | no refutation within its limit, after 93.9 s | 2,029,129 | 4,375,003,024 | 386.7 s: the search refutes it | ok, 246 s |
+
+The last row is the pass's worst case, and the only run of this work where
+the pass costs time and gives nothing. The form is read, the flattening has
+rank 11 against seven terms, the core is 160 equations (eight columns, 20
+rows, 7,680 clauses), and the helper does not refute it within the limit.
+Nothing is derived; the search then starts 4.4 thousand million ticks later
+and refutes the formula with 6,071,334 conflicts. The default (seed 0, on
+a core of its own, run afterwards) refutes it in 266.1 s with the same
+6,071,334 conflicts and a proof of the same 491,747,250 bytes: the same
+search, its work clock lower by the pass's 4,375,003,024 ticks exactly. So
+there the pass adds 94 s to a run of 266 s.
+
+### How the helper's work grows with the number of terms
+
+The pass's own core for the 10 x 10 x 19 table (`tools/tensor_read.py gen
+poly 10 T`), seeds 0, 1 and 2:
+
+| terms | core: columns, rows, equations, clauses | helper conflicts | helper ticks |
+|---|---|---|---|
+| 3 | 4, 6, 24, 384 | 172 | 34 thousand |
+| 4 | 5, 9, 45, 1,080 | 2,582 to 3,041 | 1.1 to 1.4 million |
+| 5 | 6, 12, 72, 2,304 | 47,743 to 78,152 | 50 to 92 million |
+| 6 | 7, 16, 112, 4,480 | 535,718 to 592,320 | 0.90 to 1.02 thousand million |
+| 7 | 8, 20, 160, 7,680 | no refutation in 25,358,723 | no refutation in 87.5 thousand million |
+
+Each term more costs the helper 15 to 60 times the work, and seven terms
+were not refuted in 87 times the work of six. So the pass as built answers
+formulas of up to six terms. There is no limit on the number of terms in
+the pass: its work limit is the only one.
+
+### The 1,146 formulas of the three tracks
+
+The pass alone in the stage, no search (kissat's own path with no
+preprocessing, `--structtensor=1 --conflicts=0`), every formula, the final
+build:
+
+| where the pass ends | formulas | the pass's work, ticks | the pass's time |
+|---|---|---|---|
+| the first test (the clause count is no multiple of eight, or one of the first eight clauses has one literal or five and more) | 989 | 0 | 0 |
+| past its clause limit of 50 million | 33 | 0 | 0 |
+| the walk over the clause lengths (a clause of one literal or of five and more) | 92 | 32 to 1,345,760, median 1,440 | under 1 ms in the middle, 66 ms at the most |
+| the counts of two-, three- and four-literal clauses do not fit | 25 | 79 to 159,201, median 1,062 | under 1 ms in the middle, 8 ms at the most |
+| the form is read, the rank is within the bound | 5 | 93,165 to 20,090,442 | 1 to 238 ms |
+| the form is read, the rank is above the bound: refuted | 2 | 1,039,688,894 and 1,067,820,861 | 19.8 and 20.3 s |
+
+So the pass does any work on 124 formulas, reads the form on 7 and answers
+2. It does no work at all on 1,022, and on the 117 that it turns down after
+a walk it has made no table: 1,376 ticks in the middle, 25,280 at the 90th
+percentile, and the largest is 1.3 million ticks, 66 ms, on a formula of
+24.6 million clauses. Over the 122 formulas where it does work and finds
+nothing: 1,440 ticks in the middle, 20,090,442 at the most; under 1 ms in
+the middle, 3 ms at the 90th percentile, 238 ms at the most. The five of
+the form that it cannot refute are the three `mp1-Nb7` formulas (rank 13,
+42 to 46 terms; they have models; 8 to 9 ms), `mp1-Nb5T15` (rank 9, 15
+terms; 1 ms) and `Nb13T165` (rank 25, 165 terms; unsolved), where the
+reading of 5.5 million clauses costs 20 million ticks, 238 ms. The times
+are of the final build on a core of its own.
+
+### The same search where the pass refutes nothing
+
+Five comparisons with the final build. All are on counts, none on the
+clock, so they do not depend on the machine's load.
+
+| what is compared | formulas | result |
+|---|---|---|
+| the option off: the build with no option against the frozen default before this work, 2,000 million ticks | the 100 medium formulas of 2025 | 100 identical in every exact field (answer, work-clock line, counters, output text, model, proof) |
+| the same on kissat's own path | 9 | 9 identical |
+| the option on against off, shipped defaults, to 2,000 conflicts | the 124 where the pass does any work | 122 the same search; 2 answered by the pass (the targets); none cut |
+| the option on against off, to 100,000 conflicts | the 5 of the form whose rank says nothing | 5 the same search |
+| the option on against off, 2,000 million ticks | the 100 medium formulas of 2025 | 88 identical apart from the pass's line; 9 the same with the clock higher by the pass's work; 3 cut by the work limit a little earlier |
+
+"The same search" means: every field of the two work-clock lines is equal
+except `ticks` and `work`, which are higher by exactly the `work=` of the
+pass's line, and the answer and the exit code are the same. In the last row
+the 12 formulas that are not identical are exactly the 12 of the 100 where
+the census says the pass does work. Three of them (two timetable formulas
+and a Kakuro formula) run into the work limit in both runs, and since the
+limit counts the pass's 2,464 to 1,345,760 ticks, the search with the pass
+is cut 1 to 58 conflicts earlier; the same three are among the 122 of the
+third row.
+
+### Checks against the plain solver
+
+A refutation of the pass rests on the helper's refutation of clauses of the
+formula, so what has to hold is that the helper is given clauses of the
+formula and nothing else, and that the proof says what the helper did.
+What was run for that:
+
+1. *By the author.* The pass and a second reading written in Python
+   (`tools/tensor_read.py`, other data structures) agree on 700 random
+   small tensors written as formulas, renamed, shuffled, sign-flipped and
+   with the clauses packed onto few lines, and on the eleven real files of
+   the form (the same tensor, rank, columns and core). The tests
+   (`tests/structtensor.rs`) run every refutation through the proof gate,
+   sweep the pass's own limit in about 150 steps from nothing to past its
+   whole work (never past the limit, and nothing derived when cut), run it
+   under address-space limits a megabyte apart and under file-size limits
+   that cut the proof (an answer only with the whole proof).
+2. *By the orchestrating agent, on the frozen build, not by the author*
+   (`log/nextsteps-2026-12-23/`). (a) It read `pick`, `ask` and `write`:
+   the helper is loaded only with clauses of the input whose variables are
+   all variables of the chosen equations, renamed one to one, and the
+   clause and literal counts must equal what the equations have; no hole
+   found. (b) 6,000 copies of six toys with one to three random edits
+   each, kissat's own path, the plain solver against the pass: no
+   disagreement; 4,861 without a model (9,722 proofs accepted by the gate),
+   1,139 with one (2,278 models right); the pass refuted 702, turned down
+   5,026 and found the rank within the bound on 272. (c) 3,000 random
+   tensors of sides 2 to 4 with three to five terms: no disagreement; 1,327
+   with a model (the pass: rank within the bound on all), 1,673 without
+   (the pass refuted 876; on 797 the rank is within the bound and the
+   search refuted them); 3,346 proofs accepted, 2,654 models right. (d) 16
+   files with tautological or repeated clauses added to four toys, shipped
+   defaults: the pass turns all 16 down at the first test with no work, and
+   the search answers as without it (12 refutations through the gate, 4
+   models). (e) Both targets at seed 3, a seed the author had not run on
+   the second: refuted in 21.6 s and 22.3 s, the gate "ok" in 34.3 s and
+   40.7 s, 567,827 helper conflicts on both (the same core).
+
+### What it means
+
+The owner's two hypotheses about the unsolved formulas (2026-12-17) were
+that some need a stronger theory and others a better search. These two
+formulas sit between them. The refutation is found by the plain
+clause-learning solver, in half a million conflicts; no new reasoning was
+needed. What the search lacked was where to work: the 4,480 clauses that
+suffice are 0.07% and 0.04% of the formula, and a rank test on the table's
+constants names them. That is the same kind of step as the parts pass and
+the split bound: an argument at the level of what the formula says picks a
+small subproblem, and a helper solver does the rest. Where the subproblem
+is itself beyond the helper (seven terms), a direct proof of the rank bound
+would be the stronger theory; it is not built (bead
+`SAT-playground-d96.109`).
+
+### Caveats
+
+1. **One generator, one encoding.** The form is read on 7 of the 1,146
+   formulas and the pass answers two. The reading goes by meaning (the pass
+   and the mirror tool read 700 random small tensors, renamed, shuffled and
+   sign-flipped, the same way, and the eleven real files of the form), but
+   it reads one CNF encoding: a product as four clauses, an XOR as a chain
+   of gates over three variables. A formula that writes the same question
+   another way is turned down, and so is a file of the form with one clause
+   more (a repeated clause, a tautological one): its clause count is no
+   multiple of eight.
+2. **A formula of the form with seven or more terms and a rank above the
+   bound costs seven eighths of the limit** before the search starts: 4.4
+   thousand million ticks, 94 s on `mp1-Nb6T07` (above), where the search
+   alone needs 266 s. None of the 1,146 formulas is of that kind. A limit
+   of 2,000,000 thousand ticks (`--structtensorticks=2000000`) would still
+   cover the two targets at the 23 seeds tried (the pass needs 0.85 to 1.15
+   thousand million) and would bring that cost to about 38 s by proportion;
+   it was not measured as a setting.
+3. **The proof is large**: 60 to 89 MB of DRAT for a refutation, which the
+   gate checks in 29 to 41 s.
+4. One run a seed: seeds 0 to 2 on both formulas beside the default, seeds
+   3 to 22 on the first with the pass only. The default's arm is a build of
+   main one day older (the two commits since change only what happens when
+   a proof file cannot be written); it has no answer on these formulas in
+   any run made so far, at 1,800 s or at 5,000 s.
+5. No track was run on the clock with the option on. The census and the
+   same-search comparisons stand in for it: the pass either answers before
+   the search or leaves the search as it is.
+6. The 2026 holdout was not read.
+
+### The decision
+
+The option `structtensor` is off, and no default changed. The choices:
+
+- **On by default, as built.** `Nb44T6` (2024 track) and `Nb54T6` (2025
+  track), which the default leaves without an answer at 1,800 s and at
+  5,000 s, are refuted in about 20 s each. Every other formula of the three
+  tracks keeps its search: 1,022 pay nothing, 117 pay one walk over the
+  clause lengths (66 ms at the most), five pay a reading (238 ms at the
+  most). The cost that is known: a formula of the form with seven or more
+  terms and a rank above the bound loses up to 94 s before its search
+  starts. No formula of the three tracks is of that kind; one older file
+  is.
+- **On by default with the pass's limit at 2,000,000 thousand ticks.** The
+  same two formulas at the 23 seeds tried, and that worst case at about 38
+  s. Not measured as a setting.
+- **Off.** Everything stays as it is.
+
+### Names
+
+Options `structtensor` (0), `structtensorclauses` (50,000,000),
+`structtensorticks` (5,000,000, in thousands of ticks). Code
+`src/structtensor.rs`, the three call sites in `src/structure.rs`; tests
+`tests/structtensor.rs` (14) and seven unit tests in the module; the mirror
+tool `tools/tensor_read.py` (`read`, `core`, `gen`, `shuffle`, `check`).
+Rules: CONVENTIONS, "The tensor rank pass". Bead `SAT-playground-d96.53`;
+not built: `d96.108` (a core that the helper refutes in less work) and
+`d96.109` (seven terms and more); `d96.110` is an older corner of the
+control split that the review of this work found. Frozen builds:
+`solver/13-j173-tensor-snapshot` is the build of every table of this
+section except the two of counts made while building (the older files, the
+growth by terms), which are of `solver/13-j171-tensor-snapshot`, the same
+pass on main's commit `1023f4f`; the default beside them is
+`solver/13-j152-fiveon-snapshot`. Logs and scripts in
+`log/tensor-2026-12-23/` (not in the repository): `census.py`, `same.py`,
+`clock.py`, `limitsweep.py`, `toolcheck.py`, `summary.py`; the final runs
+in its folder `final/`. Tables: `benchmarks/rl/structtensor_census_2026-12-23.tsv`
+(one row a formula: where the pass ends, what it read, its ticks and
+milliseconds) and `benchmarks/rl/structtensor_runs_2026-12-23.tsv` (the
+runs on the clock, the twenty further seeds, the older files). The whole
+test suite on the tree of the pass: 778 passed, none failed, 3 ignored;
+smoke 9 of 9. Review: Codex (gpt-6-astra, maximum effort). Rounds 1 to 3
+had findings, all fixed: four in the mirror tool and the tests, and one in
+the solver (with the stage on for this pass alone and the proof on stdout,
+a decline left the control split without its copy of the formula). Round 4
+had none.
+
 ## Fast variable elimination before the search, on the three tracks (2026-12-23/24; bead `SAT-playground-d96.50`; runs, no solver code; `--fastel` stays off)
 
 **The question.** The structure map found that kissat's fast variable

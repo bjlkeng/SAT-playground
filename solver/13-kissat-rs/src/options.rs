@@ -780,6 +780,21 @@ kissat_options! {
     // variables its one order may cover
     (structsymlex, 0, 0, 1, "structure pass: symmetry, lex-leader chains between neighbouring rows"),
     (structsymlexvars, 1024, 2, 4_096, "structure pass: symmetry, most variables of the lex-leader order"),
+    // Not in kissat (bead SAT-playground-d96.53, 2026-12-23;
+    // src/structtensor.rs): the tensor pass. A formula that says "this
+    // constant tensor over GF(2) is a sum of t rank-one tensors" (products
+    // of three variables under XOR sums) is read back by meaning; where a
+    // flattening of the tensor has t + 1 linearly independent columns, the
+    // equations of those columns have no model, and a helper solver is
+    // asked to refute them alone. Off by default: the owner decides what
+    // goes on. structtensorclauses is its own clause limit, as the
+    // weighing pass has one (one of the two formulas it was built for has
+    // 12.5 million clauses, past structclauses); structtensorticks its own
+    // work limit, counted from where the stage stands (the two formulas
+    // took 938,315 K to 1,067,821 K at seeds 0 to 2)
+    (structtensor, 0, 0, 1, "structure pass: a rank bound for a sum of rank-one tensors"),
+    (structtensorclauses, 50_000_000, 0, i32::MAX, "structure pass: tensor rank clause limit"),
+    (structtensorticks, 5_000_000, 0, i32::MAX, "structure pass: tensor rank work limit (K)"),
     (structticks, 1_000_000, 0, i32::MAX, "structure pass work limit (K)"),
     // the weighing-puzzle pass (bead SAT-playground-d96.7, 2026-11-30,
     // src/structweigh.rs): the `oddball` formulas read back as the puzzle
@@ -1305,7 +1320,17 @@ mod tests {
         // freewalkswapticks (2026-12-21, bead d96.87)
         // carddemandcover, carddemandcoverticks (2026-12-21, bead d96.51)
         // structpartsequiv, structpartsequivticks (2026-12-23, bead d96.94)
-        assert_eq!(OPTION_TABLE.len(), 158 + 143);
+        // structtensor, structtensorclauses, structtensorticks (2026-12-23,
+        // bead d96.53)
+        assert_eq!(OPTION_TABLE.len(), 158 + 146);
+    }
+
+    #[test]
+    fn the_tensor_pass_is_off_by_default() {
+        // 2026-12-23 (bead SAT-playground-d96.53): built and measured as an
+        // option; the owner decides what is turned on
+        let options = Options::default();
+        assert_eq!((options.structtensor, options.structtensorclauses, options.structtensorticks), (0, 50_000_000, 5_000_000));
     }
 
     #[test]

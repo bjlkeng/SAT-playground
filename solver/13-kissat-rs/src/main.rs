@@ -93,6 +93,7 @@ pub mod structparts;
 pub mod structplanes;
 pub mod gaussproof;
 pub mod structsym;
+pub mod structtensor;
 pub mod structure;
 pub mod structweigh;
 pub mod propbeyond;

@@ -98,6 +98,15 @@ impl Derived {
 }
 
 pub fn enabled(solver: &Solver) -> bool {
+    solver.options.structtensor != 0 || enabled_without_tensor(solver)
+}
+
+/// Whether the stage would be on with the tensor rank pass
+/// (src/structtensor.rs) off.  Where it would not, a run in which that pass
+/// steps aside has to be the run with the stage off: see the end of the
+/// branch without the stage's proof file in `run`, where the buffer then
+/// becomes the control split's copy of the input.
+fn enabled_without_tensor(solver: &Solver) -> bool {
     let o = &solver.options;
     o.card != 0 || o.cuts != 0 || o.structplanes != 0 || o.structparts != 0 || o.structenum != 0 || o.structsym != 0 || o.structpoints != 0 || o.structsymext != 0 || o.structparity != 0 || o.structcount != 0 || o.structcsp != 0 || o.gauss != 0 || o.structarith != 0 || o.structsort != 0 || o.structdiv != 0 || o.structdd != 0 || o.structnum != 0 || o.structpair != 0 || o.structmatch != 0 || o.structexcl != 0 || o.structweigh != 0 || o.freeread != 0 || o.freewalk != 0 || crate::roles::wants_reading(solver)
 }
@@ -124,6 +133,10 @@ pub fn prepare(solver: &mut Solver) {
         if solver.options.structweigh != 0 {
             // the weighing-puzzle pass has a clause limit of its own
             limit = limit.max(solver.options.structweighclauses as u64);
+        }
+        if solver.options.structtensor != 0 {
+            // and so has the tensor rank pass (src/structtensor.rs)
+            limit = limit.max(solver.options.structtensorclauses as u64);
         }
         solver.structure.buffer_limit = limit;
     }
@@ -208,8 +221,9 @@ fn hand_over(solver: &mut Solver, mut lits: Vec<i32>) {
 
 /// Not in kissat (src/room.rs): the buffer goes to the solver when no pass
 /// of the stage reads it any more, on the paths where it was kept for the
-/// weighing-puzzle pass alone (src/structweigh.rs).  Piece by piece
-/// (`hand_over`), so that it is not held whole while the solver is loaded.
+/// weighing-puzzle pass (src/structweigh.rs) or the tensor rank pass
+/// (src/structtensor.rs) alone.  Piece by piece (`hand_over`), so that it is
+/// not held whole while the solver is loaded.
 ///
 /// One reader can be left, the control split (src/control.rs; `split`: it
 /// may run), which wants the whole formula after the load, as it has it
@@ -397,6 +411,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             if solver.options.structweigh != 0 {
                 println!("c structweigh status=no-room");
             }
+            if solver.options.structtensor != 0 {
+                println!("c structtensor status=no-room where=buffer");
+            }
             if solver.options.structpair != 0 {
                 println!("c structpair status=no-room where=buffer");
             }
@@ -431,6 +448,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             }
             if solver.options.structweigh != 0 {
                 println!("c structweigh status=overflow structweighclauses={}", solver.options.structweighclauses);
+            }
+            if solver.options.structtensor != 0 {
+                println!("c structtensor status=overflow structtensorclauses={}", solver.options.structtensorclauses);
             }
             if solver.options.freeread != 0 {
                 println!("c freeread status=overflow structclauses={} freereadclauses={}", solver.options.structclauses, solver.options.freereadclauses);
@@ -480,7 +500,18 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             drop(pass);
             built
         };
-        // the buffer may be here for that pass alone: the free-choice
+        // the tensor rank pass (src/structtensor.rs) next: it reads the
+        // input as parsed too, and its refutation goes into the solver's own
+        // DRAT proof, so it needs no file of the stage either
+        if let Some(refutation) = tensor(solver, &lits, weighed) {
+            // refuted: no reading, no walk and no split
+            skip_refuted(solver);
+            solver.structure.work = solver.statistics.ticks.saturating_sub(start);
+            refute(solver, refutation, &lits);
+            release(solver, lits, false);
+            return Ok(());
+        }
+        // the buffer may be here for those passes alone: the free-choice
         // reading keeps its own conditions
         let reading = reading_on(solver) && solver.structure.clauses <= solver.options.freereadclauses as u64;
         if weighed || !reading {
@@ -592,14 +623,27 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         // stage's proof file too: it writes no proof, it builds a model and
         // checks it. Not without room for the stage's tables.
         let mut weighed = false;
+        let start = solver.statistics.ticks;
         if solver.options.structweigh != 0 {
             if why_unread == "no-room" {
                 println!("c structweigh status=no-room");
             } else {
-                let start = solver.statistics.ticks;
                 let pass = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
                 weighed = weigh(solver, &lits);
                 drop(pass);
+                solver.structure.work = solver.statistics.ticks.saturating_sub(start);
+            }
+        }
+        // The tensor rank pass (src/structtensor.rs) runs without the
+        // stage's proof file too: its refutation goes into the solver's own
+        // DRAT proof, wherever that is written. Not without room for the
+        // stage's tables.
+        let mut tensored: Option<crate::structtensor::Refutation> = None;
+        if solver.options.structtensor != 0 {
+            if why_unread == "no-room" {
+                println!("c structtensor status=no-room where=stage");
+            } else {
+                tensored = tensor(solver, &lits, weighed);
                 solver.structure.work = solver.statistics.ticks.saturating_sub(start);
             }
         }
@@ -630,9 +674,26 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
                 crate::freewalk::unread(solver, why_unread);
             }
         }
-        // the formula goes to the solver as parsed (and the buffer is given
-        // back as it goes: nothing reads it after this)
-        hand_over(solver, lits);
+        let refuted = tensored.is_some();
+        if let Some(refutation) = tensored {
+            // the tensor rank pass's lines and the empty clause, before the
+            // formula (whose clauses the solver then skips)
+            refute(solver, refutation, &lits);
+        }
+        // The formula goes to the solver as parsed, and nothing of the stage
+        // reads the buffer after this. One reader can be left, the control
+        // split (src/control.rs). Where the stage is on for the tensor rank
+        // pass alone, the run without that pass has the stage off, and its
+        // parse keeps the input for the split (`prepare`): so here, where
+        // the pass has stepped aside, the buffer becomes that copy
+        // (`release`). With another pass on, the run without the tensor pass
+        // ends here too, with no copy, and the buffer is given back as it
+        // goes; after a refutation there is nothing to split.
+        if !refuted && !enabled_without_tensor(solver) {
+            release(solver, lits, true);
+        } else {
+            hand_over(solver, lits);
+        }
         return Ok(());
     }
     let mut derived = Derived { clauses: Vec::new(), proof, refuted: false, notes: Vec::new(), last_var: solver.structure.max_var };
@@ -670,6 +731,19 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         if solver.options.structparts != 0 {
             println!("c structparts status=skipped where=model-built");
         }
+    }
+    // The tensor rank pass (src/structtensor.rs) next, with a limit of its
+    // own: it reads the input as parsed and derives nothing unless it
+    // refutes. Where it declines at its first test it has done no work;
+    // where it read further its work has moved the clock, and the limits
+    // below are taken after it for that reason. Its refutation is not a
+    // clause of the stage's files: the helper's lines go into the solver's
+    // DRAT proof below, once those files are complete, and the solver gets
+    // the empty clause. Every pass behind it sees a refuted formula and
+    // says so in its line.
+    let tensored = tensor(solver, &lits, weighed);
+    if tensored.is_some() {
+        derived.refuted = true;
     }
     // the passes' work counts in the work clock and against the tick limit:
     // the budgets are the tick counts the passes may reach, the base one
@@ -1202,6 +1276,15 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             lifted.clear();
         }
     }
+    // not in kissat: the tensor rank pass's refutation (src/structtensor.rs).
+    // No pass ran behind it, so the stage has derived nothing and its files
+    // are gone: the helper's lines are lines of the solver's own DRAT proof,
+    // checked against the formula alone, and the empty clause goes to the
+    // solver before the formula, whose clauses it then skips.
+    if let Some(refutation) = tensored {
+        debug_assert!(k == 0 && units.is_empty());
+        refute(solver, refutation, &lits);
+    }
     // the derived clauses first, then the formula in file order
     for c in &derived.clauses {
         for &l in c {
@@ -1304,6 +1387,59 @@ fn weigh(solver: &mut Solver, lits: &[i32]) -> bool {
     // SAFETY: the flag outlives the pass and is only read through it
     let stop_ref: &std::sync::atomic::AtomicBool = unsafe { &*stop };
     crate::structweigh::run(solver, lits, budget, stop_ref)
+}
+
+/// The tensor rank pass (src/structtensor.rs) on the input as parsed, within
+/// a work limit of its own from where the stage stands and in a guard of
+/// its own (src/room.rs): a "no" to one of its questions about memory ends
+/// this pass and nothing else. `Some` when it refuted the formula: the
+/// caller then writes the proof's lines and hands the solver the empty
+/// clause (`refute`). `weighed`: the weighing-puzzle pass built a model, so
+/// there is nothing to refute.
+fn tensor(solver: &mut Solver, lits: &[i32], weighed: bool) -> Option<crate::structtensor::Refutation> {
+    if solver.options.structtensor == 0 {
+        return None;
+    }
+    if weighed {
+        println!("c structtensor status=skipped where=model-built");
+        return None;
+    }
+    if solver.structure.clauses > solver.options.structtensorclauses as u64 {
+        println!("c structtensor status=overflow structtensorclauses={}", solver.options.structtensorclauses);
+        return None;
+    }
+    let budget = cap((solver.options.structtensorticks as u64).saturating_mul(1000), solver);
+    let stop: *const std::sync::atomic::AtomicBool = &solver.termination.flagged;
+    // SAFETY: the flag outlives the pass and is only read through it
+    let stop_ref: &std::sync::atomic::AtomicBool = unsafe { &*stop };
+    let guard = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
+    let refutation = crate::structtensor::run(solver, lits, budget, stop_ref, &|| guard.short());
+    drop(guard);
+    refutation
+}
+
+/// The tensor rank pass has refuted the formula: its lines go into the
+/// solver's DRAT proof and the solver gets the empty clause. Not when the
+/// run was told to stop before the first line: then nothing is written,
+/// the formula goes to the solver as it is, and the run ends with no answer
+/// at the search's first look at the flag.
+fn refute(solver: &mut Solver, refutation: crate::structtensor::Refutation, lits: &[i32]) {
+    if crate::structtensor::write(solver, refutation, lits) {
+        crate::internal::add(solver, 0);
+    } else {
+        println!("c structtensor status=stopped at=proof");
+    }
+}
+
+/// The free-choice reading and walk are not run: a pass refuted the formula
+/// (the lines `free_choices` prints for that).
+fn skip_refuted(solver: &mut Solver) {
+    if solver.options.freeread != 0 {
+        println!("c freeread status=skipped (a pass refuted the formula)");
+    }
+    if solver.options.freewalk != 0 {
+        crate::freewalk::unread(solver, "skipped");
+    }
 }
 
 /// The free-choice reading and walk are not run: the weighing-puzzle pass

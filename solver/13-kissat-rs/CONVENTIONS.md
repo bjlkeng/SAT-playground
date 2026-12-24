@@ -467,6 +467,141 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   the 400 formulas with the option on against off (`same400.sh` there). A
   pass placed behind it must take its limits when it starts, never from a
   value computed before the weighing pass ran.
+- **The tensor rank pass (`src/structtensor.rs`, `structtensor`, off by
+  default).** It reads a formula that says "this constant tensor over GF(2)
+  is a sum of t rank-one tensors", finds t + 1 linearly independent columns
+  of a flattening, and asks a helper solver to refute the equations of
+  those columns alone. It runs right behind the weighing pass and in front
+  of every other pass, and also on formulas past `structclauses`, up to its
+  own `structtensorclauses`. That is against the letter of the rule above (a
+  new pass with work of its own goes behind the XOR reading), for the
+  weighing pass's reason: a refutation makes every other pass needless.
+  What makes the place safe:
+  (1) its first test (`first_test`: the clause count is a multiple of eight,
+  and each of the first eight clauses has two, three or four literals) is
+  not charged and makes no table, so on a formula that fails it the pass has
+  done no work when the next pass starts, and the run is the old one tick
+  for tick. The walk over the clause lengths behind it makes no table
+  either: the first table is made only after the counts of two-, three- and
+  four-literal clauses fit the form (`counts`);
+  (2) where it reads further and then steps aside, the stage's limits
+  (`budget`, `more`) are taken after it, so every later pass has the
+  allowance it would have had, and the search is the old one with `ticks`
+  and `work` higher by the pass's own work, exactly;
+  (3) it derives nothing unless it refutes: no unit, no clause, no model.
+  **What a refutation rests on: the helper's refutation of the core, and the
+  core is clauses of the buffer.** `pick` takes them by one walk over the
+  buffer (a clause whose variables are all marked as variables of the chosen
+  equations) and renames their variables by a one-to-one table; it never
+  writes a clause from the reading's tables. The reading and the rank test
+  only choose which clauses the helper sees, and the count that `pick`
+  compares with (`status=check`) is a test of the reading, not what makes
+  the answer right. Keep it so: a clause built from what the reader
+  understood (an equation's constant, a product's inputs) would put the
+  reader under the answer.
+  **The helper** runs with the list `HELPER`: no inprocessing, no
+  preprocessing, no variable addition, no pass and no engine, so that every
+  line of its captured proof follows from the core by unit propagation. A
+  new option that derives, rewrites or adds variables gets its 0 in that
+  list, as in the parts pass's. The helper's seed is the run's seed.
+  **The proof goes into the solver's own DRAT proof, not into the stage's
+  VeriPB file** (that checker tests about 1,100 such lines a second, and a
+  refutation of the targets has more than a million). `write` first deletes every clause
+  of the formula that holds a variable of the core and is no clause of the
+  core (drat-trim's unit propagation would otherwise walk thousands of
+  clauses for every line: a factor variable of the 44 x 44 x 87 formula is
+  in 3,828 products, at most 28 of them in the core), then writes the
+  helper's lines with the formula's variable numbers; the stage then hands
+  the solver the empty clause before the formula. Four rules follow.
+  (a) The lines delete clauses of the formula, so they are written whole or
+  not at all: `write` looks at the stop flag once, before its first line,
+  and never again. A part of them followed by a search would be no proof of
+  what the search finds. When the flag is up nothing is written, the empty
+  clause is not handed over, and the run ends with no answer at the search's
+  first look at the flag (`status=stopped at=proof`).
+  (b) When this pass has refuted, no other pass of the stage derives
+  anything: `derived.refuted` is set before the first of them, and every
+  one of them is behind that test. The stage's files then hold no derived
+  clause, are removed, and the DRAT proof is checked against the formula
+  alone. A pass that is placed in front of this one has to derive nothing,
+  as the weighing pass does, and a pass behind it that acts on a refuted
+  formula breaks the proof.
+  (c) The pass needs no file of the stage, so it also runs where the
+  stage's proof file cannot be written and where the proof goes to stdout
+  (the branch `!proof_ok`), and past `structclauses` (the overflow branch,
+  where the buffer may be there for this pass alone and goes to the solver
+  through `release` afterwards). Those are three call sites in
+  `structure::run`; a change to one is made in all three. **Where the stage
+  is on for this pass alone, a run in which the pass steps aside has to be
+  the run with the stage off**, and one reader of the input is left then:
+  the control split, whose copy the parse keeps only with the stage off
+  (`prepare`). So the buffer becomes that copy on each of the three paths:
+  `control::keep` at the stage's end, `release` past the clause limit, and
+  `release` at the end of the branch without the stage's proof file when no
+  other pass is on (`enabled_without_tensor`). With another pass on, that
+  branch ends without a copy, as it did before this pass (bead
+  `SAT-playground-d96.110`). The test
+  `a_decline_leaves_the_control_split_its_formula` runs the split on all
+  three paths.
+  (d) The answer goes out through the application's end like the search's:
+  a proof whose end cannot be written is no answer (`close_proof`, bead
+  `SAT-playground-d96.106`), and a piece of it that cannot be written in the
+  middle of the run ends the run. The test
+  `a_refutation_of_the_pass_is_answered_only_with_its_whole_proof` holds
+  that under file-size limits, for a proof of one piece and one of several.
+  **Work.** One `Clock` (the pairing pass's, eight units a tick) holds the
+  reading, the rank test and the choice of the core; each step is paid in
+  one piece before it is done, and a charge the limit does not cover is
+  refused whole (`status=limit at=<step>`). The helper's work clock is the
+  pass's while it runs (`parent_ticks`), and it gets seven eighths of what
+  is left once the proof's fixed part is set aside. The proof is work of the
+  pass and is charged whole before the pass says "refuted", with a proof
+  file or without one (`walk_cost`: two units a literal of the buffer for
+  the walk that writes the deletions; `steps_cost`: a unit a literal and two
+  a line); a refutation whose proof the limit does not cover is not used
+  (`status=no-budget-for-proof`). The limit is `structtensorticks`, counted
+  from where the stage stands, and within the run's tick limit (`cap`).
+  **There is no limit on the number of terms.** A formula of the form whose
+  flattening has rank above t and whose core the helper does not refute
+  costs the whole limit (`status=open`); with six terms the helper needs
+  about 1.0G ticks, with seven it did not refute the pass's own core in
+  87.5G.
+  **Memory.** Every table is a `structpair::Table` from `table` or
+  `table_of`: paid, asked of `room`, made by an allocation that may fail,
+  and cut down to a page before it is freed. The few plain lists are
+  reserved with `try_reserve_exact` and hold at most t + 1 entries or one
+  entry a column. A "no" ends the pass as `status=no-room at=<step>`, in a
+  guard of its own (`room::pass`), so that nothing else is switched off. The
+  helper is made only with room for it (`room::helper`).
+  **The line.** `c structtensor status=<s> [at=<step>] [rank=<r>]
+  [conflicts= helper=] [steps= proof=] [terms= dims= axis= columns= rows=
+  equations= clauses= vars=] work=<ticks> ms=<n>`. The statuses:
+  `not-a-tensor` (with `at=`: `first-clauses`, `lengths`, `counts` or the
+  test of the reading that failed), `rank-within-bound`, `refuted`, `open`,
+  `limit`, `no-budget-for-proof`, `no-room`, `stopped`, `size`, `check`,
+  `core-has-model` (the last two never should come up: they say the reading
+  is wrong, and the pass derives nothing), and from the stage `overflow`,
+  `skipped` and `no-room where=buffer|stage`. The line at the first test has
+  no `ms` field and `work=0`.
+  **The mirror.** `tools/tensor_read.py` is the reading a second time, in
+  Python and with other data structures; it writes toys (`gen`), renames and
+  shuffles a file (`shuffle`), and holds the pass's line against its own
+  reading (`check`). It names the classes and the indices in the pass's
+  order (the variables of the first equation's first product by their
+  numbers), so that both choose the same flattening when two need equally
+  many rows.
+  After any change to the pass, re-check: `cargo test --test structtensor`
+  and the module's unit tests, once without `--release` (the declines must
+  stay the same search; the sweep of the work limit, which has to accept a
+  cut at exactly the limit and the up to seven units below a tick; the two
+  memory sweeps a megabyte apart); `tools/tensor_read.py check` on toys of
+  every kind and on a renamed, shuffled and sign-flipped copy of each, and on
+  the real files (the two targets, `Nb51T6` and `Nb52T6` of 2021 and 2022,
+  and the `mp1-Nb` formulas, where it must say `rank-within-bound`); the two
+  targets with their proofs through `tools/proof_gate.py`; and, when the
+  first test or anything that is charged before a decline has changed, the
+  census of the 1,146 formulas and the same-search check
+  (`log/tensor-2026-12-23/scripts/census.py`, `same.py`).
 - **The pairing pass (`src/structpair.rs`, `structpair`, on by default since
   2026-12-05, the owner's call after the run on both tracks; the stock path
   gives `--structpair=0`, since with every other pass off the stage would
