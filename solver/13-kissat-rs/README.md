@@ -21153,6 +21153,18 @@ the pass 852 to 1,147 million ticks, so over the 23 seeds the pass's work
 stays within 0.85 to 1.15 thousand million ticks, under a quarter of its
 limit.
 
+The same runs with the pass's limit at 2,000,000 thousand ticks
+(`--structtensorticks=2000000`; the build of the merged tree, one run at a
+time on a core of its own, after everything above). Written down
+beforehand: the counts of the runs above to the tick, since a limit that is
+not reached does not change the helper's search. Seeds 0, 1 and 2 on both
+formulas and seed 5 on `Nb44T6`, the seed of the 23 where the helper needs
+the most: refuted seven times, every proof accepted, the helper's conflicts
+and the pass's work equal to those with the limit of 5,000,000 (at seed 5:
+612,864 conflicts, 1,146,505,065 ticks). Under the smaller limit the helper
+may use about 1.7 thousand million ticks on these two formulas; the most it
+needed at the 23 seeds is 1.11 thousand million, about two thirds of that.
+
 The helper's counts are the same for the two formulas at a seed: the core
 is the same 4,480 clauses up to the names of the variables, and the helper
 gets them with its own numbering. `Nb54T6` has 12.5 million clauses, more
@@ -21186,6 +21198,13 @@ a core of its own, run afterwards) refutes it in 266.1 s with the same
 search, its work clock lower by the pass's 4,375,003,024 ticks exactly. So
 there the pass adds 94 s to a run of 266 s.
 
+With the pass's limit at 2,000,000 thousand ticks (the build of the merged
+tree, seed 0, a core of its own) the pass gives up on this file after 37.4
+s: 927,485 helper conflicts, 1,750,002,764 ticks, which is seven eighths of
+the smaller limit. The search that follows is again the same one (6,071,334
+conflicts, the work clock higher by the pass's work exactly, the proof
+accepted), so with that limit the pass adds 37 s there in place of 94 s.
+
 ### How the helper's work grows with the number of terms
 
 The pass's own core for the 10 x 10 x 19 table (`tools/tensor_read.py gen
@@ -21203,6 +21222,17 @@ Each term more costs the helper 15 to 60 times the work, and seven terms
 were not refuted in 87 times the work of six. So the pass as built answers
 formulas of up to six terms. There is no limit on the number of terms in
 the pass: its work limit is the only one.
+
+One run says that a stronger helper would not carry the pass to seven
+terms. The default solver, with every pass and all inprocessing on, was
+given the 160-equation core that the pass chooses on `mp1-Nb6T07` as a file
+of its own (`tools/tensor_read.py core`; seed 0, 1,800 s): no answer after
+26,063,299 conflicts and 79 thousand million ticks. The same solver refutes
+the whole formula in 266 s, with 6,071,334 conflicts and 13.9 thousand
+million ticks. So at seven terms the rank core is the harder problem of the
+two, which suggests that the search's refutation of the whole formula uses
+equations outside it. What seven terms need is another core or a direct
+proof of the rank bound (bead `SAT-playground-d96.109`).
 
 ### The 1,146 formulas of the three tracks
 
@@ -21323,10 +21353,13 @@ would be the stronger theory; it is not built (bead
    bound costs seven eighths of the limit** before the search starts: 4.4
    thousand million ticks, 94 s on `mp1-Nb6T07` (above), where the search
    alone needs 266 s. None of the 1,146 formulas is of that kind. A limit
-   of 2,000,000 thousand ticks (`--structtensorticks=2000000`) would still
-   cover the two targets at the 23 seeds tried (the pass needs 0.85 to 1.15
-   thousand million) and would bring that cost to about 38 s by proportion;
-   it was not measured as a setting.
+   of 2,000,000 thousand ticks (`--structtensorticks=2000000`) brings that
+   cost to 37 s and still refutes the two targets with the same work, at
+   the seven seeds run with it (0, 1 and 2 on both, and seed 5 on the
+   first, where the helper needs the most of the 23 seeds: about two thirds
+   of what the smaller limit gives it). The limit as built gives the helper
+   about four times its largest need at the 23 seeds, the smaller limit one
+   and a half times.
 3. **The proof is large**: 60 to 89 MB of DRAT for a refutation, which the
    gate checks in 29 to 41 s.
 4. One run a seed: seeds 0 to 2 on both formulas beside the default, seeds
@@ -21353,8 +21386,10 @@ The option `structtensor` is off, and no default changed. The choices:
   starts. No formula of the three tracks is of that kind; one older file
   is.
 - **On by default with the pass's limit at 2,000,000 thousand ticks.** The
-  same two formulas at the 23 seeds tried, and that worst case at about 38
-  s. Not measured as a setting.
+  same two formulas, refuted with the same work at the seven seeds run with
+  that limit, and that worst case at 37 s in place of 94 s. The margin is
+  smaller: the helper may use about 1.7 thousand million ticks and needed
+  up to 1.11 at the 23 seeds tried.
 - **Off.** Everything stays as it is.
 
 ### Names
@@ -21368,23 +21403,41 @@ Rules: CONVENTIONS, "The tensor rank pass". Bead `SAT-playground-d96.53`;
 not built: `d96.108` (a core that the helper refutes in less work) and
 `d96.109` (seven terms and more); `d96.110` is an older corner of the
 control split that the review of this work found. Frozen builds:
-`solver/13-j173-tensor-snapshot` is the build of every table of this
-section except the two of counts made while building (the older files, the
-growth by terms), which are of `solver/13-j171-tensor-snapshot`, the same
-pass on main's commit `1023f4f`; the default beside them is
-`solver/13-j152-fiveon-snapshot`. Logs and scripts in
+`solver/13-j173-tensor-snapshot` (the pass on main's commit `4ee5217`) is
+the build of every table of this section, with three exceptions: the
+helper's growth by terms was counted while building, with
+`solver/13-j171-tensor-snapshot` (the same pass on main's commit
+`1023f4f`); the runs with the limit at 2,000,000 are of
+`solver/13-j174-tensor-snapshot`, the build of the merged tree (the pass on
+main's commit `52de56d`); and the default, beside the pass and on the
+seven-term core, is `solver/13-j152-fiveon-snapshot`. Logs and scripts in
 `log/tensor-2026-12-23/` (not in the repository): `census.py`, `same.py`,
 `clock.py`, `limitsweep.py`, `toolcheck.py`, `summary.py`; the final runs
 in its folder `final/`. Tables: `benchmarks/rl/structtensor_census_2026-12-23.tsv`
 (one row a formula: where the pass ends, what it read, its ticks and
 milliseconds) and `benchmarks/rl/structtensor_runs_2026-12-23.tsv` (the
-runs on the clock, the twenty further seeds, the older files). The whole
-test suite on the tree of the pass: 778 passed, none failed, 3 ignored;
-smoke 9 of 9. Review: Codex (gpt-6-astra, maximum effort). Rounds 1 to 3
-had findings, all fixed: four in the mirror tool and the tests, and one in
-the solver (with the stage on for this pass alone and the proof on stdout,
-a decline left the control split without its copy of the formula). Round 4
-had none.
+runs on the clock, the twenty further seeds, the older files, the runs with
+the smaller limit, the merged tree's two, the default on the seven-term
+core).
+
+The merged tree was checked on its own. The whole test suite: 798 passed,
+none failed, 3 ignored (778 on the tree before the merge; the 20 more are
+the tests that came with the parts pass's change of the same day); smoke 9
+of 9. With no option, 9 of 9 formulas on kissat's own path and 100 of the
+100 medium formulas under 2,000 million ticks are identical in every exact
+field to the frozen default of 2026-12-23. Both targets at seed 0 with the
+pass: refuted with the counts of the table above to the tick, both proofs
+accepted. Main then got a commit of documents only (`6272fb4`). The pass
+was rebased onto it, the binary built from the rebased tree is the merged
+tree's bit for bit, and the pass's tests (14, and 29 unit tests of the
+module and the options) and the smoke test were run once more.
+
+Review: Codex (gpt-6-astra, maximum effort). Rounds 1 to 3 had findings,
+all fixed: four in the mirror tool and the tests, and one in the solver
+(with the stage on for this pass alone and the proof on stdout, a decline
+left the control split without its copy of the formula). Rounds 4 and 5
+had none; round 5 was on the merged tree's whole change, with this section
+and the tables in the diff.
 
 ## Fast variable elimination before the search, on the three tracks (2026-12-23/24; bead `SAT-playground-d96.50`; runs, no solver code; `--fastel` stays off)
 
