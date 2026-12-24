@@ -21218,8 +21218,9 @@ poly 10 T`), seeds 0, 1 and 2:
 | 6 | 7, 16, 112, 4,480 | 535,718 to 592,320 | 0.90 to 1.02 thousand million |
 | 7 | 8, 20, 160, 7,680 | no refutation in 25,358,723 | no refutation in 87.5 thousand million |
 
-Each term more costs the helper 15 to 60 times the work, and seven terms
-were not refuted in 87 times the work of six. So the pass as built answers
+Each term more costs the helper 16 to 43 times the work in the middle of
+the three seeds (10 to 83 times at a single seed), and seven terms were not
+refuted in 87 times the work of six. So the pass as built answers
 formulas of up to six terms. There is no limit on the number of terms in
 the pass: its work limit is the only one.
 
