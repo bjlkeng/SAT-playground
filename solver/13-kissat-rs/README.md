@@ -21440,6 +21440,450 @@ left the control split without its copy of the formula). Rounds 4 and 5
 had none; round 5 was on the merged tree's whole change, with this section
 and the tables in the diff.
 
+## A walk over equivalence relations: social golfer written with pair variables (2026-12-23/24; bead `SAT-playground-d96.102`; `--freewalkrel`, off by default)
+
+**The question.** Seven social golfer formulas of the 2023 track, `ContextModel_output_g_s_w`
+(g groups of s players play for w weeks, and no two players share a group twice), are written in
+an encoding of their own. The default leaves four of them without an answer at 1,800 s (`6_4_6`,
+`8_4_8`, `8_4_9`, `8_4_10`). The family's other 13 formulas are written as tables of exactly-one
+constraints, and the free-choice walk finds their models with swap moves (the section "Swap moves
+in the free-choice walk"); in these seven its reading finds no choice to move. What is the
+encoding, can a local search over the schedule run on it, and does it find the models?
+
+**Result.** With the option on, the solver finds a model of `6_4_6` in 2.7 to 6.8 s and of
+`8_4_8` in 5.2 to 71 s, at 8 of 8 seeds each, where the default finds none in 16 runs of 1,800 s;
+the three formulas of the family that the default solves in 11 to 1,364 s (8 of 9 runs) take 2.1
+to 7.4 s (9 of 9). On `8_4_9` and `8_4_10` it finds nothing, and there the walk uses the whole
+run, so the main search gets no time. On the 1,106 other formulas where the step runs it reads
+nothing to walk on and costs 17,000 ticks in the middle and 40 million at the most (under a
+millisecond in the middle, 1.6 s at the most). **The option is off; no default changes.**
+
+| formula | default (frozen build j152), 1,800 s | with `--freewalkrel=1` |
+|---|---|---|
+| `6_4_6` | no answer at 8 of 8 seeds | model at 8 of 8 seeds, 2.7 to 6.8 s |
+| `8_4_8` | no answer at 8 of 8 seeds | model at 8 of 8 seeds, 5.2 to 71.1 s |
+| `6_5_6` | model at 2 of 3 seeds (109 s, 377 s) | model at 3 of 3, 3.3 to 7.4 s |
+| `6_3_8` | model at 3 of 3 (162 to 1,364 s) | model at 3 of 3, 4.4 to 7.3 s |
+| `7_3_9` | model at 3 of 3 (11 to 350 s) | model at 3 of 3, 2.1 to 2.3 s |
+| `8_4_9` | no answer at 3 of 3 seeds | no answer at 3 of 3 seeds: the walk ran for 1,796 of the 1,800 s, no search |
+| `8_4_10` | no answer at 3 of 3 seeds | no answer at 3 of 3 seeds: the walk ran for 1,795 of the 1,800 s, no search |
+
+**Terms.** An *equivalence relation* on a set says which elements belong together; it is the same
+thing as a partition of the set into classes. A *local search* keeps one full assignment, changes
+a little of it at a time and counts the clauses that are false; it can find a model and can never
+show that there is none. *Tabu*: a move just made may not be made again for some steps. A
+*sequential counter* is the usual CNF encoding of a cardinality constraint: auxiliary variables
+"among the first j literals, k are true", each row computed from the row before. A *tick* is the
+solver's unit of work (about one cache line read by propagation); every step of ours charges its
+work on the same clock, and a run's work limit counts it.
+
+### The encoding, read back by script
+
+No solver code: `tools/golfer_context.py read` gives every clause a kind by meaning (it uses no
+variable number), builds the kinds again from the roles it found, and compares them with the file
+as multisets. All seven files pass. With N = g * s players there is no variable "player a is in
+group i". There are
+
+- *pair variables* m(t, a, b), one for every week t and every two players a < b: "a and b share
+  a group in week t". Per week they are an equivalence relation on the players;
+- *counter cells* c(t, a, j, k) for k = 0..s-1: "among the players 1..j, a has k partners in
+  week t", exactly one k for every (t, a, j). That is a sequential counter for every week and
+  player over that player's N - 1 pair variables.
+
+The clause kinds, with the counts of the toy below (4 players, 2 groups of 2, 3 weeks; 114
+variables) and of `6_4_6` (24 players; 15,480 variables, 1,656 pair variables and 13,824 counter
+cells):
+
+| kind | the clauses (within one week t unless two are named) | how many | toy | `6_4_6` |
+|---|---|---|---|---|
+| partner | for every player a: one clause of the N - 1 pair variables of a | w N | 12 | 144 |
+| fixed | the unit m(t, t, N): players t and N share a group in week t | w | 3 | 6 |
+| transitivity | for every three players: (-m(a,b) -m(a,d) m(b,d)) and its two rotations | 3 w C(N,3) | 36 | 36,432 |
+| once | for every pair and every two weeks t < t': (-m(t,a,b) -m(t',a,b)) | C(N,2) C(w,2) | 18 | 4,140 |
+| counter start | c(t,a,1,.) from m(t,1,a): (-m c(t,a,1,1)) and (m c(t,a,1,0)) for a > 1; the unit c(t,1,1,0) | 2 w (N-1) + w | 18 + 3 | 276 + 6 |
+| step up | (-m(t,a,j) -c(t,a,j-1,k) c(t,a,j,k+1)) for k = 0..s-2 | w (N-1)^2 (s-1) | 27 | 9,522 |
+| step level | (m(t,a,j) -c(t,a,j-1,k) c(t,a,j,k)) for k = 0..s-1 | w (N-1)^2 s | 54 | 12,696 |
+| copy | at a's own position j = a: (-c(t,a,a-1,k) c(t,a,a,k)) | w (N-1) s | 18 | 552 |
+| cell | exactly one k for every (t, a, j): one clause of s literals and C(s,2) exclusions | w N^2 (1 + C(s,2)) | 48 + 48 | 3,456 + 20,736 |
+| final | the unit c(t,a,N,s-1): a has s - 1 partners | w N | 12 | 144 |
+| all | | | 297 | 88,110 |
+
+Two things about it matter for what follows.
+
+- **It fixes one pair a week**, players t and N in week t. Everything else is open.
+- **It asks for groups of at least s, not of exactly s.** There is no clause for "m(t,a,j) is
+  true and the count is s - 1 already": the step-up clauses end at k = s - 2. A player with more
+  than s - 1 partners leaves the next counter cell open, and the final unit can still hold. So
+  every schedule with groups of exactly s is a model, and a model may hold larger groups: in one
+  week of the default's model of `6_5_6` the 30 players are in five groups of 6, so it is no
+  social golfer schedule (`tools/golfer_context.py check`).
+
+Five of the files number their variables downwards from the last one and two (`8_4_9`, `8_4_10`)
+upwards from 1, the weeks and players in the order of their names as text;
+`tools/golfer_context.py gen` writes all seven again, clause for clause (`same`).
+
+**The toy: 4 players, 2 groups of 2, 3 weeks** (`tools/golfer_context.py toy`): 114 variables
+(18 pair variables, 96 counter cells) and the 297 clauses of the table. The fixed pairs are 1 and
+4 in week 1, 2 and 4 in week 2, 3 and 4 in week 3. Of the 27 schedules with groups of exactly two
+(three ways to pair four players, in each of three weeks) one is a model: 14|23, then 13|24, then
+12|34. The counter of player 2 in week 1 of that model, cell by cell:
+
+| position j | pair variable read | clause that fires | partners among 1..j |
+|---|---|---|---|
+| 1 | m(1,1,2) is false | counter start: (m c(1,2,1,0)) | 0 |
+| 2 | the player's own position | copy | 0 |
+| 3 | m(1,2,3) is true | step up from 0 | 1 |
+| 4 | m(1,2,4) is false | step level | 1, and the final unit asks for s - 1 = 1 |
+
+Give a player a second partner and its counter meets "the pair variable is true and the count is
+s - 1 = 1 already". No step-up clause exists for that, and the level clause needs the pair
+variable false, so that cell is forced by nothing; it may hold 1, and the final unit is
+satisfied. That is how a larger group passes the counter. (The toy itself has no such model: a
+group of three leaves the fourth player without a partner.)
+
+### What the step does
+
+It runs before the free-choice reading, and only where the free-choice walk runs before the
+search (`freewalk=1`, the default). Nothing in it knows the numbering, the counter or the puzzle.
+
+1. *The relations, by their transitivity clauses.* Three variables x, y, z with all three clauses
+   (-x -y z), (-x -z y), (-y -z x) are a *triangle*. Variables connected through triangles are one
+   relation; it must have C(n, 2) variables for some n from 4 to 2,048, every one in n - 2
+   triangles. The n elements are found from the triangles alone: the n - 1 variables that share
+   an element are a star.
+2. *The clauses over pair variables only* must each be a transitivity clause, a clause (-e -e')
+   between two relations (a *cross clause*: not both pairs), a unit e (the pair is fixed
+   together) or the clause of all n - 1 pairs of one element. One clause of another kind, and the
+   step reads nothing: the walk counts cross clauses only, and would take a state that makes
+   such a clause false for a find.
+3. *The class size* is not read from an encoding. For the divisors s of n from 2 to n / 2, the
+   least first, the elements of every relation are put into classes of s at random (fixed pairs
+   kept together),
+   every pair variable is set accordingly, and unit propagation runs over the clauses that hold
+   another variable. The size is the least s that gives no conflict and a value to every
+   variable: the other variables are then functions of the relations.
+4. *The walk.* A state is a partition of every relation into classes of exactly s. Its cost is
+   the number of false cross clauses. A step takes a false cross clause at random and tries, for
+   each of the four elements of its two pairs, the exchange with every element of another class
+   of the same relation that is not fixed. The price of an exchange is read off a table that
+   holds, for every pair, how many of its cross partners are true: the 2 (s - 1) pairs that come
+   apart give their counts back, the 2 (s - 1) that come together add theirs. The cheapest
+   exchange that is not tabu is taken (ties at random; an exchange of the same two elements in
+   the same relation is tabu for 5 to 15 steps after it was made, unless it leaves fewer false
+   clauses than ever), and one step in twenty takes a random one. After 2,000 steps without a new
+   best the walk goes back to its best state and makes three random exchanges.
+5. *The model.* With no false cross clause the other variables are computed by unit propagation
+   again, and the assignment is checked against every clause of the input as parsed. Only then
+   is it answered.
+6. Otherwise nothing is derived, and the run goes on as without the step, with the work clock
+   higher by the step's work.
+
+The walk's budget is the one of a free-choice walk that read a table of exactly-one constraints
+(`freewalkswapticks`, 46 billion ticks, set on 2026-12-22 for the swap moves: "leave limit as 30
+mins"); the reading has a limit of its own (`freewalkrelreadticks`, 100 million ticks).
+
+### The toy, by hand
+
+The reading on the toy above (297 clauses):
+
+| step | what it finds |
+|---|---|
+| clauses of three literals with one positive literal | 63 of the 129: transitivity 36 and step up 27 (step level and partner clauses have two and three positive literals) |
+| candidates: positive in at least 2 of them and negative in at least 4 | the 18 pair variables (each lies in 2 triangles, positive once and negative twice in each); a counter cell is positive in one |
+| triangles | 12, four a week |
+| relations | 3, of 6 = C(4,2) variables each: 4 elements, every pair in 4 - 2 = 2 triangles |
+| clauses over pair variables only | 69: transitivity 36, cross 18 (the "once" clauses), units 3, the clause of an element's three pairs 12; each of a kind the step knows |
+| class size | 4 has one divisor to try, 2. Classes of two with the fixed pair in one class: week 1 is 14\|23. All 18 pair variables set, unit propagation over the other 228 clauses gives each of the 96 cells a value and no conflict: the size is 2 |
+| the walk | the fixed pairs leave one state, 14\|23, 24\|13, 34\|12; no cross clause is false; no step |
+| the model | the 96 cells by propagation, 297 clauses checked: `s SATISFIABLE` |
+
+One move, on two weeks with no pair fixed, both weeks starting as 12|34:
+
+| | week 1 | week 2 | false cross clauses |
+|---|---|---|---|
+| start | 12 \| 34 | 12 \| 34 | 2: (-m(1,1,2) -m(2,1,2)) and (-m(1,3,4) -m(2,3,4)) |
+| the clause taken | | | the first: pair 12 in week 1 and pair 12 in week 2 |
+| exchanges tried | 1 or 2 with 3 or 4 | 1 or 2 with 3 or 4 | 8 |
+| price of "2 with 3 in week 2" | | pairs 12 and 34 come apart, 13 and 24 come together | 12 and 34 each have one true cross partner (the same pair in week 1): -2; 13 and 24 have none: +0 |
+| after | 12 \| 34 | 13 \| 24 | 0 |
+
+All eight exchanges have the price -2 here, and one is taken at random. In `6_4_6` a step tries
+up to 4 * 20 = 80 exchanges, each a sum over 12 pairs, and costs 79 to 80 ticks; a find took
+266,000 to 1.5 million steps there, and 265,000 to 14.3 million on `8_4_8` at 106 to 110 ticks a
+step.
+
+### What was done, in order
+
+1. *The decode, with no solver code.* `tools/golfer_context.py read` on the seven files: every
+   clause has one of the kinds above, and the kinds built again from the roles are the file's
+   clauses. `gen` writes each file again from g, s and w alone, clause for clause with the same
+   variable numbers (`same`: seven of seven). The default's models of the three formulas it solves
+   were mapped to schedules and back (`check`): each satisfies its formula, two are social golfer
+   schedules and the one of `6_5_6` holds a week of five groups of 6.
+2. *A prototype search as a tool*, before any solver code (`tools/golfer_context.py walk`): the
+   script's reading gives the shape (g, s, w) and the fixed pairs; the swap-move prototype of
+   2026-12-21 (`tools/golfer-swap`, unchanged) searches over schedules with the moves chosen from
+   one false "not in both weeks" clause, as in the walk described above (`--cost clause --select
+   clause --noise 50`); the schedule is mapped back to every variable and checked against every
+   clause. The rule set beforehand: no solver code unless it finds a model of `6_4_6` at a
+   majority of eight seeds. It found one at 8 of 8 seeds on `6_4_6` and at 8 of 8 on `8_4_8`.
+3. *The step in the solver* (`src/freewalkrel.rs`), with the reading by meaning in place of the
+   script's reading by roles, as an option that is off. 13 unit tests (the reading on generated
+   formulas and on ones that must not be read, the class size, the walk's models checked, a
+   formula without a model, the reading's limit, the stop flag, nothing charged past the budget,
+   the state copies paid to the unit, the memory guard asked before every table, a budget that is
+   used up, chains of fixed pairs, the walk's counts against a recount at every step) and 8 tests
+   of the binary (a model that `tools/verify_sat.py` accepts, no line with the option off, the
+   same search where nothing is read, a walk that ends at its budget and leaves the search to
+   answer, the reading's limit swept, address-space limits a megabyte apart, what follows a find
+   paid out of the walk's budget, a signal inside the walk).
+4. *The work constants.* The step's work is charged on the solver's work clock, and the walk
+   shares its budget with the swap moves of the free-choice walk, so a tick of it has to cost the
+   time a tick costs there. Measured back to back on one CPU: the swap moves on
+   `TableModel_output_8_4_8` make 23.3 million ticks a second; the new walk on
+   `ContextModel_output_8_4_8` made 44.1 million with 8 units of its work a tick, so a tick is 16
+   units; the reading took 13 to 14 ns a tick at 16 units, so there a tick is 32 units. In the
+   31 runs on the clock with the option the walk then made 22.7 million ticks a second in the
+   middle (19.5 to 26.2).
+5. *Review* by Codex (below).
+6. *Measurements*, with what each should show written down beforehand: the two target formulas
+   at eight seeds beside the default, the prototype at the same seeds, the other five context
+   formulas at three seeds, each run on a core of its own with the core's second hardware thread
+   idle; the census of the 1,146 formulas of the three tracks; the same-search check on 129
+   formulas; the build with the option off against the build before on the 100 medium formulas
+   and the stock path; the whole test suite.
+
+### Results
+
+**The two targets, eight seeds, 1,800 s** (`benchmarks/rl/freewalkrel_clock_2026-12-24.tsv`; the
+default is the frozen build of 2026-12-23, `solver/13-j152-fiveon-snapshot`; the new arm is the
+frozen build `13-j194-relwalk-snapshot` with `--freewalkrel=1` and every other option as shipped;
+every model went through `tools/verify_sat.py`):
+
+| formula | arm | solved | seconds | steps of the walk | the walk's work, ticks |
+|---|---|---|---|---|---|
+| `6_4_6` | default | 0 of 8 | 1,800 each | | |
+| `6_4_6` | with the option | 8 of 8 | 2.7 to 6.8 | 265,819 to 1,465,018 | 21 to 115 million |
+| `8_4_8` | default | 0 of 8 | 1,800 each | | |
+| `8_4_8` | with the option | 8 of 8 | 5.2 to 71.1 | 264,706 to 14,312,329 | 29 million to 1.51 billion |
+
+In the toy's terms: a step of the walk exchanges two players of two groups in one week and
+reads the price off 12 pairs; a find is a schedule in which no pair shares a group in two weeks.
+About 1.8 s of each run on `6_4_6` and 3.8 s on `8_4_8` are reading the file and the solver's
+start, the rest is the walk. The orchestrating agent ran seeds 5 and 6 of both formulas again on
+the same frozen build: the same step counts, 5.3 to 71.6 s, four models verified
+(`log/nextsteps-2026-12-23/final-recheck/rows.tsv`). In the 2023 competition (5,000 s) `6_4_6`
+was solved by 14 main-track solvers, the fastest in 144 s, and `8_4_8` by one, in 4,052 s
+(`benchmarks/rl/track_2023.tsv`).
+
+**The prototype tool at the same seeds** (`benchmarks/rl/freewalkrel_prototype_2026-12-24.tsv`):
+8 of 8 on both; its search takes 0.2 to 12.1 s on `6_4_6` (54,463 to
+2,946,912 steps) and 0.4 to 97.5 s on `8_4_8` (69,440 to 16,710,799 steps), each model checked by
+the tool and by `tools/verify_sat.py`. The solver's walk is the same method with other random
+numbers, so its step counts differ from the tool's seed by seed and lie in the same range.
+
+**The other five context formulas, three seeds:**
+
+| formula | default | with the option |
+|---|---|---|
+| `6_5_6` | 2 of 3: 109 s, no answer, 377 s | 3 of 3: 7.4, 3.3, 6.6 s |
+| `6_3_8` | 3 of 3: 162, 1,364, 426 s | 3 of 3: 7.3, 7.0, 4.4 s |
+| `7_3_9` | 3 of 3: 350, 11, 49 s | 3 of 3: 2.1, 2.1, 2.3 s |
+| `8_4_9` | 0 of 3: no answer in 1,800 s | 0 of 3: the walk made 381 million steps and 40.7 billion ticks in 1,796 s; the time limit ended the run inside it |
+| `8_4_10` | 0 of 3: no answer in 1,800 s | 0 of 3: 380 million steps, 41.1 billion ticks, 1,795 s |
+
+The walk's models of `6_5_6` have groups of exactly 5, as its states do; the default's model that
+was mapped back has a week of five groups of 6. **On `8_4_9` and `8_4_10` the option takes the
+whole run**: the walk's budget is 46 billion ticks, the walk makes 22.7 million a second on a core
+to itself, so the budget is 2,030 s and a run of 1,800 s ends before it does. The main search
+makes no decision in those runs. No solver of the 2023 competition answered either formula, and
+the answer of both is not known to us.
+
+### What it costs on every other formula
+
+**The census** (`relcheck.py census`: the 1,146 formulas of the three tracks, the stock path with
+the free-choice walk first and the option on, both walks' budgets 0 and no conflict allowed, so
+that the reading is all that runs; `benchmarks/rl/freewalkrel_census_2026-12-24.tsv`):
+
+| what the reading found | formulas |
+|---|---|
+| a relation, every clause over its pair variables of a known kind, a class size | 7: the seven `ContextModel` formulas |
+| relations, and a clause over pair variables of another kind | 1: `Dodecahedron-k7` (clique width, 2024); nothing is walked |
+| triangles, and no set of them that is a relation | 165 |
+| candidates, and no triangle | 297 |
+| fewer than 6 candidate variables | 360 |
+| fewer than 12 clauses of three literals | 283 |
+| the step did not run: the stage does not take a formula of that size (32), or the formula cannot be read under the memory limit (1) | 33 |
+
+So on these tracks the step walks on the seven formulas it was built for and on no other. Its
+work on the 1,113 formulas where it ran: 18,643 ticks in the middle, 1.77 million at the 90th
+percentile, 39.6 million at the most (a hash-table formula of 1.2 GB), 1.27 billion summed; no
+formula reaches the reading's limit of 100 million. In time, measured with two runs sharing one
+core, so on the slow side: under a millisecond in the middle, 57 ms at the 90th percentile, 0.5 s
+at the 99th, 1.6 s at the most (`bmc_QICE_snp_vld_30`, 455 MB), 34.6 s summed over the 1,113
+formulas; 84 formulas take 100 ms or more and 16 take half a second or more. A tick of the
+reading costs 32 ns in the middle on those 84 (14 to 135), where a tick of the search costs about
+54 in a loaded run: on most formulas the reading charges more work than its time is worth at the
+search's rate, and on the slowest one (135 ns a tick) about 40% of it.
+
+**The same search where nothing is walked** (`relcheck.py same`: the 100 medium formulas of 2025
+with every lockchart and every social golfer formula added, the two families on which the
+free-choice walk runs, 129 formulas of 53 families; the shipped defaults with the option off and
+on, seed 0, to 2,000 conflicts; `same-compare` holds the two runs against each other: the answer,
+every field of the work-clock line, and every line of every step with its time fields taken out).
+On 122 formulas the run with the option is the run without it, with `ticks` and `work` higher by
+the `work=` of the step's line exactly (10,872 ticks in the middle, 21.9 million at the most). On
+the seven context formulas the step reads its relations. None differs. 109 of the 122 were
+compared with the budgets as shipped. On the other 13 (six lockchart and seven social golfer
+table formulas) the free-choice walk runs past the check's wall limit of 1,200 s, so both arms
+were run again with both walks' budgets at 300 million ticks; the free-choice walk's own line is
+equal there too, step count for step count.
+
+**The option off** (`tools/as_baseline.py`, which holds two builds against each other in every
+exact field of every run: the exit code, the answer, the work-clock line, and hashes of the
+statistics, of the output, of the model and of each proof file with its size). The build of the
+code as committed (`13-j196-relwalk-snapshot`), given no option, against the tables of the frozen
+default build (`solver/13-j152-fiveon-snapshot`): on the 100 medium formulas of 2025 under a work
+limit of 2 billion ticks, 100 of 100 identical; on the stock path, 9 of 9. So with the option off
+the solver is the solver before. (The committed build also holds what the main branch gained
+since that frozen build: two changes to what a run does when a proof file cannot be written, and
+two options that other agents added, one of the parts pass and the tensor rank pass, both off.)
+The tool also prints a note where the peak memory of the two runs differs by more than 5% and by
+more than 16 MB. It printed three here, all on timetable formulas: the new build's peak is lower
+on two (285 against 308 MB, 412 against 447) and higher on one (320 against 304). The same
+comparison one rebase earlier (`13-j195-relwalk-snapshot`; also 100 of 100 and 9 of 9) printed
+one, on another formula: 587 against 532 MB on `at-least-two-ibm-2004-23-k100`, which peaks at
+532 MB in this comparison. That is variation between runs and no difference between the builds.
+The work is equal to the tick in every one of these runs. The peaks of the two rebased builds'
+runs differ from each other by more than 5% on 10 of the 100 formulas, as often as either
+differs from the old build's (8 and 9 formulas). And run by hand with the same work limit, the
+peak of `at-least-two-ibm-2004-23-k100` is 532 MB in most runs and 556 to 587 MB in some, for the
+old build (2 of 16 runs) and for the new one (2 of 8); up to the start of the search both builds
+peak at the same 288 MB in 12 of 12 runs each. What makes a run's peak differ from the next
+run's was not looked for.
+
+**The committed build beside the measured one.** The runs on the clock, the census and the
+same-search check used the step on the main branch of the evening of 2026-12-23 (frozen build
+`13-j194-relwalk-snapshot`). The main branch then gained an option of the parts pass and the
+tensor rank pass, each off by default; the code as committed is the same step on the main branch
+of 2026-12-24 (`13-j196-relwalk-snapshot`). On the five context formulas with a find, at seeds 0
+and 1, the committed build gives the measured build's runs: 10 of 10 equal in the answer, the
+walk's step count, its work and the run's ticks, every model verified again (the rows of the arm
+`freewalkrel_committed` in the clock table). The census, the same-search check and the other
+runs on the clock were not repeated on the committed build.
+
+**The test suite and the smoke test.** On the code as committed the whole suite passes, each
+integration test a process of its own: 819 tests passed, none failed, 3 ignored, in 44 test
+files. (It ran on the main branch as of 08:46 on 2026-12-24 with this step. The one commit the
+main branch gained after that changes this README and the tracker's export and no code, so the
+code committed is that code file for file, and its build is the same binary.) On the code that
+was measured, 777 passed and none failed; the 42 more are the tests of the two options that other
+agents added in between. The smoke test passes on both, 9 of 9. The step's 13 unit tests and its
+8 tests of the binary were also run once with the solver's assertions compiled in.
+
+### The review
+
+Codex (gpt-6-astra, maximum effort), five rounds on the code and a sixth on the whole change.
+Round 1: what follows a find (the propagation of the other variables, the check) was charged past
+the walk's budget, 94 times a run's tick limit on a relation of four elements with a chain of
+10,000 auxiliary variables; the copies of the walk's best state were not charged; the tool's
+check refused valid models whose free counter cells held another value. Round 2: the walk made
+its tables before its first charge; a batch of the tool overwrote the files of two inputs with
+one name. Round 3: the union-find links of the fixed pairs were followed without a charge (25
+million for 64 elements and 200,000 repeated units); a run ended by a signal inside the walk
+printed "skipped". Round 4: the tool's model reader dropped negative literals. Round 5: nothing.
+Each finding was fixed with a test that fails without the fix. Round 6 read the change as it
+stands on the main branch of 2026-12-24, beside the tensor rank pass (the code, this section, the
+CONVENTIONS entry and the tables): nothing. After it only the numbers of the checks on the final
+tree were written into this section.
+
+### What it means
+
+- **For the unsolved formulas, this is the second of the owner's two hypotheses** (better search
+  or technique, not a stronger theory): a search over schedules finds in seconds what clause
+  learning does not find in half an hour, and the solver already had that search for the family's
+  other encoding. What was missing was the reading: the same puzzle written with "these two
+  share a group" variables instead of "this player is in this group" variables. As with the five
+  steps of 2026-12-21, the argument was there and the reading was not.
+- **The gain is two formulas of the 2023 track** (`6_4_6`, `8_4_8`), at every seed tried, and the
+  three the default already solves become reliable and take seconds. Nothing on 2024 or 2025: the
+  census reads a relation to walk on in no formula of those years.
+- **The reading is by meaning and narrow.** It asks for equivalence relations written with
+  transitivity clauses, "not both" clauses between them and nothing else over the pair variables,
+  and for a class size at which unit propagation computes every other variable. That is why it
+  walks on seven formulas of 1,146 and costs next to nothing on the rest; it is also why it gains
+  only this family today.
+- **The walk can only find models.** Where it finds none it takes its whole budget before the
+  search starts, as the swap moves do on a table formula.
+
+### Caveats
+
+- **On a formula with relations and no find the option leaves the main search no time in a run of
+  1,800 s** (`8_4_9`, `8_4_10`: 0 of 3 seeds each, the walk 1,795 of 1,800 s). The default's
+  search answers neither of them in 1,800 s (0 of 3 seeds each), so no answer is lost on these
+  two; on another formula of this shape, one that the search can answer and the walk cannot, an
+  answer would be lost. In a run of the competition's 5,000 s the search would get the last 2,970
+  s. The budget is the one the owner set for the swap moves on 2026-12-22; it was not changed
+  here, and the largest find of the 25 runs above took 1.51 billion ticks, a thirtieth of it.
+- **The walk keeps groups of exactly s, and the formulas ask for groups of at least s.** Every
+  model it finds is a social golfer schedule. A model that needs a larger group is out of its
+  reach (bead `d96.113` has a construction of that kind for `8_4_9`, not run).
+- **One generator, seven formulas, one year.** The 2026 holdout was not read.
+- **What the reading takes is narrow on purpose**: relations over one number of elements, every
+  clause over pair variables alone of four kinds (transitivity, not-both between two relations, a
+  positive unit, the clause of all pairs of one element), classes of one size found by trial.
+  One clause of another kind and it reads nothing (bead `d96.114` lists what that leaves out).
+- **The other variables are computed by unit propagation in passes over the whole formula**, once
+  when the class size is tried and once after a find. On these formulas the whole reading with
+  that trial takes 7 to 50 ms. A formula whose auxiliary variables form a long chain against the
+  file's order would pay passes times clauses; the step then ends at its budget with no model
+  and the search goes on.
+- **The step needs the free-choice walk in its place before the search** (`freewalk=1`, the
+  default); with the walk off or elsewhere it does not run and says so.
+- **The work constants are measured on one CPU and one family**, beside the swap moves on the
+  table formula of the same size. In the reading a tick costs 14 to 135 ns from formula to
+  formula.
+- **Times.** The runs on the clock had a core each with its second hardware thread idle, on a
+  machine where other agents' runs used other cores; the census times are from two runs sharing a
+  core. The default's failures on the two targets are 16 runs of 1,800 s, not of the
+  competition's 5,000 s.
+- The step writes no proof and needs none: it derives nothing and answers only a model, checked
+  in the solver against every clause of the input as parsed, and in every run reported here by
+  `tools/verify_sat.py` again.
+
+### The decisions asked
+
+1. **Turn the option on by default, or leave it off?** On: `6_4_6` and `8_4_8` of the 2023 track
+   are solved (8 of 8 seeds each, in under 72 s; the default 0 of 16), three more of the family
+   take seconds instead of minutes, and every formula pays the reading (under a millisecond in
+   the middle, 1.6 s at the most, 35 s summed over the three tracks). Off: nothing changes. It is
+   a gain on one family of one year; the reading does not know the puzzle, and finds nothing else
+   to walk on in these tracks.
+2. **If on: which budget for this walk?** As built it has the swap moves' 46 billion ticks, about
+   34 minutes at the rate it runs, so on a formula of this shape where it finds nothing a run of
+   1,800 s ends inside the walk (`8_4_9`, `8_4_10`). The alternative is a budget of its own: the
+   largest of the 25 finds took 1.51 billion ticks (67 s; the prototype's longest search, 16.7
+   million steps, is about 1.8 billion), so 7.2 billion ticks, the plain free-choice walk's budget
+   and about 5 minutes, would have kept every find with a margin of four or more, and would leave
+   the search 25 of the 30 minutes on a formula without a find. On the formulas we have the two
+   budgets give the same answers: the default's search answers neither `8_4_9` nor `8_4_10` in a
+   whole run of 1,800 s (0 of 3 seeds each). Not changed here.
+
+### Names
+
+Option `freewalkrel` (0; 1 runs the step where `freewalk=1`), `freewalkrelreadticks` (the
+reading's limit, 100,000 K ticks); the walk's budget is `freewalkswapticks`. `src/freewalkrel.rs`,
+`tests/freewalkrel.rs`; rules in CONVENTIONS, "The walk over equivalence relations". Tools:
+`tools/golfer_context.py` (the decode, the generator, the check of a model both ways, the
+prototype search through `tools/golfer-swap`), and in `log/golfer-2026-12-23/` (not in the
+repository) `relcheck.py` (census, same-search check, clock runs) and the scripts of the runs
+(`phase2c.sh`, `phase2d.sh`, `count2.sh`, `suite2.sh`, `suite3.sh`). Tables:
+`benchmarks/rl/freewalkrel_clock_2026-12-24.tsv`, `freewalkrel_prototype_2026-12-24.tsv`,
+`freewalkrel_census_2026-12-24.tsv`. Frozen builds `solver/13-j191-relwalk-snapshot` to
+`13-j196-relwalk-snapshot` (j194 is the measured one; j196 is the code as committed, the same
+step on the main branch of 2026-12-24); the default beside them is
+`solver/13-j152-fiveon-snapshot`. Beads for what was not built: `d96.113`, `d96.114`.
+
 ## Fast variable elimination before the search, on the three tracks (2026-12-23/24; bead `SAT-playground-d96.50`; runs, no solver code; `--fastel` stays off)
 
 **The question.** The structure map found that kissat's fast variable

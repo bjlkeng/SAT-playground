@@ -1,0 +1,17 @@
+name	seed	status	search_s	total_s	steps	perturbs	own_check	verify_sat	core
+ContextModel_output_6_4_6.bul_.dimacs	0	SAT	5.349	6.49	1301364	649	ok	ok	34
+ContextModel_output_6_4_6.bul_.dimacs	1	SAT	3.250	4.40	791065	394	ok	ok	34
+ContextModel_output_6_4_6.bul_.dimacs	2	SAT	0.223	1.34	54463	26	ok	ok	34
+ContextModel_output_6_4_6.bul_.dimacs	3	SAT	0.615	1.74	149699	74	ok	ok	34
+ContextModel_output_6_4_6.bul_.dimacs	4	SAT	0.894	2.02	217507	108	ok	ok	34
+ContextModel_output_6_4_6.bul_.dimacs	5	SAT	2.291	3.45	556868	277	ok	ok	34
+ContextModel_output_6_4_6.bul_.dimacs	6	SAT	12.131	13.25	2946912	1472	ok	ok	34
+ContextModel_output_6_4_6.bul_.dimacs	7	SAT	0.560	1.70	136352	66	ok	ok	34
+ContextModel_output_8_4_8.bul_.dimacs	0	SAT	43.047	46.68	7404533	3698	ok	ok	34
+ContextModel_output_8_4_8.bul_.dimacs	1	SAT	30.105	33.75	5179232	2586	ok	ok	34
+ContextModel_output_8_4_8.bul_.dimacs	2	SAT	29.737	33.37	5113638	2554	ok	ok	34
+ContextModel_output_8_4_8.bul_.dimacs	3	SAT	0.404	4.06	69440	33	ok	ok	34
+ContextModel_output_8_4_8.bul_.dimacs	4	SAT	14.841	18.48	2554663	1275	ok	ok	34
+ContextModel_output_8_4_8.bul_.dimacs	5	SAT	18.642	22.26	3203905	1599	ok	ok	34
+ContextModel_output_8_4_8.bul_.dimacs	6	SAT	10.491	14.12	1803756	900	ok	ok	34
+ContextModel_output_8_4_8.bul_.dimacs	7	SAT	97.524	101.14	16710799	8348	ok	ok	34

@@ -1534,3 +1534,129 @@ of 18 with the walk's own rule of one false clause and 5% random moves).
   `log/swapwalk-2026-12-21/same.py` on the formulas where the strict test
   builds the walk and no table is read, and the 13 table formulas of social
   golfer (2023) at three seeds (`log/swapwalk-2026-12-21/targets.py`).
+
+## The walk over equivalence relations (`src/freewalkrel.rs`; `freewalkrel`, off by default) — BINDING
+
+Not in kissat (bead `SAT-playground-d96.102`; README, "A walk over equivalence
+relations"). A *relation* is a set of C(n, 2) variables e(a, b), one for
+every two of n elements, with the three transitivity clauses (-e(a,b) -e(a,c)
+e(b,c)), (-e(a,b) -e(b,c) e(a,c)), (-e(a,c) -e(b,c) e(a,b)) for every three
+elements, so that the true variables say which elements belong together. A
+*cross clause* is a clause (-e -e') over pair variables of two relations. A
+*pin* is a unit e. With the option on, and only where the free-choice walk
+runs before the search (`freewalk=1`), the step reads the relations of the
+input as parsed, tries the class size, walks over partitions into classes of
+that size by exchanging two elements of two classes of one relation, and with
+no cross clause false computes every other variable by unit propagation and
+checks the assignment against every clause of the input.
+
+- *What it may do to the run*: build a model, and nothing else. It derives no
+  clause, fixes no variable and writes no proof line. With the option off no
+  code of the step runs and no line is printed. With it on and no model
+  built, the stage and the search are the ones without it, step for step,
+  with the work clock higher by the step's work: the work-clock line's
+  `ticks` and `work` differ by the `work=` of the step's line exactly, and no
+  other exact field differs (`log/golfer-2026-12-23/relcheck.py same`,
+  `tests/freewalkrel.rs`). The step runs before the free-choice reading and
+  shares nothing with it; after a model, the free-choice reading and walk do
+  not run (`freewalk::unread(solver, "skipped")`).
+- *Soundness rests on the last check alone*: the model goes to
+  `solver.freewalk.model` only after `freewalk::satisfies` accepted it on the
+  input as parsed (`lits`), never on the stage's formula. The reading only
+  decides which states the walk visits. Keep the reading by meaning: nothing
+  in it knows a variable numbering, a counter encoding or the puzzle, and a
+  clause over pair variables only that is of no kind the step knows
+  (transitivity, cross, pin, the clause of all the pairs of one element)
+  ends the reading (`at=pair-clause`), because the walk counts cross clauses
+  only and would call a state with such a clause false a find.
+- *The class size is the least divisor* s of n (2 <= s <= n / 2) for which a
+  random partition into classes of s, the pinned elements kept together, gives
+  every other variable a value by unit propagation and no conflict. Not "the
+  only one": the social golfer formulas count "at least s - 1 partners", which
+  a class of s + 1 meets, so several sizes can pass (three unit tests failed
+  on the rule "exactly one divisor passes"). The walk's own random numbers
+  start from another seed than the trial's, so its first state is not the
+  state the trial already tried.
+- *Work*: one clock (`Clock::pay`), charged before the work, a piece the
+  budget does not cover refused whole, the stage's stop flag read at every
+  large charge and every 512 ticks. The reading has `freewalkrelreadticks`
+  (100,000 K) from where the step begins. The walk has the budget of a
+  free-choice walk that read a table (`freewalkswapticks`, or `freewalkticks`
+  when that is 0), from where the reading ended, and **what follows a find is
+  paid out of the same budget**: the walk leaves `kept` ticks untouched (four
+  times what the propagation took when the class size was tried, and the
+  check), and the propagation and the check then run under the whole budget.
+  A propagation that needs more ends the step with no model (`status=walked
+  end=budget at=values`). (Codex review round 1: with no budget for the end,
+  a relation over four elements with a chain of 10,000 auxiliary variables
+  charged 94 times the run's tick limit.) **Every copy of the walk's state is
+  paid before it is made**, however cheap the step that led to it (the same
+  review: 159 copies of 80,000 slots behind 1,749 charged ticks);
+  `the_copies_of_the_best_state_are_paid` holds the walk's charges to the
+  unit. **A loop whose length the input decides pays as it goes, not by an
+  estimate made before it**: the parent links of the two union-find forests
+  (the relations, the pinned sets) are paid two units a link as they are
+  followed, in one helper (`find`), which also halves the path (Codex review
+  round 3: 64 elements and 200,000 repeated units made 25 million unpaid
+  traversals; `a_chain_of_fixed_pairs_is_paid_link_by_link` counts the links).
+  Every pass of the reading charges a unit for each clause and literal it
+  will touch before it touches them. A tick limit of the run bounds every
+  allowance (`Allow::slack`).
+- *The two constants are measured, not chosen*: 32 units a tick for the
+  reading and for what follows a find (`UNITS_PER_TICK`), 16 for the walk
+  (`STEP_UNITS_PER_TICK`). At 8 the walk made 44.1 million ticks a second
+  where the swap moves of the free-choice walk, on the same family's table
+  formula of the same size, on the same CPU minutes apart, make 23.3 million;
+  the walk's budget is shared with those moves, so a tick has to cost the same
+  time in both. After a change to an inner loop of the reading or the walk,
+  measure both again that way (the step's line has `work=` and `ms=`,
+  `read_work=` and `read_ms=`).
+- *Memory*: a table is paid by its bytes (a tick a cache line), then asked
+  of the memory guard, then made, in that order and in one place
+  (`room_for`, `filled`; the question goes through `room::would_fit`, which
+  counts no "no": a counted one would raise the stage's stop flag and end the
+  free-choice reading that follows). So a budget that is used up makes no
+  table and asks no question (Codex review round 2: with no budget left the
+  walk made and filled its ten tables before its first charge refused the
+  work; `a_budget_that_is_used_up_makes_no_table`). No table grows with what
+  is found; a table is cut to a page before it is freed (`Table::drop`).
+  Refused, the step ends as `status=no-room` and the run goes on. `ROOM_LEFT`
+  (tests only) answers the k-th question "no":
+  `without_room_for_a_table_the_step_ends_and_asks_for_nothing_more` runs
+  the step for every k.
+- *Its line*, once a run with the option on: `c freewalkrel status=` `none`
+  (no relation read; `at=` says where the reading stopped), `budget` (the
+  reading's limit), `no-room`, `stopped`, `unfit` (a state with no false
+  cross clause whose propagation or check failed; `at=`), `walked` (the
+  budget ended: `end=budget` in the walk, `end=budget at=values` after it),
+  `found`, `skipped why=` when the step did not run (the free-choice walk
+  not first, or the stage ended before it), or `interrupted during=reading`,
+  `walk` or `values` when a signal ended the run inside the step. Fields:
+  `relations`, `elements`, `class`, `pairs`, `cross`, `fixed`, `read_work`,
+  `read_ms`, `kept`, `steps`, `trials`, `swaps`, `perturbs`, `start_false`,
+  `best`, `false`, `work`, `ms`. Tools parse it by key. **The step's progress
+  is kept where the exit path of a signal can read it** (`RelWalk::told`,
+  plain numbers, the walk's counters as of its last 256th step), and the step
+  marks itself ended before it prints its own line: a step that can run for
+  half an hour must not be reported as "skipped" by a run the time limit
+  ended (Codex review round 3; `a_signal_inside_the_walk_reports_the_walk`).
+- *The tool beside it* (`tools/golfer_context.py`) reads a model file with
+  its signs and refuses a variable given both ways or a model of positive
+  literals only, as `tools/verify_sat.py` does (Codex review round 4: it had
+  kept the positive literals and accepted `1` beside `-1`). Its `check` says
+  first whether the model as given satisfies every clause, then what the
+  schedule is; a model whose groups are larger than s is a model of these
+  formulas and is no social golfer schedule.
+- After any change: `cargo test --bin sat-solver freewalkrel` (once without
+  `--release`), `cargo test --test freewalkrel` (the walk's model checked, off
+  means no line, the same search where nothing is read, the budget, the
+  reading's limit swept, real address-space limits a megabyte apart, a signal
+  inside the walk), `tools/golfer_context.py selftest`, the seven
+  `ContextModel` formulas of the 2023 track at seed 0 with every model through
+  `tools/verify_sat.py` (five have a find within seconds; on `8_4_9` and
+  `8_4_10` the walk finds nothing and runs for its whole budget, so give those
+  two a small `--freewalkswapticks` and read the step's line only), and after
+  a change to what the reading takes, the
+  census of the 1,146 formulas (`log/golfer-2026-12-23/relcheck.py census`):
+  a relation read on a formula of another family is looked at before anything
+  else, because the walk then runs for its whole budget before the search.

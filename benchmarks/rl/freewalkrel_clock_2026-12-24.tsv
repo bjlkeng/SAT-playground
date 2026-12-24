@@ -1,0 +1,73 @@
+arm	build	hash	name	seed	answer	seconds	ended	check	ticks	rel_status	rel_steps	rel_work	rel_ms	core
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	a811388cc92def6ef2d639dc062d456c	ContextModel_output_6_3_8.bul_.dimacs	0	SATISFIABLE	7.29	exit 10	ok	198920577	found	2793758	116870633	5979	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	a811388cc92def6ef2d639dc062d456c	ContextModel_output_6_3_8.bul_.dimacs	1	SATISFIABLE	6.99	exit 10	ok	192995907	found	2651936	110945963	5682	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	a811388cc92def6ef2d639dc062d456c	ContextModel_output_6_3_8.bul_.dimacs	2	SATISFIABLE	4.37	exit 10	ok	141227594	found	1412355	59177650	3031	34
+default	13-j152-fiveon-snapshot	a811388cc92def6ef2d639dc062d456c	ContextModel_output_6_3_8.bul_.dimacs	0	SATISFIABLE	161.82	exit 10	ok	8222425489	-	-	-	-	34
+default	13-j152-fiveon-snapshot	a811388cc92def6ef2d639dc062d456c	ContextModel_output_6_3_8.bul_.dimacs	1	SATISFIABLE	1363.98	exit 10	ok	64650171901	-	-	-	-	34
+default	13-j152-fiveon-snapshot	a811388cc92def6ef2d639dc062d456c	ContextModel_output_6_3_8.bul_.dimacs	2	SATISFIABLE	426.49	exit 10	ok	22579780446	-	-	-	-	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	0	SATISFIABLE	3.3	exit 10	ok	151193426	found	444137	35147313	1531	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	1	SATISFIABLE	5.23	exit 10	ok	194806022	found	1001367	78759909	3436	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	2	SATISFIABLE	5.26	exit 10	ok	195053622	found	1004409	79007509	3442	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	3	SATISFIABLE	4.42	exit 10	ok	176555207	found	768084	60509094	2636	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	4	SATISFIABLE	2.71	exit 10	ok	137244269	found	265819	21198156	918	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	5	SATISFIABLE	6.81	exit 10	ok	231102727	found	1465018	115056614	5029	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	6	SATISFIABLE	5.85	exit 10	ok	208774289	found	1179724	92728176	4054	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	7	SATISFIABLE	6.54	exit 10	ok	224859032	found	1385226	108812919	4751	34
+default	13-j152-fiveon-snapshot	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	0	none	1800.14	timeout	-	53982641768	-	-	-	-	34
+default	13-j152-fiveon-snapshot	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	1	none	1800.12	timeout	-	53387611161	-	-	-	-	24
+default	13-j152-fiveon-snapshot	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	2	none	1800.14	timeout	-	54408645699	-	-	-	-	25
+default	13-j152-fiveon-snapshot	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	3	none	1800.13	timeout	-	54916826164	-	-	-	-	26
+default	13-j152-fiveon-snapshot	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	4	none	1800.12	timeout	-	54041355405	-	-	-	-	27
+default	13-j152-fiveon-snapshot	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	5	none	1800.13	timeout	-	52588609051	-	-	-	-	28
+default	13-j152-fiveon-snapshot	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	6	none	1800.13	timeout	-	53253237616	-	-	-	-	29
+default	13-j152-fiveon-snapshot	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	7	none	1800.12	timeout	-	65492807837	-	-	-	-	24
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	10196804504080e7107809a2e5b3bfcc	ContextModel_output_6_5_6.bul_.dimacs	0	SATISFIABLE	7.42	exit 10	ok	320966546	found	927780	119788475	4692	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	10196804504080e7107809a2e5b3bfcc	ContextModel_output_6_5_6.bul_.dimacs	1	SATISFIABLE	3.3	exit 10	ok	212643522	found	82843	11465451	437	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	10196804504080e7107809a2e5b3bfcc	ContextModel_output_6_5_6.bul_.dimacs	2	SATISFIABLE	6.61	exit 10	ok	295723914	found	730878	94545843	3722	34
+default	13-j152-fiveon-snapshot	10196804504080e7107809a2e5b3bfcc	ContextModel_output_6_5_6.bul_.dimacs	0	SATISFIABLE	108.82	exit 10	ok	4007836818	-	-	-	-	34
+default	13-j152-fiveon-snapshot	10196804504080e7107809a2e5b3bfcc	ContextModel_output_6_5_6.bul_.dimacs	1	none	1800.12	timeout	-	56446352071	-	-	-	-	34
+default	13-j152-fiveon-snapshot	10196804504080e7107809a2e5b3bfcc	ContextModel_output_6_5_6.bul_.dimacs	2	SATISFIABLE	377.22	exit 10	ok	13139381867	-	-	-	-	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	8d31ec9edeac705ffd1b23f0cc4f3256	ContextModel_output_7_3_9.bul_.dimacs	0	SATISFIABLE	2.11	exit 10	ok	123359470	found	85315	4490700	228	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	8d31ec9edeac705ffd1b23f0cc4f3256	ContextModel_output_7_3_9.bul_.dimacs	1	SATISFIABLE	2.1	exit 10	ok	122387939	found	65416	3519169	177	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	8d31ec9edeac705ffd1b23f0cc4f3256	ContextModel_output_7_3_9.bul_.dimacs	2	SATISFIABLE	2.27	exit 10	ok	125782426	found	134993	6913656	354	34
+default	13-j152-fiveon-snapshot	8d31ec9edeac705ffd1b23f0cc4f3256	ContextModel_output_7_3_9.bul_.dimacs	0	SATISFIABLE	350.15	exit 10	ok	15386664216	-	-	-	-	34
+default	13-j152-fiveon-snapshot	8d31ec9edeac705ffd1b23f0cc4f3256	ContextModel_output_7_3_9.bul_.dimacs	1	SATISFIABLE	11.18	exit 10	ok	471060277	-	-	-	-	34
+default	13-j152-fiveon-snapshot	8d31ec9edeac705ffd1b23f0cc4f3256	ContextModel_output_7_3_9.bul_.dimacs	2	SATISFIABLE	49.06	exit 10	ok	2161846164	-	-	-	-	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	8b797110ff321ee673eab1542069f192	ContextModel_output_8_4_10.bul.dimacs	0	none	1800.13	timeout	-	41506240907	interrupted	380050176	41172431362	1795141	24
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	8b797110ff321ee673eab1542069f192	ContextModel_output_8_4_10.bul.dimacs	1	none	1800.13	timeout	-	41381069299	interrupted	378894592	41047259754	1795107	26
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	8b797110ff321ee673eab1542069f192	ContextModel_output_8_4_10.bul.dimacs	2	none	1800.13	timeout	-	41440811227	interrupted	379446272	41107001682	1795102	28
+default	13-j152-fiveon-snapshot	8b797110ff321ee673eab1542069f192	ContextModel_output_8_4_10.bul.dimacs	0	none	1800.14	timeout	-	47160741763	-	-	-	-	24
+default	13-j152-fiveon-snapshot	8b797110ff321ee673eab1542069f192	ContextModel_output_8_4_10.bul.dimacs	1	none	1800.13	timeout	-	46417496942	-	-	-	-	26
+default	13-j152-fiveon-snapshot	8b797110ff321ee673eab1542069f192	ContextModel_output_8_4_10.bul.dimacs	2	none	1800.14	timeout	-	45555325220	-	-	-	-	28
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	0	SATISFIABLE	22.87	exit 10	ok	701722549	found	4072653	430541885	19162	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	1	SATISFIABLE	31.51	exit 10	ok	891160046	found	5869238	619979382	27693	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	2	SATISFIABLE	26.7	exit 10	ok	784154704	found	4854388	512974040	22829	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	3	SATISFIABLE	9.88	exit 10	ok	408254522	found	1289527	137073858	6096	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	4	SATISFIABLE	15.98	exit 10	ok	546514565	found	2600752	275333901	12237	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	5	SATISFIABLE	71.09	exit 10	ok	1781447904	found	14312329	1510267240	67353	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	6	SATISFIABLE	5.17	exit 10	ok	300192327	found	264706	29011663	1277	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	7	SATISFIABLE	15.54	exit 10	ok	534806737	found	2489735	263626073	11745	34
+default	13-j152-fiveon-snapshot	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	0	none	1800.15	timeout	-	40199802339	-	-	-	-	34
+default	13-j152-fiveon-snapshot	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	1	none	1800.13	timeout	-	39662401645	-	-	-	-	24
+default	13-j152-fiveon-snapshot	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	2	none	1800.14	timeout	-	39957120067	-	-	-	-	25
+default	13-j152-fiveon-snapshot	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	3	none	1800.14	timeout	-	39898189039	-	-	-	-	26
+default	13-j152-fiveon-snapshot	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	4	none	1800.14	timeout	-	40065750113	-	-	-	-	27
+default	13-j152-fiveon-snapshot	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	5	none	1800.14	timeout	-	39625827712	-	-	-	-	28
+default	13-j152-fiveon-snapshot	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	6	none	1800.14	timeout	-	39977144826	-	-	-	-	29
+default	13-j152-fiveon-snapshot	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	7	none	1800.12	timeout	-	47369976359	-	-	-	-	24
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	5918f1624d4dfd964227356786a4e9ec	ContextModel_output_8_4_9.bul.dimacs	0	none	1800.13	timeout	-	41004669133	interrupted	380996096	40710322704	1795743	34
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	5918f1624d4dfd964227356786a4e9ec	ContextModel_output_8_4_9.bul.dimacs	1	none	1800.13	timeout	-	40938915404	interrupted	380380672	40644568975	1795741	25
+freewalkrel	13-j194-relwalk-snapshot --freewalkrel=1	5918f1624d4dfd964227356786a4e9ec	ContextModel_output_8_4_9.bul.dimacs	2	none	1800.13	timeout	-	41011492912	interrupted	381059840	40717146483	1795702	27
+default	13-j152-fiveon-snapshot	5918f1624d4dfd964227356786a4e9ec	ContextModel_output_8_4_9.bul.dimacs	0	none	1800.14	timeout	-	43728438949	-	-	-	-	34
+default	13-j152-fiveon-snapshot	5918f1624d4dfd964227356786a4e9ec	ContextModel_output_8_4_9.bul.dimacs	1	none	1800.14	timeout	-	43765156979	-	-	-	-	25
+default	13-j152-fiveon-snapshot	5918f1624d4dfd964227356786a4e9ec	ContextModel_output_8_4_9.bul.dimacs	2	none	1800.14	timeout	-	42842976960	-	-	-	-	27
+freewalkrel_committed	13-j196-relwalk-snapshot --freewalkrel=1	a811388cc92def6ef2d639dc062d456c	ContextModel_output_6_3_8.bul_.dimacs	0	SATISFIABLE	7.38	exit 10	ok	198920577	found	2793758	116870633	6003	35
+freewalkrel_committed	13-j196-relwalk-snapshot --freewalkrel=1	a811388cc92def6ef2d639dc062d456c	ContextModel_output_6_3_8.bul_.dimacs	1	SATISFIABLE	7.06	exit 10	ok	192995907	found	2651936	110945963	5707	28
+freewalkrel_committed	13-j196-relwalk-snapshot --freewalkrel=1	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	0	SATISFIABLE	3.44	exit 10	ok	151193426	found	444137	35147313	1539	28
+freewalkrel_committed	13-j196-relwalk-snapshot --freewalkrel=1	b157aeb75aec9158fed9e16d7fd2da57	ContextModel_output_6_4_6.bul_.dimacs	1	SATISFIABLE	5.33	exit 10	ok	194806022	found	1001367	78759909	3459	28
+freewalkrel_committed	13-j196-relwalk-snapshot --freewalkrel=1	10196804504080e7107809a2e5b3bfcc	ContextModel_output_6_5_6.bul_.dimacs	0	SATISFIABLE	7.69	exit 10	ok	320966546	found	927780	119788475	4679	34
+freewalkrel_committed	13-j196-relwalk-snapshot --freewalkrel=1	10196804504080e7107809a2e5b3bfcc	ContextModel_output_6_5_6.bul_.dimacs	1	SATISFIABLE	3.43	exit 10	ok	212643522	found	82843	11465451	437	34
+freewalkrel_committed	13-j196-relwalk-snapshot --freewalkrel=1	8d31ec9edeac705ffd1b23f0cc4f3256	ContextModel_output_7_3_9.bul_.dimacs	0	SATISFIABLE	2.17	exit 10	ok	123359470	found	85315	4490700	227	28
+freewalkrel_committed	13-j196-relwalk-snapshot --freewalkrel=1	8d31ec9edeac705ffd1b23f0cc4f3256	ContextModel_output_7_3_9.bul_.dimacs	1	SATISFIABLE	2.11	exit 10	ok	122387939	found	65416	3519169	176	34
+freewalkrel_committed	13-j196-relwalk-snapshot --freewalkrel=1	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	0	SATISFIABLE	23.26	exit 10	ok	701722549	found	4072653	430541885	19248	29
+freewalkrel_committed	13-j196-relwalk-snapshot --freewalkrel=1	deef4e5f8bf88393cea9589dff97d70c	ContextModel_output_8_4_8.bul_.dimacs	1	SATISFIABLE	31.77	exit 10	ok	891160046	found	5869238	619979382	27732	35
