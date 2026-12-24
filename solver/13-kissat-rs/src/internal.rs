@@ -368,6 +368,7 @@ pub struct Solver {
     pub enumer: crate::structenum::State, // not in kissat: the input enumeration (src/structenum.rs)
     pub freewalk: crate::freewalk::FreeWalk, // not in kissat: the free-choice walk (src/freewalk.rs)
     pub weigh: crate::structweigh::Weigh, // not in kissat: the weighing-puzzle pass (src/structweigh.rs)
+    pub relwalk: crate::freewalkrel::RelWalk, // not in kissat: the walk over equivalence relations (src/freewalkrel.rs)
     pub control: crate::control::Control, // not in kissat: control words (src/control.rs)
     pub roles: crate::roles::Roles, // not in kissat: decisions counted by role (src/roles.rs)
     pub guide: crate::guide::Guide, // not in kissat: nudges toward the real unknowns (src/guide.rs)
@@ -606,6 +607,7 @@ pub fn print_statistics(solver: &mut Solver) {
     crate::cuts::report(solver);
     // Not in kissat: the free-choice walk's exit line; nothing when it is off
     crate::freewalk::report(solver);
+    crate::freewalkrel::report(solver);
     // Not in kissat: the control decisions' exit line; nothing when off
     crate::control::report(solver);
     // Not in kissat: the decisions counted by role; nothing when off

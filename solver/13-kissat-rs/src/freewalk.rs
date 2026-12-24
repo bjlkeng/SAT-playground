@@ -2392,8 +2392,9 @@ pub fn report(solver: &Solver) {
         return;
     }
     let fw = &solver.freewalk;
-    // (a model in the slot may be the weighing pass's, src/structweigh.rs)
-    let status = if fw.model.is_some() && !solver.weigh.built {
+    // (a model in the slot may be the weighing pass's, src/structweigh.rs,
+    // or the walk over relations', src/freewalkrel.rs)
+    let status = if fw.model.is_some() && !solver.weigh.built && !solver.relwalk.built {
         "found"
     } else if fw.refused > 0 {
         "refused"

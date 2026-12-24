@@ -1479,6 +1479,17 @@ fn free_choices(solver: &mut Solver, formula: &Formula, lits: &[i32], refuted: b
         }
         return;
     }
+    // not in kissat (src/freewalkrel.rs, bead SAT-playground-d96.102): the
+    // walk over equivalence relations, where the free-choice walk runs
+    // first. With a model built and checked the reading and the walk are
+    // not run; in every other case they run as without the option
+    if solver.options.freewalkrel != 0 && solver.options.freewalk == 1 && crate::freewalkrel::run(solver, formula, lits, stop_ref) {
+        if solver.options.freeread != 0 {
+            println!("c freeread status=skipped (the walk over relations built a model)");
+        }
+        crate::freewalk::unread(solver, "skipped");
+        return;
+    }
     let own = cap((solver.options.freereadticks as u64).saturating_mul(1000), solver);
     let before = solver.statistics.ticks;
     let started = std::time::Instant::now();

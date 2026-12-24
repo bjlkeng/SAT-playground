@@ -86,6 +86,7 @@ pub mod cardread;
 pub mod gridread;
 pub mod freeread;
 pub mod freewalk;
+pub mod freewalkrel;
 pub mod gauss;
 pub mod cuts;
 pub mod structenum;

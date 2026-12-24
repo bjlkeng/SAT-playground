@@ -333,6 +333,25 @@ kissat_options! {
     (freewalkcands, 16, 1, 1024, "free-choice walk candidates a step"),
     (freewalknoise, 50, 0, 1000, "free-choice walk random moves (per mille)"),
     (freewalkphase, 575_000, 0, i32::MAX, "free-choice walk phase length (K, 0 weighted only)"),
+    // Not in kissat (2026-12-23, bead SAT-playground-d96.102; README, "A
+    // walk over equivalence relations"; src/freewalkrel.rs): off by
+    // default. Before the free-choice reading, where the walk runs first
+    // (freewalk=1): variables "these two elements are in the same class"
+    // with their transitivity clauses are read as equivalence relations
+    // (the social golfer formulas written as relations between players, a
+    // relation a week), the class size is the one divisor of the number of
+    // elements for which unit propagation computes every other variable
+    // from the classes, and a walk that exchanges two elements of two
+    // classes looks for a state with no clause "not both pairs" false; a
+    // model is checked against every clause of the input before it is
+    // answered. It derives nothing. freewalkrelreadticks is the most work
+    // of the reading; the walk has the budget of a free-choice walk that
+    // read a table (freewalkswapticks; freewalkticks when that is 0) and
+    // its tabu tenure (freewalkswaptenure). Where no relation is read the
+    // search is the one without the option, with the work clock higher by
+    // the reading's work exactly.
+    (freewalkrel, 0, 0, 1, "walk over equivalence relations before the search"),
+    (freewalkrelreadticks, 100_000, 0, i32::MAX, "walk over relations reading work limit (K)"),
     (freewalkshare, 250, 1, 990, "free-choice walk share of the work (per mille)"),
     (freewalksmooth, 3, 0, 1_000_000, "free-choice walk weight smoothing interval"),
     (freewalksteps, 0, 0, i32::MAX, "free-choice walk step limit (0 none)"),
@@ -1322,7 +1341,8 @@ mod tests {
         // structpartsequiv, structpartsequivticks (2026-12-23, bead d96.94)
         // structtensor, structtensorclauses, structtensorticks (2026-12-23,
         // bead d96.53)
-        assert_eq!(OPTION_TABLE.len(), 158 + 146);
+        // freewalkrel, freewalkrelreadticks (2026-12-23, bead d96.102)
+        assert_eq!(OPTION_TABLE.len(), 158 + 148);
     }
 
     #[test]
