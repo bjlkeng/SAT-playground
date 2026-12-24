@@ -71,3 +71,86 @@ r1	feature_ablation.py	Break_unsat_18_31	1	base		TIMEOUT	1800.016	16432119	55418
 r1	feature_ablation.py	Break_unsat_18_31	1	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	3.801	0	154847039	ok	refuted		31	36	4	32	51413		4419154
 r1	feature_ablation.py	Break_unsat_18_31	2	base		TIMEOUT	1800.019	17849979	60569972637	skip									
 r1	feature_ablation.py	Break_unsat_18_31	2	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	3.852	0	154847039	ok	refuted		31	36	4	32	51413		4419154
+r2	feature_ablation.py	Break_18_32	0	base		TIMEOUT	1800.031	14696387	49373547652	skip									
+r2	feature_ablation.py	Break_18_32	0	pairs	--structrelax=1 --structrelaxtight=1	TIMEOUT	1800.035	27559324	52328109005	skip	tight	derived	32	36	4	32	56959	4338	4583364
+r2	feature_ablation.py	Break_18_32	0	patterns	--structrelax=1 --structrelaxtight=2	TIMEOUT	1800.024	31120911	54686212048	skip	tight	derived	32	36	4	32	58192	6286	4596565
+r2	feature_ablation.py	Break_18_32	1	base		TIMEOUT	1800.038	16544005	50708699120	skip									
+r2	feature_ablation.py	Break_18_32	1	pairs	--structrelax=1 --structrelaxtight=1	TIMEOUT	1800.045	26056896	50159974952	skip	tight	derived	32	36	4	32	56959	4338	4583364
+r2	feature_ablation.py	Break_18_32	1	patterns	--structrelax=1 --structrelaxtight=2	TIMEOUT	1800.034	31217442	56946326444	skip	tight	derived	32	36	4	32	58192	6286	4596565
+r2	feature_ablation.py	Break_18_32	2	base		TIMEOUT	1800.037	16193488	51004368186	skip									
+r2	feature_ablation.py	Break_18_32	2	pairs	--structrelax=1 --structrelaxtight=1	SATISFIABLE	179.779	3458722	5769112106	ok	tight	derived	32	36	4	32	56959	4338	4583364
+r2	feature_ablation.py	Break_18_32	2	patterns	--structrelax=1 --structrelaxtight=2	TIMEOUT	1800.032	32842186	58523124876	skip	tight	derived	32	36	4	32	58192	6286	4596565
+r2	feature_ablation.py	Break_18_32	3	base		TIMEOUT	1800.048	15477075	50120292193	skip									
+r2	feature_ablation.py	Break_18_32	3	pairs	--structrelax=1 --structrelaxtight=1	TIMEOUT	1800.040	27909817	51594177684	skip	tight	derived	32	36	4	32	56959	4338	4583364
+r2	feature_ablation.py	Break_18_32	3	patterns	--structrelax=1 --structrelaxtight=2	TIMEOUT	1800.035	29099196	54561947160	skip	tight	derived	32	36	4	32	58192	6286	4596565
+r2	feature_ablation.py	Break_18_32	4	base		TIMEOUT	1800.015	15431300	50195487953	skip									
+r2	feature_ablation.py	Break_18_32	4	pairs	--structrelax=1 --structrelaxtight=1	TIMEOUT	1800.017	31757547	56298411617	skip	tight	derived	32	36	4	32	56959	4338	4583364
+r2	feature_ablation.py	Break_18_32	4	patterns	--structrelax=1 --structrelaxtight=2	TIMEOUT	1800.018	31083719	56347002513	skip	tight	derived	32	36	4	32	58192	6286	4596565
+r2	feature_ablation.py	Break_18_32	5	base		TIMEOUT	1800.017	16893859	52927052419	skip									
+r2	feature_ablation.py	Break_18_32	5	pairs	--structrelax=1 --structrelaxtight=1	TIMEOUT	1800.022	28712323	52663029839	skip	tight	derived	32	36	4	32	56959	4338	4583364
+r2	feature_ablation.py	Break_18_32	5	patterns	--structrelax=1 --structrelaxtight=2	TIMEOUT	1800.016	31516254	58296737876	skip	tight	derived	32	36	4	32	58192	6286	4596565
+r2	feature_ablation.py	Break_18_32	6	base		TIMEOUT	1800.018	16945876	53370452678	skip									
+r2	feature_ablation.py	Break_18_32	6	pairs	--structrelax=1 --structrelaxtight=1	SATISFIABLE	803.397	13155490	24134927030	ok	tight	derived	32	36	4	32	56959	4338	4583364
+r2	feature_ablation.py	Break_18_32	6	patterns	--structrelax=1 --structrelaxtight=2	TIMEOUT	1800.018	32885939	57667432925	skip	tight	derived	32	36	4	32	58192	6286	4596565
+r2	feature_ablation.py	Break_18_32	7	base		TIMEOUT	1800.021	16068878	53243760849	skip									
+r2	feature_ablation.py	Break_18_32	7	pairs	--structrelax=1 --structrelaxtight=1	TIMEOUT	1800.024	27806011	52772442334	skip	tight	derived	32	36	4	32	56959	4338	4583364
+r2	feature_ablation.py	Break_18_32	7	patterns	--structrelax=1 --structrelaxtight=2	SATISFIABLE	925.370	18169063	30745836101	ok	tight	derived	32	36	4	32	58192	6286	4596565
+r2-more	more.py	Break_18_32	8	base		TIMEOUT	1800.0	16550569	51895282687	skip									
+r2-more	more.py	Break_18_32	8	pairs	--structrelax=1 --structrelaxtight=1	SATISFIABLE	1274.0	20537717	37931780238	ok	tight	derived						4338	4583364
+r2-more	more.py	Break_18_32	8	patterns	--structrelax=1 --structrelaxtight=2	TIMEOUT	1800.0	32849379	57901795821	skip	tight	derived						6286	4596565
+r2-more	more.py	Break_18_32	8	tfile	(no option; the clauses of mode 2 written into the file by script)	TIMEOUT	1800.0	33963452	58904381137	skip									
+r2-more	more.py	Break_18_32	9	base		TIMEOUT	1800.0	16975258	52589274064	skip									
+r2-more	more.py	Break_18_32	9	pairs	--structrelax=1 --structrelaxtight=1	TIMEOUT	1800.1	25963939	50548846202	skip	tight	derived						4338	4583364
+r2-more	more.py	Break_18_32	9	patterns	--structrelax=1 --structrelaxtight=2	TIMEOUT	1800.0	31309099	55845336079	skip	tight	derived						6286	4596565
+r2-more	more.py	Break_18_32	9	tfile	(no option; the clauses of mode 2 written into the file by script)	SATISFIABLE	334.3	6623809	10766633713	ok									
+r2-more	more.py	Break_18_32	10	base		TIMEOUT	1800.0	18466343	54619220649	skip									
+r2-more	more.py	Break_18_32	10	pairs	--structrelax=1 --structrelaxtight=1	TIMEOUT	1800.0	27719057	53234635334	skip	tight	derived						4338	4583364
+r2-more	more.py	Break_18_32	10	patterns	--structrelax=1 --structrelaxtight=2	TIMEOUT	1800.0	30241077	53878714929	skip	tight	derived						6286	4596565
+r2-more	more.py	Break_18_32	10	tfile	(no option; the clauses of mode 2 written into the file by script)	SATISFIABLE	1263.3	23433839	39814113650	ok									
+r2-more	more.py	Break_18_32	11	base		TIMEOUT	1800.0	15798236	52347832977	skip									
+r2-more	more.py	Break_18_32	11	pairs	--structrelax=1 --structrelaxtight=1	TIMEOUT	1800.0	28552821	53347425438	skip	tight	derived						4338	4583364
+r2-more	more.py	Break_18_32	11	patterns	--structrelax=1 --structrelaxtight=2	TIMEOUT	1800.0	31806646	57326328668	skip	tight	derived						6286	4596565
+r2-more	more.py	Break_18_32	11	tfile	(no option; the clauses of mode 2 written into the file by script)	TIMEOUT	1800.0	31478860	56163397345	skip									
+r2-more	more.py	Break_18_32	12	base		TIMEOUT	1800.0	16144834	51102952115	skip									
+r2-more	more.py	Break_18_32	12	pairs	--structrelax=1 --structrelaxtight=1	TIMEOUT	1800.0	27405123	51540228424	skip	tight	derived						4338	4583364
+r2-more	more.py	Break_18_32	12	patterns	--structrelax=1 --structrelaxtight=2	SATISFIABLE	1203.9	22444211	38503049589	ok	tight	derived						6286	4596565
+r2-more	more.py	Break_18_32	12	tfile	(no option; the clauses of mode 2 written into the file by script)	SATISFIABLE	773.5	14373373	24356989969	ok									
+r2-more	more.py	Break_18_32	13	base		TIMEOUT	1800.0	17221943	51700720196	skip									
+r2-more	more.py	Break_18_32	13	pairs	--structrelax=1 --structrelaxtight=1	TIMEOUT	1800.0	27373472	53704896107	skip	tight	derived						4338	4583364
+r2-more	more.py	Break_18_32	13	patterns	--structrelax=1 --structrelaxtight=2	TIMEOUT	1800.0	30763827	54693548360	skip	tight	derived						6286	4596565
+r2-more	more.py	Break_18_32	13	tfile	(no option; the clauses of mode 2 written into the file by script)	TIMEOUT	1800.0	30298704	55907094918	skip									
+r2-more	more.py	Break_18_32	14	base		TIMEOUT	1800.0	16609533	51971603402	skip									
+r2-more	more.py	Break_18_32	14	pairs	--structrelax=1 --structrelaxtight=1	TIMEOUT	1800.0	28382401	52226882617	skip	tight	derived						4338	4583364
+r2-more	more.py	Break_18_32	14	patterns	--structrelax=1 --structrelaxtight=2	SATISFIABLE	1029.9	19588591	33083511331	ok	tight	derived						6286	4596565
+r2-more	more.py	Break_18_32	14	tfile	(no option; the clauses of mode 2 written into the file by script)	TIMEOUT	1800.0	32649809	58102210173	skip									
+r2-more	more.py	Break_18_32	15	base		TIMEOUT	1800.0	17856554	54271451610	skip									
+r2-more	more.py	Break_18_32	15	pairs	--structrelax=1 --structrelaxtight=1	TIMEOUT	1800.0	31223715	55294596864	skip	tight	derived						4338	4583364
+r2-more	more.py	Break_18_32	15	patterns	--structrelax=1 --structrelaxtight=2	TIMEOUT	1800.0	29659575	55841944125	skip	tight	derived						6286	4596565
+r2-more	more.py	Break_18_32	15	tfile	(no option; the clauses of mode 2 written into the file by script)	SATISFIABLE	463.4	9142561	15337522507	ok									
+r3	feature_ablation.py	Break_04_04	0	base		SATISFIABLE	0.048	0	1017357	ok									
+r3	feature_ablation.py	Break_04_04	0	pairs	--structrelax=1 --structrelaxtight=1	SATISFIABLE	0.047	0	1035891	ok	tight	derived	4	8	4	4	454	12	18530
+r3	feature_ablation.py	Break_04_04	0	patterns	--structrelax=1 --structrelaxtight=2	SATISFIABLE	0.051	0	1036634	ok	tight	derived	4	8	4	4	511	112	19273
+r3	feature_ablation.py	Break_04_04	1	base		SATISFIABLE	0.036	0	1017357	ok									
+r3	feature_ablation.py	Break_04_04	1	pairs	--structrelax=1 --structrelaxtight=1	SATISFIABLE	0.052	0	1035891	ok	tight	derived	4	8	4	4	454	12	18530
+r3	feature_ablation.py	Break_04_04	1	patterns	--structrelax=1 --structrelaxtight=2	SATISFIABLE	0.048	0	1036634	ok	tight	derived	4	8	4	4	511	112	19273
+r3	feature_ablation.py	Break_04_04	2	base		SATISFIABLE	0.047	0	1017357	ok									
+r3	feature_ablation.py	Break_04_04	2	pairs	--structrelax=1 --structrelaxtight=1	SATISFIABLE	0.047	0	1035891	ok	tight	derived	4	8	4	4	454	12	18530
+r3	feature_ablation.py	Break_04_04	2	patterns	--structrelax=1 --structrelaxtight=2	SATISFIABLE	0.052	0	1036634	ok	tight	derived	4	8	4	4	511	112	19273
+r3	feature_ablation.py	Break_triple_12_20	0	base		SATISFIABLE	27.619	393949	1091788799	ok									
+r3	feature_ablation.py	Break_triple_12_20	0	pairs	--structrelax=1 --structrelaxtight=1	SATISFIABLE	6.561	56786	294694414	ok	tight	derived	20	24	4	20	16819	1092	996095
+r3	feature_ablation.py	Break_triple_12_20	0	patterns	--structrelax=1 --structrelaxtight=2	SATISFIABLE	8.327	77783	357024054	ok	tight	derived	20	24	4	20	17356	1960	1001999
+r3	feature_ablation.py	Break_triple_12_20	1	base		SATISFIABLE	36.257	519775	1337050152	ok									
+r3	feature_ablation.py	Break_triple_12_20	1	pairs	--structrelax=1 --structrelaxtight=1	SATISFIABLE	6.752	55796	301449709	ok	tight	derived	20	24	4	20	16819	1092	996095
+r3	feature_ablation.py	Break_triple_12_20	1	patterns	--structrelax=1 --structrelaxtight=2	SATISFIABLE	6.514	51240	290325192	ok	tight	derived	20	24	4	20	17356	1960	1001999
+r3	feature_ablation.py	Break_triple_12_20	2	base		SATISFIABLE	45.735	678073	1694802027	ok									
+r3	feature_ablation.py	Break_triple_12_20	2	pairs	--structrelax=1 --structrelaxtight=1	SATISFIABLE	16.152	234238	636636683	ok	tight	derived	20	24	4	20	16819	1092	996095
+r3	feature_ablation.py	Break_triple_12_20	2	patterns	--structrelax=1 --structrelaxtight=2	SATISFIABLE	9.684	105622	411808647	ok	tight	derived	20	24	4	20	17356	1960	1001999
+r3	feature_ablation.py	Break_triple_20_36	0	base		TIMEOUT	1800.025	13843957	49327992695	skip									
+r3	feature_ablation.py	Break_triple_20_36	0	pairs	--structrelax=1 --structrelaxtight=1	TIMEOUT	1800.034	26151944	53013591985	skip	tight	derived	36	40	4	36	78495	6140	6903353
+r3	feature_ablation.py	Break_triple_20_36	0	patterns	--structrelax=1 --structrelaxtight=2	TIMEOUT	1800.022	24573773	53375041579	skip	tight	derived	36	40	4	36	80024	8544	6919639
+r3	feature_ablation.py	Break_triple_20_36	1	base		TIMEOUT	1800.022	13599525	48341278973	skip									
+r3	feature_ablation.py	Break_triple_20_36	1	pairs	--structrelax=1 --structrelaxtight=1	TIMEOUT	1800.017	23659645	51800805274	skip	tight	derived	36	40	4	36	78495	6140	6903353
+r3	feature_ablation.py	Break_triple_20_36	1	patterns	--structrelax=1 --structrelaxtight=2	TIMEOUT	1800.023	25566836	53213042074	skip	tight	derived	36	40	4	36	80024	8544	6919639
+r3	feature_ablation.py	Break_triple_20_36	2	base		TIMEOUT	1800.022	14065475	49103214365	skip									
+r3	feature_ablation.py	Break_triple_20_36	2	pairs	--structrelax=1 --structrelaxtight=1	TIMEOUT	1800.020	25598112	54405095077	skip	tight	derived	36	40	4	36	78495	6140	6903353
+r3	feature_ablation.py	Break_triple_20_36	2	patterns	--structrelax=1 --structrelaxtight=2	TIMEOUT	1800.019	23824211	52369750199	skip	tight	derived	36	40	4	36	80024	8544	6919639

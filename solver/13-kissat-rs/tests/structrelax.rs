@@ -17,6 +17,13 @@
 //! own work and by nothing else); with the option off there is no line; the
 //! work limit cuts the pass at any point without harm; short of memory the
 //! pass steps aside; a proof that cannot be written is no refutation.
+//!
+//! A budget equal to what the rows need (`--structrelaxtight`, 1 or 2): the
+//! pass hands clauses to the search, each a kept line of the stage's VeriPB
+//! file; the model printed is over the file's variables and satisfies the
+//! file; a formula that the search then refutes passes both stages of the
+//! gate; a changed clause among those handed over fails it; a cut, a proof
+//! that cannot be written or a lack of memory hands over nothing.
 
 mod common;
 
@@ -258,6 +265,32 @@ fn toy_unit_inside(k: usize) -> Enc {
     enc
 }
 
+/// n rows, each a chain of `len` + 1 variables in which neighbours differ
+/// unless the relaxation literal between them is true. The first variables of
+/// two rows are never both true, and neither are the second ones; at most
+/// n - 2 of the relaxation literals are true. The patterns fall into two
+/// sets, so the budget equals the bound, and no two relaxation literals of a
+/// row can both be true: n len (len - 1) / 2 two-literal clauses for the
+/// search from a formula of about 9 n len clauses.
+fn toy_long_rows(n: usize, len: usize, net: Net) -> Enc {
+    let mut enc = Enc::default();
+    let x: Vec<Vec<i64>> = (0..n).map(|_| enc.vars(len + 1)).collect();
+    let b: Vec<Vec<i64>> = (0..n).map(|_| enc.vars(len)).collect();
+    for r in 0..n {
+        for i in 0..len {
+            enc.add(&[b[r][i], x[r][i], x[r][i + 1]]);
+            enc.add(&[b[r][i], -x[r][i], -x[r][i + 1]]);
+        }
+        for s in 0..r {
+            enc.add(&[-x[r][0], -x[s][0]]);
+            enc.add(&[-x[r][1], -x[s][1]]);
+        }
+    }
+    let all: Vec<i64> = b.iter().flatten().copied().collect();
+    budget(&mut enc, &all, n - 2, net);
+    enc
+}
+
 /// A double round robin of n teams in 2 (n - 1) rounds, written the way the
 /// break files are: g(i,j,r) "i plays j at home in round r", h(t,r) "t is at
 /// home in round r", b(t,r) "t plays at the same kind of venue in rounds r
@@ -374,6 +407,10 @@ fn shuffled(enc: &Enc, seed: u64) -> Enc {
     }
     Enc { nv: enc.nv, c: out }
 }
+
+/// Nothing is handed to the search at a budget equal to the bound: the pass
+/// that refutes, and nothing more.
+const BARE: &str = "--structrelaxtight=0";
 
 struct Outcome {
     stdout: String,
@@ -574,7 +611,7 @@ fn rows_short_of_their_budget_are_refuted_with_a_checked_proof_and_the_rest_is_l
         let cnf = fx.path(&format!("toy{}.cnf", n));
         write_cnf(&cnf, enc.nv as usize, &enc.c);
         let proof = fx.path(&format!("toy{}.drat", n));
-        let o = solve(&cnf, &["--structrelax=1"], true, with_proof(&proof));
+        let o = solve(&cnf, &["--structrelax=1", BARE], true, with_proof(&proof));
         match want {
             Ok(found) => {
                 assert_refuted(&o, &cnf, &proof, what);
@@ -592,7 +629,7 @@ fn rows_short_of_their_budget_are_refuted_with_a_checked_proof_and_the_rest_is_l
         // with the shipped defaults around it: the same answer, and whatever
         // refuted it is accepted by the gate
         let proof = fx.path(&format!("toy{}.shipped.drat", n));
-        let o = solve(&cnf, &["--structrelax=1"], false, with_proof(&proof));
+        let o = solve(&cnf, &["--structrelax=1", BARE], false, with_proof(&proof));
         assert!(o.line().is_some(), "{}: no line with the shipped defaults", what);
         if want.is_ok() {
             assert_eq!((o.answer(), o.code), ("UNSATISFIABLE", 20), "{}, the shipped defaults", what);
@@ -675,7 +712,7 @@ fn renamed_copies_come_out_the_same() {
             let cnf = fx.path(&format!("{}{}.cnf", name, seed));
             write_cnf(&cnf, dressed.nv as usize, &dressed.c);
             let proof = fx.path(&format!("{}{}.drat", name, seed));
-            let o = solve(&cnf, &["--structrelax=1"], true, with_proof(&proof));
+            let o = solve(&cnf, &["--structrelax=1", BARE], true, with_proof(&proof));
             assert_refuted(&o, &cnf, &proof, &what);
             assert_eq!(o.found(), found, "{}", what);
         }
@@ -692,7 +729,7 @@ fn a_tampered_proof_fails_the_gate() {
     let cnf = fx.path("toy.cnf");
     write_cnf(&cnf, enc.nv as usize, &enc.c);
     let proof = fx.path("toy.drat");
-    let o = solve(&cnf, &["--structrelax=1"], true, with_proof(&proof));
+    let o = solve(&cnf, &["--structrelax=1", BARE], true, with_proof(&proof));
     assert_refuted(&o, &cnf, &proof, "five rows, budget 2");
     let mut other = enc.c.clone();
     let k = other.iter().position(|c| c.len() == 1).expect("the budget's unit clause");
@@ -737,7 +774,7 @@ fn a_decline_is_the_same_search() {
             for proof in [None, Some(fx.path("case.drat"))] {
                 let here = format!("{} ({}, {})", what, if stock { "the pass alone" } else { "the shipped defaults" }, if proof.is_some() { "with a proof file" } else { "no proof file" });
                 let limits = proof.as_deref().map_or(Limits::default(), with_proof);
-                let on = solve(&cnf, &["--structrelax=1"], stock, limits);
+                let on = solve(&cnf, &["--structrelax=1", BARE], stock, limits);
                 let off = solve(&cnf, &[], stock, limits);
                 assert!(off.line().is_none(), "{}", here);
                 assert_eq!(on.field("status"), *status, "{}: {:?}", here, on.line());
@@ -749,7 +786,7 @@ fn a_decline_is_the_same_search() {
                 }
                 assert!(work > 0, "{}: the pass's work is counted", here);
                 // cut at half its work: still the same search
-                let cut = solve(&cnf, &["--structrelax=1", &format!("--structrelaxticks={}", work / 2000)], stock, limits);
+                let cut = solve(&cnf, &["--structrelax=1", BARE, &format!("--structrelaxticks={}", work / 2000)], stock, limits);
                 if work >= 2000 {
                     assert_eq!(cut.field("status"), "limit", "{}: {:?}", here, cut.line());
                 }
@@ -764,7 +801,7 @@ fn a_decline_is_the_same_search() {
     common::php(6, &php);
     for (cnf, name) in [(&random, "random 3-SAT"), (&php, "seven pigeons in six holes")] {
         for stock in [true, false] {
-            let on = solve(cnf, &["--structrelax=1"], stock, Limits::default());
+            let on = solve(cnf, &["--structrelax=1", BARE], stock, Limits::default());
             let off = solve(cnf, &[], stock, Limits::default());
             let here = format!("{} (stock {})", name, stock);
             assert!(matches!(on.field("status").as_str(), "none" | "skipped"), "{}: {:?}", here, on.line());
@@ -795,7 +832,7 @@ fn where_the_stage_does_not_run_the_pass_says_so_and_stays_out() {
     for (extra, limits, line) in cases {
         for stock in [true, false] {
             let here = format!("{:?} (stock {})", extra, stock);
-            let mut options: Vec<&str> = vec!["--structrelax=1"];
+            let mut options: Vec<&str> = vec!["--structrelax=1", BARE];
             options.extend_from_slice(extra);
             let on = solve(&cnf, &options, stock, limits);
             let off = solve(&cnf, extra, stock, limits);
@@ -808,7 +845,7 @@ fn where_the_stage_does_not_run_the_pass_says_so_and_stays_out() {
     // pairwise: the matching pass of the shipped defaults refutes them)
     let php = fx.path("php.cnf");
     common::php(4, &php);
-    let o = solve(&php, &["--structrelax=1"], false, with);
+    let o = solve(&php, &["--structrelax=1", BARE], false, with);
     assert!(o.stdout.lines().any(|l| l == "c structrelax status=skipped where=refuted-before"), "{:?}\n{}", o.line(), o.stdout);
     assert_eq!(gate(&php, &proof), "ok");
 }
@@ -816,16 +853,18 @@ fn where_the_stage_does_not_run_the_pass_says_so_and_stays_out() {
 #[test]
 fn the_work_limit_cuts_the_pass_at_any_point() {
     let fx = Fixture::new("relax-sweep");
-    for (name, enc, whole, stop) in [
-        ("six teams, budget 7", toy_break(6, 7, Net::Sort3, false), "refuted", "--conflicts=2000"),
-        ("four teams, budget 4", toy_break(4, 4, Net::Totalizer, false), "tight", "--conflicts=1000000"),
+    for (name, enc, whole, stop, tight) in [
+        ("six teams, budget 7", toy_break(6, 7, Net::Sort3, false), "refuted", "--conflicts=2000", BARE),
+        ("four teams, budget 4", toy_break(4, 4, Net::Totalizer, false), "tight", "--conflicts=1000000", BARE),
+        ("four teams, budget 4, clauses for the search", toy_break(4, 4, Net::Sort3, false), "tight", "--conflicts=1000000", "--structrelaxtight=2"),
     ] {
         let what = name.to_string();
         let cnf = fx.path("sweep.cnf");
         write_cnf(&cnf, enc.nv as usize, &enc.c);
         let proof = fx.path("sweep.drat");
-        let free = solve(&cnf, &["--structrelax=1", stop], true, with_proof(&proof));
+        let free = solve(&cnf, &["--structrelax=1", tight, stop], true, with_proof(&proof));
         assert_eq!(free.field("status"), whole, "{}: {:?}", what, free.line());
+        assert_eq!(free.field("where") == "derived", tight != BARE, "{}: {:?}", what, free.line());
         let full = free.number("work");
         assert!(full >= 3000, "{}: a toy of {} ticks is too small for this sweep", what, full);
         let fields = free.line().unwrap();
@@ -837,7 +876,7 @@ fn the_work_limit_cuts_the_pass_at_any_point() {
         let top = full / 1000 + 2;
         let mut whole_from: Option<u64> = None;
         for limit in 0..=top {
-            let o = solve(&cnf, &["--structrelax=1", stop, &format!("--structrelaxticks={}", limit)], true, with_proof(&proof));
+            let o = solve(&cnf, &["--structrelax=1", tight, stop, &format!("--structrelaxticks={}", limit)], true, with_proof(&proof));
             let here = format!("{}: a limit of {}K (the pass takes {})", what, limit, full);
             assert!(o.number("work") <= limit * 1000, "{}: the pass ran to {}", here, o.number("work"));
             match o.field("status").as_str() {
@@ -854,6 +893,9 @@ fn the_work_limit_cuts_the_pass_at_any_point() {
                 status => {
                     assert_eq!(status, whole, "{}: {:?}", here, o.line());
                     assert_eq!(o.line().unwrap(), fields, "{}: every count of the whole run", here);
+                    if whole == "tight" {
+                        assert_model(&o, &enc.c, &here);
+                    }
                     whole_from.get_or_insert(limit);
                 }
             }
@@ -864,7 +906,7 @@ fn the_work_limit_cuts_the_pass_at_any_point() {
         let step = (full / 23).max(1);
         let mut ticks = 0;
         while ticks <= full + step {
-            let o = solve(&cnf, &["--structrelax=1", stop], true, Limits { ticks: Some(ticks), proof: with_proof(&proof).proof, ..Limits::default() });
+            let o = solve(&cnf, &["--structrelax=1", tight, stop], true, Limits { ticks: Some(ticks), proof: with_proof(&proof).proof, ..Limits::default() });
             let here = format!("{}: a tick limit of {} (the pass takes {})", what, ticks, full);
             assert!(o.number("work") <= ticks, "{}: the pass ran to {}", here, o.number("work"));
             // (at exactly `full` ticks either: the units below a tick)
@@ -872,6 +914,7 @@ fn the_work_limit_cuts_the_pass_at_any_point() {
                 assert_eq!(o.line().unwrap(), fields, "{}", here);
             } else {
                 assert_eq!(o.field("status"), "limit", "{}: {:?}", here, o.line());
+                assert!(!o.stdout.contains("derived clause"), "{}: a clause handed over by a pass that was cut", here);
                 assert!(o.code != 20 || whole == "refuted", "{}: a refutation of a formula with a model", here);
                 if o.code == 10 {
                     assert_model(&o, &enc.c, &here);
@@ -888,13 +931,13 @@ fn with_no_proof_file_the_pass_refutes_by_its_own_check() {
     for enc in [toy_rows(7, 3, Net::Sort3), toy_break(4, 3, Net::Counter, true), toy_break(6, 7, Net::Totalizer, false)] {
         let cnf = fx.path("toy.cnf");
         write_cnf(&cnf, enc.nv as usize, &enc.c);
-        let o = solve(&cnf, &["--structrelax=1"], true, Limits::default());
+        let o = solve(&cnf, &["--structrelax=1", BARE], true, Limits::default());
         assert_eq!((o.field("status"), o.field("proof_lines")), ("refuted".to_string(), "0".to_string()), "{:?}", o.line());
         assert_eq!((o.answer(), o.code), ("UNSATISFIABLE", 20));
         // the same counts as with a proof file, and the same work: the
         // proof's lines are counted and paid for either way
         let proof = fx.path("toy.drat");
-        let p = solve(&cnf, &["--structrelax=1"], true, with_proof(&proof));
+        let p = solve(&cnf, &["--structrelax=1", BARE], true, with_proof(&proof));
         for name in ["units", "ternary", "candidates", "walked", "budgets", "inputs", "heads", "nodes", "chains", "floor", "budget", "split", "rows", "sets", "bound", "probes", "cases"] {
             assert_eq!(o.field(name), p.field(name), "{}", name);
         }
@@ -912,11 +955,11 @@ fn a_proof_that_cannot_be_written_is_no_refutation() {
     let cnf = fx.path("toy.cnf");
     write_cnf(&cnf, enc.nv as usize, &enc.c);
     let proof = fx.path("toy.drat");
-    let whole = solve(&cnf, &["--structrelax=1", "--conflicts=0", "--preprocess=0"], true, with_proof(&proof));
+    let whole = solve(&cnf, &["--structrelax=1", BARE, "--conflicts=0", "--preprocess=0"], true, with_proof(&proof));
     assert_eq!(whole.field("status"), "refuted", "the test needs the refutation: {:?}", whole.line());
     assert!(fs::metadata(fx.path("toy.drat.pbp")).unwrap().len() > 4000);
     let limits = Limits { file_size: Some(2000), proof: with_proof(&proof).proof, ..Limits::default() };
-    let o = solve(&cnf, &["--structrelax=1", "--conflicts=0", "--preprocess=0"], true, limits);
+    let o = solve(&cnf, &["--structrelax=1", BARE, "--conflicts=0", "--preprocess=0"], true, limits);
     assert_eq!((o.field("status"), o.field("where")), ("proof-failed".to_string(), "proof".to_string()), "{:?}\n{}", o.line(), o.stderr);
     assert_ne!(o.answer(), "UNSATISFIABLE", "an answer without its proof:\n{}", o.stdout);
     assert!(!fx.path("toy.drat.pbp").exists() && !fx.path("toy.drat.derived.cnf").exists(), "half a proof left behind");
@@ -928,10 +971,10 @@ fn the_same_run_gives_the_same_line_every_time() {
     let dressed = shuffled(&toy_break(4, 3, Net::Sort3, true), 3);
     let cnf = fx.path("toy.cnf");
     write_cnf(&cnf, dressed.nv as usize, &dressed.c);
-    let first = solve(&cnf, &["--structrelax=1"], true, Limits::default());
+    let first = solve(&cnf, &["--structrelax=1", BARE], true, Limits::default());
     assert_eq!(first.field("status"), "refuted", "{:?}", first.line());
     for _ in 0..3 {
-        let again = solve(&cnf, &["--structrelax=1"], true, Limits::default());
+        let again = solve(&cnf, &["--structrelax=1", BARE], true, Limits::default());
         assert_eq!(again.line(), first.line());
         assert_eq!(again.workclock(), first.workclock());
     }
@@ -968,7 +1011,7 @@ fn least_limit(run: &dyn Fn(u64) -> Outcome, code: i32, what: &str) -> u64 {
 /// tests/room_steps.rs: within an eighth and a megabyte of what that run
 /// needs); the pass's line says what it says with all the room it wants, or
 /// `no-room`; and `refuted` comes with no search. Both outcomes must be seen.
-fn sweep_limits(fx: &Fixture, name: &str, vars: usize, clauses: &[Vec<i64>], whole: &str, has_model: bool) {
+fn sweep_limits(fx: &Fixture, name: &str, vars: usize, clauses: &[Vec<i64>], tight: &str, whole: &str, has_model: bool) {
     let cnf = fx.path(&format!("{}.cnf", name));
     write_cnf(&cnf, vars, clauses);
     let one = fx.path("one.cnf");
@@ -977,15 +1020,17 @@ fn sweep_limits(fx: &Fixture, name: &str, vars: usize, clauses: &[Vec<i64>], who
     let under = |bytes: u64| Limits { address_space: Some(bytes), ..Limits::default() };
     for stock in [true, false] {
         let what = format!("{} ({})", name, if stock { "the pass alone" } else { "the shipped defaults" });
-        let free = solve(&cnf, &["--structrelax=1"], stock, Limits::default());
+        let free = solve(&cnf, &["--structrelax=1", tight], stock, Limits::default());
         assert_eq!((free.field("status").as_str(), free.code), (whole, right), "{}, no limit: {:?}", what, free.line());
+        // (with the shipped defaults another pass may have settled it first)
+        assert!(tight == BARE || !stock || free.field("where") == "derived", "{}, no limit: {:?}", what, free.line());
         let start = least_limit(&|bytes| solve(&one, &[], stock, under(bytes)), 10, "a formula of one clause");
         let floor = least_limit(&|bytes| solve(&cnf, &[], stock, under(bytes)), right, &format!("{}, the pass off", what));
         let mut seen: BTreeMap<String, usize> = BTreeMap::new();
         let (mut mb, mut quiet) = (start, 0);
         while quiet < 3 {
             assert!(mb < 4096, "{}: still short of room at 4 GB: {:?}", what, seen);
-            let o = solve(&cnf, &["--structrelax=1"], stock, under(mb << 20));
+            let o = solve(&cnf, &["--structrelax=1", tight], stock, under(mb << 20));
             let here = format!("{}, a real limit of {} MB (the run without the pass needs {})", what, mb, floor);
             mb += 1;
             if o.code != right {
@@ -1036,9 +1081,223 @@ fn short_of_memory_the_pass_steps_aside() {
     let enc = toy_break(4, 3, Net::Sort3, false);
     let mut clauses = enc.c.clone();
     clauses.push(vec![enc.nv + 300_000, enc.nv + 300_001]);
-    sweep_limits(&fx, "high", enc.nv as usize + 300_001, &clauses, "refuted", false);
+    sweep_limits(&fx, "high", enc.nv as usize + 300_001, &clauses, BARE, "refuted", false);
     let enc = toy_break(4, 4, Net::Totalizer, false);
     let mut clauses = enc.c.clone();
     clauses.push(vec![enc.nv + 300_000, enc.nv + 300_001]);
-    sweep_limits(&fx, "high-fits", enc.nv as usize + 300_001, &clauses, "tight", true);
+    sweep_limits(&fx, "high-fits", enc.nv as usize + 300_001, &clauses, BARE, "tight", true);
+    // and with the clauses for the search at a budget equal to the bound
+    sweep_limits(&fx, "high-even", enc.nv as usize + 300_001, &clauses, "--structrelaxtight=2", "tight", true);
+    // clauses for the search that need megabytes, from a small formula: four
+    // rows of 200 relaxation literals give 79,600 two-literal clauses (and
+    // the pattern variables' clauses), where the formula has 7,000. The room
+    // for them is the pass's to ask for, down to what the solver needs to
+    // hold them: under a limit where they do not fit the pass hands nothing
+    // over, and the run goes on as the run without it
+    let enc = toy_long_rows(4, 200, Net::Totalizer);
+    sweep_limits(&fx, "long-rows", enc.nv as usize, &enc.c, "--structrelaxtight=2", "tight", true);
+}
+
+// -- a budget equal to the bound: clauses for the search ----------------------
+
+/// The VeriPB stage of the gate alone, for a run that did not end in a
+/// refutation: every line of the stage's proof holds, and the clauses the
+/// stage handed to the search are the lines the proof keeps. "ok" or why not.
+fn stream(cnf: &Path, proof: &Path) -> String {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let code = "import sys; sys.path.insert(0, sys.argv[1]); import proof_gate; print(proof_gate.check_stream(sys.argv[2], sys.argv[3]))";
+    let out = Command::new("python3").arg("-c").arg(code).arg(root.join("tools")).arg(cnf).arg(proof).output().expect("run proof_gate.check_stream");
+    String::from_utf8_lossy(&out.stdout).trim().to_string()
+}
+
+/// The clauses of the file of derived clauses beside a proof.
+fn handed_over(proof: &Path) -> Vec<Vec<i64>> {
+    let text = fs::read_to_string(format!("{}.derived.cnf", proof.display())).expect("the derived clauses");
+    text.lines().filter(|l| !l.starts_with('p') && !l.starts_with('c')).map(|l| l.split_whitespace().map(|t| t.parse::<i64>().unwrap()).filter(|&x| x != 0).collect()).collect()
+}
+
+/// n + 1 pigeons in n holes, over the variables after `from`: no model, and
+/// the search sees it in a few hundred conflicts.
+fn pigeons(n: usize, from: i64) -> (i64, Vec<Vec<i64>>) {
+    let var = |p: usize, h: usize| from + (p * n + h + 1) as i64;
+    let mut clauses: Vec<Vec<i64>> = (0..=n).map(|p| (0..n).map(|h| var(p, h)).collect()).collect();
+    for h in 0..n {
+        for a in 0..=n {
+            for b in a + 1..=n {
+                clauses.push(vec![-var(a, h), -var(b, h)]);
+            }
+        }
+    }
+    (from + ((n + 1) * n) as i64, clauses)
+}
+
+/// (the toy, its name, the clauses over its own variables, all the clauses
+/// with the patterns). Four teams: four unit clauses (the relaxation literal
+/// between a team's halves) and eight pairs (a row has two); 16 patterns of
+/// four clauses, eight row clauses, four sets of four patterns with six
+/// exclusions each, one clause a set. Six teams: six unit clauses and twelve
+/// rows of four relaxation literals (six pairs each); 24 patterns of six
+/// clauses, twelve rows, four sets of six with 15 exclusions, four clauses.
+fn even_toys() -> Vec<(Enc, &'static str, u64, u64)> {
+    vec![
+        (toy_rows(5, 3, Net::Sort3), "five rows, budget 3", 0, 30 + 5 + 20 + 2),
+        (toy_break(4, 4, Net::Totalizer, false), "four teams, budget 4", 12, 12 + 64 + 8 + 24 + 4),
+        (toy_break(4, 4, Net::Sort3, true), "four teams, budget 4, a second constraint", 12, 12 + 64 + 8 + 24 + 4),
+        (toy_break(6, 8, Net::Counter, false), "six teams, budget 8", 6 + 72, 78 + 144 + 12 + 60 + 4),
+        (toy_one_set(Net::Totalizer), "three rows of which no two go unrelaxed, budget 2: one set", 0, 18 + 3 + 15 + 1),
+        // sets of one pattern (a unit clause each): 16 patterns, eight rows, a set of eight and one of five
+        (toy_lone_patterns(8, 3, Net::Counter), "eight rows, three patterns alone, budget 3", 0, 48 + 8 + 38 + 5),
+        // a second budget without a bound beside the one that is equal to its bound
+        (toy_unit_inside(1), "six rows, budget 1, a unit clause inside the network", 0, 36 + 6 + 18 + 5),
+        // as many sets as rows at a budget of 0
+        (toy_rows(2, 0, Net::Totalizer), "two rows, budget 0", 0, 12 + 2 + 2 + 2),
+    ]
+}
+
+/// Three rows of which no two go without their relaxation (a clause (b b')
+/// for every two of them), and at most two relaxations: all six patterns
+/// exclude each other.
+fn toy_one_set(net: Net) -> Enc {
+    let mut enc = Enc::default();
+    let (x, y, b) = (enc.vars(3), enc.vars(3), enc.vars(3));
+    for i in 0..3 {
+        enc.add(&[b[i], x[i], y[i]]);
+        enc.add(&[b[i], -x[i], -y[i]]);
+        for j in 0..i {
+            enc.add(&[b[i], b[j]]);
+        }
+    }
+    budget(&mut enc, &b, 2, net);
+    enc
+}
+
+#[test]
+fn a_budget_equal_to_the_bound_hands_checked_clauses_to_the_search() {
+    let fx = Fixture::new("relax-even");
+    for (enc, name, own, all) in even_toys() {
+        for (mode, want) in [("--structrelaxtight=1", own), ("--structrelaxtight=2", all)] {
+            let what = format!("{}, {}", name, mode);
+            let cnf = fx.path("even.cnf");
+            write_cnf(&cnf, enc.nv as usize, &enc.c);
+            let proof = fx.path("even.drat");
+            let o = solve(&cnf, &["--structrelax=1", mode], true, with_proof(&proof));
+            assert_eq!((o.field("status").as_str(), o.field("where").as_str(), o.number("derived")), ("tight", "derived", want), "{}: {:?}", what, o.line());
+            // the answer is the formula's, whatever it is, and it is checked
+            let has_model = o.code == 10;
+            if has_model {
+                assert_model(&o, &enc.c, &what);
+                // the model names the file's variables and no other
+                let top = o.model().iter().flat_map(|l| l[2..].split_whitespace()).map(|t| t.parse::<i64>().unwrap().abs()).max().unwrap();
+                assert!(top <= enc.nv, "{}: the model names variable {} of {}", what, top, enc.nv);
+            } else {
+                assert_eq!((o.answer(), o.code), ("UNSATISFIABLE", 20), "{}", what);
+                assert_eq!(gate(&cnf, &proof), "ok", "{}: the gate", what);
+            }
+            // nothing handed over, nothing written; else every clause is a
+            // kept line of a proof that VeriPB accepts
+            if want == 0 {
+                assert!(!Path::new(&format!("{}.pbp", proof.display())).exists(), "{}: a proof of nothing", what);
+            } else {
+                assert_eq!(stream(&cnf, &proof), "ok", "{}: the stage's proof", what);
+                let clauses = handed_over(&proof);
+                assert_eq!(clauses.len() as u64, want, "{}", what);
+                let fresh = clauses.iter().flatten().filter(|l| l.abs() > enc.nv).count();
+                assert_eq!(fresh > 0, mode.ends_with('2'), "{}: variables of its own", what);
+            }
+            // the same formula with pigeons that fit in no holes beside it:
+            // the pass hands over the same clauses, the search refutes, and
+            // both stages of the proof are checked
+            let (top, extra) = pigeons(5, enc.nv);
+            let mut both = enc.c.clone();
+            both.extend(extra);
+            let cnf = fx.path("even-pigeons.cnf");
+            write_cnf(&cnf, top as usize, &both);
+            let proof = fx.path("even-pigeons.drat");
+            let o = solve(&cnf, &["--structrelax=1", mode], true, with_proof(&proof));
+            assert_eq!((o.field("where").as_str(), o.number("derived")), ("derived", want), "{}, with pigeons: {:?}", what, o.line());
+            assert_eq!((o.answer(), o.code), ("UNSATISFIABLE", 20), "{}, with pigeons", what);
+            assert_eq!(gate(&cnf, &proof), "ok", "{}, with pigeons: the gate", what);
+            // with no proof file: the same clauses by the pass's own check,
+            // for the same work
+            let plain = solve(&fx.path("even.cnf"), &["--structrelax=1", mode], true, Limits::default());
+            let again = solve(&fx.path("even.cnf"), &["--structrelax=1", mode], true, with_proof(&fx.path("even.drat")));
+            assert_eq!((plain.number("derived"), plain.field("proof_lines").as_str()), (want, "0"), "{}, no proof file: {:?}", what, plain.line());
+            assert_eq!(plain.number("work"), again.number("work"), "{}: the work with a proof file and without", what);
+            assert_eq!(plain.code, if has_model { 10 } else { 20 }, "{}, no proof file", what);
+            if has_model {
+                assert_model(&plain, &enc.c, &what);
+            }
+            // with the shipped defaults around the pass: the formula's answer, checked
+            let proof = fx.path("even.shipped.drat");
+            let o = solve(&fx.path("even.cnf"), &["--structrelax=1", mode], false, with_proof(&proof));
+            assert!(o.line().is_some(), "{}: no line with the shipped defaults", what);
+            if has_model {
+                assert_model(&o, &enc.c, &what);
+            } else {
+                assert_eq!(gate(&fx.path("even.cnf"), &proof), "ok", "{}, the shipped defaults", what);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_changed_clause_among_those_handed_over_fails_the_gate() {
+    let fx = Fixture::new("relax-even-tamper");
+    let enc = toy_break(4, 4, Net::Sort3, false);
+    let (top, extra) = pigeons(5, enc.nv);
+    let mut both = enc.c.clone();
+    both.extend(extra);
+    let cnf = fx.path("toy.cnf");
+    write_cnf(&cnf, top as usize, &both);
+    let proof = fx.path("toy.drat");
+    let o = solve(&cnf, &["--structrelax=1", "--structrelaxtight=2"], true, with_proof(&proof));
+    assert_eq!((o.answer(), o.field("where").as_str()), ("UNSATISFIABLE", "derived"), "{:?}", o.line());
+    assert_eq!(gate(&cnf, &proof), "ok");
+    let derived = format!("{}.derived.cnf", proof.display());
+    let text = fs::read_to_string(&derived).unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+    // a unit clause (-b) turned into (b); a clause left out; a clause added
+    // that the proof never derived
+    let unit = lines.iter().position(|l| l.split_whitespace().count() == 2 && l.starts_with('-')).expect("a unit clause among them");
+    let mut flipped = lines.clone();
+    let turned = flipped[unit].trim_start_matches('-').to_string();
+    flipped[unit] = &turned;
+    let header = |n: usize| format!("{} {}", lines[0].rsplit_once(' ').unwrap().0, n);
+    let mut fewer: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+    fewer.remove(unit);
+    fewer[0] = header(lines.len() - 2);
+    let mut more: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+    more.push(format!("{} {} 0", enc.nv, enc.nv - 1));
+    more[0] = header(lines.len());
+    for (what, changed) in [("a literal turned", flipped.iter().map(|l| l.to_string()).collect::<Vec<_>>()), ("a clause left out", fewer), ("a clause added", more)] {
+        fs::write(&derived, changed.join("\n") + "\n").unwrap();
+        assert_ne!(gate(&cnf, &proof), "ok", "{}: the gate took it", what);
+    }
+    fs::write(&derived, &text).unwrap();
+    assert_eq!(gate(&cnf, &proof), "ok", "the files as the solver wrote them");
+}
+
+#[test]
+fn a_proof_that_cannot_be_written_hands_nothing_over() {
+    // the run may write 2,000 bytes to a file and no more; the lines for six
+    // teams are far more
+    let fx = Fixture::new("relax-even-full");
+    let enc = toy_break(6, 8, Net::Sort3, false);
+    let cnf = fx.path("toy.cnf");
+    write_cnf(&cnf, enc.nv as usize, &enc.c);
+    let proof = fx.path("toy.drat");
+    let stop = ["--conflicts=0", "--preprocess=0"];
+    let whole = solve(&cnf, &["--structrelax=1", "--structrelaxtight=2", stop[0], stop[1]], true, with_proof(&proof));
+    assert_eq!(whole.field("where"), "derived", "the test needs the clauses: {:?}", whole.line());
+    assert!(fs::metadata(fx.path("toy.drat.pbp")).unwrap().len() > 4000);
+    let limits = Limits { file_size: Some(2000), proof: with_proof(&proof).proof, ..Limits::default() };
+    let o = solve(&cnf, &["--structrelax=1", "--structrelaxtight=2", stop[0], stop[1]], true, limits);
+    assert_eq!((o.field("status"), o.field("where")), ("proof-failed".to_string(), "proof".to_string()), "{:?}\n{}", o.line(), o.stderr);
+    assert_eq!(o.field("derived"), "", "{:?}", o.line());
+    assert!(!fx.path("toy.drat.pbp").exists() && !fx.path("toy.drat.derived.cnf").exists(), "half a proof left behind");
+    // and the search that follows is the one without the pass
+    let on = solve(&cnf, &["--structrelax=1", "--structrelaxtight=2"], true, limits);
+    let off = solve(&cnf, &[], true, limits);
+    assert_eq!(on.field("status"), "proof-failed", "{:?}", on.line());
+    assert_same_search(&on, &off, on.number("work"), "a proof that cannot be written");
 }

@@ -22065,7 +22065,8 @@ track).
 
 ## Rows of relaxed constraints under a budget (2026-12-23/24; beads `SAT-playground-d96.76`, `d96.77`; `--structrelax`, off by default)
 
-**Not in kissat. Option `structrelax`, off by default; the owner decides.** The rules for the code
+**Not in kissat. Options `structrelax` (the pass) and `structrelaxtight` (what it hands the search
+when the budget equals the bound), both off by default; the owner decides.** The rules for the code
 are in `CONVENTIONS.md`, "The relaxed-rows pass", and are binding.
 
 ### The question
@@ -22099,6 +22100,12 @@ Seeds 0, 1, 2; 1,800 s; one frozen build (`solver/13-j163-relax-snapshot`); the 
 Solved runs of the 36: 25 as shipped, 34 with the pass; no contradiction; every answer passed its
 check (25 of 25 and 34 of 34: models against the formula, refutations through `tools/proof_gate.py`).
 The two runs without an answer in both arms are `Break_20_72` at seeds 1 and 2.
+
+Four more of the sixteen have a budget equal to the bound. There the argument refutes nothing, but
+it gives clauses for the search, and whether those help is not settled ("A budget equal to the
+bound" below): `Break_triple_12_20` is solved in a third to a fifth of the time at 3 of 3 seeds, a
+model of `Break_18_32` is found in 3 of 16 runs with either kind of clauses where the default finds
+none in 16, and `Break_triple_20_36` stays unsolved.
 
 ### Terms
 
@@ -22185,19 +22192,22 @@ and the four sets by the steps of the table.
    sets whose members exclude each other two by two. With R rows and c sets, at least L = R - c
    relaxation literals are true. A cover of more sets than rows gives no bound: R - c is below
    zero, and the sum of the rows and the sets then says nothing about the relaxation literals.
-6. **Compare.** L above the budget: the formula has no model. L equal to the budget: nothing is
-   refuted, and the pass derives nothing (`status=tight where=bound`). L below: nothing follows
+6. **Compare.** L above the budget: the formula has no model. L equal to the budget: see "A budget
+   equal to the bound" below. L below: nothing follows, and the pass derives nothing
    (`status=loose where=bound`). No bound at all, because every split's cover has more sets than
-   rows: `status=loose where=sets`, whatever the budget's number is.
-7. **The check before the claim.** Before the empty clause is handed over, every fact the argument
-   uses is tried again from the formula's clauses by the stage's propagator for such checks, not
-   from the tables the reading made: the rows' relaxation literals are distinct inputs of the
-   budget, every pattern is in one set, every two patterns of a set conflict, every case of every
-   group's count conflicts when its output is set false, and the unit clause is there. A fact that
-   fails ends the pass with nothing derived (`status=check-failed where=` and the fact). That line
-   is no statement about the formula: it says that the reading claimed something the formula's
-   clauses do not give, which is a fault of the pass, and the run goes on as it would without the
-   pass.
+   rows: neither goal is tried, whatever the budget's number is (`status=loose where=sets`). A
+   budget of 0 is then not "equal to a bound of 0": three rows without a relaxation have exactly
+   three true patterns, so one of four sets has none, and the clause "one pattern of every set is
+   true" would be false.
+7. **The check before the claim.** Before anything is handed over, every fact the argument uses is
+   tried again from the formula's clauses by the stage's propagator for such checks, not from the
+   tables the reading made: the rows' relaxation literals are distinct inputs of the budget, every
+   pattern is in one set, every two patterns of a set conflict, every case of every group's count
+   conflicts when its output is set false, and the unit clause is there. A fact that fails ends the
+   pass with nothing derived (`status=check-failed where=` and the fact). That line is no statement
+   about the formula: it says that the reading claimed something the formula's clauses do not give,
+   which is a fault of the pass, and the run goes on as it would without the pass. It was seen once,
+   in the orchestrator's re-check ("What was checked, and by whom" below).
 8. **The proof.** The argument is written into the stage's VeriPB proof (next heading), and the empty
    clause is handed over only after every line reached the file.
 
@@ -22283,9 +22293,6 @@ the same conflict count in every run, and in the 19 runs both solve the work is 
 pass's own work exactly (7,153 to 321,497 ticks). `Break_20_72` is solved at seed 0 only, in both
 arms (1,061.5 and 1,054.3 s, 20,045,815 conflicts each).
 
-On the four formulas with a budget equal to the bound the pass derives nothing in this commit, and
-the search is the search without it (the same-search check below has all sixteen formulas).
-
 ### The three tracks
 
 The pass alone in the stage on the 1,146 formulas of the 2023, 2024 and 2025 tracks
@@ -22345,30 +22352,122 @@ the difference.
   measure of the pass.
 - **The committed build.** The runs on the clock were made with the frozen build j163 (the work
   branch before it was moved onto the `main` of 2026-12-24, which had gained an option of the parts
-  pass, the tensor rank pass and the walk over equivalence relations in between). j163 also has the next commit's option for a
-  budget equal to the bound (`structrelaxtight`); it is 0 in every run reported here, and the
-  tables name it. The committed build was held to it:
-  the code of this commit (the pass without the clauses for the search), built on that `main`,
-  was run beside j163 with `--structrelaxtight=0` on the sixteen `Break` formulas, alone in the
-  stage and under the shipped defaults. All 32 runs give j163's proof file byte for byte and its
-  line (status, budget, rows, sets, bound, proof lines) in every field but one: the pass's work is
-  one tick lower on `Break_unsat_04_03` and `Break_unsat_14_23` (16,431 and 1,688,646 ticks).
-  j163 also holds the code of the next commit, whose proof step pays two more units of work, a
-  quarter of a tick, for the two tables of the clauses handed over, which are empty in a
-  refutation. The 10 refutations pass the gate again (`log/breakpass-2026-12-23/held.py`). With
-  no option the build is the build of `main` it sits on (`solver/13-j168-mainbase-snapshot`) on 9
-  of 9 on the stock path, in every exact field. On the 100 medium formulas under 2G ticks the
-  same was checked for this commit's code one push of `main` earlier (100 of 100), and on this
-  `main` for the code of the next commit.
+  pass, the tensor rank pass and the walk over equivalence relations in between). The committed build was held to it:
+  the code of this commit, built on that `main` (`solver/13-j169-relax-snapshot`), was run
+  beside j163 on the sixteen `Break` formulas, alone in the stage with `structrelaxtight` 0, 1 and
+  2 and under the shipped defaults. All 64 runs give j163's line field for field (status, budget,
+  rows, sets, bound, proof lines, clauses handed over, work) and its proof file and its file of
+  derived clauses byte for byte; the 20 refutations pass the gate again and VeriPB accepts the 8
+  stage proofs with clauses (`log/breakpass-2026-12-23/held.py`). With no option the build is the
+  build of `main` it sits on (`solver/13-j168-mainbase-snapshot`) on 100 of the 100 medium formulas
+  under 2G ticks and on 9 of 9 on the stock path, in every exact field.
+
+### A budget equal to the bound
+
+`Break_18_32`, `Break_triple_20_36`, `Break_triple_12_20` and `Break_04_04` have a budget equal to
+the bound, so the argument refutes nothing. But then every inequality of the argument holds with
+nothing to spare, and that gives clauses:
+
+- **a relaxation literal of the budget that lies in no row is false** (the rows already use the whole
+  budget), a unit clause each;
+- **no two relaxation literals of one row are true** (a row with two true ones would leave the other
+  rows one short), a clause of two literals each;
+- **every set has a true pattern** (R rows, at most L = R - c relaxations, so at least c patterns,
+  and at most one in each of the c sets), one clause over the set's pattern variables.
+
+The first two kinds are over the formula's own variables. The third needs the pattern variables, so
+with it the pass also hands over each pattern's definition, the row clauses and the exclusions. The
+stage can do that: a pass may add variables after the formula's, the search gets them, and the model
+printed covers the formula's variables only (the point step has done so since November).
+
+`structrelaxtight=1` hands over the first two kinds, `=2` all of them. Each clause is a line of the
+proof that the stage keeps, so the search's own proof is checked against the formula plus exactly
+those clauses. Only the first budget that equals its bound gives clauses.
+
+On the toy with a budget of 2 in place of 1 (L = 4 - 2 = 2, two sets: the X patterns and the Y
+patterns): no relaxation literal is outside the rows and every row has one, so `=1` hands over
+nothing; `=2` hands over the eight patterns' definitions, the four row clauses, the twelve exclusions
+and the two clauses "one X pattern is true", "one Y pattern is true"
+(`status=tight where=derived ... derived=42`).
+
+What is handed over on the four formulas (VeriPB accepts the stage's proof with exactly these
+clauses as its output on all four, in both modes):
+
+| formula | `=1`: unit clauses + pairs | `=2`: with the pattern variables | the pass's work, `=1` and `=2` |
+|---|---|---|---|
+| `Break_04_04` | 12 | 112 | 18,530 and 19,273 |
+| `Break_triple_12_20` | 1,092 | 1,960 | 996,095 and 1,001,999 |
+| `Break_18_32` | 4,338 (18 + 4,320) | 6,286 | 4,583,364 and 4,596,565 |
+| `Break_triple_20_36` | 6,140 | 8,544 | 6,903,353 and 6,919,639 |
+
+In `Break_18_32` the 18 unit clauses say that the relaxation literal between the two halves of a
+team's season is false, and the 4,320 pairs (36 rows of 16 relaxation literals, 120 pairs a row) that
+a half season has at most one break.
+
+**Do the clauses help the search?** Runs of 1,800 s beside the default, every model checked against
+the formula:
+
+| formula | seeds | as shipped | `=1` | `=2` |
+|---|---|---|---|---|
+| `Break_04_04` | 0 to 2 | a model, 3 of 3, under 0.1 s | the same | the same |
+| `Break_triple_12_20` | 0 to 2 | a model 3 of 3: 27.6, 36.3, 45.7 s (394K to 678K conflicts) | 3 of 3: 6.6, 6.8, 16.2 s (56K to 234K) | 3 of 3: 8.3, 6.5, 9.7 s (51K to 106K) |
+| `Break_triple_20_36` | 0 to 2 | no answer, 0 of 3 | 0 of 3 | 0 of 3 |
+| `Break_18_32` | 0 to 7 | no answer, 0 of 8 | a model at 2 of 8 (seeds 2 and 6: 180 and 803 s) | 1 of 8 (seed 7: 925 s) |
+| `Break_18_32` | 8 to 15 | 0 of 8 | 1 of 8 (seed 8: 1,274 s) | 2 of 8 (seeds 12 and 14: 1,204 and 1,030 s) |
+
+Seeds 8 to 15 of `Break_18_32` were started by a script with the harness's command line, one run a
+core (`log/breakpass-2026-12-23/more.py`; the harness takes its seeds from 0).
+
+So on `Break_18_32` over sixteen seeds: no model as shipped, 3 with `=1` (seeds 2, 6 and 8) and 3
+with `=2` (seeds 7, 12 and 14). If the clauses did nothing, 3 of 16 against 0 of 16 would come up
+about one time in nine: a lead, and not yet a result. The clauses do change the search: a run that
+ends at the limit has made 14.7M to 18.5M conflicts as shipped, 26.0M to 31.8M with `=1` and 29.1M
+to 32.9M with `=2`.
+
+**The same clauses find more models when they stand in the file.** The orchestrator's script had
+written the 6,286 clauses of `=2` behind the formula's own clauses
+(`log/nextsteps-2026-12-23/brk/t18_T.cnf`; as a set they are the pass's, with the 72 pattern
+variables under other numbers), and the default build of 2026-12-22 with no option found a model of
+that file at 5 of 8 seeds (0 to 7, the orchestrator's run). At seeds 8 to 15, run here beside the
+three arms: 4 of 8. That is 9 of 16 in the file against 3 of 16 handed over by the pass, which luck
+alone gives about one time in thirty. The two differ in what the rest of the stage sees. Every
+reader of the stage reads the formula as the file has it, and a clause that a pass derives reaches
+the search only. With the clauses in the file, at seed 0, stopped where the search would start
+(`log/breakpass-2026-12-23/open/diag/`): the reader of XOR constraints that have a clause subsumed
+by a shorter one takes 18 constraints (a relaxation literal that a unit clause makes false leaves
+"x and y differ", an XOR of two variables), and the parity engine is built, where the original file
+gives it none; the stage's passes start from 19 unit clauses, not 1; the helper solver of the
+cutting-planes pass learns 1,248 constraints, not 424; the reader of at-most-one constraints builds
+791 networks, not 926. The order differs too: handed over, the clauses enter the solver in front of
+the formula's own, and in the file they stand behind them. Which of these finds the models was not
+tested (bead `SAT-playground-d96.116`): the pass was built to hand its clauses to the search, as
+the brief asked, and a hand-over that the stage's later readers see is a change to what those
+readers are given.
+
+### Memory for the clauses handed over
+
+The clauses "no two relaxation literals of one row" are as many as the square of a row's length:
+a toy with four rows of 1,000 relaxation literals gives 1,998,000 of them from a formula of 30,000
+clauses. They cost memory after the pass is over, in lists that do not ask the memory guard: the
+stage's list of derived clauses, the proof's list of kept lines, and the solver's watch lists.
+Measured on four rows of 300 (179,400 clauses): the run needs 16 MB more with the clauses, 89 bytes a
+clause. So the pass asks the guard for all of it before the first line of the proof (192 bytes a
+clause and 32 a literal, about three times what was measured), and copies the clauses into the
+stage's list with allocations that can be refused, all of them or none. Under a limit where they do
+not fit, the pass says `no-room` and the run is the run without the clauses. (The reviewer found
+this: the first version died in the copying under a limit where the run without the option
+answered.)
 
 ### What was checked, and by whom
 
 - **Toys beside a reference.** `tools/relax_toy_proof.py` reads toy formulas and writes the proof in
   Python, every proof through VeriPB.
-  The pass's unit tests and `tests/structrelax.rs` hold the pass to the same numbers on the same
-  toys, with every refutation through the proof gate, under work limits swept unit by unit and
-  under real memory limits a megabyte apart.
-- **The real formulas.** The five refutations through `tools/proof_gate.py`, on
+  `tools/relax_pass_check.py` runs the pass beside it on 73 toys: the status, the numbers, the
+  clauses handed over as a set, and VeriPB on the stage's proof with exactly those clauses as its
+  output. The pass's unit tests and `tests/structrelax.rs` add work limits swept unit by unit and
+  real memory limits a megabyte apart.
+- **The real formulas.** The five refutations through `tools/proof_gate.py` and the eight
+  stage proofs of the four formulas with a budget equal to the bound through VeriPB, on
   the measured build and again on the committed one; in the harness runs, every answer.
 - **The orchestrator's independent re-check** (not by the agent that built the pass; script
   `log/nextsteps-2026-12-23/relax_recheck.py`). 10,000 tampered copies of four small `Break` files
@@ -22377,10 +22476,16 @@ the difference.
   three ways to the end: the stock path, with the pass, and with the pass and its clauses for the
   search. On the build of 2026-12-23 (j162): no two answers differ, every proof passes the gate,
   every model fits; the pass refutes 3,234 copies and the plain solver agrees on every one.
-  It found one fault of the reading, which this commit has fixed: a unit clause inside the
-  cardinality network was read as a second budget, of 0, over three rows whose cover needs four
-  sets; rows less sets was stored as 0 and the budget of 0 was reported as equal to the bound.
-  Since then a cover of more sets than rows is no bound (step 5).
+  It found one fault: two copies ended in `status=check-failed where=sum` with the clauses for the
+  search on. A unit clause inside the cardinality network was read as a second budget, of 0, over
+  three rows whose cover needs four sets; rows less sets was stored as 0, the budget of 0 was taken
+  for "equal to the bound", and the check before the claim refused at the sum, rightly. The pass
+  derived nothing on either copy and both answers were right: the check did its work. Since then a
+  cover of more sets than rows is no bound (step 5). On those two copies the split into three rows
+  is now left out for that reason; the split into four rows has four sets, which at a budget of 0
+  is a true equality, and the 8 clauses (52 with the patterns) that the pass hands over are
+  accepted by VeriPB on both copies, on the stock path and with the shipped defaults
+  (`log/breakpass-2026-12-23/fixcheck.py`).
   The same 10,000 copies run again on the measured build (j163; all 10,000): no problem, no
   `check-failed`; seed by seed, the only two rows that differ from the run on j162 are those two
   copies.
@@ -22405,6 +22510,10 @@ The expectations for the runs on the clock were written down before any of them 
   exclusions and the check. It is 1.7M to 4.4M, and most of it is the proof and the budget's number
   (the earlier numbers were of the first build, which did not yet pay for the work that the proof
   writer's two runs repeat).
+- `Break_18_32` with all clauses (`=2`) was expected to give a model at 3 to 6 of 8 seeds, as the
+  script's measurement with the same clauses appended to the file had (5 of 8), and `=1` fewer.
+  It gave 1 of 8, and `=1` gave 2 of 8; over sixteen seeds 3 and 3, and the file 9 ("A budget equal
+  to the bound").
 
 As expected: the statuses of all sixteen formulas, the census (the same statuses as the first
 census, taken with the first build, on every formula), the same search wherever nothing is found,
@@ -22420,10 +22529,14 @@ Each of these is a formula the pass says `none` or `loose` to; none can make it 
 - A relaxation literal whose negation is also defined by the same pair (then it is the output of an
   XOR gate and nothing is relaxed).
 - Rows that are not a whole chain or its equal halves, thirds or quarters; more than 1,024 rows.
+- Of several budgets that equal their bound, only the first gives clauses.
+- With `structrelaxtight=1`, rows of one relaxation literal with every input in a row: nothing.
 
 Not checked: the pass reads one family, and the five other formulas where it reads a budget give it
 nothing, so its reach on formulas it was not written for is unknown. The runs are at three seeds
-(sixteen for `Break_18_32`) and 1,800 s. The 2026
+(sixteen for `Break_18_32`) and 1,800 s. In a run that ends with a model the harness does
+not check the stage's proof (it checks refutations), so the clauses handed over rest on the toys,
+on the eight stage proofs above and on the re-check's 2,015 copies with clauses. The 2026
 holdout was not read.
 
 What a tick of the pass costs: the work constant of the proof writer (`WRITE`, 24 units a term) was
@@ -22450,16 +22563,27 @@ proof's 1.69M ticks included, is charged above its time.
   for the lines it wrote and not for what the counting run and the writing run both look at; the
   reviewer found it, and the pass's work on the largest refuted formula went from 2.9M to 4.4M
   ticks.
+- **Clauses for the search cost memory after the pass is over.** Their number can be the square of a
+  row's length; ask the memory guard for all of it before the first one, and hand them over all
+  together or not at all.
+- **Clauses appended to a file are not the clauses a pass hands the search.** In the file every
+  reader of the stage sees them, and they stand in another place. The script's 5 of 8 with appended
+  clauses was taken as the expectation for the pass, which then gave 1 of 8. Before a script's
+  result is used that way, run both up to the start of the search and compare the stage's lines.
 
-Names. Option `structrelax` (0), `structrelaxticks` (50,000K); `src/structrelax.rs`, `tests/structrelax.rs`,
-`tools/relax_toy_proof.py`; tables
+Names. Options
+`structrelax` (0), `structrelaxticks` (50,000K), `structrelaxtight` (0; 1 unit clauses and pairs, 2
+the pattern variables too); `src/structrelax.rs`, `tests/structrelax.rs`,
+`tools/relax_toy_proof.py`, `tools/relax_pass_check.py`; tables
 `benchmarks/rl/relax_break_2026-12-24.tsv` (every run on the clock; its column `run`: `r1` the
-twelve formulas beside the default),
+twelve formulas beside the default, `r2` and `r2-more` `Break_18_32` at seeds 0 to 7 and 8
+to 15, `r3` the other three formulas with a budget equal to the bound),
 `relax_census_2026-12-24.tsv`, `relax_same_2026-12-24.tsv`; frozen builds
 `solver/13-j163-relax-snapshot` (measured), `13-j168-mainbase-snapshot` (the `main` the commit sits
 on) and `13-j169-relax-snapshot` (the code of the work's last commit); logs
 `log/breakpass-2026-12-23/` (not in the repository); beads `SAT-playground-d96.76` (the
-refutation), `d96.111` (what the pass does not read).
+refutation), `d96.77` (the clauses for the search), `d96.116` (the hand-over against the
+file), `d96.111` (what the pass does not read).
 
 ## Choosing between focused and stable search
 

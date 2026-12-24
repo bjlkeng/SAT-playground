@@ -792,9 +792,20 @@ kissat_options! {
     // formula is refuted, with no search, by a cutting-planes derivation in
     // the stage's VeriPB proof. Off by default: built and measured as an
     // option, the owner decides. structrelaxticks is its own work limit,
-    // counted from where the earlier passes stopped
+    // counted from where the earlier passes stopped. structrelaxtight says
+    // what the pass hands to the search when the budget equals the bound
+    // (then nothing is refuted, and every sum of the argument holds with
+    // nothing to spare): 0 nothing; 1 unit clauses and two-literal clauses
+    // over the formula's own variables (a relaxation literal in no row is
+    // false; no two relaxation literals of one row are true); 2 the same,
+    // and the pattern variables as variables of the search, with their
+    // definitions, the rows' clauses, the exclusions, and "one pattern of
+    // every set is true". 0 by default: the pass alone then changes a run
+    // only where it refutes, and what it hands the search is a second
+    // decision, with its own measurement
     (structrelax, 0, 0, 1, "structure pass: rows of relaxed constraints under a budget"),
     (structrelaxticks, 50_000, 0, i32::MAX, "structure pass: relaxed rows work limit (K)"),
+    (structrelaxtight, 0, 0, 2, "structure pass: relaxed rows, budget equal to the bound (0 nothing, 1 units and pairs, 2 patterns too)"),
     // the sorter pass (bead SAT-playground-skz.22, 2026-10-26): on by
     // default since 2026-10-27, the owner's call after the two-seed
     // 400-cell run (317/316 and 318/320 off/on: the two BubbleVsPancakeSort
@@ -1357,8 +1368,9 @@ mod tests {
         // structtensor, structtensorclauses, structtensorticks (2026-12-23,
         // bead d96.53)
         // freewalkrel, freewalkrelreadticks (2026-12-23, bead d96.102)
-        // structrelax, structrelaxticks (2026-12-23, beads d96.76, d96.77)
-        assert_eq!(OPTION_TABLE.len(), 158 + 150);
+        // structrelax, structrelaxticks, structrelaxtight (2026-12-23, beads
+        // d96.76, d96.77)
+        assert_eq!(OPTION_TABLE.len(), 158 + 151);
     }
 
     #[test]

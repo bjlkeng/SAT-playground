@@ -426,6 +426,12 @@ impl Writer {
         self.core.push(id);
     }
 
+    /// Room for `n` more kept lines, asked of the memory guard, so that
+    /// `keep` allocates nothing for them. False when the memory is not there.
+    pub fn reserve_kept(&mut self, n: usize) -> bool {
+        crate::room::try_make_room(&mut self.core, n)
+    }
+
     /// Finish a proof that adds no clause to the formula (the readers' test hook,
     /// `SAT_CARD_READ_CHECK`): every line is checked, and nothing is concluded.
     pub fn finish_no_conclusion(mut self) -> std::io::Result<()> {

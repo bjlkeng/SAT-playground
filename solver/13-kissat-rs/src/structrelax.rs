@@ -61,12 +61,20 @@
 //!      and the sum of the rows and the sets says nothing): such a budget is
 //!      neither below a bound nor equal to one, whatever its number, and the
 //!      pass says `loose where=sets`.
-//!   7. L above the budget: no model. (L equal to the budget: `tight`, and
-//!      nothing is derived by this version of the pass.)
+//!   7. L above the budget: no model.
+//!   8. L equal to the budget (`tight`), with `structrelaxtight` 1 or 2:
+//!      every sum of the argument holds with nothing to spare, and that is
+//!      clauses for the search. With 1, over the formula's own variables: a
+//!      relaxation literal of the budget that is in no row is false, and no
+//!      two relaxation literals of one row are true. With 2 also the pattern
+//!      variables, as variables of the formula the search gets: their
+//!      definitions, "a row has a pattern or a relaxation", "two patterns of
+//!      one set are not both true", and "one pattern of every set is true".
 //!
-//! What the pass may do to the run. One thing: hand over the empty clause,
-//! after its own check of every fact the argument uses and after every line
-//! of the proof was written and reached the file. In every other case it
+//! What the pass may do to the run. Two things, each after its own check of
+//! every fact the argument uses and after every line of the proof was
+//! written and reached the file: hand over the empty clause (7), or the
+//! clauses of 8, each one a kept line of the proof. In every other case it
 //! derives nothing and writes nothing, and the run goes on as without it,
 //! with the work clock higher by the pass's own work.
 //!
@@ -98,6 +106,20 @@
 //!                 sum of ~S >= |S| - m + 1               pol
 //!     refutation  pol lower + budget, the inputs outside the rows weakened
 //!                 away: 0 >= L - (m - 1)
+//!
+//! and in place of the last line, for a budget equal to the bound (R rows, c
+//! sets, L = R - c = m - 1; B_r the relaxation literals of row r):
+//!
+//!     outside     pol lower + budget: the sum of ~b over the inputs in no
+//!                 row >= their number; then (-b) for each of them     rup
+//!     one row     pol the other rows + the sets + budget, the outside
+//!                 inputs weakened away:
+//!                 ~zH_r + ~zA_r + sum of ~b over B_r >= |B_r| + 1;
+//!                 then (-b -b') for every two of B_r                  rup
+//!     all         pol all rows + budget, outside weakened away:
+//!                 the sum of all z >= c
+//!     one set     pol all + the other sets: the sum of the set's z >= 1,
+//!                 the clause "one pattern of the set"                 rup
 //!
 //! Work. One `Clock` (the pairing pass's, src/structpair.rs) holds all of
 //! it: `pay` comes before the work it pays, a charge the limit does not
@@ -139,6 +161,21 @@ const MIN_ROWS: usize = 2;
 /// The charge is the same when there is no proof file, so that a run's work
 /// does not depend on whether a proof is written.
 const WRITE: u64 = 24;
+
+/// What a clause handed to the search costs in memory from the hand-over on,
+/// in bytes: so much for the clause and so much for each of its literals. The
+/// pass asks the memory guard for all of it in one piece before the first
+/// line of the proof is written, because none of the lists that hold the
+/// clause afterwards asks for it: the stage's list (24 bytes and an
+/// allocation of its own for every clause), the proof's list of kept lines,
+/// the copy for the control split, and in the solver the watch lists or the
+/// clause store, each a list that doubling leaves partly unused. Measured
+/// (2026-12-23, four rows of 300 relaxation literals, 179,400 two-literal
+/// clauses, the pass alone in the stage): the run needs 16 MB more with the
+/// clauses than without, 89 bytes a clause. The constants ask for about
+/// three times that.
+const HAND_CLAUSE: u64 = 192;
+const HAND_LITERAL: u64 = 32;
 /// A split into more rows than this is not probed: the probing is the square
 /// of the rows.
 const MAX_ROWS: usize = 1024;
@@ -207,6 +244,8 @@ pub struct Res {
     pub probes: Option<u64>,
     pub cases: Option<u64>,
     pub proof_lines: Option<u64>,
+    /// the clauses handed to the search (a budget equal to the bound)
+    pub derived: Option<usize>,
     /// the pass's own work in ticks: what it added to the solver's work clock
     pub work: u64,
     /// the same in the clock's units
@@ -243,6 +282,7 @@ impl Res {
         add("probes", self.probes.map(|v| v.to_string()));
         add("cases", self.cases.map(|v| v.to_string()));
         add("proof_lines", self.proof_lines.map(|v| v.to_string()));
+        add("derived", self.derived.map(|v| v.to_string()));
         add("work", Some(self.work.to_string()));
         s
     }
@@ -1218,7 +1258,10 @@ struct Split {
     set_at: Table<u32>,
     /// rows less sets: at least so many of the rows' relaxation literals are
     /// true. None when the cover has more sets than rows: there is no bound
-    /// then, and nothing to compare a budget with.
+    /// then, and nothing to compare a budget with (a budget of 0 is not
+    /// "equal to the bound": with R rows and no relaxation exactly R patterns
+    /// are true, so one of more than R sets has none, and the clause "one
+    /// pattern of every set is true" would be false).
     bound: Option<usize>,
 }
 
@@ -1369,7 +1412,7 @@ fn split(chk: &mut Checker, fd: &Found, p: usize, n_rows: usize, probes: &mut u6
 /// Every fact the argument uses, tried again from the formula's clauses by
 /// the stage's propagator for such checks. Some(what) names the first that
 /// does not hold: it never should.
-fn recheck(chk: &mut Checker, fd: &Found, sp: &Split, sc: &mut Scratch, cases: &mut u64) -> Result<Option<&'static str>, End> {
+fn recheck(chk: &mut Checker, fd: &Found, sp: &Split, goal: Goal, sc: &mut Scratch, cases: &mut u64) -> Result<Option<&'static str>, End> {
     let cone = &fd.cone;
     let (ni, nrows, nsets) = (cone.inputs.len(), sp.rows.len(), sp.set_at.len() - 1);
     let m = fd.m;
@@ -1395,7 +1438,13 @@ fn recheck(chk: &mut Checker, fd: &Found, sp: &Split, sc: &mut Scratch, cases: &
         }
         placed[a as usize] = true;
     }
-    if placed.iter().any(|&p| !p) || nrows < nsets || Some(nrows - nsets) != sp.bound || m == 0 || sp.bound.is_none_or(|bound| bound < m as usize) {
+    // (the budget is m - 1: below the bound for a refutation, equal to it otherwise)
+    let fits = match sp.bound {
+        Some(bound) if goal == Goal::Refute => bound >= m as usize,
+        Some(bound) => bound + 1 == m as usize,
+        None => false,
+    };
+    if placed.iter().any(|&p| !p) || nrows < nsets || Some(nrows - nsets) != sp.bound || m == 0 || !fits {
         return Ok(Some("sum"));
     }
     // the literals of one trial
@@ -1504,14 +1553,18 @@ fn recheck(chk: &mut Checker, fd: &Found, sp: &Split, sc: &mut Scratch, cases: &
 /// The proof's lines, counted, and written when there is a writer. The same
 /// code runs twice: once with no writer, to count every line and term before
 /// the first is written, and once to write.
-struct Out<'w, 'c, 'a> {
+struct Out<'w, 'c, 'a, 'k> {
     w: Option<&'w mut Writer>,
     /// the counting run pays for its own work, a line at a time
     clock: Option<&'c mut Clock<'a>>,
-    /// the run that writes: its work is paid for, and all it asks of the
-    /// clock is whether the stop flag is up, once every `STEP` units
+    /// the second run: its work is paid for, and all it asks of the clock is
+    /// whether the stop flag is up, once every `STEP` units
     paid: bool,
     since: u64,
+    /// the clauses for the search are listed here (not by the counting run)
+    keep: Option<&'k mut Kept>,
+    /// how many they are, and their literals
+    kept: (u64, u64),
     /// the number of the last constraint
     id: u64,
     lines: u64,
@@ -1525,7 +1578,37 @@ struct Out<'w, 'c, 'a> {
     line: String,
 }
 
-impl Out<'_, '_, '_> {
+/// What a proof is for.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Goal {
+    /// the budget is below the bound: the empty clause
+    Refute,
+    /// the budget equals the bound: unit clauses and two-literal clauses
+    /// over the formula's own variables
+    Units,
+    /// the same, and the pattern variables with their clauses
+    Patterns,
+}
+
+/// The clauses a proof hands to the search, in one list, each ended by a 0,
+/// and the proof line of each.
+struct Kept {
+    lits: Table<i32>,
+    ids: Table<u64>,
+}
+
+impl Out<'_, '_, '_, '_> {
+    /// A clause for the search: line `id` of the proof.
+    fn keep(&mut self, clause: &[i32], id: u64) {
+        self.kept.0 += 1;
+        self.kept.1 += clause.len() as u64;
+        if let Some(k) = self.keep.as_mut() {
+            k.lits.extend_from_slice(clause);
+            k.lits.push(0);
+            k.ids.push(id);
+        }
+    }
+
     /// Work of the counting run that is no line's own.
     fn charge(&mut self, units: u64) -> std::io::Result<()> {
         if let Some(clock) = self.clock.as_mut() {
@@ -1699,11 +1782,12 @@ fn leaf(out: &mut Out, cone: &Cone, sc: &mut Scratch, n: usize, h: usize, j: u32
     Ok(())
 }
 
-/// Every line of the refutation, in the order of the module's heading.
-/// Returns the line of the empty clause.
-fn emit(out: &mut Out, fd: &Found, sp: &Split, first_var: i32, sc: &mut Scratch, bufs: &mut Bufs) -> std::io::Result<u64> {
+/// Every line of the proof, in the order of the module's heading. Returns the
+/// last line: for `Goal::Refute` the empty clause.
+fn emit(out: &mut Out, fd: &Found, sp: &Split, goal: Goal, first_var: i32, sc: &mut Scratch, bufs: &mut Bufs) -> std::io::Result<u64> {
     let (cone, ch) = (&fd.cone, &fd.chains);
     let m = fd.m;
+    let ni = cone.inputs.len();
     let nrows = sp.rows.len();
     let nsets = sp.set_at.len() - 1;
     let input = |i: u32| dimacs(cone.inputs[i as usize]);
@@ -1725,7 +1809,21 @@ fn emit(out: &mut Out, fd: &Found, sp: &Split, first_var: i32, sc: &mut Scratch,
             terms.push((1, zv));
             terms.push((1, -first));
             terms.extend(bs.iter().map(|&e| (1, input(e))));
-            out.red(terms, 1, zv, true)?;
+            let all = out.red(terms, 1, zv, true)?;
+            if goal == Goal::Patterns {
+                // the definition as clauses, for the search
+                clause.clear();
+                clause.push(zv);
+                clause.push(-first);
+                clause.extend(bs.iter().map(|&e| input(e)));
+                out.keep(clause, all);
+                let id = out.rup(&[-zv, first])?;
+                out.keep(&[-zv, first], id);
+                for &e in bs {
+                    let id = out.rup(&[-zv, -input(e)])?;
+                    out.keep(&[-zv, -input(e)], id);
+                }
+            }
         }
     }
     // a row has one of its two patterns, or a relaxation
@@ -1735,7 +1833,10 @@ fn emit(out: &mut Out, fd: &Found, sp: &Split, first_var: i32, sc: &mut Scratch,
         clause.push(z(2 * r as u32));
         clause.push(z(2 * r as u32 + 1));
         clause.extend(ch.edges[row.e0 as usize..row.e1 as usize].iter().map(|&e| input(e)));
-        out.rup(clause)?;
+        let id = out.rup(clause)?;
+        if goal == Goal::Patterns {
+            out.keep(clause, id);
+        }
     }
     // at most one pattern of every set
     set_id.clear();
@@ -1750,7 +1851,10 @@ fn emit(out: &mut Out, fd: &Found, sp: &Split, first_var: i32, sc: &mut Scratch,
         let pair = |j: u64, i: u64| first + i * (i - 1) / 2 + j;
         for i in 1..q.len() {
             for j in 0..i {
-                out.rup(&[-z(q[j]), -z(q[i])])?;
+                let id = out.rup(&[-z(q[j]), -z(q[i])])?;
+                if goal == Goal::Patterns {
+                    out.keep(&[-z(q[j]), -z(q[i])], id);
+                }
             }
         }
         // at most one of the first i + 1, from the first i: times i - 1,
@@ -1906,25 +2010,136 @@ fn emit(out: &mut Out, fd: &Found, sp: &Split, first_var: i32, sc: &mut Scratch,
     out.op("*");
     out.op("+");
     let budget = out.end()?;
-    // at least L of the rows' relaxation literals, at most m - 1 of all
-    out.pol();
-    out.num(lower);
-    out.num(budget);
-    out.op("+");
-    for i in 0..cone.inputs.len() {
-        if !in_row[i] {
-            out.lit(input(i as u32));
-            out.op("+");
+    if goal == Goal::Refute {
+        // at least L of the rows' relaxation literals, at most m - 1 of all
+        out.pol();
+        out.num(lower);
+        out.num(budget);
+        out.op("+");
+        for i in 0..ni {
+            if !in_row[i] {
+                out.lit(input(i as u32));
+                out.op("+");
+            }
+        }
+        out.end()?;
+        return out.rup(&[]);
+    }
+    // The budget equals the bound: at least L of the rows' relaxation
+    // literals are true and at most L of all. So every sum above holds with
+    // nothing to spare.
+    // No relaxation literal outside the rows is true: lower + budget is
+    // "the |outside| literals outside are all false"
+    if in_row.iter().any(|&r| !r) {
+        out.pol();
+        out.num(lower);
+        out.num(budget);
+        out.op("+");
+        out.end()?;
+        for i in 0..ni {
+            if !in_row[i] {
+                let unit = [-input(i as u32)];
+                let id = out.rup(&unit)?;
+                out.keep(&unit, id);
+            }
         }
     }
-    out.end()?;
-    out.rup(&[])
+    // At most one literal of a row's clause is true: the other rows, the
+    // sets and the budget added up leave "of this row's two patterns and its
+    // relaxation literals, all but one are false"
+    for (r, row) in sp.rows.iter().enumerate() {
+        let bs = &ch.edges[row.e0 as usize..row.e1 as usize];
+        if bs.len() < 2 {
+            continue;
+        }
+        out.pol();
+        let mut first = true;
+        for q in 0..nrows {
+            if q != r {
+                out.num(row0 + q as u64);
+                if !first {
+                    out.op("+");
+                }
+                first = false;
+            }
+        }
+        for s in 0..nsets {
+            if set_id[s] == 0 {
+                out.lit(-z(sp.sets[sp.set_at[s] as usize]));
+            } else {
+                out.num(set_id[s]);
+            }
+            out.op("+");
+        }
+        out.num(budget);
+        out.op("+");
+        for i in 0..ni {
+            if !in_row[i] {
+                out.lit(input(i as u32));
+                out.op("+");
+            }
+        }
+        out.end()?;
+        for i in 1..bs.len() {
+            for j in 0..i {
+                let pair = [-input(bs[j]), -input(bs[i])];
+                let id = out.rup(&pair)?;
+                out.keep(&pair, id);
+            }
+        }
+    }
+    if goal == Goal::Patterns {
+        // Every set has a true pattern: the rows and the budget added up are
+        // "as many patterns are true as there are sets"; with at most one of
+        // every other set, one of this set is left
+        out.pol();
+        for r in 0..nrows as u64 {
+            out.num(row0 + r);
+            if r > 0 {
+                out.op("+");
+            }
+        }
+        out.num(budget);
+        out.op("+");
+        for i in 0..ni {
+            if !in_row[i] {
+                out.lit(input(i as u32));
+                out.op("+");
+            }
+        }
+        let all = out.end()?;
+        for s in 0..nsets {
+            // (one set alone: the line above is its clause already)
+            if nsets > 1 {
+                out.pol();
+                out.num(all);
+                for o in 0..nsets {
+                    if o == s {
+                        continue;
+                    }
+                    if set_id[o] == 0 {
+                        out.lit(-z(sp.sets[sp.set_at[o] as usize]));
+                    } else {
+                        out.num(set_id[o]);
+                    }
+                    out.op("+");
+                }
+                out.end()?;
+            }
+            clause.clear();
+            clause.extend(sp.sets[sp.set_at[s] as usize..sp.set_at[s + 1] as usize].iter().map(|&a| z(a)));
+            let id = out.rup(clause)?;
+            out.keep(clause, id);
+        }
+    }
+    Ok(out.id)
 }
 
 /// The proof: counted and paid in one piece, its buffers made, then written
-/// when the stage has a proof file, and the empty clause handed over. Returns
-/// the lines written.
-fn prove(clock: &mut Clock, derived: &mut Derived, vars: i32, fd: &Found, sp: &Split, sc: &mut Scratch) -> Result<u64, End> {
+/// when the stage has a proof file, and what it proves handed over: the empty
+/// clause, or for a budget equal to the bound the clauses for the search.
+/// Returns the lines written and the clauses handed over.
+fn prove(clock: &mut Clock, derived: &mut Derived, vars: i32, fd: &Found, sp: &Split, goal: Goal, sc: &mut Scratch) -> Result<(u64, usize), End> {
     let cone = &fd.cone;
     let (ni, nn, nrows, nsets) = (cone.inputs.len(), cone.nodes.len(), sp.rows.len(), sp.set_at.len() - 1);
     // the fresh variables: two for a row, and for a node of two or more
@@ -1963,59 +2178,103 @@ fn prove(clock: &mut Clock, derived: &mut Derived, vars: i32, fd: &Found, sp: &S
     // itself as it goes; the writing is paid in one piece before the first
     // line, so that a limit cannot leave half a proof
     let from = derived.proof.as_ref().map_or(0, |w| w.constraints);
-    let mut count = Out { w: None, clock: Some(&mut *clock), paid: false, since: 0, id: from, lines: 0, terms: 0, scans: 0, longest: 0, toks: 0, line: String::new() };
-    let counted = emit(&mut count, fd, sp, first_var as i32, sc, &mut bufs);
-    let count = (count.lines, count.terms, count.longest, count.scans);
+    let mut count = Out { w: None, clock: Some(&mut *clock), paid: false, since: 0, keep: None, kept: (0, 0), id: from, lines: 0, terms: 0, scans: 0, longest: 0, toks: 0, line: String::new() };
+    let counted = emit(&mut count, fd, sp, goal, first_var as i32, sc, &mut bufs);
+    let (count, kept_n) = ((count.lines, count.terms, count.longest, count.scans), count.kept);
     if counted.is_err() {
         // the limit, or the stop flag: the clock knows; anything else never should be
         return Err(if clock.over.is_some() { End } else { clock.end(Why::Check) });
     }
-    // the run that writes: its terms at what a written term costs, and the
-    // work it does over again
+    if goal != Goal::Refute && kept_n.0 == 0 {
+        // nothing follows for the search: no line is written, no variable taken
+        return Ok((0, 0));
+    }
+    // the second run: its terms at what a written term costs, and the work
+    // it does over again
     clock.pay(WRITE * count.1 + count.3)?;
+    // the clauses for the search: their list here, the work of copying them
+    // into the stage's list, and the room for everything that holds them
+    // from then on, asked in one piece before the first line is written
+    let mut kept = Kept { lits: table(clock, (kept_n.0 + kept_n.1) as usize)?, ids: table(clock, kept_n.0 as usize)? };
+    if kept_n.0 > 0 {
+        clock.pay(kept_n.0 + kept_n.1)?;
+        if crate::room::ask(HAND_CLAUSE.saturating_mul(kept_n.0).saturating_add(HAND_LITERAL.saturating_mul(kept_n.1))).is_err() {
+            return Err(clock.end(Why::NoRoom));
+        }
+    }
     // (a token is a line number, a literal or an operator: 21 characters at the most)
     let longest = 24 * (count.2 + 2);
     let mut line = String::new();
     if crate::room::ask(longest as u64).is_err() || line.try_reserve_exact(longest).is_err() {
         return Err(clock.end(Why::NoRoom));
     }
-    let (mut lines, mut id) = (0u64, 0u64);
-    if let Some(w) = derived.proof.as_mut() {
-        if w.failed {
+    // the second run: it writes when there is a proof file, and it lists the
+    // clauses for the search (the one payment above covers it either way)
+    let (mut lines, mut last) = (0u64, 0u64);
+    if derived.proof.is_some() || goal != Goal::Refute {
+        if derived.proof.as_ref().is_some_and(|w| w.failed) {
             return Err(clock.end(Why::Proof));
         }
-        let mut out = Out { w: Some(&mut *w), clock: Some(&mut *clock), paid: true, since: 0, id: from, lines: 0, terms: 0, scans: 0, longest: 0, toks: 0, line };
-        let done = emit(&mut out, fd, sp, first_var as i32, sc, &mut bufs);
-        // (what was paid for is what was done: the lines, their terms, the cases)
-        let written = (out.lines, out.terms, out.longest, out.scans);
+        let mut out = Out { w: derived.proof.as_mut(), clock: Some(&mut *clock), paid: true, since: 0, keep: Some(&mut kept), kept: (0, 0), id: from, lines: 0, terms: 0, scans: 0, longest: 0, toks: 0, line };
+        let done = emit(&mut out, fd, sp, goal, first_var as i32, sc, &mut bufs);
+        // (what was paid for is what was done: the lines, their terms, the
+        // cases; and the clauses listed are the clauses counted)
+        let (written, again) = ((out.lines, out.terms, out.longest, out.scans), out.kept);
         drop(out);
         if clock.over.is_some() {
-            // The stop flag went up while the proof was written. Nothing is
-            // claimed. The lines in the file hold as far as they go, and the
-            // variables they define are taken: no later line may define them
-            // again.
-            derived.last_var = (first_var + fresh - 1) as i32;
+            // The stop flag went up in the second run. Nothing is claimed and
+            // nothing handed over. The lines in the file hold as far as they
+            // go, and the variables they define are taken: no later line may
+            // define them again.
+            if derived.proof.is_some() {
+                derived.last_var = (first_var + fresh - 1) as i32;
+            }
             return Err(End);
         }
-        // a line that only sits in the writer's buffer is not written yet
-        match done.and_then(|empty| w.flush().map(|_| empty)) {
-            Ok(empty) => {
-                lines = written.0;
-                id = empty;
+        let same = written == count && again == kept_n;
+        match derived.proof.as_mut() {
+            Some(w) => {
+                // a line that only sits in the writer's buffer is not written yet
+                match done.and_then(|id| w.flush().map(|_| id)) {
+                    Ok(id) => {
+                        lines = written.0;
+                        last = id;
+                    }
+                    Err(_) => {
+                        w.failed = true;
+                        return Err(clock.end(Why::Proof));
+                    }
+                }
+                if !same {
+                    w.failed = true;
+                    return Err(clock.end(Why::Check));
+                }
             }
-            Err(_) => {
-                w.failed = true;
-                return Err(clock.end(Why::Proof));
+            None => {
+                if done.is_err() || !same {
+                    return Err(clock.end(Why::Check));
+                }
             }
-        }
-        if written != count {
-            w.failed = true;
-            return Err(clock.end(Why::Check));
         }
     }
-    derived.last_var = (first_var + fresh - 1) as i32;
-    derived.add(&[], id);
-    Ok(lines)
+    let taken = (first_var + fresh - 1) as i32;
+    if goal == Goal::Refute {
+        derived.last_var = taken;
+        derived.add(&[], last);
+        return Ok((lines, 0));
+    }
+    // The clauses for the search go over all together or not at all: without
+    // the memory for every one of them, or with the stop flag up, the stage's
+    // list stays as it was. The lines that prove them are in the file by
+    // then, and the variables those lines define are taken either way.
+    if derived.proof.is_some() {
+        derived.last_var = taken;
+    }
+    if !derived.add_all(&kept.lits, &kept.ids, &mut || clock.poll().is_ok()) {
+        return Err(if clock.over.is_some() { End } else { clock.end(Why::NoRoom) });
+    }
+    derived.last_var = taken;
+    Ok((lines, kept.ids.len()))
 }
 
 // ---------------------------------------------------------------------------
@@ -2026,16 +2285,16 @@ fn prove(clock: &mut Clock, derived: &mut Derived, vars: i32, fd: &Found, sp: &S
 /// whether the stop flag went up for lack of memory. Returns what it found;
 /// when that is `refuted`, the empty clause is in `derived` and every line
 /// of its proof is in the stage's stream.
-pub fn work(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, stop: &AtomicBool, short: &dyn Fn() -> bool) -> Res {
+pub fn work(f: &Formula, derived: &mut Derived, tight: Option<Goal>, budget: u64, ticks: &mut u64, stop: &AtomicBool, short: &dyn Fn() -> bool) -> Res {
     let mut clock = Clock::new(ticks, stop, short, budget);
-    go(f, derived, &mut clock)
+    go(f, derived, tight, &mut clock)
 }
 
 /// `work`, on a clock that is already made.
-fn go(f: &Formula, derived: &mut Derived, clock: &mut Clock) -> Res {
+fn go(f: &Formula, derived: &mut Derived, tight: Option<Goal>, clock: &mut Clock) -> Res {
     let mut res = Res { status: "none", ..Res::default() };
     let started = std::time::Instant::now(); // for the debug report alone
-    let outcome = steps(f, derived, clock, &mut res);
+    let outcome = steps(f, derived, tight, clock, &mut res);
     clock.publish();
     if outcome.is_err() {
         res.status = match clock.over {
@@ -2061,7 +2320,7 @@ fn go(f: &Formula, derived: &mut Derived, clock: &mut Clock) -> Res {
     res
 }
 
-fn steps(f: &Formula, derived: &mut Derived, clock: &mut Clock, res: &mut Res) -> Result<(), End> {
+fn steps(f: &Formula, derived: &mut Derived, tight: Option<Goal>, clock: &mut Clock, res: &mut Res) -> Result<(), End> {
     let nv = f.vars.max(0) as usize;
     let nl = 2 * nv + 2;
     let clauses = f.len();
@@ -2231,7 +2490,9 @@ fn steps(f: &Formula, derived: &mut Derived, clock: &mut Clock, res: &mut Res) -
         }
     };
     let (mut probes, mut cases) = (0u64, 0u64);
-    for fd in found.iter() {
+    // the first budget that equals its bound, if none is below its own
+    let mut even: Option<(usize, Split)> = None;
+    for (at, fd) in found.iter().enumerate() {
         let k = fd.m as usize - 1;
         let mut best: Option<(Split, usize)> = None;
         // (the first split whose cover has more sets than rows, for the report)
@@ -2256,7 +2517,8 @@ fn steps(f: &Formula, derived: &mut Derived, clock: &mut Clock, res: &mut Res) -
             }
         }
         let Some((sp, bound)) = best else {
-            // No split has a bound: there is nothing to compare the budget with.
+            // No split has a bound: there is nothing to compare the budget
+            // with, and neither goal is tried.
             if let Some(sp) = unbounded.as_ref() {
                 res.offer(1, "sets", fd, Some(sp));
             }
@@ -2264,6 +2526,9 @@ fn steps(f: &Formula, derived: &mut Derived, clock: &mut Clock, res: &mut Res) -
         };
         if bound <= k {
             res.offer(if bound == k { 2 } else { 1 }, "bound", fd, Some(&sp));
+            if bound == k && even.is_none() {
+                even = Some((at, sp));
+            }
             continue;
         }
         res.rank = 0;
@@ -2272,14 +2537,14 @@ fn steps(f: &Formula, derived: &mut Derived, clock: &mut Clock, res: &mut Res) -
         // the pass's own check of what it is about to claim
         chk.clock().step("check");
         let mut sc = Scratch::new(&fd.cone, chk.clock())?;
-        let wrong = recheck(&mut chk, fd, &sp, &mut sc, &mut cases)?;
+        let wrong = recheck(&mut chk, fd, &sp, Goal::Refute, &mut sc, &mut cases)?;
         res.cases = Some(cases);
         if let Some(at) = wrong {
             chk.clock().step = at;
             return Err(chk.clock().end(Why::Check));
         }
         chk.clock().step("proof");
-        let lines = prove(chk.clock(), derived, f.vars, fd, &sp, &mut sc)?;
+        let (lines, _) = prove(chk.clock(), derived, f.vars, fd, &sp, Goal::Refute, &mut sc)?;
         res.status = "refuted";
         res.proof_lines = Some(lines);
         derived.notes.push(format!(
@@ -2292,13 +2557,53 @@ fn steps(f: &Formula, derived: &mut Derived, clock: &mut Clock, res: &mut Res) -
         ));
         return Ok(());
     }
+    // A budget equal to its bound: every sum of the argument holds with
+    // nothing to spare, and that is clauses for the search. The same check
+    // first, the same proof up to its last line.
+    if let (Some((at, sp)), Some(goal)) = (even, tight) {
+        let fd = &found[at];
+        // (over the formula's own variables there is something to say only
+        // of a relaxation literal outside the rows and of a row with two)
+        let in_rows: usize = sp.rows.iter().map(|row| (row.e1 - row.e0) as usize).sum();
+        let some = goal == Goal::Patterns || in_rows < fd.cone.inputs.len() || sp.rows.iter().any(|row| row.e1 - row.e0 >= 2);
+        let (mut lines, mut n) = (0u64, 0usize);
+        if some {
+            chk.clock().step("check");
+            let mut sc = Scratch::new(&fd.cone, chk.clock())?;
+            let wrong = recheck(&mut chk, fd, &sp, goal, &mut sc, &mut cases)?;
+            res.cases = Some(cases);
+            if let Some(at) = wrong {
+                chk.clock().step = at;
+                return Err(chk.clock().end(Why::Check));
+            }
+            chk.clock().step("proof");
+            (lines, n) = prove(chk.clock(), derived, f.vars, fd, &sp, goal, &mut sc)?;
+        }
+        res.place = "derived";
+        res.proof_lines = Some(lines);
+        res.derived = Some(n);
+        derived.notes.push(format!(
+            "relaxed rows: a budget of {} over {} relaxation literals, {} rows in {} sets of patterns that exclude each other: at least {} are true, {} clauses for the search",
+            fd.m - 1,
+            fd.cone.inputs.len(),
+            sp.rows.len(),
+            sp.set_at.len() - 1,
+            sp.bound.unwrap_or(0),
+            n
+        ));
+    }
     Ok(())
 }
 
 /// The pass as the stage calls it: `work`, and its line.
-pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, stop: &AtomicBool, short: &dyn Fn() -> bool) {
-    let res = work(f, derived, budget, ticks, stop, short);
-    if res.status != "refuted" && res.budgets.is_some() {
+pub fn run(f: &Formula, derived: &mut Derived, tight: i32, budget: u64, ticks: &mut u64, stop: &AtomicBool, short: &dyn Fn() -> bool) {
+    let tight = match tight {
+        0 => None,
+        1 => Some(Goal::Units),
+        _ => Some(Goal::Patterns),
+    };
+    let res = work(f, derived, tight, budget, ticks, stop, short);
+    if res.status != "refuted" && res.derived.is_none() && res.budgets.is_some() {
         derived.notes.push(format!("relaxed rows: nothing derived ({}), work {}K", res.status, res.work / 1000));
     }
     println!("{}", res.line());
@@ -2699,6 +3004,12 @@ mod tests {
 
     /// The pass on `clauses` with `room` units of work at the most.
     fn pass_units(clauses: &[Vec<i32>], room: u64, proof: Option<Writer>) -> (Res, Derived) {
+        pass_goal(clauses, None, room, proof)
+    }
+
+    /// The pass with a limit in the clock's units, and what it hands over at
+    /// a budget equal to the bound.
+    fn pass_goal(clauses: &[Vec<i32>], tight: Option<Goal>, room: u64, proof: Option<Writer>) -> (Res, Derived) {
         let f = formula(clauses);
         let mut derived = nothing_derived(proof, &f);
         let stop = AtomicBool::new(false);
@@ -2707,16 +3018,70 @@ mod tests {
         let mut clock = Clock::new(&mut ticks, &stop, &short, u64::MAX);
         clock.room = room;
         clock.next = STEP.min(room.saturating_add(1));
-        let res = go(&f, &mut derived, &mut clock);
+        let res = go(&f, &mut derived, tight, &mut clock);
         assert_eq!(ticks, 1000 + res.work, "the solver's clock shows the pass's work and nothing else");
         assert_eq!(res.work, res.done / UNITS_PER_TICK);
         assert!(res.done <= room, "{} units of work past a limit of {}", res.done, room);
-        if res.status != "refuted" {
-            assert!(!derived.refuted && derived.clauses.is_empty(), "status {} and something derived", res.status);
-        } else {
+        if res.status == "refuted" {
             assert!(derived.refuted, "refuted, and no empty clause");
+            assert_eq!(derived.clauses, vec![Vec::<i32>::new()], "the empty clause and nothing else");
+        } else if let Some(n) = res.derived {
+            assert_eq!((res.status, res.place), ("tight", "derived"));
+            assert!(tight.is_some(), "clauses for the search, and none were asked for");
+            assert!(!derived.refuted && derived.clauses.len() == n && derived.clauses.iter().all(|c| !c.is_empty()), "{} clauses said, {} handed over", n, derived.clauses.len());
+        } else {
+            assert!(!derived.refuted && derived.clauses.is_empty(), "status {} and something derived", res.status);
+            assert_eq!(derived.last_var, f.vars, "nothing derived, and a variable taken");
         }
         (res, derived)
+    }
+
+    /// What the clauses for the search have to be, by a plain search: over
+    /// the formula's variables alone each one holds in every model of the
+    /// formula; a variable above them is defined (z <-> l1 and .. and lk, by
+    /// the clauses that hold it positively and the two-literal ones that
+    /// hold it negatively with a literal of the formula), and with those
+    /// definitions every other clause holds in every model. Returns how many
+    /// variables are defined.
+    fn sound_for_the_search(nv: usize, clauses: &[Vec<i32>], derived: &[Vec<i32>]) -> usize {
+        let fresh = |l: i32| l.unsigned_abs() as usize > nv;
+        let top = derived.iter().flatten().map(|l| l.unsigned_abs() as usize).max().unwrap_or(nv).max(nv);
+        let mut defs: Vec<Vec<i32>> = Vec::new();
+        let mut is_def = vec![false; derived.len()];
+        let mut defined = 0usize;
+        for z in nv + 1..=top {
+            let z = z as i32;
+            // the one clause with z and literals of the formula (a unit
+            // clause on z is no definition: it is a clause to check), and
+            // the two-literal clauses (-z l)
+            let long: Vec<usize> = (0..derived.len()).filter(|&i| derived[i].len() > 1 && derived[i].contains(&z) && derived[i].iter().all(|&l| l == z || !fresh(l))).collect();
+            let short: Vec<usize> = (0..derived.len()).filter(|&i| derived[i].len() == 2 && derived[i].contains(&-z) && derived[i].iter().any(|&l| !fresh(l))).collect();
+            if long.is_empty() && short.is_empty() {
+                continue; // a variable of the proof alone
+            }
+            assert_eq!(long.len(), 1, "variable {}: one clause defines it", z);
+            let mut body: Vec<i32> = derived[long[0]].iter().filter(|&&l| l != z).map(|&l| -l).collect();
+            let mut each: Vec<i32> = short.iter().map(|&i| *derived[i].iter().find(|&&l| l != -z).unwrap()).collect();
+            body.sort_unstable();
+            each.sort_unstable();
+            assert_eq!(body, each, "variable {}: the two directions of its definition speak of the same literals", z);
+            for &i in long.iter().chain(short.iter()) {
+                is_def[i] = true;
+                defs.push(derived[i].clone());
+            }
+            defined += 1;
+        }
+        let mut with_defs: Vec<Vec<i32>> = clauses.to_vec();
+        with_defs.extend(defs.iter().cloned());
+        for (i, c) in derived.iter().enumerate() {
+            if is_def[i] {
+                continue;
+            }
+            let mut test = with_defs.clone();
+            test.extend(c.iter().map(|&l| vec![-l]));
+            assert!(!has_model(top, &test), "clause {:?} does not follow", c);
+        }
+        defined
     }
 
     fn pass(clauses: &[Vec<i32>]) -> Res {
@@ -3147,12 +3512,16 @@ mod tests {
     /// apart: the pass says `limit` and has derived nothing, or it says what
     /// it says with no limit, with every count the same.
     fn sweep(clauses: &[Vec<i32>], stride: u64, what: &str) {
-        let full = pass(clauses);
+        sweep_goal(clauses, None, stride, what)
+    }
+
+    fn sweep_goal(clauses: &[Vec<i32>], tight: Option<Goal>, stride: u64, what: &str) {
+        let (full, whole) = pass_goal(clauses, tight, u64::MAX, None);
         assert!(matches!(full.status, "refuted" | "tight" | "loose" | "none"), "{}: {}", what, full.status);
         let mut whole_from = None;
         let mut room = 0u64;
         loop {
-            let (res, derived) = pass_units(clauses, room, None);
+            let (res, derived) = pass_goal(clauses, tight, room, None);
             if res.status == "limit" {
                 assert!(whole_from.is_none(), "{}: cut at {} units after {:?} sufficed", what, room, whole_from);
                 assert!(!derived.refuted && derived.clauses.is_empty(), "{}: something derived at a limit of {}", what, room);
@@ -3160,6 +3529,7 @@ mod tests {
                 assert!(!res.place.is_empty(), "{}: a cut names its step", what);
             } else {
                 assert_eq!(res, full, "{}: a limit of {} units", what, room);
+                assert_eq!(derived.clauses, whole.clauses, "{}: a limit of {} units", what, room);
                 assert!(room >= full.done, "{}: the whole result with {} units of {}", what, room, full.done);
                 whole_from.get_or_insert(room);
             }
@@ -3233,7 +3603,7 @@ mod tests {
             let stop = AtomicBool::new(true);
             let mut ticks = 0u64;
             let short = move || memory;
-            let res = work(&f, &mut derived, u64::MAX, &mut ticks, &stop, &short);
+            let res = work(&f, &mut derived, None, u64::MAX, &mut ticks, &stop, &short);
             assert_eq!(res.status, want);
             assert!(!derived.refuted && derived.clauses.is_empty());
             assert!(res.done <= 2 * STEP, "ended {} units after the flag went up", res.done);
@@ -3250,7 +3620,7 @@ mod tests {
         for (budget, want) in [(5_000 + full.work + 1, "refuted"), (5_000 + full.work - 1, "limit"), (5_000, "limit"), (10, "limit")] {
             let mut derived = nothing_derived(None, &f);
             let mut ticks = 5_000u64;
-            let res = work(&f, &mut derived, budget, &mut ticks, &stop, &short);
+            let res = work(&f, &mut derived, None, budget, &mut ticks, &stop, &short);
             assert_eq!(res.status, want, "a clock at 5,000 and a stop at {}", budget);
             assert_eq!(ticks, 5_000 + res.work);
             assert_eq!(derived.refuted, want == "refuted");
@@ -3328,7 +3698,7 @@ mod tests {
         let stop = AtomicBool::new(false);
         let mut ticks = 0u64;
         let short = || false;
-        let res = work(&f, &mut derived, u64::MAX, &mut ticks, &stop, &short);
+        let res = work(&f, &mut derived, None, u64::MAX, &mut ticks, &stop, &short);
         assert_eq!((res.status, res.place), ("proof-failed", "proof"), "{}", res.line());
         assert!(!derived.refuted && derived.clauses.is_empty(), "no empty clause without its proof");
         assert!(derived.proof.as_ref().unwrap().failed, "and the stage is told");
@@ -3337,9 +3707,223 @@ mod tests {
         let mut w = Writer::create("/dev/full", toy.c.len() as u64).unwrap();
         w.failed = true;
         let mut derived = nothing_derived(Some(w), &f);
-        let res = work(&f, &mut derived, u64::MAX, &mut ticks, &stop, &short);
+        let res = work(&f, &mut derived, None, u64::MAX, &mut ticks, &stop, &short);
         assert_eq!(res.status, "proof-failed");
         assert!(!derived.refuted && derived.clauses.is_empty());
+    }
+
+    // -- a budget equal to the bound -------------------------------------------
+
+    /// How many of the clauses have one literal, two literals of the
+    /// formula's own variables, and a variable above the formula's.
+    /// Three rows of which no two go without their relaxation (a clause
+    /// (b b') for every two of them), and at most two relaxations.
+    fn toy_one_set(net: Net) -> Enc {
+        let mut enc = Enc::default();
+        let (x, y, b) = (enc.vars(3), enc.vars(3), enc.vars(3));
+        for i in 0..3 {
+            enc.add(&[b[i], x[i], y[i]]);
+            enc.add(&[b[i], -x[i], -y[i]]);
+            for j in 0..i {
+                enc.add(&[b[i], b[j]]);
+            }
+        }
+        budget(&mut enc, &b, 2, net);
+        enc
+    }
+
+    #[test]
+    fn one_set_of_patterns_at_a_budget_equal_to_the_bound() {
+        // all six patterns exclude each other: one set, the bound is
+        // 3 - 1 = 2, and the budget is 2
+        for net in NETS {
+            let enc = toy_one_set(net);
+            let (res, derived) = pass_goal(&enc.c, Some(Goal::Patterns), u64::MAX, None);
+            assert_eq!(found(&res), want("tight", 2, 3, 1, 2, 1), "{:?}: {}", net, res.line());
+            // six patterns of three clauses each, three rows, fifteen
+            // exclusions, and the one set's clause: one of the six is true
+            assert_eq!((res.derived, kinds(enc.nv, &derived.clauses)), (Some(18 + 3 + 15 + 1), (0, 0, 37)), "{:?}", net);
+            assert_eq!(sound_for_the_search(enc.nv as usize, &enc.c, &derived.clauses), 6);
+            assert_eq!(derived.clauses.iter().filter(|c| c.len() == 6).count(), 1, "{:?}", net);
+            // nothing over the formula's own variables
+            let (res, derived) = pass_goal(&enc.c, Some(Goal::Units), u64::MAX, None);
+            assert_eq!((res.derived, derived.clauses.len()), (Some(0), 0), "{:?}", net);
+        }
+    }
+
+    fn kinds(nv: i32, derived: &[Vec<i32>]) -> (usize, usize, usize) {
+        let own = |c: &Vec<i32>| c.iter().all(|l| l.abs() <= nv);
+        (derived.iter().filter(|c| c.len() == 1 && own(c)).count(), derived.iter().filter(|c| c.len() == 2 && own(c)).count(), derived.iter().filter(|c| !own(c)).count())
+    }
+
+    #[test]
+    fn a_budget_equal_to_the_bound_gives_clauses_for_the_search() {
+        // four teams with a budget of four: eight rows of two relaxation
+        // literals each; the four relaxation literals between the halves are
+        // in no row
+        for net in NETS {
+            let enc = toy_break(4, 4, net, false);
+            let (res, derived) = pass_goal(&enc.c, Some(Goal::Units), u64::MAX, None);
+            assert_eq!(found(&res), want("tight", 4, 8, 4, 4, 2), "{:?}: {}", net, res.line());
+            // a unit clause for each of the four, one pair for each row
+            assert_eq!((res.derived, kinds(enc.nv, &derived.clauses)), (Some(12), (4, 8, 0)), "{:?}", net);
+            assert_eq!(sound_for_the_search(enc.nv as usize, &enc.c, &derived.clauses), 0);
+            assert_eq!(res.proof_lines, Some(0), "no proof file, no line");
+            let units = derived.clauses;
+            // with the patterns: 16 of them, each defined by four clauses;
+            // eight row clauses; four sets of four patterns with six
+            // exclusions each; one clause a set
+            let (res, derived) = pass_goal(&enc.c, Some(Goal::Patterns), u64::MAX, None);
+            assert_eq!((res.derived, kinds(enc.nv, &derived.clauses)), (Some(12 + 64 + 8 + 24 + 4), (4, 8, 100)), "{:?}", net);
+            assert_eq!(sound_for_the_search(enc.nv as usize, &enc.c, &derived.clauses), 16);
+            assert!(units.iter().all(|c| derived.clauses.contains(c)), "the unit clauses and the pairs are among them");
+            // the patterns are the 16 variables right after the formula's
+            let top = derived.clauses.iter().flatten().map(|l| l.abs()).max().unwrap();
+            assert_eq!(top, enc.nv + 16);
+            assert!(derived.last_var > top, "the proof's own variables come after them");
+            // the toy has a model, and has one with the clauses
+            let mut all = enc.c.clone();
+            all.extend(derived.clauses.iter().cloned());
+            assert!(has_model(top as usize, &all), "{:?}", net);
+        }
+        // rows of one relaxation literal, each in its row: nothing over the
+        // formula's own variables follows
+        for net in NETS {
+            let enc = toy_rows(5, 3, net);
+            let (res, derived) = pass_goal(&enc.c, Some(Goal::Units), u64::MAX, None);
+            assert_eq!((res.status, res.place, res.derived), ("tight", "derived", Some(0)), "{:?}: {}", net, res.line());
+            assert!(derived.clauses.is_empty());
+            // ten patterns of three clauses each, five rows, two sets of
+            // five patterns with ten exclusions each, one clause a set
+            let (res, derived) = pass_goal(&enc.c, Some(Goal::Patterns), u64::MAX, None);
+            assert_eq!((res.derived, kinds(enc.nv, &derived.clauses)), (Some(30 + 5 + 20 + 2), (0, 0, 57)), "{:?}: {}", net, res.line());
+            assert_eq!(sound_for_the_search(enc.nv as usize, &enc.c, &derived.clauses), 10);
+        }
+        // asked for nothing: nothing
+        let (res, derived) = pass_goal(&toy_break(4, 4, Net::Sort3, false).c, None, u64::MAX, None);
+        assert_eq!((res.status, res.place, res.derived, derived.clauses.len()), ("tight", "bound", None, 0));
+    }
+
+    #[test]
+    fn the_clauses_for_the_search_follow_on_rows_of_every_size() {
+        // the toy of n rows has a model from a budget of n - 2 on; at n - 2
+        // every clause handed over has to follow, whatever the network
+        // (the check is a plain search, and what it has to refute is a
+        // counting argument: the sizes stay small here, and the larger toys
+        // go through VeriPB in tests/structrelax.rs)
+        for net in [Net::Totalizer, Net::Counter, Net::Sort3, Net::Wide(4), Net::Wide(6)] {
+            for n in 3..=7usize {
+                let enc = toy_rows(n, n - 2, net);
+                for goal in [Goal::Units, Goal::Patterns] {
+                    let (res, derived) = pass_goal(&enc.c, Some(goal), u64::MAX, None);
+                    assert_eq!((res.status, res.place), ("tight", "derived"), "{:?} {}: {}", net, n, res.line());
+                    // n patterns "x true" in one set, n patterns "y true" in the other
+                    let want = if goal == Goal::Patterns { 6 * n + n + n * (n - 1) + 2 } else { 0 };
+                    assert_eq!(res.derived, Some(want), "{:?} {}: {}", net, n, res.line());
+                    if n <= 4 {
+                        let defined = sound_for_the_search(enc.nv as usize, &enc.c, &derived.clauses);
+                        assert_eq!(defined, if goal == Goal::Patterns { 2 * n } else { 0 }, "{:?} {}", net, n);
+                    }
+                }
+            }
+        }
+        // the schedule toy with a second constraint over the relaxation literals
+        let enc = toy_break(4, 4, Net::Sort3, true);
+        let (res, derived) = pass_goal(&enc.c, Some(Goal::Patterns), u64::MAX, None);
+        assert_eq!((res.status, res.place), ("tight", "derived"), "{}", res.line());
+        assert_eq!(sound_for_the_search(enc.nv as usize, &enc.c, &derived.clauses), 16);
+        // and of six teams: 24 patterns (its clauses are checked through the proof)
+        let enc = toy_break(6, 8, Net::Totalizer, false);
+        let (res, derived) = pass_goal(&enc.c, Some(Goal::Patterns), u64::MAX, None);
+        assert_eq!((res.status, res.place, res.derived), ("tight", "derived", Some(78 + 144 + 12 + 60 + 4)), "{}", res.line());
+        let top = derived.clauses.iter().flatten().map(|l| l.abs()).max().unwrap();
+        assert_eq!(top, enc.nv + 24);
+    }
+
+    #[test]
+    fn of_several_budgets_the_first_that_equals_its_bound_gives_the_clauses() {
+        let shifted = |enc: &Enc, by: i32| -> Vec<Vec<i32>> { enc.c.iter().map(|c| c.iter().map(|&l| l + by * l.signum()).collect()).collect() };
+        let (loose, five, six, short) = (toy_rows(5, 4, Net::Counter), toy_rows(5, 3, Net::Sort3), toy_rows(6, 4, Net::Totalizer), toy_rows(6, 2, Net::Totalizer));
+        let join = |a: &Enc, b: &Enc| -> (i32, Vec<Vec<i32>>) {
+            let mut c = a.c.clone();
+            c.extend(shifted(b, a.nv));
+            (a.nv + b.nv, c)
+        };
+        // (five rows: 57 clauses, as above; six rows: 12 patterns of three
+        // clauses, six rows, two sets of six with 15 exclusions, two clauses)
+        for (a, b, want) in [(&loose, &five, 57), (&five, &loose, 57), (&five, &six, 57), (&six, &five, 74)] {
+            let (nv, c) = join(a, b);
+            let (res, derived) = pass_goal(&c, Some(Goal::Patterns), u64::MAX, None);
+            assert_eq!((res.status, res.place, res.budgets, res.derived), ("tight", "derived", Some(2), Some(want)), "{}", res.line());
+            sound_for_the_search(nv as usize, &c, &derived.clauses);
+        }
+        // one that is below its bound beside one that equals its own: the
+        // formula is refuted, and no clause but the empty one is handed over
+        for (a, b) in [(&five, &short), (&short, &five)] {
+            let (_, c) = join(a, b);
+            let (res, derived) = pass_goal(&c, Some(Goal::Patterns), u64::MAX, None);
+            assert_eq!((res.status, res.derived, derived.clauses.len()), ("refuted", None, 1), "{}", res.line());
+        }
+    }
+
+    #[test]
+    fn every_limit_gives_the_limit_or_all_the_clauses() {
+        sweep_goal(&toy_rows(4, 2, Net::Sort3).c, Some(Goal::Patterns), 1, "four rows, the patterns");
+        sweep_goal(&toy_rows(4, 2, Net::Counter).c, Some(Goal::Units), 1, "four rows, no clause");
+        sweep_goal(&toy_break(4, 4, Net::Totalizer, false).c, Some(Goal::Units), 37, "schedule, unit clauses and pairs");
+        sweep_goal(&toy_break(4, 4, Net::Counter, true).c, Some(Goal::Patterns), 61, "schedule, the patterns, second constraint");
+    }
+
+    #[test]
+    fn the_clauses_for_the_search_are_lines_of_the_proof() {
+        for goal in [Goal::Units, Goal::Patterns] {
+            let enc = toy_break(4, 4, Net::Sort3, false);
+            let path = scratch_file(if goal == Goal::Units { "even-units" } else { "even-patterns" });
+            let w = Writer::create(path.to_str().unwrap(), enc.c.len() as u64).unwrap();
+            let (with, mut derived) = pass_goal(&enc.c, Some(goal), u64::MAX, Some(w));
+            let w = derived.proof.take().unwrap();
+            // every clause handed over is a line that the proof keeps, and
+            // no line is kept twice
+            let mut core = w.core.clone();
+            assert_eq!(core.len(), derived.clauses.len());
+            core.sort_unstable();
+            core.dedup();
+            assert_eq!(core.len(), derived.clauses.len());
+            assert!(!w.refuted && !w.failed);
+            drop(w);
+            let text = std::fs::read_to_string(&path).unwrap();
+            let _ = std::fs::remove_file(&path);
+            let lines = with.proof_lines.unwrap();
+            assert_eq!(text.lines().count() as u64, 1 + lines, "every line is in the file before a clause is handed over");
+            assert!(!text.contains("\nrup >= 1 ;"), "nothing is refuted");
+            // a kept line reads as its clause: line numbers run on from the
+            // formula's clauses
+            let first = enc.c.len() as u64;
+            for (c, &id) in derived.clauses.iter().zip(core.iter()) {
+                let _ = c;
+                assert!(id > first && id <= first + lines);
+            }
+            // the same work and the same clauses with no file
+            let (without, plain) = pass_goal(&enc.c, Some(goal), u64::MAX, None);
+            assert_eq!((with.done, with.derived), (without.done, without.derived));
+            assert_eq!(plain.clauses, derived.clauses);
+            assert_eq!(without.proof_lines, Some(0));
+        }
+    }
+
+    #[test]
+    fn a_proof_line_that_cannot_be_written_means_no_clause_for_the_search() {
+        let toy = toy_break(4, 4, Net::Totalizer, false);
+        let w = Writer::create("/dev/full", toy.c.len() as u64).expect("/dev/full opens");
+        let f = formula(&toy.c);
+        let mut derived = nothing_derived(Some(w), &f);
+        let stop = AtomicBool::new(false);
+        let mut ticks = 0u64;
+        let short = || false;
+        let res = work(&f, &mut derived, Some(Goal::Patterns), u64::MAX, &mut ticks, &stop, &short);
+        assert_eq!((res.status, res.place, res.derived), ("proof-failed", "proof", None), "{}", res.line());
+        assert!(!derived.refuted && derived.clauses.is_empty(), "no clause without its proof");
+        assert!(derived.proof.as_ref().unwrap().failed, "and the stage is told");
     }
 
     #[test]
@@ -3358,7 +3942,7 @@ mod tests {
             let mut ticks = 0u64;
             let short = || false;
             let mut clock = Clock::new(&mut ticks, &stop, &short, u64::MAX);
-            let res = go(&f, &mut derived, &mut clock);
+            let res = go(&f, &mut derived, None, &mut clock);
             let looks = clock.polls;
             assert_eq!(res.status, "refuted");
             drop(derived.proof.take());
@@ -3377,7 +3961,7 @@ mod tests {
                 let short = move || memory;
                 let mut clock = Clock::new(&mut ticks, &stop, &short, u64::MAX);
                 clock.trip_at = at;
-                let res = go(&f, &mut derived, &mut clock);
+                let res = go(&f, &mut derived, None, &mut clock);
                 assert_eq!((res.status, res.place), (want, "proof"), "the flag up at look {}: {}", at, res.line());
                 assert!(stop.load(std::sync::atomic::Ordering::Relaxed));
                 assert!(!derived.refuted && derived.clauses.is_empty(), "no empty clause from half a proof");
@@ -3401,8 +3985,123 @@ mod tests {
         let short = || false;
         let mut clock = Clock::new(&mut ticks, &stop, &short, u64::MAX);
         clock.trip_at = 1;
-        let res = go(&f, &mut derived, &mut clock);
+        let res = go(&f, &mut derived, None, &mut clock);
         assert_eq!((res.status, clock.polls), ("refuted", 0));
+    }
+
+    #[test]
+    fn a_stop_flag_that_goes_up_while_the_clauses_are_listed_hands_nothing_over() {
+        // a budget equal to the bound: the second run lists the clauses for
+        // the search, with a proof file and without one, and looks at the
+        // stop flag as it goes
+        let toy = toy_break(6, 8, Net::Sort3, false);
+        let f = formula(&toy.c);
+        for goal in [Goal::Units, Goal::Patterns] {
+            for file in [false, true] {
+                let run = |at: u64| {
+                    let path = scratch_file("stop-listing");
+                    let w = file.then(|| Writer::create(path.to_str().unwrap(), toy.c.len() as u64).unwrap());
+                    let mut derived = nothing_derived(w, &f);
+                    let stop = AtomicBool::new(false);
+                    let mut ticks = 0u64;
+                    let short = || false;
+                    let mut clock = Clock::new(&mut ticks, &stop, &short, u64::MAX);
+                    clock.trip_at = at;
+                    let res = go(&f, &mut derived, Some(goal), &mut clock);
+                    let looks = clock.polls;
+                    let failed = derived.proof.take().is_some_and(|w| w.failed);
+                    let _ = std::fs::remove_file(&path);
+                    (res, derived.clauses.len(), derived.last_var, looks, failed)
+                };
+                let (res, n, _, looks, _) = run(0);
+                assert_eq!((res.status, res.place, res.derived), ("tight", "derived", Some(n)), "{:?} {}", goal, res.line());
+                assert!(n > 0 && looks >= 2, "{:?}: {} clauses, {} looks at the flag", goal, n, looks);
+                for at in [1, looks] {
+                    let (res, n, last_var, _, failed) = run(at);
+                    assert_eq!((res.status, res.place, res.derived, n), ("stopped", "proof", None, 0), "{:?}, the flag up at look {}: {}", goal, at, res.line());
+                    assert!(!failed);
+                    // only lines in a file take variables
+                    assert_eq!(last_var > toy.nv, file, "{:?}, file {}", goal, file);
+                }
+            }
+        }
+    }
+
+    /// Four rows of `len` relaxation literals each, a chain of `len` + 1
+    /// variables in which neighbours differ unless the literal between them
+    /// is true. The first variables of two rows are never both true, nor the
+    /// second ones, and at most two relaxation literals are true: two sets,
+    /// a budget equal to the bound, and in a row no two relaxation literals
+    /// are both true, 4 len (len - 1) / 2 two-literal clauses.
+    fn toy_long_rows(len: usize) -> Enc {
+        let mut enc = Enc::default();
+        let x: Vec<Vec<_>> = (0..4).map(|_| enc.vars(len + 1)).collect();
+        let b: Vec<Vec<_>> = (0..4).map(|_| enc.vars(len)).collect();
+        for r in 0..4 {
+            for i in 0..len {
+                enc.add(&[b[r][i], x[r][i], x[r][i + 1]]);
+                enc.add(&[b[r][i], -x[r][i], -x[r][i + 1]]);
+            }
+            for s in 0..r {
+                enc.add(&[-x[r][0], -x[s][0]]);
+                enc.add(&[-x[r][1], -x[s][1]]);
+            }
+        }
+        let all: Vec<_> = b.iter().flatten().copied().collect();
+        budget(&mut enc, &all, 2, Net::Totalizer);
+        enc
+    }
+
+    #[test]
+    fn the_clauses_for_the_search_go_over_all_together_or_not_at_all() {
+        // 4,900 two-literal clauses from four rows of 50. The memory of one
+        // clause is refused (a hook of the stage's list), or the stop flag
+        // goes up at the look the copying takes after 4,096 clauses: the
+        // stage's list is then as it was, with the clause an earlier pass put
+        // there, and no line of the proof is marked as kept
+        let toy = toy_long_rows(50);
+        let f = formula(&toy.c);
+        for goal in [Goal::Units, Goal::Patterns] {
+            for file in [false, true] {
+                let run = |fails_at: u64, trip_at: u64| {
+                    let path = scratch_file("all-or-none");
+                    let w = file.then(|| Writer::create(path.to_str().unwrap(), toy.c.len() as u64).unwrap());
+                    let mut derived = nothing_derived(w, &f);
+                    derived.clauses.push(vec![1, -1]);
+                    let stop = AtomicBool::new(false);
+                    let mut ticks = 0u64;
+                    let short = || false;
+                    let mut clock = Clock::new(&mut ticks, &stop, &short, u64::MAX);
+                    clock.trip_at = trip_at;
+                    crate::structure::ADD_ALL_FAILS_AT.with(|at| at.set(fails_at));
+                    let res = go(&f, &mut derived, Some(goal), &mut clock);
+                    crate::structure::ADD_ALL_FAILS_AT.with(|at| at.set(0));
+                    let looks = clock.polls;
+                    let kept = derived.proof.as_ref().map_or(0, |w| w.core.len());
+                    let failed = derived.proof.take().is_some_and(|w| w.failed);
+                    let _ = std::fs::remove_file(&path);
+                    assert_eq!(derived.clauses[0], vec![1, -1]);
+                    (res, derived.clauses.len() - 1, derived.last_var, looks, kept, failed)
+                };
+                let what = format!("{:?}, file {}", goal, file);
+                let (res, n, _, looks, kept, _) = run(0, 0);
+                assert_eq!((res.status, res.place, res.derived), ("tight", "derived", Some(n)), "{}: {}", what, res.line());
+                assert!((4900..8192).contains(&n) && looks >= 2, "{}: {} clauses, {} looks", what, n, looks);
+                assert_eq!(kept, if file { n } else { 0 }, "{}: every clause is a kept line of the proof", what);
+                for fails_at in [1, 2500, n as u64] {
+                    let (res, n, last_var, _, kept, failed) = run(fails_at, 0);
+                    assert_eq!((res.status, res.place, res.derived, n, kept), ("no-room", "proof", None, 0, 0), "{}, clause {} refused: {}", what, fails_at, res.line());
+                    assert!(!failed, "{}: the proof's lines are written", what);
+                    // only lines in a file take variables
+                    assert_eq!(last_var > toy.nv, file, "{}", what);
+                }
+                // (the copying's look is the run's last)
+                let (res, n, last_var, _, kept, failed) = run(0, looks);
+                assert_eq!((res.status, res.place, res.derived, n, kept), ("stopped", "proof", None, 0, 0), "{}, the flag up while copying: {}", what, res.line());
+                assert!(!failed);
+                assert_eq!(last_var > toy.nv, file, "{}", what);
+            }
+        }
     }
 
     /// Three rows with at most one x true and nothing said of the y. The x
@@ -3463,15 +4162,22 @@ mod tests {
     #[test]
     fn a_cover_of_more_sets_than_rows_is_no_bound() {
         // rows less sets is below zero: no bound, so the budget is neither
-        // below one nor equal to one. (A budget of 0 used to be reported as
-        // equal to a bound of 0 here.)
+        // below one nor equal to one, and neither goal is tried. A budget of
+        // 0 used to be taken for "equal to the bound" here; the check before
+        // the claim then refused, rightly (three rows without a relaxation
+        // have three true patterns, so one of four or more sets has none),
+        // and the pass ended as `check-failed`
         for net in NETS {
             for k in [0usize, 1] {
                 let enc = toy_few_exclusions(k, net);
-                let res = pass(&enc.c);
-                assert_eq!((res.status, res.place), ("loose", "sets"), "{:?}, budget {}: {}", net, k, res.line());
-                assert_eq!((res.budget, res.rows, res.bound), (Some(k as u32), Some(3), None), "{:?}, budget {}: {}", net, k, res.line());
-                assert!(res.sets == Some(4), "{:?}, budget {}: {}", net, k, res.line());
+                for goal in [None, Some(Goal::Units), Some(Goal::Patterns)] {
+                    let (res, derived) = pass_goal(&enc.c, goal, u64::MAX, None);
+                    let what = format!("{:?}, budget {}, {:?}: {}", net, k, goal, res.line());
+                    assert_eq!((res.status, res.place), ("loose", "sets"), "{}", what);
+                    assert_eq!((res.budget, res.rows, res.bound), (Some(k as u32), Some(3), None), "{}", what);
+                    assert!(res.sets == Some(4), "{}", what);
+                    assert_eq!((res.cases, res.derived, derived.clauses.len()), (None, None, 0), "{}", what);
+                }
             }
         }
     }
@@ -3486,10 +4192,20 @@ mod tests {
         for net in NETS {
             let res = pass(&toy_lone_patterns(8, 2, net).c);
             assert_eq!(found(&res), want("refuted", 2, 8, 4, 4, 1), "{:?}: {}", net, res.line());
-            let res = pass(&toy_lone_patterns(8, 3, net).c);
-            assert_eq!(found(&res), want("tight", 3, 8, 5, 3, 1), "{:?}: {}", net, res.line());
             let res = pass(&toy_lone_patterns(8, 4, net).c);
             assert_eq!(found(&res), want("loose", 4, 8, 5, 3, 1), "{:?}: {}", net, res.line());
+            // equal to the budget: 16 patterns of three clauses each, eight
+            // row clauses, 28 exclusions in the set of eight and 10 in the
+            // set of five, one clause a set: a unit clause for each of the
+            // three patterns that stand alone
+            let enc = toy_lone_patterns(8, 3, net);
+            let (res, derived) = pass_goal(&enc.c, Some(Goal::Patterns), u64::MAX, None);
+            assert_eq!(found(&res), want("tight", 3, 8, 5, 3, 1), "{:?}: {}", net, res.line());
+            assert_eq!((res.derived, kinds(enc.nv, &derived.clauses)), (Some(48 + 8 + 38 + 5), (0, 0, 99)), "{:?}: {}", net, res.line());
+            assert_eq!(sound_for_the_search(enc.nv as usize, &enc.c, &derived.clauses), 16, "{:?}", net);
+            assert_eq!(derived.clauses.iter().filter(|c| c.len() == 1).count(), 3, "{:?}", net);
+            let (res, derived) = pass_goal(&enc.c, Some(Goal::Units), u64::MAX, None);
+            assert_eq!((res.status, res.place, res.derived, derived.clauses.len()), ("tight", "derived", Some(0), 0), "{:?}: {}", net, res.line());
         }
     }
 
@@ -3498,35 +4214,52 @@ mod tests {
         // (found by the orchestrator's perturbed copies of the small break
         // files: a unit clause added inside the cardinality network)
         for first in [false, true] {
-            let at = if first { "the unit clause first" } else { "the unit clause last" };
-            // a budget of 0 for the whole network: the unit clauses make
-            // every b false, an x pattern then fails by itself, and three
-            // sets are enough: a bound of 3, refuted. (The second budget has
-            // three sets for its three rows there, a true equality.)
-            let (_, clauses) = toy_unit_inside_the_network(0, first);
-            let res = pass(&clauses);
-            assert_eq!(res.budgets, Some(2), "{}: {}", at, res.line());
-            assert_eq!(found(&res), want("refuted", 0, 6, 3, 3, 1), "{}: {}", at, res.line());
-            // a budget of 1: five sets for the six rows, a bound of 1, equal
-            // to the budget. The second budget has four sets for its three
-            // rows: no bound, and whichever of the two is read first, it
-            // does not take the place of the one that has something to say
-            let (_, clauses) = toy_unit_inside_the_network(1, first);
-            let res = pass(&clauses);
-            assert_eq!(res.budgets, Some(2), "{}: {}", at, res.line());
-            assert_eq!((res.status, res.place), ("tight", "bound"), "{}: {}", at, res.line());
-            assert_eq!(found(&res), want("tight", 1, 6, 5, 1, 1), "{}: {}", at, res.line());
-            // a budget of 3, above the bound: neither budget has anything to
-            // say, and the one read first is the one reported
-            let (_, clauses) = toy_unit_inside_the_network(3, first);
-            let res = pass(&clauses);
-            assert_eq!(res.budgets, Some(2), "{}: {}", at, res.line());
-            if first {
-                assert_eq!((res.status, res.place), ("loose", "sets"), "{}: {}", at, res.line());
-                assert_eq!((res.budget, res.rows, res.sets, res.bound), (Some(0), Some(3), Some(4), None), "{}: {}", at, res.line());
-            } else {
-                assert_eq!((res.status, res.place), ("loose", "bound"), "{}: {}", at, res.line());
-                assert_eq!(found(&res), want("loose", 3, 6, 5, 1, 1), "{}: {}", at, res.line());
+            for goal in [None, Some(Goal::Units), Some(Goal::Patterns)] {
+                let at = format!("the unit clause {}, {:?}", if first { "first" } else { "last" }, goal);
+                // a budget of 0 for the whole network: the unit clauses make
+                // every b false, an x pattern then fails by itself, and
+                // three sets are enough: a bound of 3, refuted. (The second
+                // budget has three sets for its three rows there, a true
+                // equality.)
+                let (_, clauses) = toy_unit_inside_the_network(0, first);
+                let (res, _) = pass_goal(&clauses, goal, u64::MAX, None);
+                assert_eq!(res.budgets, Some(2), "{}: {}", at, res.line());
+                assert_eq!(found(&res), want("refuted", 0, 6, 3, 3, 1), "{}: {}", at, res.line());
+                // a budget of 1: five sets for the six rows, a bound of 1,
+                // equal to the budget. The second budget has four sets for
+                // its three rows: no bound, and whichever of the two is read
+                // first, the clauses for the search are the first budget's
+                let (nv, clauses) = toy_unit_inside_the_network(1, first);
+                let (res, derived) = pass_goal(&clauses, goal, u64::MAX, None);
+                assert_eq!(res.budgets, Some(2), "{}: {}", at, res.line());
+                assert_eq!(found(&res), want("tight", 1, 6, 5, 1, 1), "{}: {}", at, res.line());
+                match goal {
+                    None => assert_eq!((res.place, res.cases, res.derived), ("bound", None, None), "{}: {}", at, res.line()),
+                    // rows of one relaxation literal, each in its row: nothing over the formula's own variables
+                    Some(Goal::Units) => assert_eq!((res.place, res.derived, derived.clauses.len()), ("derived", Some(0), 0), "{}: {}", at, res.line()),
+                    _ => {
+                        // twelve patterns of three clauses each, six row
+                        // clauses, 15 exclusions in the set of six and 3 in
+                        // the set of three, one clause a set: a unit clause
+                        // for each of the three patterns that stand alone
+                        assert_eq!((res.derived, kinds(nv, &derived.clauses)), (Some(36 + 6 + 18 + 5), (0, 0, 65)), "{}: {}", at, res.line());
+                        assert_eq!(sound_for_the_search(nv as usize, &clauses, &derived.clauses), 12, "{}", at);
+                        assert_eq!(derived.clauses.iter().filter(|c| c.len() == 1).count(), 3, "{}", at);
+                    }
+                }
+                // a budget of 3, above the bound: neither budget has
+                // anything to say, and the one read first is the one reported
+                let (_, clauses) = toy_unit_inside_the_network(3, first);
+                let (res, derived) = pass_goal(&clauses, goal, u64::MAX, None);
+                assert_eq!(res.budgets, Some(2), "{}: {}", at, res.line());
+                if first {
+                    assert_eq!((res.status, res.place), ("loose", "sets"), "{}: {}", at, res.line());
+                    assert_eq!((res.budget, res.rows, res.sets, res.bound), (Some(0), Some(3), Some(4), None), "{}: {}", at, res.line());
+                } else {
+                    assert_eq!((res.status, res.place), ("loose", "bound"), "{}: {}", at, res.line());
+                    assert_eq!(found(&res), want("loose", 3, 6, 5, 1, 1), "{}: {}", at, res.line());
+                }
+                assert_eq!((res.cases, res.derived, derived.clauses.len()), (None, None, 0), "{}: {}", at, res.line());
             }
         }
     }
@@ -3534,11 +4267,19 @@ mod tests {
     #[test]
     fn as_many_sets_as_rows_at_a_budget_of_zero_is_equal_to_the_bound() {
         // two rows, at most one x and at most one y, no relaxation: two sets
-        // for two rows, a bound of 0, and the budget is 0
+        // for two rows, a bound of 0, and the budget is 0. Each row has one
+        // of its patterns, so exactly one pattern of each set is true
         for net in NETS {
             let enc = toy_rows(2, 0, net);
-            let res = pass(&enc.c);
+            let (res, derived) = pass_goal(&enc.c, Some(Goal::Patterns), u64::MAX, None);
             assert_eq!(found(&res), want("tight", 0, 2, 2, 0, 1), "{:?}: {}", net, res.line());
+            // four patterns of three clauses each, two rows, two exclusions,
+            // and for each set "one of its two patterns is true"
+            assert_eq!((res.derived, kinds(enc.nv, &derived.clauses)), (Some(12 + 2 + 2 + 2), (0, 0, 18)), "{:?}", net);
+            assert_eq!(sound_for_the_search(enc.nv as usize, &enc.c, &derived.clauses), 4, "{:?}", net);
+            // over the formula's own variables: no input outside the rows, no row with two
+            let (res, derived) = pass_goal(&enc.c, Some(Goal::Units), u64::MAX, None);
+            assert_eq!((res.status, res.derived, derived.clauses.len()), ("tight", Some(0), 0), "{:?}", net);
         }
     }
 

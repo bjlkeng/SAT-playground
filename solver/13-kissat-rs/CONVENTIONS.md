@@ -783,8 +783,9 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   every proof through `tools/proof_gate.py`, the census of the 1,146
   formulas (`log/implied-2026-12-21/census.py`), and the same search where
   the step refutes nothing on a frozen build.
-- **The relaxed-rows pass (`src/structrelax.rs`; `structrelax`, `structrelaxticks`; off by
-  default; bead `SAT-playground-d96.76`; README, "Rows of relaxed constraints under a budget").**
+- **The relaxed-rows pass (`src/structrelax.rs`; `structrelax`, `structrelaxticks`,
+  `structrelaxtight`; off by default; beads `SAT-playground-d96.76`, `d96.77`;
+  README, "Rows of relaxed constraints under a budget").**
   BINDING for any edit of the pass. (1) *Where it runs.* A pass of the stage, behind the
   pairing pass, the matching pass and its exclusion step, in front of the
   number pass; skipped where an earlier pass refuted; a work limit of its own
@@ -793,12 +794,16 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   on, on every path of the stage (buffer overflow, no room, a model built,
   refuted before). The incremental test mode (`--inccnf=1`) turns it off with
   the other options of the stage (`assume::inccnf_options`).
-  (2) *What it may do to the run.* One thing and no other: hand over the
-  empty clause when a budget is below its bound, only after `recheck` passed
-  and every line of the proof reached the file (`flush`), with the number of
-  its proof line, through `Derived::add`. In every other case `derived` and
-  `derived.last_var` are untouched; the one exception is a pass that ends
-  after lines were written (the stop flag): the variables those lines define
+  (2) *What it may do to the run.* Two things and no other:
+  hand over the empty clause when a budget is below its bound; and with
+  `structrelaxtight` 1 or 2, hand over the clauses that hold when the first
+  budget equal to its bound is found. Both only after `recheck` passed and
+  every line of the proof reached the file (`flush`), every clause with the
+  number of its proof line. The empty clause goes through `Derived::add`; the
+  clauses for the search go through `Derived::add_all`, all together or not
+  at all. In every other case `derived` and `derived.last_var` are untouched;
+  the one exception is a pass that ends after lines were written (the stop
+  flag, or no memory for the hand-over): the variables those lines define
   stay taken.
   (3) *Reading by
   meaning.* No variable number, clause position or name is used; a renamed
@@ -808,9 +813,11 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   of the formula, unit propagation from the root) and not the reading's
   tables: the rows' relaxation literals are distinct inputs of the budget;
   every pattern is in exactly one set; the bound is rows less sets; the bound
-  is at least m (m true inputs force the budget's output); the output is
-  false at the root; every two patterns of a set conflict; every case of
-  every node's count up to m conflicts.
+  is at least m for a refutation and m - 1 for a budget equal to it (m true
+  inputs force the budget's output); the output is false at the root; every
+  two patterns of a set conflict; every case of every node's count up to m
+  conflicts. **A clause handed over without a proof file rests on `recheck`
+  alone, so a new kind of derived clause needs its facts there first.**
   **A cover of more sets than rows is no bound** (`Split::bound` is `None`):
   such a budget is neither below a bound nor equal to one, whatever its
   number, the pass says `loose where=sets`, and `recheck` is not asked. A
@@ -825,8 +832,11 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   anything else is measured; do not make `recheck` accept more.**
   (5) *The proof.* `tools/relax_toy_proof.py` is the reference: a new or
   changed line is written there first and checked by VeriPB (`selftest`),
-  then ported. `emit` runs twice: a counting run with no writer, which
-  pays its own work, and the second run, which writes.
+  then ported; `tools/relax_pass_check.py` then runs the pass beside the
+  reference on its toys (status, numbers, the clauses handed over, VeriPB on
+  the stage's stream). `emit` runs twice: a counting run with no writer, which
+  pays its own work, and the second run, which writes and lists the clauses
+  for the search.
   The two have to agree in lines, terms, longest line, scans
   and clauses, or the pass ends as `check-failed` and marks the writer as
   failed. The second run is paid before its first line (`WRITE` units a term,
@@ -836,13 +846,23 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   `Clock`; `pay` before the work; every table through `table`, `table_of` or
   `grow`, which ask the memory guard; the line buffer of the proof is asked
   for and made at its exact size before the second run.
+  So is the list of clauses for the search. **The clauses for the search cost
+  memory after the pass is over, in lists that do not ask (the stage's list,
+  the solver's watch lists and clause store), and their number can be the
+  square of a row's length: the pass asks for all of it (`HAND_CLAUSE` a
+  clause, `HAND_LITERAL` a literal) before the first line, and nothing may be
+  put into `derived.clauses` by an allocation that cannot be refused** (the
+  sweep `long-rows` of `tests/structrelax.rs` under real limits a megabyte
+  apart).
   (7) *Variables of its own.* The pattern variables,
   two a row, come first after `derived.last_var`, then the counters of the
-  budget's nodes. They appear in the proof only.
-  (8) *After a change to what the reading takes*: the reference's
-  `selftest`, the sixteen `Break` formulas, and the census of the three
-  tracks before any timing run. *After a change to the proof*: the reference
-  first, then the five refutable `Break` formulas through the gate.
+  budget's nodes. Only pattern variables appear in clauses handed over (with
+  `structrelaxtight=2`); the model printed covers the file's variables only.
+  (8) *After a change to what the reading takes*: `tools/relax_pass_check.py`,
+  the sixteen `Break` formulas, and the census of the three tracks before any
+  timing run. *After a change to the proof*: the reference first, then
+  `tools/relax_pass_check.py`, then the five refutable and the four tight
+  `Break` formulas through the gate.
   (9) *If the pass is ever turned on by
   default*: `--structrelax=0` goes into every stock option list and every
   helper solver's list, and the tests of other steps on small formulas are

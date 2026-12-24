@@ -95,6 +95,57 @@ impl Derived {
         }
         self.clauses.push(clause.to_vec());
     }
+
+    /// Add many derived clauses, or none of them. `lits` holds the clauses
+    /// one after the other, each ended by a 0, and `ids` the proof line of
+    /// each (not looked at without a proof). Where `add` would end the run on an
+    /// allocation that fails, this answers false and leaves the list and the
+    /// proof's kept lines as they were: every allocation is made before the
+    /// first clause counts as added. `go_on` is asked every 4,096 clauses;
+    /// when it says no, nothing is added either.
+    pub fn add_all(&mut self, lits: &[i32], ids: &[u64], go_on: &mut dyn FnMut() -> bool) -> bool {
+        let before = self.clauses.len();
+        if !crate::room::try_make_room(&mut self.clauses, ids.len()) || self.proof.as_mut().is_some_and(|w| !w.reserve_kept(ids.len())) {
+            return false;
+        }
+        let (mut at, mut empty) = (0usize, false);
+        for i in 0..ids.len() {
+            let mut end = at;
+            while lits[end] != 0 {
+                end += 1;
+            }
+            let mut clause: Vec<i32> = Vec::new();
+            #[cfg(test)]
+            let refused = ADD_ALL_FAILS_AT.with(|f| f.get() == i as u64 + 1);
+            #[cfg(not(test))]
+            let refused = false;
+            if refused || clause.try_reserve_exact(end - at).is_err() || (i % 4096 == 4095 && !go_on()) {
+                self.clauses.truncate(before);
+                return false;
+            }
+            clause.extend_from_slice(&lits[at..end]);
+            empty |= clause.is_empty();
+            self.clauses.push(clause);
+            at = end + 1;
+        }
+        // (nothing can fail from here on: the room for the lines is there)
+        if let Some(w) = self.proof.as_mut() {
+            for &id in ids {
+                if id != 0 {
+                    w.keep(id);
+                }
+            }
+        }
+        self.refuted |= empty;
+        true
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// For tests: `add_all` is refused the memory of its clause of this
+    /// number, counted from 1 (0: never), in the thread that set it.
+    pub(crate) static ADD_ALL_FAILS_AT: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
 pub fn enabled(solver: &Solver) -> bool {
@@ -1040,7 +1091,11 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             // line of its proof is then in the stage's stream, its limit is
             // taken here and it has a guard of its own. Behind those passes,
             // so that where one of them refutes the run is the run without
-            // this pass
+            // this pass. One more thing it may do, with `structrelaxtight`
+            // 1 or 2: where a budget equals its bound it hands the search
+            // the clauses that then hold (with 2 some of them over variables
+            // of its own, numbered after `derived.last_var` like the point
+            // step's), each one a kept line of the stream
             if derived.refuted {
                 println!("c structrelax status=skipped where=refuted-before");
             } else if stop_ref.load(std::sync::atomic::Ordering::Relaxed) {
@@ -1048,7 +1103,7 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             } else {
                 let own = cap((solver.options.structrelaxticks as u64).saturating_mul(1000), solver);
                 let guard = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
-                crate::structrelax::run(&formula, &mut derived, own, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
+                crate::structrelax::run(&formula, &mut derived, solver.options.structrelaxtight, own, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
                 drop(guard);
             }
         }
