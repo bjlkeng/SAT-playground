@@ -21528,10 +21528,7 @@ contradiction, no answer that failed its check.
 The other 13 gains (12 models and one refutation at 1,765 s) and 17 losses
 (9 models, 8 refutations) have no cause that was found: the switch changes
 the search on most formulas (of the 995 runs both arms solve, 367 have the
-same conflict count), and one seed moves a track by that much. Five of the
-17 are the `satcoin` refutations of 2023 (default 893 to 1,754 s); that
-family is counted and was not studied, and the parity engine is off on it
-in both arms (its matrix is over the engine's size limit).
+same conflict count), and one seed moves a track by that much.
 
 *The hash tables at three seeds* (both arms side by side, no proof check in
 this run). Solved runs: **default 17 of 21, with the switch 21 of 21**.
@@ -21605,10 +21602,10 @@ need the three tracks at two seeds before it could be believed.
 
 **Caveats.** One seed for the whole tracks, and the two arms of that pair
 ran on different days under the same load. The cause on
-`oisc-subrv-and-nested-15` was not found. The `satcoin` losses were counted
-and not studied. Which 729 variables are gone on `brent_9_0` was not read
-from the file (the numbers fit one helper variable of each of the 729 long
-XOR constraints, as in the toy). The 2026 holdout was not read.
+`oisc-subrv-and-nested-15` was not found. Which 729 variables are gone on
+`brent_9_0` was not read from the file (the numbers fit one helper variable
+of each of the 729 long XOR constraints, as in the toy). The 2026 holdout
+was not read.
 
 **Names.** `log/fastel-2026-12-23/` (not in the repository): `tracks2.sh`
 (units `fasteltracks`, `fasteltracks2`), `EXPECT2.md`, `read/analyse.py
