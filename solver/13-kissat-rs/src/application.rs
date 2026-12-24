@@ -851,12 +851,17 @@ fn write_proof(solver: &mut Solver, app: &mut App) -> bool {
 }
 
 // static void close_proof (application *)
-fn close_proof(solver: &mut Solver, app: &mut App) {
+// PORT NOTE (not in kissat, bead SAT-playground-d96.106): returns whether the
+// proof reached its file to the last byte.  The C ignores the results of the
+// last fflush and of fclose, and prints `s UNSATISFIABLE` beside a proof that
+// was cut short; here the caller that is about to answer reads the result.
+fn close_proof(solver: &mut Solver, app: &mut App) -> bool {
     if app.proof_path.is_none() {
-        return;
+        return true;
     }
-    let mut file = crate::proof::release_proof(solver);
-    file::close_file(&mut file);
+    let (mut file, flushed) = crate::proof::release_proof(solver);
+    let closed = file::close_file(&mut file);
+    flushed && closed
 }
 
 // static void print_option (kissat *, int value, const opt *)
@@ -1021,7 +1026,7 @@ fn run_inccnf(solver: &mut Solver, app: &mut App) -> i32 {
         let proof_path = app.proof_path.clone();
         if let Err(text) = crate::structure::run(solver, proof_path.as_deref(), &taken) {
             crate::error::error(format_args!("{}", text));
-            close_proof(solver, app);
+            let _ = close_proof(solver, app);
             return 1;
         }
     }
@@ -1044,7 +1049,7 @@ fn run_inccnf(solver: &mut Solver, app: &mut App) -> i32 {
         Ok(bytes) => bytes,
         Err(e) => {
             crate::error::error(format_args!("failed to read '{}': {}", path, e));
-            close_proof(solver, app);
+            let _ = close_proof(solver, app);
             return 1;
         }
     };
@@ -1052,7 +1057,7 @@ fn run_inccnf(solver: &mut Solver, app: &mut App) -> i32 {
         Ok(input) => input,
         Err(text) => {
             crate::error::error(format_args!("{}: parse error: {}", path, text));
-            close_proof(solver, app);
+            let _ = close_proof(solver, app);
             return 1;
         }
     };
@@ -1078,10 +1083,15 @@ fn run_inccnf(solver: &mut Solver, app: &mut App) -> i32 {
     crate::print::section(solver, "solving");
     if let Err(text) = crate::assume::answer_questions(solver, &input, app.witness) {
         crate::error::error(format_args!("{}", text));
-        close_proof(solver, app);
+        let _ = close_proof(solver, app);
         return 1;
     }
-    close_proof(solver, app);
+    // the answers printed above name the bytes of the proof they are checked
+    // against; a proof that could not be written to its end backs none of them
+    if !close_proof(solver, app) {
+        crate::error::error(format_args!("the proof could not be written to its end"));
+        return 1;
+    }
     crate::internal::print_statistics(solver);
     crate::print::section(solver, "shutting down");
     crate::print::message(solver, "exit 0");
@@ -1175,7 +1185,7 @@ fn run_application(solver: &mut Solver, args: &[String], cancel_alarm_ptr: &mut 
     }
     crate::structure::prepare(solver); // not in kissat; nothing with every struct option off
     if !parse_input(solver, &mut app) {
-        close_proof(solver, &mut app);
+        let _ = close_proof(solver, &mut app);
         return 1;
     }
     // Not in kissat. Read the original clause buffer before any pass rewrites it.
@@ -1191,7 +1201,7 @@ fn run_application(solver: &mut Solver, args: &[String], cancel_alarm_ptr: &mut 
         let proof_path = app.proof_path.clone();
         if let Err(text) = crate::structure::run(solver, proof_path.as_deref(), &taken) {
             crate::error::error(format_args!("{}", text));
-            close_proof(solver, &mut app);
+            let _ = close_proof(solver, &mut app);
             return 1;
         }
     }
@@ -1202,13 +1212,13 @@ fn run_application(solver: &mut Solver, args: &[String], cancel_alarm_ptr: &mut 
     // not in kissat: the roles for the count of decisions by role; nothing with rolecount off
     if let Err(text) = crate::roles::install(solver, app.max_var) {
         crate::error::error(format_args!("{}", text));
-        close_proof(solver, &mut app);
+        let _ = close_proof(solver, &mut app);
         return 1;
     }
     // not in kissat: the nudges toward the real unknowns; nothing with guide off
     if let Err(text) = crate::guide::install(solver) {
         crate::error::error(format_args!("{}", text));
-        close_proof(solver, &mut app);
+        let _ = close_proof(solver, &mut app);
         return 1;
     }
     crate::print::section(solver, "solving");
@@ -1227,12 +1237,20 @@ fn run_application(solver: &mut Solver, args: &[String], cancel_alarm_ptr: &mut 
         solver.gaussproof.discard();
         if res == 20 {
             crate::error::error(format_args!("parity engine: the proof could not be finished: {}", e));
-            close_proof(solver, &mut app);
+            let _ = close_proof(solver, &mut app);
             return 1;
         }
         crate::print::message(solver, format!("parity engine: the proof could not be finished: {}", e));
     }
-    close_proof(solver, &mut app);
+    // not in kissat (bead SAT-playground-d96.106): the same rule for the DRAT
+    // file itself.  A model needs no proof, and neither does "unknown".
+    if !close_proof(solver, &mut app) {
+        if res == 20 {
+            crate::error::error(format_args!("the proof could not be written to its end"));
+            return 1;
+        }
+        crate::print::message(solver, "the proof could not be written to its end");
+    }
     crate::print::section(solver, "result");
     if app.output_path.as_deref() == Some("-") {
         // #ifndef QUIET — kept:

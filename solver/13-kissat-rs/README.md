@@ -20593,6 +20593,102 @@ baseline); the build before `13-j137-checkc-snapshot` (main at 3a6942e).
 `baseline.sh`, `baseline/`, `hole/`, `review-r1.txt` to `review-r3.txt`.
 Bead `SAT-playground-d96.51`; found on the way `d96.99`.
 
+## A proof whose end cannot be written is no answer (2026-12-23; bead `SAT-playground-d96.106`; a deliberate difference from kissat)
+
+**The question.** An answer `s UNSATISFIABLE` counts only with its DRAT proof.
+What does a run do when it finds the refutation and then cannot write the last
+bytes of the proof: a disk that fills up at the last moment, or a limit on the
+size of a file?
+
+**What kissat does, and the port did.** The proof goes to its file in pieces of
+one megabyte. A piece that cannot be written whole is a fatal error, and the run
+ends without an answer. But the file layer keeps up to 8 KiB in a buffer of its
+own, and nobody read what the last flush of that buffer and the close of the
+file returned: C's `fflush` and `fclose`, and our port of them. So when the
+last 8,191 bytes of a proof or fewer could not be written, the run printed
+`s UNSATISFIABLE` with exit code 20, said nothing, and left a proof file that
+the checker rejects. Found on 2026-12-23 while testing the fix of bead
+`SAT-playground-d96.98`.
+
+**The change**, in the order of the code:
+
+1. `file::flush` and `file::close_file` return whether they succeeded. For a
+   proof written through a compressor (`proof.out.gz`) that is the compressor's
+   exit status: the solver's own writes go into a pipe and succeed, and the
+   compressor is the one that writes the file.
+2. `proof::release_proof` writes the last piece of the proof itself and hands
+   on whether that write and the flush after it succeeded. In kissat a last
+   piece that cannot be written is a fatal error like any other piece; here it
+   is reported with the flush, because the run is over and the answer is known.
+3. The application reads both results before it prints the answer
+   (`application::close_proof`). After a refutation it prints
+   `error: the proof could not be written to its end` and no `s` line, with exit
+   code 1. With a model, or with no answer, it says so in a comment line and
+   goes on: a model needs no proof.
+4. A piece that cannot be written in the middle of a run is fatal, as in
+   kissat, and so is a flush in the middle of a run that fails. There are two
+   such flushes: the option `flushproof` (a flush after every line), and the
+   incremental test mode, which prints with each answer how many bytes of the
+   proof it is checked against.
+
+The search is not touched: every changed line runs after the search has
+returned, or reads a result that used to be thrown away.
+
+**A small example.** Five pigeons in four holes on kissat's own path: 29
+conflicts and a proof of 418 bytes, which sits in the file layer's buffer
+until the end of the run. Let the process write at most L bytes to a file:
+
+| L | before | now |
+|---|---|---|
+| 418 or more | `s UNSATISFIABLE`, exit code 20, the checker accepts the proof | the same |
+| 0 to 417 | `s UNSATISFIABLE`, exit code 20, a proof file of L bytes, the checker rejects it | no answer, exit code 1, the error line, a proof file of L bytes |
+
+Larger proofs, the build before beside this one (`proofend_table.py`, every
+row a run of both builds):
+
+| formula, proof | L | before | now |
+|---|---|---|---|
+| nine pigeons in eight holes, 348,837 bytes, one piece | 0 to 340,645 | fatal error, the run aborts, no answer | the error line, exit code 1, no answer |
+| | 340,646 to 348,836 (the last 8,191 bytes) | `s UNSATISFIABLE` beside a cut proof | the error line, exit code 1, no answer |
+| ten pigeons in nine holes, 1,147,582 bytes, two pieces | 0 to 1,040,384 (the first piece cannot be written) | fatal error in the middle of the search | the same |
+| | 1,040,385 to 1,139,390 | fatal error at the end | the error line, exit code 1, no answer |
+| | 1,139,391 to 1,147,581 (the last 8,191 bytes) | `s UNSATISFIABLE` beside a cut proof | the error line, exit code 1, no answer |
+| a random formula with a model, proof of 170 bytes | 0 to 169 | `s SATISFIABLE` | `s SATISFIABLE` and a comment line |
+| a random formula with a model, proof of 18,250,955 bytes | 18,242,763 (the last piece cannot be written) | fatal error at the end, the model is not printed | `s SATISFIABLE`, the model (checked), a comment line |
+
+So before, a refutation was answered beside a cut proof exactly when the limit
+lay within the last 8,191 bytes of the proof; now no limit below the proof's
+size gives the answer `s UNSATISFIABLE`. (The first piece of the two-piece
+proof counts as written when all but its last 8,191 bytes or fewer fit: those
+wait in the file layer's buffer, and the failure shows with the next piece.)
+
+**Result.** The six tests of `tests/proofend.rs` pass: every byte limit below
+the size of a small proof (418 runs), a large proof, a proof of two pieces
+(the abort in the middle of the search, the error at the end), a compressed
+proof, a model that is still answered, and the shipped options under limits
+that cut each of the stage's files in turn (an answer `s UNSATISFIABLE` always
+comes with a proof the gate accepts). On the build before, the tests that cut
+a refutation's proof fail; the tables above are both builds on the same
+limits. The whole suite: 756 tests passed, none failed, 3 ignored; the smoke
+test 9 of 9. The search and the proof are the same in a run that can write its
+files: on kissat's own path 9 of 9 formulas are identical to the build before
+in every exact field, the proof's bytes among them, and so are the 100 medium
+formulas of 2025 with every option as shipped, each under a work limit of 2G
+ticks (`tools/as_baseline.py`, against the table of the frozen default build).
+
+**Caveats.** A file system that accepts every write, flush and close and loses
+the data later cannot be seen this way; the solver does not call `fsync`,
+which would cost seconds on proofs of gigabytes, so the proof gate stays the
+check that counts. The files of the stage before the search (the VeriPB proof
+and the derived clauses) had the rule already ("an UNSAT answer whose proof
+could not be finished is no answer"); this is the same rule for the DRAT file.
+
+Files: `src/file.rs` (`flush`, `close_file`), `src/proof.rs` (`release_proof`,
+`flush_file`), `src/application.rs` (`close_proof` and its two callers that
+answer), `tests/proofend.rs`; the table's script and rows:
+`log/nextsteps-2026-12-23/proofend_table.py`, `proofend_model.py` (not in the
+repository). Bead `SAT-playground-d96.106`.
+
 ## The five steps of 2026-12-21 together: the full run on the three tracks (2026-12-22; bead `SAT-playground-d96.104`; a run, no solver code; all five on by default since 2026-12-23)
 
 **The question.** The structure map and its follow-up found hard formulas

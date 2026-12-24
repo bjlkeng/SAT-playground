@@ -145,6 +145,17 @@ pub fn drain_captured_proof(solver: &mut Solver) -> Vec<Vec<i32>> {
     }
 }
 
+/// (not in the C, which ignores the result of fflush; bead
+/// SAT-playground-d96.106) A flush in the middle of a run that fails is
+/// fatal, as a failed write of the buffer is: what the caller is about to
+/// rely on (a proof flushed line by line, the bytes an answer under
+/// assumptions is checked against) is not in the file.
+fn flush_file(proof: &mut Proof) {
+    if !crate::file::flush(&mut proof.file) {
+        crate::error::fatal(format_args!("flushing the proof file failed"));
+    }
+}
+
 // flush_buffer (static)
 fn flush_buffer(proof: &mut Proof) {
     let bytes = proof.buffer.len();
@@ -171,18 +182,29 @@ pub fn flushed_bytes(solver: &mut Solver) -> u64 {
         return 0;
     }
     flush_buffer(proof);
-    crate::file::flush(&mut proof.file);
+    flush_file(proof);
     proof.written
 }
 
 /// Port of `kissat_release_proof`.  Returns the flushed `File` for the
-/// application to close (see PORT NOTE above on file ownership).
-pub fn release_proof(solver: &mut Solver) -> File {
+/// application to close (see PORT NOTE above on file ownership), and (not in
+/// the C, which ignores the result of this fflush; bead
+/// SAT-playground-d96.106) whether the last bytes of the proof reached it:
+/// the end of a proof that is cut off is the application's to report, since
+/// an answer may or may not need the proof.
+pub fn release_proof(solver: &mut Solver) -> (File, bool) {
     let mut proof = solver.proof.take().expect("proof");
-    flush_buffer(&mut proof);
-    crate::file::flush(&mut proof.file);
+    // (not in the C, where this last write is fatal like every other) the
+    // run is over and the answer is known: a last piece that cannot be
+    // written is reported like a failed flush, so that a model is still
+    // answered and a refutation ends with an error and not with an abort
+    let bytes = proof.buffer.len();
+    let written = if bytes == 0 { 0 } else { crate::file::write(&mut proof.file, &proof.buffer) };
+    proof.written += written as u64;
+    proof.buffer.clear();
+    let flushed = crate::file::flush(&mut proof.file);
     // RELEASE_STACK (proof->line) / kissat_free — dropped with the Box.
-    proof.file
+    (proof.file, written == bytes && flushed)
 }
 
 // PRINT_STAT (statistics.h) — local copy of the private helper in
@@ -378,7 +400,7 @@ fn print_proof_line(solver: &Solver, proof: &mut Proof) {
     proof.line.clear();
     if solver.options.flushproof != 0 {
         flush_buffer(proof);
-        crate::file::flush(&mut proof.file);
+        flush_file(proof);
     }
 }
 

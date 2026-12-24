@@ -73,6 +73,28 @@ vs the reference binary at fixed `--conflicts=N` limits.
   accounting out of the search path).
 - NO behavioral "improvements". If kissat has a quirk, port the quirk. Mark
   genuinely impossible-in-Rust spots with `// PORT NOTE:` comments.
+- One deliberate difference in the output path (2026-12-23, bead
+  `SAT-playground-d96.106`): **the end of the proof file.** kissat ignores what
+  its last `fflush` and `fclose` on the proof file return, so a run whose last
+  bytes of proof could not be written prints `s UNSATISFIABLE` beside a file
+  that was cut short. Here `file::flush` and `file::close_file` return whether
+  they succeeded (for a compressed proof: the compressor's exit status),
+  `proof::release_proof` writes the last piece of the proof and hands on
+  whether that write and the last flush succeeded (in kissat a last piece that
+  cannot be written is fatal; here the run is over and the answer known), and
+  `application::close_proof` returns both. A run that found a refutation then
+  prints an error and no answer (exit code 1); a run with a model or with no
+  answer says so in a comment line and goes on, since a model needs no proof.
+  A piece that cannot be written in the middle of a run is fatal, as in
+  kissat, and so is a flush in the middle of a run that fails (`flushproof`,
+  the bytes an answer of the incremental mode is checked against). A new
+  caller of `close_proof` that is about to print an answer has to read its
+  result. The search is untouched. After any change to `src/file.rs`,
+  `src/proof.rs` or the end of `application::run_application`:
+  `cargo test --test proofend` (every byte limit below the proof's size on a
+  small formula, a large proof, a proof of two pieces, a compressed proof, a
+  model, and the shipped options under limits that cut each of the stage's
+  files in turn).
 
 ## What NOT to port
 

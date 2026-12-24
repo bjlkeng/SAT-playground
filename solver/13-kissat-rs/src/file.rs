@@ -391,7 +391,12 @@ pub fn open_to_write_file(file: &mut File, path: &str) -> bool {
     true
 }
 
-pub fn close_file(file: &mut File) {
+/// PORT NOTE (not in kissat, bead SAT-playground-d96.106): returns whether
+/// everything written reached the file.  The C ignores the results of fclose
+/// and pclose; a proof whose last bytes are lost there must not go with an
+/// answer (src/application.rs `close_proof`).  A stream that was read gives
+/// true.
+pub fn close_file(file: &mut File) -> bool {
     let stream = std::mem::replace(&mut file.stream, Stream::None);
     match stream {
         Stream::ReadPipe { mut child, reader } => {
@@ -401,28 +406,42 @@ pub fn close_file(file: &mut File) {
             debug_assert!(file.close && file.compressed);
             drop(reader);
             let _ = child.wait();
+            true
         }
         Stream::WritePipe { mut child, mut writer } => {
             debug_assert!(file.close && file.compressed);
-            let _ = writer.flush();
+            let flushed = writer.flush().is_ok();
             drop(writer); // closes the compressor's stdin -> it finishes
-            let _ = child.wait();
+            // the compressor is the one that writes the file: its exit status
+            // says whether it could
+            let finished = child.wait().map(|status| status.success()).unwrap_or(false);
+            flushed && finished
         }
         Stream::WriteFile(mut w) => {
             // fclose flushes.
-            let _ = w.flush();
-            drop(w);
+            let flushed = w.flush().is_ok();
+            match w.into_inner() {
+                Ok(f) => {
+                    use std::os::fd::IntoRawFd as _;
+                    // close(2) by hand: dropping the file would swallow what
+                    // it returns (an error a network file system kept back)
+                    let closed = unsafe { libc::close(f.into_raw_fd()) } == 0;
+                    flushed && closed
+                }
+                Err(_) => false,
+            }
         }
         Stream::ReadFile(r) => {
             drop(r);
+            true
         }
         Stream::Stdout(mut out) => {
             // C leaves stdout open (close == false) and relies on exit-time
             // flushing; Rust's process::exit does not flush, so do it here.
             debug_assert!(!file.close);
-            let _ = out.flush();
+            out.flush().is_ok()
         }
-        Stream::Stdin(_) | Stream::None => {}
+        Stream::Stdin(_) | Stream::None => true,
     }
 }
 
@@ -527,19 +546,15 @@ pub fn putc(file: &mut File, ch: i32) -> i32 {
     ch
 }
 
-// kissat_flush (file.h inline)
-pub fn flush(file: &mut File) {
+// kissat_flush (file.h inline).  PORT NOTE (not in kissat, bead
+// SAT-playground-d96.106): returns whether the flush succeeded; the C
+// ignores the result of fflush.
+pub fn flush(file: &mut File) -> bool {
     debug_assert!(!file.reading);
     match &mut file.stream {
-        Stream::Stdout(s) => {
-            let _ = s.flush();
-        }
-        Stream::WriteFile(s) => {
-            let _ = s.flush();
-        }
-        Stream::WritePipe { writer, .. } => {
-            let _ = writer.flush();
-        }
-        _ => {}
+        Stream::Stdout(s) => s.flush().is_ok(),
+        Stream::WriteFile(s) => s.flush().is_ok(),
+        Stream::WritePipe { writer, .. } => writer.flush().is_ok(),
+        _ => true,
     }
 }
