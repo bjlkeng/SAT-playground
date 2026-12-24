@@ -1428,6 +1428,8 @@ fn solver_equivalence(clauses: &[Vec<i32>], a: i32, b: i32, conflicts: u32, tick
             ("structpair", 0),
             ("structmatch", 0),
             ("structexcl", 0),
+            ("structrelax", 0),
+            ("structtensor", 0),
             // the cutting-planes pass and the input enumeration (on by default
             // since 2026-12-11) are steps of the main run's stage
             ("structplanes", 0),

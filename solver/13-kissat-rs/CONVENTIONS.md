@@ -1676,10 +1676,12 @@ checks the assignment against every clause of the input.
 - *Work*: one clock (`Clock::pay`), charged before the work, a piece the
   budget does not cover refused whole, the stage's stop flag read at every
   large charge and every 512 ticks. The reading has `freewalkrelreadticks`
-  (100,000 K) from where the step begins. The walk has the budget of a
-  free-choice walk that read a table (`freewalkswapticks`, or `freewalkticks`
-  when that is 0), from where the reading ended, and **what follows a find is
-  paid out of the same budget**: the walk leaves `kept` ticks untouched (four
+  (100,000 K) from where the step begins. The walk has a budget of its own
+  (`freewalkrelticks`, 7,200,000 K, about five minutes: the owner's decision
+  of 2026-12-24, bead `SAT-playground-d96.121`; with 0 it is the budget of a
+  free-choice walk that read a table, `freewalkswapticks`, or `freewalkticks`
+  when that is 0 too, which it was until then), from where the reading ended,
+  and **what follows a find is paid out of the same budget**: the walk leaves `kept` ticks untouched (four
   times what the propagation took when the class size was tried, and the
   check), and the propagation and the check then run under the whole budget.
   A propagation that needs more ends the step with no model (`status=walked
@@ -1703,8 +1705,9 @@ checks the assignment against every clause of the input.
   (`STEP_UNITS_PER_TICK`). At 8 the walk made 44.1 million ticks a second
   where the swap moves of the free-choice walk, on the same family's table
   formula of the same size, on the same CPU minutes apart, make 23.3 million;
-  the walk's budget is shared with those moves, so a tick has to cost the same
-  time in both. After a change to an inner loop of the reading or the walk,
+  the walk's budget is given in the ticks of those moves (it was shared with
+  them until 2026-12-24, and "7.2G ticks is about five minutes" holds at
+  their rate only), so a tick has to cost the same time in both. After a change to an inner loop of the reading or the walk,
   measure both again that way (the step's line has `work=` and `ms=`,
   `read_work=` and `read_ms=`).
 - *Memory*: a table is paid by its bytes (a tick a cache line), then asked
@@ -1751,7 +1754,7 @@ checks the assignment against every clause of the input.
   `ContextModel` formulas of the 2023 track at seed 0 with every model through
   `tools/verify_sat.py` (five have a find within seconds; on `8_4_9` and
   `8_4_10` the walk finds nothing and runs for its whole budget, so give those
-  two a small `--freewalkswapticks` and read the step's line only), and after
+  two a small `--freewalkrelticks` and read the step's line only), and after
   a change to what the reading takes, the
   census of the 1,146 formulas (`log/golfer-2026-12-23/relcheck.py census`):
   a relation read on a formula of another family is looked at before anything

@@ -200,8 +200,21 @@ struct Limits<'a> {
 
 /// Run the solver. `stock`: the structure passes and engines of the shipped
 /// defaults off (the pass alone in the stage). The pass is off unless
-/// `options` turn it on.
+/// `options` name it: these tests were written while it was off by default,
+/// and since it is on by default (2026-12-24, bead SAT-playground-d96.122)
+/// this helper gives its 0 unless the options name it
+/// (`the_pass_is_on_by_default` runs the binary with nothing given, through
+/// `run_binary`).
 fn solve(cnf: &Path, options: &[&str], stock: bool, limits: Limits) -> Outcome {
+    let named = options.iter().any(|o| o.starts_with("--structtensor="));
+    let mut all: Vec<&str> = if named { Vec::new() } else { vec!["--structtensor=0"] };
+    all.extend_from_slice(options);
+    run_binary(cnf, &all, stock, limits)
+}
+
+/// The binary with the stock list first when `stock`, then `options`, and
+/// nothing else: with no option, the binary's own defaults.
+fn run_binary(cnf: &Path, options: &[&str], stock: bool, limits: Limits) -> Outcome {
     let mut cmd = Command::new(solver_bin());
     if stock {
         cmd.args(common::STOCK_PATH);
@@ -394,6 +407,31 @@ fn a_tensor_of_rank_above_t_is_refuted_and_the_proof_passes_the_gate() {
             let off = solve(&cnf, &["--conflicts=0"], stock, plain());
             assert!(off.line().is_none(), "{}: a line with the option off", here);
         }
+    }
+}
+
+#[test]
+fn the_pass_is_on_by_default() {
+    // (on by default since 2026-12-24, the owner's call: bead
+    // SAT-playground-d96.122) With no option at all the run is the run given
+    // --structtensor=1: the answer, the pass's line but for its time, every
+    // field of the work clock and the proof file, which passes the gate;
+    // given --structtensor=0 there is no line of the pass.
+    let fx = Fixture::new("tensor-default");
+    for (what, dims, t, bit, _) in refutable() {
+        let (vars, clauses) = toy(dims, t, bit, &all);
+        let cnf = fx.path("toy.cnf");
+        write_cnf(&cnf, vars, &clauses);
+        let (plain_proof, given_proof) = (fx.path("plain.drat"), fx.path("given.drat"));
+        let a = run_binary(&cnf, &[], false, with_proof(&plain_proof));
+        let b = run_binary(&cnf, &["--structtensor=1"], false, with_proof(&given_proof));
+        let c = run_binary(&cnf, &["--structtensor=0", "--conflicts=0"], false, plain());
+        assert_refuted(&a, what);
+        assert_eq!((a.answer(), a.counts()), (b.answer(), b.counts()), "{}: no option against --structtensor=1", what);
+        assert_eq!(a.workclock(), b.workclock(), "{}: the work clock", what);
+        assert_eq!(fs::read(&plain_proof).unwrap(), fs::read(&given_proof).unwrap(), "{}: the proof file", what);
+        assert_eq!(gate(&cnf, &plain_proof), "ok", "{}: the gate", what);
+        assert!(c.line().is_none(), "{}: a line of the pass with --structtensor=0", what);
     }
 }
 

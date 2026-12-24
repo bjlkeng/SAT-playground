@@ -334,8 +334,15 @@ kissat_options! {
     (freewalknoise, 50, 0, 1000, "free-choice walk random moves (per mille)"),
     (freewalkphase, 575_000, 0, i32::MAX, "free-choice walk phase length (K, 0 weighted only)"),
     // Not in kissat (2026-12-23, bead SAT-playground-d96.102; README, "A
-    // walk over equivalence relations"; src/freewalkrel.rs): off by
-    // default. Before the free-choice reading, where the walk runs first
+    // walk over equivalence relations"; src/freewalkrel.rs): on by
+    // default since 2026-12-24, the owner's call (bead
+    // SAT-playground-d96.122, "D5 - ON with a budget of its own of about 5
+    // mins") after the runs of bead d96.102: ContextModel_output_6_4_6 and
+    // 8_4_8 of the 2023 track get a model in 16 of 16 runs where the
+    // default had none in 16, and where no relation is read (1,106 of the
+    // 1,146 formulas of the three tracks) the reading costs 17,000 ticks in
+    // the middle and 39.6M at the most. The stock path gives --freewalk=0
+    // and --freewalkrel=0. Before the free-choice reading, where the walk runs first
     // (freewalk=1): variables "these two elements are in the same class"
     // with their transitivity clauses are read as equivalence relations
     // (the social golfer formulas written as relations between players, a
@@ -345,13 +352,21 @@ kissat_options! {
     // classes looks for a state with no clause "not both pairs" false; a
     // model is checked against every clause of the input before it is
     // answered. It derives nothing. freewalkrelreadticks is the most work
-    // of the reading; the walk has the budget of a free-choice walk that
-    // read a table (freewalkswapticks; freewalkticks when that is 0) and
-    // its tabu tenure (freewalkswaptenure). Where no relation is read the
-    // search is the one without the option, with the work clock higher by
-    // the reading's work exactly.
-    (freewalkrel, 0, 0, 1, "walk over equivalence relations before the search"),
+    // of the reading. freewalkrelticks is the walk's own budget, in K: 7.2G
+    // ticks, about 5 minutes at the 24 to 25 million ticks a second such a
+    // walk does with 32 runs at a time (the owner's decision of 2026-12-24,
+    // bead SAT-playground-d96.121: "ON with a budget of its own of about 5
+    // mins"; every find on the seven formulas of the 2023 track came within
+    // 71 s). Until then the walk had the budget of a free-choice walk that
+    // read a table (freewalkswapticks, 30 minutes), so that where it found
+    // nothing the search got no turn in a run of 30 minutes; 0 gives it that
+    // budget again (freewalkswapticks; freewalkticks when that is 0 too).
+    // Its tabu tenure is the swap moves' (freewalkswaptenure). Where no
+    // relation is read the search is the one without the option, with the
+    // work clock higher by the reading's work exactly.
+    (freewalkrel, 1, 0, 1, "walk over equivalence relations before the search"),
     (freewalkrelreadticks, 100_000, 0, i32::MAX, "walk over relations reading work limit (K)"),
+    (freewalkrelticks, 7_200_000, 0, i32::MAX, "walk over relations budget (K, 0 the budget of a walk with tables)"),
     (freewalkshare, 250, 1, 990, "free-choice walk share of the work (per mille)"),
     (freewalksmooth, 3, 0, 1_000_000, "free-choice walk weight smoothing interval"),
     (freewalksteps, 0, 0, i32::MAX, "free-choice walk step limit (0 none)"),
@@ -712,15 +727,24 @@ kissat_options! {
     // refutation's proof is in two files: the counters and the sum in the
     // stage's VeriPB file, the helper's lines in the DRAT proof (CONVENTIONS,
     // "The split bound"). structpartscutticks is its own work limit,
-    // counted from where the parts pass stood when the cut was taken: 30G,
-    // where 1-ZC-512-K-67 needs about 15G for its harder question (a
-    // question gets three quarters of what is left), and on formulas whose
-    // bound needs a question the helper does not answer it is what the step
-    // costs.
+    // counted from where the parts pass stood when the cut was taken: 60G
+    // since 2026-12-24 (30G before), the owner's call with structpartsequiv
+    // (bead SAT-playground-d96.122, "D4 - ON by default both").
+    // 1-ZC-512-K-67 needs about 15G for its harder question (a question
+    // gets three quarters of what is left); with the input literal counted,
+    // the questions about the two halves of 1-ZC-512-K-65 need 40.8G, which
+    // 30G did not hold. On formulas whose bound needs a question the helper
+    // does not answer the limit is what the step costs: 18 to 20 minutes on
+    // four 1-ZC formulas that stay unsolved, where 30G cost 9 to 10.
     (structpartscut, 1, 0, 1, "structure pass: parts, the split bound across a small breadth-first cut"),
-    (structpartscutticks, 30_000_000, 0, i32::MAX, "structure pass: parts, work limit of the split bound (K)"),
+    (structpartscutticks, 60_000_000, 0, i32::MAX, "structure pass: parts, work limit of the split bound (K)"),
     // Not in kissat (bead SAT-playground-d96.94, 2026-12-23; src/structparts.rs,
-    // `equal_inputs`, `write_swaps`): OFF by default. A recovered cardinality
+    // `equal_inputs`, `write_swaps`): on by default since 2026-12-24, the
+    // owner's call (bead SAT-playground-d96.122, "D4 - ON by default both":
+    // this option and the split bound's limit at 60G; with both,
+    // 1-ZC-512-K-65 of the 2024 track is refuted in 933 to 946 s and
+    // 1-ZC-512-K-67 in 168 to 186 s for 386 to 411 s). The stock path has
+    // --structparts=0 and gives --structpartsequiv=0. A recovered cardinality
     // constraint can count a literal of its own encoding where the formula
     // has an input literal equal to it: on the 1-ZC files the reader returns
     // "at least K of x2..x512 and -x513", and x513, the first state of the
@@ -743,7 +767,7 @@ kissat_options! {
     // 1-ZC-1024 files (6.6M clauses) the scans take 41M and the look for a
     // cut on the exchanged set did not fit the rest of 100M, so the
     // exchange was found there and then undone (2026-12-24).
-    (structpartsequiv, 0, 0, 1, "structure pass: parts, an input literal counted in place of an equal literal of the encoding"),
+    (structpartsequiv, 1, 0, 1, "structure pass: parts, an input literal counted in place of an equal literal of the encoding"),
     (structpartsequivticks, 400_000, 0, i32::MAX, "structure pass: parts, work limit of the exchange of equal input literals (K)"),
     (structpartsreadticks, 400_000, 0, i32::MAX, "structure pass: parts, work limit of its own reading of constraints (K)"),
     (structpartsticks, 1_000_000, 0, i32::MAX, "structure pass: parts work limit (K)"),
@@ -790,8 +814,13 @@ kissat_options! {
     // which rows cannot both go without a relaxation. That gives a lower
     // bound on the true relaxation literals; when it is above the budget the
     // formula is refuted, with no search, by a cutting-planes derivation in
-    // the stage's VeriPB proof. Off by default: built and measured as an
-    // option, the owner decides. structrelaxticks is its own work limit,
+    // the stage's VeriPB proof. On by default since 2026-12-24, the owner's
+    // call (bead SAT-playground-d96.122, "D2 - ON") after the runs of beads
+    // d96.76 and d96.77: Break_unsat_14_23, _16_27 and _18_31 of the 2024
+    // track refuted in 2 to 4 s at 3 of 3 seeds where the default has no
+    // answer, and where the pass finds nothing (995 formulas) 9,336 ticks
+    // in the middle and 9.26M at the most. The stock path gives
+    // --structrelax=0. structrelaxticks is its own work limit,
     // counted from where the earlier passes stopped. structrelaxtight says
     // what the pass hands to the search when the budget equals the bound
     // (then nothing is refuted, and every sum of the argument holds with
@@ -803,7 +832,7 @@ kissat_options! {
     // every set is true". 0 by default: the pass alone then changes a run
     // only where it refutes, and what it hands the search is a second
     // decision, with its own measurement
-    (structrelax, 0, 0, 1, "structure pass: rows of relaxed constraints under a budget"),
+    (structrelax, 1, 0, 1, "structure pass: rows of relaxed constraints under a budget"),
     (structrelaxticks, 50_000, 0, i32::MAX, "structure pass: relaxed rows work limit (K)"),
     (structrelaxtight, 0, 0, 2, "structure pass: relaxed rows, budget equal to the bound (0 nothing, 1 units and pairs, 2 patterns too)"),
     // the sorter pass (bead SAT-playground-skz.22, 2026-10-26): on by
@@ -831,13 +860,17 @@ kissat_options! {
     // of three variables under XOR sums) is read back by meaning; where a
     // flattening of the tensor has t + 1 linearly independent columns, the
     // equations of those columns have no model, and a helper solver is
-    // asked to refute them alone. Off by default: the owner decides what
-    // goes on. structtensorclauses is its own clause limit, as the
+    // asked to refute them alone. On by default since 2026-12-24, the
+    // owner's call (bead SAT-playground-d96.122, "D3 - ON (a)": as built,
+    // with the limits below): Nb44T6 of the 2024 track and Nb54T6 of 2025
+    // refuted in 19 to 22 s at 3 of 3 seeds where the default has no
+    // answer, and no work on 1,022 of the 1,146 formulas. The stock path
+    // gives --structtensor=0. structtensorclauses is its own clause limit, as the
     // weighing pass has one (one of the two formulas it was built for has
     // 12.5 million clauses, past structclauses); structtensorticks its own
     // work limit, counted from where the stage stands (the two formulas
     // took 938,315 K to 1,067,821 K at seeds 0 to 2)
-    (structtensor, 0, 0, 1, "structure pass: a rank bound for a sum of rank-one tensors"),
+    (structtensor, 1, 0, 1, "structure pass: a rank bound for a sum of rank-one tensors"),
     (structtensorclauses, 50_000_000, 0, i32::MAX, "structure pass: tensor rank clause limit"),
     (structtensorticks, 5_000_000, 0, i32::MAX, "structure pass: tensor rank work limit (K)"),
     (structticks, 1_000_000, 0, i32::MAX, "structure pass work limit (K)"),
@@ -1370,15 +1403,37 @@ mod tests {
         // freewalkrel, freewalkrelreadticks (2026-12-23, bead d96.102)
         // structrelax, structrelaxticks, structrelaxtight (2026-12-23, beads
         // d96.76, d96.77)
-        assert_eq!(OPTION_TABLE.len(), 158 + 151);
+        // freewalkrelticks (2026-12-24, bead d96.121)
+        assert_eq!(OPTION_TABLE.len(), 158 + 152);
     }
 
     #[test]
-    fn the_tensor_pass_is_off_by_default() {
-        // 2026-12-23 (bead SAT-playground-d96.53): built and measured as an
-        // option; the owner decides what is turned on
+    fn the_relaxed_rows_pass_and_the_walk_over_relations_are_on_by_default() {
+        // 2026-12-24, the owner's calls (bead SAT-playground-d96.122, "D2 -
+        // ON" and "D5 - ON with a budget of its own of about 5 mins"); what
+        // the relaxed-rows pass hands the search when the budget equals the
+        // bound stays off, and so does the weighing-puzzle pass
         let options = Options::default();
-        assert_eq!((options.structtensor, options.structtensorclauses, options.structtensorticks), (0, 50_000_000, 5_000_000));
+        assert_eq!((options.structrelax, options.structrelaxticks, options.structrelaxtight), (1, 50_000, 0));
+        assert_eq!((options.freewalkrel, options.freewalk), (1, 1));
+        assert_eq!(options.structweigh, 0);
+    }
+
+    #[test]
+    fn the_walk_over_relations_has_a_budget_of_its_own() {
+        // 2026-12-24 (bead SAT-playground-d96.121), the owner's decision of
+        // that day: "ON with a budget of its own of about 5 mins". 7.2G
+        // ticks, the budget of a free-choice walk that read no table
+        let options = Options::default();
+        assert_eq!((options.freewalkrelticks, options.freewalkrelreadticks, options.freewalkticks), (7_200_000, 100_000, 7_200_000));
+    }
+
+    #[test]
+    fn the_tensor_pass_is_on_by_default() {
+        // 2026-12-24, the owner's call (bead SAT-playground-d96.122, "D3 -
+        // ON (a)"): as built, with the limits that were measured
+        let options = Options::default();
+        assert_eq!((options.structtensor, options.structtensorclauses, options.structtensorticks), (1, 50_000_000, 5_000_000));
     }
 
     #[test]
@@ -1496,19 +1551,22 @@ mod tests {
     }
 
     #[test]
-    fn the_equal_input_exchange_is_off_by_default() {
-        // 2026-12-23 (bead SAT-playground-d96.94): built and measured as an
-        // option that is off; no default of the solver changes
+    fn the_equal_input_exchange_is_on_by_default() {
+        // 2026-12-24, the owner's call (bead SAT-playground-d96.122, "D4 -
+        // ON by default both": this option, and the split bound's limit
+        // doubled, the next test)
         let options = Options::default();
-        assert_eq!((options.structpartsequiv, options.structpartsequivticks), (0, 400_000));
+        assert_eq!((options.structpartsequiv, options.structpartsequivticks), (1, 400_000));
     }
 
     #[test]
     fn the_split_bound_is_on_by_default() {
         // 2026-12-23, the owner's call of 2026-12-22 (bead
-        // SAT-playground-d96.105), with the limit that was measured
+        // SAT-playground-d96.105); the limit is 60G since 2026-12-24 (30G
+        // until then), the owner's call with structpartsequiv (bead
+        // SAT-playground-d96.122)
         let options = Options::default();
-        assert_eq!((options.structpartscut, options.structpartscutticks), (1, 30_000_000));
+        assert_eq!((options.structpartscut, options.structpartscutticks), (1, 60_000_000));
     }
 
     #[test]

@@ -217,6 +217,10 @@ pub const STOCK_PATH: &[&str] = &[
     "--structpartscut=0",
     "--freewalkswap=0",
     "--carddemandcover=0",
+    "--structrelax=0",
+    "--structtensor=0",
+    "--structpartsequiv=0",
+    "--freewalkrel=0",
 ];
 
 pub fn run(cnf: &Path, options: &[&str], env: &[(&str, &str)]) -> Run {

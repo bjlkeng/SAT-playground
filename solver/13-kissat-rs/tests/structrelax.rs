@@ -462,9 +462,21 @@ struct Limits<'a> {
 
 /// Run the solver with a model printed. `stock`: the structure passes and
 /// engines of the shipped defaults off (the pass alone in the stage);
-/// otherwise the shipped defaults. The pass is off unless `options` turn it
-/// on: it is off by default.
+/// otherwise the shipped defaults. The pass is off unless `options` name it:
+/// these tests were written while it was off by default, and since it is on
+/// by default (2026-12-24, bead SAT-playground-d96.122) this helper gives
+/// its 0 unless the options name it (`the_pass_is_on_by_default` runs the
+/// binary with nothing given, through `run_binary`).
 fn solve(cnf: &Path, options: &[&str], stock: bool, limits: Limits) -> Outcome {
+    let named = options.iter().any(|o| o.starts_with("--structrelax="));
+    let mut all: Vec<&str> = if named { Vec::new() } else { vec!["--structrelax=0"] };
+    all.extend_from_slice(options);
+    run_binary(cnf, &all, stock, limits)
+}
+
+/// The binary with the stock list first when `stock`, then `options`, and
+/// nothing else: with no option, the binary's own defaults.
+fn run_binary(cnf: &Path, options: &[&str], stock: bool, limits: Limits) -> Outcome {
     let mut cmd = Command::new(solver_bin());
     if stock {
         cmd.args(common::STOCK_PATH);
@@ -649,24 +661,51 @@ fn rows_short_of_their_budget_are_refuted_with_a_checked_proof_and_the_rest_is_l
 }
 
 #[test]
-fn the_shipped_defaults_do_not_run_the_pass() {
-    // (off by default: built and measured as an option, the owner decides)
-    // With no option the run is the run with --structrelax=0: the answer, the
-    // model, every field of the work clock and the proof files.
+fn the_pass_is_on_by_default() {
+    // (on by default since 2026-12-24, the owner's call: bead
+    // SAT-playground-d96.122) With no option at all the run is the run given
+    // --structrelax=1: the answer, the pass's line, every field of the work
+    // clock and the proof files; given --structrelax=0 there is no line of
+    // the pass. The cutting-planes pass and the implied pairs come before it
+    // in the stage and answer toys this small (the implied pairs refute
+    // "short"), so all three runs give their 0.
     let fx = Fixture::new("relax-default");
+    let told = |o: &Outcome| -> Vec<String> {
+        o.stdout.lines().filter(|l| l.starts_with("s ") || l.starts_with("c structrelax ") || l.starts_with("c workclock ")).map(str::to_string).collect()
+    };
+    let mut refuted = 0;
     for (name, enc) in [("rows", toy_rows(6, 4, Net::Sort3)), ("teams", toy_break(4, 4, Net::Counter, false)), ("short", toy_rows(5, 1, Net::Totalizer))] {
         let cnf = fx.path(&format!("{}.cnf", name));
         write_cnf(&cnf, enc.nv as usize, &enc.c);
-        let (plain, zero) = (fx.path("plain.drat"), fx.path("zero.drat"));
-        let a = solve(&cnf, &[], false, with_proof(&plain));
-        let b = solve(&cnf, &["--structrelax=0"], false, with_proof(&zero));
-        assert!(a.line().is_none() && b.line().is_none(), "{}: a line of the pass", name);
-        assert_same_search(&a, &b, 0, name);
+        let (plain, given, zero) = (fx.path("plain.drat"), fx.path("given.drat"), fx.path("zero.drat"));
+        let a = run_binary(&cnf, &["--structplanes=0", "--structexcl=0"], false, with_proof(&plain));
+        let b = run_binary(&cnf, &["--structplanes=0", "--structexcl=0", "--structrelax=1"], false, with_proof(&given));
+        let c = run_binary(&cnf, &["--structplanes=0", "--structexcl=0", "--structrelax=0"], false, with_proof(&zero));
+        assert!(a.line().is_some(), "{}: no line of the pass with no option:\n{}", name, a.stdout);
+        assert!(c.line().is_none(), "{}: a line of the pass with --structrelax=0", name);
+        assert_eq!(told(&a), told(&b), "{}: no option against --structrelax=1", name);
         for tail in ["", ".pbp", ".derived.cnf"] {
             let file = |p: &Path| fs::read(format!("{}{}", p.display(), tail)).ok();
-            assert_eq!(file(&plain), file(&zero), "{}: proof file {:?}", name, tail);
+            assert_eq!(file(&plain), file(&given), "{}: proof file {:?}", name, tail);
+        }
+        if a.field("status") == "refuted" {
+            // assert_refuted without its count of lines: under the defaults
+            // the symmetry pass writes its own lines into the stage's proof
+            // before this pass does (six on "short"), so the file holds more
+            // than the pass's lines and the four of the stage
+            assert_eq!((a.answer(), a.code), ("UNSATISFIABLE", 20), "{}", name);
+            let wc = a.workclock();
+            assert_eq!((wc["conflicts"], wc["decisions"]), (0, 0), "{}: the search ran", name);
+            let pbp = fs::read_to_string(format!("{}.pbp", plain.display())).unwrap_or_else(|e| panic!("{}: the stage's proof: {}", name, e));
+            assert!(pbp.ends_with("rup >= 1 ;\noutput NONE ;\nconclusion UNSAT ;\nend pseudo-Boolean proof ;\n"), "{}: the proof's end:\n{}", name, &pbp[pbp.len().saturating_sub(300)..]);
+            assert!(pbp.lines().count() as u64 >= a.number("proof_lines") + 4, "{}: the lines in the file", name);
+            assert_eq!(gate(&cnf, &plain), "ok", "{}: the gate", name);
+            refuted += 1;
+        } else {
+            assert_model(&a, &enc.c, name);
         }
     }
+    assert!(refuted > 0, "no toy refuted by the pass under the defaults");
 }
 
 #[test]

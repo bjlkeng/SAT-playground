@@ -687,7 +687,7 @@ def cmd_selftest(_args):
     assert "--gauss=0" in opts and "--card=0" in opts and "--freewalk=0" in opts and "--ctlsplit=0" in opts, opts
     # kissat's own value of an option whose default the solver changed (2026-12-04)
     assert "--factorsize=5" in opts and "--factoreffort=50" in opts and "--structkara=0" in opts and "--structarithunfuse=0" in opts and "--structpair=0" in opts and "--carddemand=0" in opts and "--structmatch=0" in opts and "--structplanes=0" in opts and "--structenum=0" in opts and "--structenumwide=0" in opts and "--gausssubsumed=0" in opts and "--structparts=0" in opts
-    assert all(x in opts for x in ("--structexcl=0", "--factortwin=0", "--structpartscut=0", "--freewalkswap=0", "--carddemandcover=0")), opts
+    assert all(x in opts for x in ("--structexcl=0", "--factortwin=0", "--structpartscut=0", "--freewalkswap=0", "--carddemandcover=0", "--structrelax=0", "--structtensor=0", "--structpartsequiv=0", "--freewalkrel=0")), opts
     print(f"selftest ok ({len(opts)} stock options: {' '.join(opts)})")
     return 0
 

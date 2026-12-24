@@ -215,10 +215,11 @@ fn the_shipped_defaults_walk_first_with_the_strict_test() {
     // on by default since 2026-11-12 (the owner's call after the 400-cell run,
     // bead d96.2.5): first, the strict test, 7,200,000 K. The other passes off,
     // the walk at its defaults, which since 2026-12-23 include the swap moves
-    // on tables (bead d96.105; neither formula here has a table)
-    let walk = ["--freewalk=0", "--freewalkswap=0"];
+    // on tables (bead d96.105) and since 2026-12-24 the walk over equivalence
+    // relations (bead d96.122); neither formula here has a table or a relation
+    let walk = ["--freewalk=0", "--freewalkswap=0", "--freewalkrel=0"];
     let others: Vec<&str> = common::STOCK_PATH.iter().copied().filter(|o| !walk.contains(o)).collect();
-    assert_eq!(others.len() + walk.len(), common::STOCK_PATH.len(), "the stock path turns the walk and its swap moves off");
+    assert_eq!(others.len() + walk.len(), common::STOCK_PATH.len(), "the stock path turns the walk, its swap moves and its walk over relations off");
     assert!(!others.iter().any(|o| o.starts_with("--freewalk")), "an option of the walk is not at its default: {:?}", others);
     let fx = Fixture::new("freewalk-defaults");
     let cnf = fx.path("lockchart.cnf");

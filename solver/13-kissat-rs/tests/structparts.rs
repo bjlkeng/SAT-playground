@@ -1546,7 +1546,7 @@ fn where_no_literal_is_exchanged_the_search_is_the_one_without_the_option() {
 }
 
 #[test]
-fn without_the_split_bound_and_by_default_nothing_is_looked_at() {
+fn without_the_split_bound_nothing_is_looked_at_and_by_default_the_literal_is_exchanged() {
     let fx = Fixture::new("equiv-off");
     let (n, cl) = zc(path(1, 16), 16, 9);
     let cnf = fx.path("p.cnf");
@@ -1557,20 +1557,22 @@ fn without_the_split_bound_and_by_default_nothing_is_looked_at() {
     common::assert_same_trajectory(&plain, &with, "the option without the split bound");
     assert_eq!(pass_line(&plain.stdout), pass_line(&with.stdout));
     assert_eq!(equiv_text(&with.stdout), None);
-    // off by default: the binary's defaults (without the cutting-planes pass,
-    // which refutes a formula this small before this pass) are the run that
-    // is given the 0, and exchange nothing
+    // on by default since 2026-12-24 (the owner's call, bead
+    // SAT-playground-d96.122): the binary's defaults (without the
+    // cutting-planes pass, which refutes a formula this small before this
+    // pass) are the run that is given the option, and refute the formula
+    // with the literal exchanged
     let shipped = run_shipped(&cnf, &["--structplanes=0"], &[]);
-    assert_eq!(equiv_text(&shipped.stdout), None, "{}", pass_line(&shipped.stdout));
-    assert_eq!(pass_status(&shipped.stdout), "open", "{}", pass_line(&shipped.stdout));
-    let zero = run_shipped(&cnf, &["--structplanes=0", "--structpartsequiv=0"], &[]);
-    common::assert_same_trajectory(&shipped, &zero, "no option against --structpartsequiv=0");
-    assert_eq!(pass_line(&shipped.stdout), pass_line(&zero.stdout));
-    // and with the option they refute it
     let on = run_shipped(&cnf, &["--structplanes=0", EQUIV], &[]);
-    assert_eq!(on.status, "UNSATISFIABLE");
-    assert_eq!(pass_status(&on.stdout), "refuted", "{}", pass_line(&on.stdout));
-    assert_eq!(equiv_text(&on.stdout).as_deref(), Some("taken"));
+    common::assert_same_trajectory(&shipped, &on, "no option against --structpartsequiv=1");
+    assert_eq!(pass_line(&shipped.stdout), pass_line(&on.stdout));
+    assert_eq!(shipped.status, "UNSATISFIABLE");
+    assert_eq!(pass_status(&shipped.stdout), "refuted", "{}", pass_line(&shipped.stdout));
+    assert_eq!(equiv_text(&shipped.stdout).as_deref(), Some("taken"));
+    // given the 0 they exchange nothing and leave it open
+    let zero = run_shipped(&cnf, &["--structplanes=0", "--structpartsequiv=0"], &[]);
+    assert_eq!(equiv_text(&zero.stdout), None, "{}", pass_line(&zero.stdout));
+    assert_eq!(pass_status(&zero.stdout), "open", "{}", pass_line(&zero.stdout));
 }
 
 #[test]

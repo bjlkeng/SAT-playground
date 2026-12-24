@@ -92,7 +92,7 @@ work is **solver 13** and the RL scheduler on top of it.
   (`structsym` and `structparity` are on by default since 2026-10-10,
   `structcount` since 2026-10-13, `gauss` since 2026-10-18, `structarith`
   since 2026-10-20, `structsort` since 2026-10-27, `structdiv` since
-  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11, wide gates `structenumwide` and subsumed XOR clauses `gausssubsumed` since 2026-12-14, the parts pass `structparts` since 2026-12-20, the five steps of 2026-12-21, `structexcl`, `factortwin`, `structpartscut`, `freewalkswap` and `carddemandcover`, since 2026-12-23; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
+  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11, wide gates `structenumwide` and subsumed XOR clauses `gausssubsumed` since 2026-12-14, the parts pass `structparts` since 2026-12-20, the five steps of 2026-12-21, `structexcl`, `factortwin`, `structpartscut`, `freewalkswap` and `carddemandcover`, since 2026-12-23, the four steps of 2026-12-24, `structrelax`, `structtensor`, `structpartsequiv` (with the split bound's limit `structpartscutticks` at 60,000,000K) and `freewalkrel` (with a budget of its own, `freewalkrelticks`), since 2026-12-24; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
   engine"), as do the test helpers. **One kissat option has a default
   that is not kissat's: since 2026-12-06 `factoreffort` is 0 (kissat: 50),
   so variable addition runs in its first round only, on clauses of kissat's
@@ -103,9 +103,10 @@ work is **solver 13** and the RL scheduler on top of it.
   2026-12-05, `--carddemand=0` since 2026-12-06, `--structmatch=0`
   since 2026-12-07, `--structplanes=0 --structenum=0` since 2026-12-11,
   `--structenumwide=0 --gausssubsumed=0` since 2026-12-14,
-  `--structparts=0` since 2026-12-20, and `--structexcl=0 --factortwin=0
+  `--structparts=0` since 2026-12-20, `--structexcl=0 --factortwin=0
   --structpartscut=0 --freewalkswap=0 --carddemandcover=0` since
-  2026-12-23). Keep
+  2026-12-23, and `--structrelax=0 --structtensor=0 --structpartsequiv=0
+  --freewalkrel=0` since 2026-12-24). Keep
   those options in every stock list, including tests that turn one parent
   option back on. Search the tools for `--factorsize=5`.
 - **Netlist recovery (epic `SAT-playground-skz`, 2026-10-19)** — the next
@@ -1589,9 +1590,10 @@ work is **solver 13** and the RL scheduler on top of it.
   step (two test files here), and only a log of the steps' answers over the whole suite shows it; read
   that log for the new steps' own tests first, since a step with no line there is not being logged (the
   split bound was not, at first).
-- **Five options for the list of remaining work, all off by default until the owner decides (beads
-  `SAT-playground-d96.76`, `d96.77`, `d96.53`, `d96.94`, `d96.102`, `d96.50`, `d96.98`, `d96.106`;
-  the decisions `d96.119`; 2026-12-23/24)** — the owner on `plan/structure-map-remaining-work.md` and
+- **Five options for the list of remaining work; four on by default since 2026-12-24, the owner's
+  call, and the weighing-puzzle pass off (beads `SAT-playground-d96.76`, `d96.77`, `d96.53`,
+  `d96.94`, `d96.102`, `d96.50`, `d96.98`, `d96.106`; the decisions `d96.119`; the flip `d96.121`,
+  `d96.122`; 2026-12-23/24)** — the owner on `plan/structure-map-remaining-work.md` and
   five recommendations: "1. Go 2. Go 3. Build and test all three on relevant formulas (and unsure
   minimal overhead for others), explain each pass with an example, let me decide to turn them on after
   seeing results. 4. Ok go 5. Leave rest for now" (solver README, the sections "Rows of relaxed
@@ -1599,9 +1601,17 @@ work is **solver 13** and the RL scheduler on top of it.
   literal of the encoding", "A walk over equivalence relations", "Fast variable elimination before the
   search, on the three tracks", "A proof whose end cannot be written is no answer", and "Measured
   again on today's default" in "The weighing-puzzle pass"; CONVENTIONS has the rules of each new step,
-  binding). **`structweigh`, `structrelax`, `structtensor`, `structpartsequiv` and `freewalkrel`, and
-  `structrelaxtight`, which acts only with `structrelax`, are 0 in `src/options.rs`, and no stock
-  option list changed. Do not turn one on without the owner's word.** Each reads the formulas of one
+  binding). **The owner's answers of 2026-12-24 (solver README, "Four steps of 2026-12-23/24 on by
+  default"): `structrelax`, `structtensor`, `structpartsequiv` (with `structpartscutticks` doubled
+  to 60,000,000K) and `freewalkrel` (with a budget of its own, `freewalkrelticks`, 7,200,000K,
+  about 5 minutes) are 1; `--structrelax=0 --structtensor=0 --structpartsequiv=0
+  --freewalkrel=0` are in every stock option list. `structweigh` and `structrelaxtight` stay 0:
+  the weighing pass reads one generator's variable layout and declines a renamed copy, and the
+  owner asked for "a different way to approach D1 that's more general" (bead `d96.123`).** The
+  owner asked whether each step is general; a renamed copy with literals and clauses shuffled is
+  answered by the relaxed rows, the tensor rank, the exchanged literal and the walk, and a copy
+  that also exchanges the sign of half the variables is answered by the first two only (the count
+  reader and the relation reading read by sign; bead `d96.124`). Each reads the formulas of one
   generator. The four new ones were built by delegated agents, and each was checked again by the
   orchestrator with a test of its own. *The weighing-puzzle pass* (`structweigh`, the pass of
   2026-12-01, measured on today's default): on the ten weighing formulas of 2025 that have a model it

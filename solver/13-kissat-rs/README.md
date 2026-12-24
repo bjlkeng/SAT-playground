@@ -14977,6 +14977,12 @@ encoded another way is declined at the first test. Names:
 `log/nextsteps-2026-12-23/weigh-census.tsv`, `weigh-same-compare.txt`,
 `log/abtest-weigh20b-2026-12-24-02-15-12` (unit `nsweigh2b`).
 
+**The owner's answer of 2026-12-24** was "D1 - ON", with the question whether each step is
+general. This pass is not: it declines a renamed copy of a weighing formula at its first test
+(the section "Four steps of 2026-12-23/24 on by default" below, "Is each step general?"), and the owner then asked to "find a different way
+to approach D1 that's more general". The option stays 0; that work is bead
+`SAT-playground-d96.123`.
+
 ## Pairs and an odd count: the weighing formulas refuted by a reading that knows no puzzle (2026-12-02; bead `SAT-playground-d96.17`; tools only, nothing in the solver)
 
 ### In plain words
@@ -20927,7 +20933,11 @@ track; the steps' own work in ticks). Beads: `d96.104` (this run), `d96.47`,
 `d96.48`, `d96.49`, `d96.51`, `d96.87` (the steps), `d96.91` (the harness's
 check).
 
-## An input literal counted in place of an equal literal of the encoding (2026-12-23/24; bead `SAT-playground-d96.94`; `--structpartsequiv`, off by default)
+## An input literal counted in place of an equal literal of the encoding (2026-12-23/24; bead `SAT-playground-d96.94`; `--structpartsequiv`, on by default since 2026-12-24)
+
+**On by default since 2026-12-24, with the split bound's limit `structpartscutticks` at
+60,000,000K in place of 30,000,000K: the owner's "D4 - ON by default both" (the section "Four steps of 2026-12-23/24 on by default" below).
+What follows is the measurement on which that was decided, as written before.**
 
 **The question.** The split bound (the section "The split bound" above) refutes `1-ZC-512-K-67` and
 stops one unit short of `1-ZC-512-K-65`. The reason was named there: the count reader returns "at
@@ -21280,14 +21290,15 @@ alone is a speed-up of one formula. What stays a risk with (2) is a formula we h
 cut is taken and whose questions are not answered: the pass then takes up to 20 minutes of the run
 in place of 10. A flip of (1) follows the default-flip checklist (`--structpartsequiv=0` in every
 stock option list); the proof of `K-65` needs a checker limit of more than two hours, or it is
-counted as not finished.
+counted as not finished. **The owner took both on 2026-12-24** (the section "Four steps of 2026-12-23/24 on by default" below).
 
 ### Caveats
 
 1. **K-65 needs the option and a larger limit of the split bound.** The option alone leaves the
    limit at 30G ticks, and the two questions need about 40G (a question gets three quarters of
    what is left, so a limit of about 47G is the least that works; 60G was run). No limit is
-   changed here. A limit of 60G doubles the time the pass can spend where its questions are not
+   changed here (since 2026-12-24 it is 60G, the owner's call). A limit of 60G doubles the time the
+   pass can spend where its questions are not
    answered: on K-64, K-63 and the two 1-ZC-1024 formulas it is 1,090 to 1,217 s in place of 518
    to 610 s, and all four are unsolved by the default.
 2. **One generator.** A literal is exchanged on eight of the 1,146 formulas, the 1-ZC ones, and
@@ -21324,7 +21335,8 @@ counted as not finished.
    pass.
 10. The 2026 holdout was not read.
 
-Options: `structpartsequiv` (0), `structpartsequivticks` (400,000K). Code: `src/structparts.rs`
+Options: `structpartsequiv` (1 since 2026-12-24, 0 before), `structpartsequivticks` (400,000K); the
+split bound's limit `structpartscutticks` is 60,000,000K since 2026-12-24 (30,000,000K before). Code: `src/structparts.rs`
 (`equal_inputs`, `write_swaps`, `cut_look`, `EquivLimit`), the call in `src/structure.rs`; tests in
 `tests/structparts.rs` and in the module; the toy proof in `tools/parts_toy_proof.py` (`prove_swap`,
 in its selftest). CONVENTIONS: "An input literal counted in place of an equal literal of the
@@ -21349,7 +21361,10 @@ one row a formula, the fields of the pass's line) and
 18 outside it; the build, the options, the answer, the seconds, the search's conflicts, the work,
 the check and the pass's line).
 
-## The tensor rank pass: a rank bound for a table of bits written as a sum of products (2026-12-23/24; bead `SAT-playground-d96.53`; `--structtensor`, off by default)
+## The tensor rank pass: a rank bound for a table of bits written as a sum of products (2026-12-23/24; bead `SAT-playground-d96.53`; `--structtensor`, on by default since 2026-12-24)
+
+**On by default since 2026-12-24, as built (the owner's "D3 - ON (a)"; the section "Four steps of 2026-12-23/24 on by default" below).
+What follows is the measurement on which that was decided, as written before.**
 
 **The question.** Two formulas of one generator have no answer from the
 default at 1,800 s or at 5,000 s: `Nb44T6` (2024 track) and `Nb54T6` (2025
@@ -21816,9 +21831,12 @@ The option `structtensor` is off, and no default changed. The choices:
   up to 1.11 at the 23 seeds tried.
 - **Off.** Everything stays as it is.
 
+**The owner's answer of 2026-12-24: "D3 - ON (a)"**, the first choice: on by default as built,
+with the pass's limit at 5,000,000 thousand ticks (the section "Four steps of 2026-12-23/24 on by default" below).
+
 ### Names
 
-Options `structtensor` (0), `structtensorclauses` (50,000,000),
+Options `structtensor` (1 since 2026-12-24, 0 before), `structtensorclauses` (50,000,000),
 `structtensorticks` (5,000,000, in thousands of ticks). Code
 `src/structtensor.rs`, the three call sites in `src/structure.rs`; tests
 `tests/structtensor.rs` (14) and seven unit tests in the module; the mirror
@@ -21863,7 +21881,11 @@ left the control split without its copy of the formula). Rounds 4 and 5
 had none; round 5 was on the merged tree's whole change, with this section
 and the tables in the diff.
 
-## A walk over equivalence relations: social golfer written with pair variables (2026-12-23/24; bead `SAT-playground-d96.102`; `--freewalkrel`, off by default)
+## A walk over equivalence relations: social golfer written with pair variables (2026-12-23/24; bead `SAT-playground-d96.102`; `--freewalkrel`, on by default since 2026-12-24)
+
+**On by default since 2026-12-24, with a budget of its own, `freewalkrelticks`, 7,200,000K (about
+5 minutes): the owner's "D5 - ON with a budget of its own of about 5 mins" (the section "Four steps of 2026-12-23/24 on by default" below).
+What follows is the measurement on which that was decided, as written before.**
 
 **The question.** Seven social golfer formulas of the 2023 track, `ContextModel_output_g_s_w`
 (g groups of s players play for w weeks, and no two players share a group twice), are written in
@@ -22292,10 +22314,16 @@ tree were written into this section.
    budgets give the same answers: the default's search answers neither `8_4_9` nor `8_4_10` in a
    whole run of 1,800 s (0 of 3 seeds each). Not changed here.
 
+**The owner's answers of 2026-12-24: "D5 - ON with a budget of its own of about 5 mins"**: on by
+default, and the second choice of question 2, a budget of its own of 7,200,000 thousand ticks
+(the section "Four steps of 2026-12-23/24 on by default" below, where the seven formulas were run again with it).
+
 ### Names
 
-Option `freewalkrel` (0; 1 runs the step where `freewalk=1`), `freewalkrelreadticks` (the
-reading's limit, 100,000 K ticks); the walk's budget is `freewalkswapticks`. `src/freewalkrel.rs`,
+Option `freewalkrel` (1 since 2026-12-24, 0 before; 1 runs the step where `freewalk=1`),
+`freewalkrelreadticks` (the reading's limit, 100,000 K ticks), `freewalkrelticks` (the walk's
+budget, 7,200,000 K, since 2026-12-24; 0 gives it the budget it had before, that of a walk that
+read a table, `freewalkswapticks`). `src/freewalkrel.rs`,
 `tests/freewalkrel.rs`; rules in CONVENTIONS, "The walk over equivalence relations". Tools:
 `tools/golfer_context.py` (the decode, the generator, the check of a model both ways, the
 prototype search through `tools/golfer-swap`), and in `log/golfer-2026-12-23/` (not in the
@@ -22486,10 +22514,12 @@ with 30,000 MiB). Harness folders `log/abtest-fastel0-2023-2026-12-23-15-06-40`,
 `benchmarks/rl/fastel_2026-12-23.tsv` (one row a formula, an arm and a
 track).
 
-## Rows of relaxed constraints under a budget (2026-12-23/24; beads `SAT-playground-d96.76`, `d96.77`; `--structrelax`, off by default)
+## Rows of relaxed constraints under a budget (2026-12-23/24; beads `SAT-playground-d96.76`, `d96.77`; `--structrelax`, on by default since 2026-12-24)
 
-**Not in kissat. Options `structrelax` (the pass) and `structrelaxtight` (what it hands the search
-when the budget equals the bound), both off by default; the owner decides.** The rules for the code
+**Not in kissat. Option `structrelax` (the pass) is on by default since 2026-12-24, the owner's
+"D2 - ON" (the section "Four steps of 2026-12-23/24 on by default" below); `structrelaxtight` (what it hands the search when the budget
+equals the bound) stays off. What follows is the measurement on which that was decided, as
+written before.** The rules for the code
 are in `CONVENTIONS.md`, "The relaxed-rows pass", and are binding.
 
 ### The question
@@ -22995,7 +23025,7 @@ proof's 1.69M ticks included, is charged above its time.
   result is used that way, run both up to the start of the search and compare the stage's lines.
 
 Names. Options
-`structrelax` (0), `structrelaxticks` (50,000K), `structrelaxtight` (0; 1 unit clauses and pairs, 2
+`structrelax` (1 since 2026-12-24, 0 before), `structrelaxticks` (50,000K), `structrelaxtight` (0; 1 unit clauses and pairs, 2
 the pattern variables too); `src/structrelax.rs`, `tests/structrelax.rs`,
 `tools/relax_toy_proof.py`, `tools/relax_pass_check.py`; tables
 `benchmarks/rl/relax_break_2026-12-24.tsv` (every run on the clock; its column `run`: `r1` the
@@ -23007,6 +23037,131 @@ on) and `13-j169-relax-snapshot` (the code of the work's last commit); logs
 `log/breakpass-2026-12-23/` (not in the repository); beads `SAT-playground-d96.76` (the
 refutation), `d96.77` (the clauses for the search), `d96.116` (the hand-over against the
 file), `d96.111` (what the pass does not read).
+
+## Four steps of 2026-12-23/24 on by default (2026-12-24; beads `SAT-playground-d96.121`, `d96.122`)
+
+**The owner's answers of 2026-12-24** to the five decisions of the four sections above and of "The
+weighing-puzzle pass", "Measured again on today's default": "For all of these changes: this is not
+specifically for just this instance encoding, right? Can be applied to others (theoretically)?
+Decisions: D1 - ON -- D2 - ON -- D3 - ON (a) -- D4 - ON by default both D5 - ON with a budget of its
+own of about 5 mins". D1 is the weighing-puzzle pass (`structweigh`), D2 the relaxed-rows pass
+(`structrelax`; `structrelaxtight` stays 0), D3 the tensor rank pass (`structtensor`, as built:
+choice (a)), D4 the exchanged input literal (`structpartsequiv`) together with the split bound's
+limit doubled, D5 the walk over equivalence relations (`freewalkrel`).
+
+### Is each step general? A test with renamed copies
+
+The question was answered by a test before anything was turned on. A step that reads a structure
+must find it in a copy of the formula whose variables are renamed at random and whose literals and
+clauses are shuffled (`log/fivedecided-2026-12-24/rename.py`); one that reads a structure by
+meaning, and not by sign, must find it also when a random half of the variables have their sign
+exchanged in every clause (the same tool with `flip`). Each step was given alone, on the build
+`solver/13-j202-mainrelax-snapshot`, seed 0; every answer was checked against the copy it came
+from.
+
+| step | formula | renamed copy | renamed copy with signs exchanged |
+|---|---|---|---|
+| D2 relaxed rows | `Break_unsat_14_23` | refuted, 3.7 s, proof checked | refuted, 3.9 s, proof checked |
+| D2 relaxed rows | `Break_unsat_18_31` | refuted, 5.4 s, proof checked | refuted, 5.4 s, proof checked |
+| D3 tensor rank | `Nb44T6` | refuted, 22.7 s, proof checked | refuted, 21.7 s, proof checked |
+| D4 exchanged literal | `1-ZC-512-K-67` | refuted, 171.5 s, proof checked | no answer in 1,000 s: the count reader recovers no cardinality constraint (`status=none readers=0`) |
+| D5 walk over relations | `ContextModel_output_6_4_6`, `8_4_8` | models in 5.3 and 13.7 s, checked | no answer in 600 s: no relation is read (`status=none at=relations`) |
+| D1 weighing puzzle | `oddball_51_5_tto_zp` | declined at its first test (`not-the-puzzle at=first-clauses`) | declined at its first test |
+
+So D2 to D5 read a structure and not a file layout: each is general in form, though on the three
+tracks each finds its structure on one generator's formulas. D4 and D5 depend on the signs of the
+literals (the count reader's counter shapes and the relation reading's transitivity clauses are
+read with positive pair literals; bead `SAT-playground-d96.124`). D1 reads one generator's variable
+layout and declines any copy. **D1 stays off**: the owner's next message was "Keep going, and find
+a different way to approach D1 that's more general" (bead `SAT-playground-d96.123`, in progress).
+
+### What was done, in order
+
+1. **A budget of its own for the walk over relations** (bead `d96.121`): option `freewalkrelticks`,
+   7,200,000 thousand ticks, the plain free-choice walk's budget, about 5 minutes at the rate the
+   walk runs in a 32-job run; 0 gives it the budget it had, that of a walk that read a table
+   (`freewalkswapticks`, 46,000,000 K), or the plain walk's when that is 0. With it, on the frozen
+   build `solver/13-j203-relbudget-snapshot` and `--freewalkrel=1`, seed 0 to 7 where the earlier
+   runs were made, every model of the seven formulas came within the budget: `6_4_6` 8 of 8 in 3.0
+   to 7.2 s, `8_4_8` 8 of 8 in 5.5 to 73.9 s, `6_5_6`, `6_3_8`, `7_3_9` 3 of 3 in 2.2 to 7.9 s,
+   every model checked; `8_4_9` and `8_4_10` have no answer in 1,800 s at seeds 0 to 2 (the default
+   has none either), and the search now gets the last 25 minutes of those runs
+   (`log/fivedecided-2026-12-24/golf/rows.tsv`).
+2. **The values** in `src/options.rs`: `structrelax` 1, `structtensor` 1, `structpartsequiv` 1,
+   `structpartscutticks` 60,000,000 (was 30,000,000), `freewalkrel` 1; `structweigh` and
+   `structrelaxtight` stay 0. A unit test of each default in the same file.
+3. **The four zeros in every stock option list** (`--structrelax=0 --structtensor=0
+   --structpartsequiv=0 --freewalkrel=0`): `tools/parity.py`, the test helpers' `STOCK_PATH`,
+   `tests/room_steps.rs` and the tools at the repository root that hold the list
+   (`log/fivedecided-2026-12-24/patch_lists.py`). The limit of the split bound needs no entry: on
+   the stock path the parts pass is off. The helper solvers of the control split and of the
+   divider, arithmetic, sorter, cutting-planes and parts passes and of the count engine's cover
+   question name `structrelax` and `structtensor` 0 (the tensor pass's helper names `structrelax`
+   0); the exchanged literal runs only inside the parts pass, and the walk only where the
+   free-choice walk runs, and those lists turn both off already.
+4. **Tests.** A test with no option for each step (`the_pass_is_on_by_default` in
+   `tests/structrelax.rs` and `tests/structtensor.rs`, `the_step_is_on_by_default` in
+   `tests/freewalkrel.rs`, and in `tests/structparts.rs` the test of the split bound that now checks
+   the exchange with no option). The helpers of the steps' own tests give the 0 by name when a test
+   means "without the step". Two tests failed in the first run of the whole suite, both for reasons
+   of the tests: `the_shipped_defaults_walk_first_with_the_strict_test` in `tests/freewalk.rs`
+   takes the walk's own options out of the stock list by their first letters, and there are three
+   now; and the new test of the relaxed-rows pass counted the lines of the stage's proof as if the
+   pass were alone in the stage (under the defaults the symmetry pass writes six lines first on its
+   toy, and the implied pairs refute another toy before the pass, so that test gives
+   `--structplanes=0 --structexcl=0`).
+5. **What the new steps answer in the test suite.** A work copy that logs every answer of the four
+   steps with the solver's command line (`log/fivedecided-2026-12-24/answers.sh`,
+   `answers_read.py`): 920 answers (relaxed rows 248, tensor 407, exchanged literal 195, walk 70),
+   every one of them in the step's own test file. No test of another step became a test of a new
+   step without saying so.
+6. **The gates**: the suite, every test a process of its own (`log/fiveon-2026-12-22/suite_each.py`),
+   874 passed after the two fixes, 3 ignored; the module tests of `freewalkrel` and `options` once
+   without `--release`; the smoke test 9 of 9.
+
+### The checks (a check of the wiring, not a new measurement)
+
+Under work limits (`tools/as_baseline.py`, every exact field; the option lines the solver prints
+are the only text allowed to differ, `--ignore-lines`), frozen build `solver/13-j205-fourflip-snapshot` (sha256
+8aeaaad3...):
+
+| comparison | formulas | identical |
+|---|---|---|
+| the flip given the old values (the four zeros, the split bound at 30,000,000 K) against the default of 2026-12-23 with no option (`log/nextsteps-2026-12-23/final-check/final-plain`, build j202), 2G ticks | 100 medium | 100 |
+| the stock path, the flip against j202 | 9 | 9 |
+| j203 given the new values against the flip with no option, 2G ticks | 100 medium | 100 |
+
+On the target formulas at seed 0, the flip with no option against j203 given the new values (the
+answer, the work-clock line and the steps' lines without their times), each answer of the flip
+checked:
+
+| formula | step that answers | answer, both builds | seconds, the flip | the flip's answer |
+|---|---|---|---|---|
+| `Break_unsat_14_23` | relaxed rows | refuted, the same run | 2.2 | proof through the gate |
+| `Break_unsat_16_27` | relaxed rows | refuted, the same run | 3.3 | proof through the gate |
+| `Break_unsat_18_31` | relaxed rows | refuted, the same run | 3.8 | proof through the gate |
+| `Nb44T6` | tensor rank | refuted, the same run | 21.8 | proof through the gate |
+| `Nb54T6` | tensor rank | refuted, the same run | 22.1 | proof through the gate |
+| `ContextModel_output_6_4_6` | walk over relations | model, the same run | 3.4 | model checked |
+| `ContextModel_output_8_4_8` | walk over relations | model, the same run | 24.0 | model checked |
+| `1-ZC-512-K-67` | parts pass, the exchanged literal | refuted, the same run | 171.5 | proof through the gate (527 s); its three proof files are byte for byte the ones of the measurement of 2026-12-23 |
+| `1-ZC-512-K-65` | parts pass, the exchanged literal, the limit at 60G | refuted, the same run | 819.6 | its three proof files are byte for byte the ones the gate accepted in 7,389 s for the measurement of 2026-12-23 |
+
+"The same run" is the same answer, the same work-clock line and the same lines of the four steps
+with their times left out. Both builds wrote the same proof files of `K-65` and of `K-67`, and those
+are byte for byte the files of 2026-12-23 that went through the gate
+(`log/zcread-2026-12-23/proofs-gated.sha256`). Script: `log/fivedecided-2026-12-24/flip_check.sh`
+(unit `fdflipcheck`), its rows `flip-check/rows.tsv`, its log `flip-check/check.txt`.
+
+### The full run on the three tracks
+
+Started after the commit of the flip: the flip's frozen build in two arms side by side, the old
+values against no option, seed 0, 1,800 s, the three tracks, every answer through its check
+(unit `fourflip`, `log/fourflip-run-2026-12-24/fullrun.sh`). What it should show was written down
+before it started (`log/fourflip-run-2026-12-24/EXPECT.md`): about eight formulas gained, the
+three `Break_unsat` formulas, `Nb44T6`, `Nb54T6`, `ContextModel_output_6_4_6` and `8_4_8`, and
+`1-ZC-512-K-65`, whose proof the harness's checker is not likely to finish in its 3,600 s; and no
+loss with a cause. The result is written here when it has been read.
 
 ## Choosing between focused and stable search
 

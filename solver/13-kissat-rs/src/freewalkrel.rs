@@ -57,10 +57,13 @@
 //! Work: one clock; every pass over the formula is paid before it runs
 //! (`UNITS_PER_TICK` units a tick), every step of the walk before it is made
 //! (`STEP_UNITS_PER_TICK`). The reading has a limit of its own
-//! (`freewalkrelreadticks`); the walk has the budget of a free-choice walk
-//! that read a table (`freewalkswapticks`, or `freewalkticks` when that is
-//! 0), and what follows a find, the propagation and the check, is paid out
-//! of that budget too. The walk leaves a part of it untouched for them
+//! (`freewalkrelreadticks`); the walk has a budget of its own
+//! (`freewalkrelticks`, 7.2G ticks, about five minutes: the owner's decision
+//! of 2026-12-24, bead SAT-playground-d96.121; with 0 it is the budget of a
+//! free-choice walk that read a table, `freewalkswapticks`, or
+//! `freewalkticks` when that is 0 too, which it was until then), and what
+//! follows a find, the propagation and the check, is paid out of that
+//! budget too. The walk leaves a part of it untouched for them
 //! (`kept=` on the step's line: four times what the propagation took when
 //! the class size was tried, and the check); a propagation that needs more
 //! than the budget has left ends the step with no model (`status=walked
@@ -85,8 +88,9 @@ pub const UNITS_PER_TICK: u64 = 32;
 /// Units of the walk's work to a tick. At 8 the walk made 44.1 million ticks
 /// a second on `ContextModel_output_8_4_8`, where the swap moves make 23.3
 /// million on `TableModel_output_8_4_8` on the same core. With 16 a tick of
-/// the two walks costs the same, so the budget they share
-/// (`freewalkswapticks`) is the same time for both.
+/// the two walks costs the same, so a budget in ticks is the same time for
+/// both (they shared `freewalkswapticks` until 2026-12-24; the walk here has
+/// `freewalkrelticks` since).
 pub const STEP_UNITS_PER_TICK: u64 = 16;
 
 const NONE: u32 = u32::MAX;
@@ -1351,7 +1355,7 @@ fn step(f: &Formula, lits: &[i32], seed: u64, tenure: usize, allow: &Allow, tick
     told.read_work = *ticks - begin;
     told.read_ms = started.elapsed().as_millis() as u64;
     told.relations = m.nrel as u64;
-    // The walk has the budget of a free-choice walk that read a table, and
+    // The walk has its budget (`freewalkrelticks`; `allow.walk`), and
     // what follows a find is paid out of the same budget: every other
     // variable by propagation, and the check against every clause of the
     // input. For those the walk leaves a part untouched: four times what
@@ -1422,8 +1426,16 @@ pub fn run(solver: &mut Solver, f: &Formula, lits: &[i32], stop: &AtomicBool) ->
     let before = solver.statistics.ticks;
     solver.relwalk.begin = before;
     solver.relwalk.started = Some(started);
-    // the walk's budget is the one of a free-choice walk that read a table
-    let walk_k = if solver.options.freewalkswapticks > 0 { solver.options.freewalkswapticks } else { solver.options.freewalkticks };
+    // the walk's budget is its own (`freewalkrelticks`); with 0 it is the
+    // one of a free-choice walk that read a table, as it was until 2026-12-24
+    let o = &solver.options;
+    let walk_k = if o.freewalkrelticks > 0 {
+        o.freewalkrelticks
+    } else if o.freewalkswapticks > 0 {
+        o.freewalkswapticks
+    } else {
+        o.freewalkticks
+    };
     let allow = Allow {
         read: (solver.options.freewalkrelreadticks as u64).saturating_mul(1000),
         walk: (walk_k as u64).saturating_mul(1000),

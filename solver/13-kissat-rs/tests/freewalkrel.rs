@@ -176,7 +176,21 @@ struct Outcome {
 
 /// The solver with a model printed: `stock` puts the stock path first (the
 /// passes and engines off), then `options`; an address-space limit in bytes.
+/// The step is off unless `options` name it: these tests were written while
+/// it was off by default, and since it is on by default (2026-12-24, bead
+/// SAT-playground-d96.122) this helper gives its 0 unless the options name
+/// it (`the_step_is_on_by_default` runs the binary with nothing given,
+/// through `solve_binary`).
 fn solve(cnf: &Path, options: &[&str], stock: bool, address_space: Option<u64>) -> Outcome {
+    let named = options.iter().any(|o| o.starts_with("--freewalkrel="));
+    let mut all: Vec<&str> = if named { Vec::new() } else { vec!["--freewalkrel=0"] };
+    all.extend_from_slice(options);
+    solve_binary(cnf, &all, stock, address_space)
+}
+
+/// The binary with the stock list first when `stock`, then `options`, and
+/// nothing else: with no option, the binary's own defaults.
+fn solve_binary(cnf: &Path, options: &[&str], stock: bool, address_space: Option<u64>) -> Outcome {
     let mut cmd = Command::new(common::solver_bin());
     if stock {
         cmd.args(common::STOCK_PATH);
@@ -254,10 +268,41 @@ fn the_walk_answers_a_formula_written_as_relations() {
 }
 
 #[test]
+fn the_step_is_on_by_default() {
+    // (on by default since 2026-12-24, the owner's call: bead
+    // SAT-playground-d96.122) With no option at all the run is the run given
+    // --freewalkrel=1: the model, the step's line but for its times, and the
+    // work clock; given --freewalkrel=0 there is no line of the step. The
+    // cutting-planes pass comes first in the stage and finds a model of a toy
+    // this small, so all three runs give its 0.
+    let fx = Fixture::new("rel-default");
+    let (vars, clauses) = context(3, 3, 4, true);
+    let cnf = fx.path("context.cnf");
+    write(&cnf, vars, &clauses);
+    let untimed = |o: &Outcome| -> BTreeMap<String, String> {
+        let mut m = rel_line(&o.stdout);
+        m.retain(|k, _| !k.ends_with("ms"));
+        m
+    };
+    let kept = |o: &Outcome| -> Vec<String> { o.stdout.lines().filter(|l| l.starts_with("s ") || l.starts_with("v ") || l.starts_with("c workclock ")).map(str::to_string).collect() };
+    let a = solve_binary(&cnf, &["--structplanes=0"], false, None);
+    let b = solve_binary(&cnf, &["--structplanes=0", "--freewalkrel=1"], false, None);
+    let c = solve_binary(&cnf, &["--structplanes=0", "--freewalkrel=0"], false, None);
+    check_model(&a.stdout, &clauses, vars, "no option");
+    assert_eq!(rel_line(&a.stdout)["status"], "found", "{:?}", rel_line(&a.stdout));
+    assert_eq!(untimed(&a), untimed(&b), "no option against --freewalkrel=1");
+    assert_eq!(kept(&a), kept(&b), "no option against --freewalkrel=1");
+    assert!(line_of(&c.stdout, "c freewalkrel ").is_none(), "a line of the step with --freewalkrel=0");
+    check_model(&c.stdout, &clauses, vars, "--freewalkrel=0");
+}
+
+#[test]
 fn off_the_run_has_no_line_of_the_step() {
     // (that the build with the option off is the build before it is shown by
     // tools/as_baseline.py, old binary against new; a test of one binary
-    // cannot)
+    // cannot. The stock list gives --freewalkrel=0 since the step went on by
+    // default, so the first run here is the stock path with the walk turned
+    // back on and the step off, and the second gives the 0 once more.)
     let fx = Fixture::new("rel-off");
     let (vars, clauses) = context(3, 3, 4, true);
     let cnf = fx.path("context.cnf");
@@ -342,9 +387,16 @@ fn a_walk_that_finds_nothing_ends_at_its_budget_and_the_search_answers() {
     let off = run(&cnf, &["--freewalk=1"], &[]);
     assert_eq!(off.status, "UNSATISFIABLE");
     let mut last = 0;
-    // the budget is the one of a free-choice walk that read a table
-    // (freewalkswapticks, in thousands), or freewalkticks when that is 0
-    for (options, budget) in [(vec!["--freewalkswapticks=20"], 20_000u64), (vec!["--freewalkswapticks=300"], 300_000), (vec!["--freewalkswapticks=0", "--freewalkticks=70"], 70_000)] {
+    // the budget is the walk's own (freewalkrelticks, in thousands),
+    // whatever a free-choice walk that read a table has; with 0 it is that
+    // walk's (freewalkswapticks), or freewalkticks when that is 0 too
+    for (options, budget) in [
+        (vec!["--freewalkrelticks=20"], 20_000u64),
+        (vec!["--freewalkrelticks=300", "--freewalkswapticks=20"], 300_000),
+        (vec!["--freewalkrelticks=40", "--freewalkswapticks=0", "--freewalkticks=900"], 40_000),
+        (vec!["--freewalkrelticks=0", "--freewalkswapticks=150"], 150_000),
+        (vec!["--freewalkrelticks=0", "--freewalkswapticks=0", "--freewalkticks=70"], 70_000),
+    ] {
         let mut all = vec!["--freewalk=1", "--freewalkrel=1"];
         all.extend(options.iter().copied());
         let on = run(&cnf, &all, &[]);
@@ -357,8 +409,9 @@ fn a_walk_that_finds_nothing_ends_at_its_budget_and_the_search_answers() {
         let (walked, kept) = (num(&line, "work") - num(&line, "read_work"), num(&line, "kept"));
         assert!(kept > 0 && kept < budget / 10 && walked + kept <= budget && walked + kept + 100 > budget, "{}", here);
         assert_eq!((line.get("end").map(String::as_str), line.contains_key("at")), (Some("budget"), false), "{}", here);
-        // the free-choice walk's own budget is not this one: with
-        // freewalkswapticks=0 both walks have freewalkticks
+        // the free-choice walk's budget is its own in every case: the run
+        // without the step, given the same options, differs by the step's
+        // work and nothing else
         let mut same = vec!["--freewalk=1"];
         same.extend(options.iter().copied());
         let off = run(&cnf, &same, &[]);
@@ -441,7 +494,7 @@ fn what_follows_a_find_is_paid_out_of_the_walks_budget() {
         let line = rel_line(&out.stdout);
         assert_eq!((line["status"].as_str(), num(&line, "elements"), num(&line, "class")), ("found", 4, 2), "{:?}", line);
         for budget in [1u64, 5, 20, 100] {
-            let option = format!("--freewalkswapticks={}", budget);
+            let option = format!("--freewalkrelticks={}", budget);
             let on = run(&cnf, &["--freewalk=1", "--freewalkrel=1", &option, &seed], &[]);
             assert_eq!(on.status, "SATISFIABLE");
             let line = rel_line(&on.stdout);
@@ -475,7 +528,7 @@ fn what_follows_a_find_is_paid_out_of_the_walks_budget() {
 fn a_signal_inside_the_walk_reports_the_walk() {
     // (Codex review round 3) four players in two groups for four weeks: a
     // player has three possible partners, so no schedule exists, and the walk
-    // goes on to its budget (46G ticks, half an hour). SIGTERM after a
+    // goes on to its budget (7.2G ticks, about five minutes). SIGTERM after a
     // moment: the exit path prints the walk's own counters, not "skipped"
     let fx = Fixture::new("rel-signal");
     let (vars, clauses) = context(2, 2, 4, false);
