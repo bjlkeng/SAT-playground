@@ -1589,6 +1589,101 @@ work is **solver 13** and the RL scheduler on top of it.
   step (two test files here), and only a log of the steps' answers over the whole suite shows it; read
   that log for the new steps' own tests first, since a step with no line there is not being logged (the
   split bound was not, at first).
+- **Five options for the list of remaining work, all off by default until the owner decides (beads
+  `SAT-playground-d96.76`, `d96.77`, `d96.53`, `d96.94`, `d96.102`, `d96.50`, `d96.98`, `d96.106`;
+  the decisions `d96.119`; 2026-12-23/24)** — the owner on `plan/structure-map-remaining-work.md` and
+  five recommendations: "1. Go 2. Go 3. Build and test all three on relevant formulas (and unsure
+  minimal overhead for others), explain each pass with an example, let me decide to turn them on after
+  seeing results. 4. Ok go 5. Leave rest for now" (solver README, the sections "Rows of relaxed
+  constraints under a budget", "The tensor rank pass", "An input literal counted in place of an equal
+  literal of the encoding", "A walk over equivalence relations", "Fast variable elimination before the
+  search, on the three tracks", "A proof whose end cannot be written is no answer", and "Measured
+  again on today's default" in "The weighing-puzzle pass"; CONVENTIONS has the rules of each new step,
+  binding). **`structweigh`, `structrelax`, `structtensor`, `structpartsequiv` and `freewalkrel`, and
+  `structrelaxtight`, which acts only with `structrelax`, are 0 in `src/options.rs`, and no stock
+  option list changed. Do not turn one on without the owner's word.** Each reads the formulas of one
+  generator. The four new ones were built by delegated agents, and each was checked again by the
+  orchestrator with a test of its own. *The weighing-puzzle pass* (`structweigh`, the pass of
+  2026-12-01, measured on today's default): on the ten weighing formulas of 2025 that have a model it
+  builds one in 30 of 30 runs in 1.7 to 9.8 s, where the default finds one in 8 of 30; on 1,093 of the
+  1,146 formulas its first test, two clauses, ends it with no work. *The relaxed-rows pass*
+  (`structrelax`, `src/structrelax.rs`): a relaxation literal is a literal b with exactly the two
+  clauses `(b x y)` and `(b -x -y)`, so x and y differ unless b is true; the budget is a cardinality
+  constraint "at most k of the b", read off a network of auxiliary variables that ends in a unit
+  clause, with no helper solver; a row is a chain of such pairs and has two assignments (patterns)
+  when none of its b is true; patterns of different rows that conflict under unit propagation are
+  covered by sets, and R rows in c sets give "at least R - c of the b are true"; above k the pass
+  writes a VeriPB refutation. `Break_unsat_14_23`, `_16_27` and `_18_31` of 2024 (36 rows, 4 sets,
+  32 against a budget of 31 on the last; no solver of that competition) are refuted in 2.2 to 3.9 s
+  at 3 of 3 seeds, 34 solved runs of 36 against 25; where it finds nothing (995 formulas) it costs
+  9,336 ticks in the middle and 9.26M, 1.3 s, at the most. With `structrelaxtight` (1 or 2) it hands
+  the search clauses when the bound equals the budget: `Break_triple_12_20` is solved 3 to 5 times
+  sooner, `Break_18_32` at 3 of 16 seeds against 0, and the same clauses written into the file at 9
+  of 16, which is not explained (bead `d96.116`); it stays 0. *The tensor rank pass*
+  (`structtensor`, `src/structtensor.rs`): the formula says that a table of bits is the XOR of t
+  products of three factors; Gaussian elimination on the table's constants finds t + 1 independent
+  columns, and a helper solver refutes the equations of those columns alone (4,480 of 6.7 million
+  clauses). `Nb44T6` (2024) and `Nb54T6` (2025) are refuted in 19 to 22 s at 3 of 3 seeds, the first
+  at 23 seeds; no work on 1,022 formulas; the helper's work grows 16 to 43 times with each term, and a
+  formula of the form with seven terms (none in a track) costs the pass its whole limit, 94 s. *An
+  input literal in place of an equal literal of the encoding* (`structpartsequiv`, in
+  `src/structparts.rs`): on the eight `1-ZC` formulas the count reader returns the counter's auxiliary
+  variable for vertex 1, the parts pass counts it as true and its bound is one too high; with the
+  option the pass counts the input literal, in its own copy. Alone it gains no formula
+  (`1-ZC-512-K-67` in 168 to 186 s for 386 to 411 s); **with the split bound's limit doubled as well**
+  (`--structpartscutticks=60000000`) `1-ZC-512-K-65` is refuted in 933 to 946 s (no solver of 2024;
+  the proof is 1.26 GB, checked in 58 minutes on an idle core and two hours on a shared one), and the
+  pass then takes 9 to 12 minutes more on four formulas that stay unsolved (bead `d96.117`). On 1,200
+  random graphs behind the same counter, with the pass alone in the stage, it refutes 83 only with the
+  option and 3 only without it: there the exchange moves the cut to one with more clauses across, and
+  the search refutes the three (bead `d96.120`). *A walk over equivalence relations* (`freewalkrel`,
+  `src/freewalkrel.rs`): social golfer written with one variable for every pair of players a week
+  ("these two play together"), found by its transitivity clauses; a state is a split of every week
+  into groups, a step exchanges two players between two groups of one week, and the cost is the
+  number of false clauses "not both pairs". `ContextModel_output_6_4_6` and `8_4_8` of 2023 get a
+  model in 16 of 16 runs in 2.7 to 71 s (the default 0 of 16), three more in 2 to 7 s for 11 to
+  1,364 s; on `8_4_9` and `8_4_10` the walk takes the whole run of 1,800 s and finds nothing
+  (unsolved by the default too); its budget is the swap walk's 46G ticks. *Fast variable elimination
+  before the search* (kissat's `--fastel=1`, off there and here): 1,011 solved of 1,169 against
+  1,016, +16 -21; it gains the CBMC hash tables of sizes 23, 26 and 27 and loses four formulas, on
+  three of which it eliminates variables of constraints that our readers recover; it stays off, and a
+  variant that leaves those variables alone is bead `d96.115`, not built. *Two faults of the proof
+  output* are fixed (beads `d96.98`, `d96.106`): a refutation whose VeriPB file could not be finished
+  left the parity engine running beside a proof the gate rejects, and a run that could not write the
+  last bytes of its DRAT proof printed its answer anyway (kissat ignores the result of its last
+  flush; ours now prints an error and no answer). *The final build* (frozen as
+  `solver/13-j202-mainrelax-snapshot`): with no option it is the default of 2026-12-23 on 100 of 100
+  medium formulas under work limits and 9 of 9 on the stock path, in every exact field; with all five
+  options on at once it answers one target of each at a fresh seed, every answer through its check;
+  and with all five on at once against none, to 2,000 conflicts on all 1,146 formulas, 1,104 have the
+  same search with the work higher by the five steps' own work exactly (nothing on 160, 20,804 ticks
+  in the middle, 2.5M at the 90th percentile, 39.6M at the most), 22 are answered by a step, 8 have a
+  literal exchanged (the `1-ZC` formulas), 12 were cut by the check's wall limit or die while read
+  (eleven of the twelve have the same search when run again with more time, both arms with a small
+  budget for their walk where one runs; `17.normalised` cannot be read under 16 GB), and none
+  differs. Predicted from the runs of each option, at seed 0 and 1,800 s: 1,031 solved of 1,169
+  against the default's 1,016 (weighing +8, break +3, tensor +2, golfer +2), 1,032 with `K-65`; not
+  a run. The 2026 holdout was not read.
+  Rules: **a pass built by one agent is checked by another with tampered copies of the real target
+  formulas** (10,000 copies of four small `Break` files found the one fault of the reading: a cover
+  of more sets than rows was stored as a bound of 0, and a budget of 0 looked equal to it; the pass's
+  own check before the claim had refused both copies); **a difference of two counts is a bound only
+  while it is not below zero: keep "no bound" as a value of its own**; **clauses appended to a file
+  are not the same experiment as clauses a pass hands the search** (in the file every reader of the
+  stage sees them too; the cause of 9 against 3 of 16 is not measured), so before a script's result
+  is taken as the expectation for a pass, run both to the start of the search and compare the stage's
+  lines; **measure a helper solver on the certificate's question before building on it** ("can k + 1
+  inputs of this cardinality network be true?" took 57K to 855K conflicts; the network's structure
+  answers it with a finite check for every group, which is also the proof; and the tensor pass's
+  helper is at its limit one term further); **when two options raise the stage's size limit for
+  their own pass, check that no other pass starts on the large formulas** (the same-search check
+  with all new options on together, `log/nextsteps-2026-12-23/together.py`); **a random test of an
+  option has to print how often the option acted** (under the binary's defaults another pass answered
+  all 1,200 random graphs first, and the option was tested only with the parts pass alone in the
+  stage); **never run a model check on output made with `-n`** (the model is not printed, and the
+  check then says nothing); a delegated thread whose command asks for approval (`git branch -f`)
+  waits for hours without waking its parent: list the commands to avoid in every brief and look at
+  the thread's activity view at each scheduled check.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode
