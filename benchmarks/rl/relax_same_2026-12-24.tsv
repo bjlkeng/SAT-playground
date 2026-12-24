@@ -1,0 +1,424 @@
+hash	name	family	verdict	why	pass	pass_work	answer_base	answer_on	conflicts_base	conflicts_on	work_base	work_on	seconds_base	seconds_on
+081f111af59344b61346367a930e24f6	Break_triple_04_06.xml	break-scheduling	same		status=loose where=bound	7153	SATISFIABLE	SATISFIABLE	0	0	1084373	1091526	0.05	0.03
+69f6dd335626a9b71bfc6f2332f52b9d	Break_04_04.xml	break-scheduling	same		status=tight where=bound	6442	SATISFIABLE	SATISFIABLE	0	0	1017357	1023799	0.05	0.03
+09d7add3bf3b75c5d1023a92e752989a	Break_unsat_04_03.xml	scheduling	answered	refuted	status=refuted	16432	UNSATISFIABLE	UNSATISFIABLE	0	0	2120511	745446	0.07	0.03
+08ccc34df5d8eb9e9d45278af3dc093d	simon-r16-1.sanitized	cryptography-simon	same		status=none where=budget why=known	10348	SATISFIABLE	SATISFIABLE	0	0	7995971	8006319	0.12	0.10
+f33a6163305d6559043b7438a692dea9	simon-r17-1.sanitized	cryptography-simon	same		status=none where=budget why=known	10962	SATISFIABLE	SATISFIABLE	0	0	8206291	8217253	0.13	0.11
+089f909e37b3ef0c4d90687f7e22b68f	simon-r18-0.sanitized	cryptography-simon	same		status=none where=budget why=known	11542	SATISFIABLE	SATISFIABLE	0	0	8506680	8518222	0.13	0.11
+4073757aae06fc2b50c043f088b132b4	simon-r19-1.sanitized	cryptography-simon	same		status=none where=budget why=known	12161	SATISFIABLE	SATISFIABLE	0	0	8961889	8974050	0.14	0.12
+84282cd481f7614f444951064c707030	simon-r20-1.sanitized	simon	same		status=none where=budget why=known	12743	SATISFIABLE	SATISFIABLE	0	0	9461146	9473889	0.12	0.12
+9f38c92ba81c754103444edc15c1f44b	simon-r21-1.sanitized	cryptography-simon	same		status=none where=budget why=known	13359	SATISFIABLE	SATISFIABLE	0	0	9953465	9966824	0.13	0.13
+8af30680e9329ae30c2cdbece636c470	simon-r23-0.sanitized	cryptography-simon	same		status=none where=budget why=known	14555	SATISFIABLE	SATISFIABLE	0	0	10945831	10960386	0.14	0.15
+7f7109dce621ef361a72b3e8cee9a962	Break_unsat_06_07.xml	scheduling	answered	refuted	status=refuted	71546	UNKNOWN	UNSATISFIABLE	2001	0	31020975	2861658	0.61	0.06
+3129198788f182ce6955b18aa3c7e61e	simon-r24-1.sanitized	cryptography-simon	same		status=none where=budget why=known	15138	SATISFIABLE	SATISFIABLE	0	0	11525296	11540434	0.15	0.15
+7e1d279559b202016e5797901e731a39	simon-r25-0.sanitized	cryptography-simon	same		status=none where=budget why=known	15751	SATISFIABLE	SATISFIABLE	0	0	11961833	11977584	0.16	0.16
+482295be38dc1d63a16f3cf649ef7ef6	myciel6-cn.used-as.sat04-319	dimacs-coloring	same		status=none where=budget why=known	12711	UNKNOWN	UNKNOWN	2002	2002	81972407	81985118	0.40	0.40
+15c53f73c62a78c24bf5974e4a7afcd8	18_1	cryptography-simon	same		status=none where=budget why=known	11597	UNKNOWN	UNKNOWN	2001	2001	108318055	108329652	0.63	0.61
+99718c1729a8de3347a9946f1836421d	bivium-39-200-0s0-0xdcfb6ab71951500b8e460045bd45afee15c87e08b0072eb174-43	crypto-cipher	same		status=none where=budget why=cycle	5480	UNKNOWN	UNKNOWN	2000	2000	58179582	58185062	0.71	0.69
+79391ed5a7f19b947cefe7af1178146a	21_1	cryptography-simon	same		status=none where=budget why=known	13411	UNKNOWN	UNKNOWN	2001	2001	108405956	108419367	0.74	0.74
+91b88d172a08e2a57c189bddff51bfd5	22_1	cryptography-simon	same		status=none where=budget why=known	13994	UNKNOWN	UNKNOWN	2001	2001	121554232	121568226	0.81	0.83
+d35dfc38e1681b48ebceb4113d205a23	16_2	cryptography-simon	same		status=none where=budget why=known	10339	UNKNOWN	UNKNOWN	2001	2001	113411571	113421910	1.05	1.03
+df237594dc22b8f7cad2c4b38a23e40c	17_0	cryptography-simon	same		status=none where=budget why=known	10975	UNKNOWN	UNKNOWN	2001	2001	133479391	133490366	1.11	1.11
+1f215812371f0c428eb1f1e51f9f23d7	20_2	cryptography-simon	same		status=none where=budget why=known	12734	UNKNOWN	UNKNOWN	2000	2000	99250362	99263096	1.10	1.10
+3f341c57c37d86350af5233b8e15e52e	19_2	cryptography-simon	same		status=none where=budget why=known	12154	UNKNOWN	UNKNOWN	2000	2000	135473849	135486003	1.16	1.17
+8e81131a0c4fbd01e90bb6e20d00c547	16_16_booth_dadda_origin_and_and_dadda_origin_bit28	multiplier-16x16	same		status=none where=budget why=input	8363	UNSATISFIABLE	UNSATISFIABLE	0	0	39887058	39895421	0.71	0.71
+bc3a8bd47c5575c2f1b31882d28ee091	26_1	cryptography-simon	same		status=none where=budget why=known	16387	UNKNOWN	UNKNOWN	2001	2001	141380192	141396579	1.00	1.01
+6d67f76f114db9801952ed155e745e16	23_2	cryptography-simon	same		status=none where=budget why=known	14547	UNKNOWN	UNKNOWN	2001	2001	145286839	145301386	1.35	1.36
+0a279c478775cdeede51ad431aebf200	24_0	cryptography-simon	same		status=none where=budget why=known	15147	UNKNOWN	UNKNOWN	2000	2000	123363327	123378474	1.30	1.31
+00bb0b4ef28ed38c49de4c54b9fabc4d	25_2	cryptography-simon	same		status=none where=budget why=known	15744	UNKNOWN	UNKNOWN	2000	2000	150064251	150079995	1.42	1.42
+20be6aa61af15fd53b4c48eb3f2f3319	27_1	cryptography-simon	same		status=none where=budget why=known	17002	UNKNOWN	UNKNOWN	2000	2000	136315373	136332375	0.99	1.00
+ae9c53347ee8072745ed230992e164ee	16_16_and_wallace_origin_and_default_mapped_ultra_bit27	multiplier-16x16	same		status=none where=budget why=input	9136	UNSATISFIABLE	UNSATISFIABLE	0	0	33238102	33247238	0.65	0.65
+0811f761eee5e4ef28196fd98884a67b	multiplier_13bits__miter_15	miter	same		status=none where=budget why=cycle	8628	UNSATISFIABLE	UNSATISFIABLE	0	0	33432412	33441040	0.34	0.34
+fea0f926e766ccba7c7dc261084ecbd0	16_16_default_mapped_ultra_and_and_dadda_mapped_bit28	multiplier-16x16	same		status=none where=budget why=input	9408	UNSATISFIABLE	UNSATISFIABLE	0	0	10479010	10488418	0.16	0.17
+5d7bc1fb0f3269d88f732d3fb81abe59	16_16_booth_wallace_origin_and_default_mapped_bit29	multiplier-16x16	same		status=none where=budget why=input	8933	UNSATISFIABLE	UNSATISFIABLE	0	0	47604073	47613006	1.06	1.06
+78d23f235b63b1b7f08eb1b6cfb03f34	29_1	cryptography-simon	same		status=none where=budget why=known	18198	UNKNOWN	UNKNOWN	2000	2000	152137852	152156050	1.12	1.12
+418b8aa42088cb0b1d85014dfa285b25	16_16_booth_wallace_origin_and_and_dadda_mapped_bit28	multiplier-16x16	same		status=none where=budget why=input	8796	UNSATISFIABLE	UNSATISFIABLE	0	0	66865915	66874711	1.31	1.32
+5dc5185101e1d439d14f0a04acfa9bfb	28_2	cryptography-simon	same		status=none where=budget why=known	17526	UNKNOWN	UNKNOWN	2000	2000	181388085	181405611	1.61	1.61
+2722f39c27dc45a989bb52761ed52e50	31_1	cryptography-simon	same		status=none where=budget why=known	19397	UNKNOWN	UNKNOWN	2001	2001	125307394	125326791	1.11	1.10
+3988a60c6e93167763c6fd2a347d5859	Break_08_24.xml	scheduling	same		status=loose where=budget	20100	SATISFIABLE	SATISFIABLE	0	0	39874567	39894667	0.71	0.72
+2c9dc96b7a8b0410e64dd33f7e00a0c1	30_2	cryptography-simon	same		status=none where=budget why=known	18722	UNKNOWN	UNKNOWN	2003	2003	188648294	188667016	1.75	1.75
+321732c1a401ff109b2f2b447e3dbe5e	16_16_booth_wallace_mapped_and_default_origin_bit28	multiplier-16x16	same		status=none where=budget why=input	8996	UNSATISFIABLE	UNSATISFIABLE	0	0	69346684	69355680	1.50	1.50
+1a92907cdec0528583a8f49a818b406d	BubbleVsPancakeSort_8_4	sort-equivalence	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	34620670	34620670	1.33	1.32
+91c429adc2dc8430461b6d87a9aef335	16_16_booth_wallace_mapped_and_and_wallace_origin_bit28	multiplier-16x16	same		status=none where=budget why=input	8988	UNSATISFIABLE	UNSATISFIABLE	0	0	70448277	70457265	1.55	1.55
+017ba03ed108f492c9293c7c95e5cae9	multiplier_14bits__miter_14	miter	same		status=none where=budget why=cycle	10135	UNSATISFIABLE	UNSATISFIABLE	0	0	35354082	35364217	0.38	0.39
+ad9eb96bac59319fc2f7daffd1f961f8	AProVE07-21	aprove	same		status=none where=budget why=cycle	9790	UNKNOWN	UNKNOWN	2000	2000	54068827	54078617	0.62	0.61
+5c24cfeff639fefdead9a5641f65fa22	c7552	iscas	same		status=none where=budget why=cycle	8692	UNKNOWN	UNKNOWN	2000	2000	57054093	57062785	1.32	1.32
+539a1f4e4f7a95ab0ac55df50445cceb	multiplier_15bits__miter_23	miter	same		status=none where=budget why=cycle	11707	UNSATISFIABLE	UNSATISFIABLE	0	0	37679199	37690906	0.42	0.42
+4fe42891b004d7425631a8edb4252d3f	32_0	cryptography-simon	same		status=none where=budget why=known	19939	UNKNOWN	UNKNOWN	2001	2001	212203967	212223906	1.87	1.86
+1d90be3e37a42432d281cf6c1b8eae4b	multiplier_16bits__miter_22	miter	same		status=none where=budget why=cycle	13392	UNSATISFIABLE	UNSATISFIABLE	0	0	39600565	39613957	0.47	0.46
+d4256f750a8db53113c128b397722443	PancakeVsSelectionSort_6_6	sort-equivalence	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	45685563	45685563	1.53	1.53
+98a991c902324b02349e766ad357cdc6	16_16_booth_dadda_origin_and_and_dadda_mapped_bit28	multiplier-16x16	same		status=none where=budget why=input	8702	UNSATISFIABLE	UNSATISFIABLE	0	0	150915535	150924237	4.36	4.34
+389bb0a8f3568f4bd0e71771df9093c5	BubbleVsPancakeSort_7_6	sort-equivalence	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	64337697	64337697	1.95	1.95
+8b22396ef06770c7dfa7552a610fc911	PancakeVsSelectionSort_6_7	sort-equivalence	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	82028857	82028857	2.29	2.30
+69ad7473757d30d55fabab7882268483	BubbleVsPancakeSort_9_4	sort-equivalence	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	64933650	64933650	2.23	2.23
+f0bafebdcce23ccfbaf6c27a7522069b	div-mitern172	div-sqrt-miter	same		status=none where=budget why=cycle	10932	UNSATISFIABLE	UNSATISFIABLE	0	0	137488098	137499030	2.57	2.56
+d1f4348ad66cae01386777daae51c024	eqspctbk14spwtcl14	hardware-verification	same		status=none where=budget why=cycle	10919	UNKNOWN	UNKNOWN	2000	2000	55474401	55485320	1.02	1.02
+0c9bcbc815cf0f109b7aeef3fbffc42d	par32-2.shuffled-as.sat03-1534	parity	same		status=none where=budget why=cycle	11159	UNKNOWN	UNKNOWN	2002	2002	138498471	138509630	1.25	1.24
+8e1f70e59050693ef128bee0092a7f5f	PancakeVsSelectionSort_6_8	sort-equivalence	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	131524877	131524877	3.46	3.45
+acc0bc3ef52aa228cc35c2d9bb3ae249	BubbleVsPancakeSort_8_6	sort-equivalence	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	117762205	117762205	3.35	3.35
+31e843c53a76ff3961935ad55b953298	sqrt-mitern171	div-sqrt-miter	same		status=none where=budget why=cycle	12565	UNSATISFIABLE	UNSATISFIABLE	0	0	285239063	285251628	5.13	5.14
+d6402b482a5dc102a5b09360689e2be8	jkkk-one-one-11-32-unsat	ensemble-computation	same		status=none where=budget why=cycle	38776	UNKNOWN	UNKNOWN	2001	2001	313104869	313143645	4.23	4.26
+16ff47a05b769ed6a04c7175cfc6da55	sqrt-mitern170	div-sqrt-miter	same		status=none where=budget why=cycle	14413	UNSATISFIABLE	UNSATISFIABLE	0	0	288731876	288746289	5.25	5.36
+7a44efe7c2dbf88a61e7cb750f307937	Break_triple_12_20.xml	break-scheduling	same		status=tight where=bound	414861	UNKNOWN	UNKNOWN	2001	2001	190889015	191303876	3.78	3.81
+abe802007c9aed4eab2e758fb130174b	mp1-klieber2017s-1600-022-eq	crafted-cec	same		status=none where=budget why=cycle	21875	UNKNOWN	UNKNOWN	2001	2001	203063790	203085665	4.93	5.01
+9dd565d002c343712eb5deda187e9034	sqrt-mitern169	div-sqrt-miter	same		status=none where=budget why=cycle	16306	UNSATISFIABLE	UNSATISFIABLE	0	0	289266462	289282768	5.36	5.41
+989ca6ab309ca52a6ff957b6896aa03e	16_16_booth_dadda_mapped_and_booth_wallace_mapped	multiplier-16x16	same		status=loose where=bound	22381	UNKNOWN	UNKNOWN	2000	2000	269148827	269171208	8.44	8.55
+a932cd15aa770c7874b12476153b7df2	16_16_booth_dadda_origin_and_and_dadda_origin_bit29	multiplier-16x16	same		status=none where=budget why=input	8473	UNSATISFIABLE	UNSATISFIABLE	0	0	239778664	239787137	10.91	10.99
+602c8a200227ab9d64d855164d35b5cf	Break_12_30.xml	break-scheduling	same		status=loose where=budget	66246	UNKNOWN	UNKNOWN	2001	2001	191860486	191926732	3.82	3.79
+0e1d562093d5f4fc9013cf4a14a03f70	Break_12_50.xml	break-scheduling	same		status=loose where=budget	73900	UNKNOWN	UNKNOWN	2003	2003	193402872	193476772	3.84	3.83
+944b4eaecefa1d15c2d2a8ac0c2d1c31	b14	itc99	same		status=none where=budget why=cycle	27123	UNKNOWN	UNKNOWN	2001	2001	256913478	256940601	6.23	6.21
+9ea8deb8313d93e60743638909f37d6c	Circuit_multiplier29	circuit-multiplier	same		status=none where=budget why=no-rule	30664	UNKNOWN	UNKNOWN	2001	2001	83877122	83907786	2.46	2.46
+115fa7f61704bc12b2373aa471bc434f	Circuit_multiplier24	circuit-multiplier	same		status=none where=budget why=known	31876	UNKNOWN	UNKNOWN	2000	2000	89680712	89712588	2.59	2.59
+028d0cc7af63e9bba5795f20e24db4f6	pyhala-braun-sat-35-4-04.shuffled	prime-factoring	same		status=none where=budget why=cycle	23851	UNKNOWN	UNKNOWN	2001	2001	227002025	227025876	3.31	3.29
+09cd83e233380d0ba1fc56cee88367b1	s38417	iscas	same		status=none where=budget why=cycle	39899	UNKNOWN	UNKNOWN	2001	2001	130319247	130359146	3.67	3.67
+67aa1a256f92020dccdf66b235de3986	jkkk-one-one-10-34-sat	jkkk	same		status=none where=budget why=cycle	65057	UNKNOWN	UNKNOWN	2001	2001	392887140	392952197	4.97	4.97
+fae08ac5b6d7eeb4f56f1cfac6c51703	j3045_4_mdd_bm1	scheduling	same		status=none where=budget why=cycle	41675	UNKNOWN	UNKNOWN	2000	2000	269320655	269362330	5.16	5.17
+b087c195e5b7bb191d3a701aa0aa8cf1	Break_unsat_14_23.xml	scheduling	answered	refuted	status=refuted	1688647	UNKNOWN	UNSATISFIABLE	2001	0	237516486	85903962	5.12	2.23
+de8c42d50f1dbf43a731f1916dc6bf01	16_16_booth_dadda_mapped_and_and_wallace_origin_bit28	multiplier-16x16	same		status=none where=budget why=input	8941	UNSATISFIABLE	UNSATISFIABLE	0	0	454002131	454011072	14.24	14.53
+60e39615d3af069932865a28b1bf6330	16_16_booth_dadda_mapped_and_and_wallace_mapped_bit28	multiplier-16x16	same		status=none where=budget why=input	9259	UNSATISFIABLE	UNSATISFIABLE	0	0	443605037	443614296	14.00	14.30
+0ae917c2e0c1d39cbe411c29b2f5ff08	dislog_a14_x14_n24	singletons	same		status=none where=budget why=cycle	123588	UNKNOWN	UNKNOWN	2001	2001	267411655	267535243	2.75	2.79
+e707c7e87816dd02ae433d268bd327c6	Break_triple_14_48.xml	break-scheduling	same		status=loose where=budget	110989	UNKNOWN	UNKNOWN	2000	2000	238827127	238938116	5.13	5.18
+fb45d41807bcbbbe689de282c1310798	Break_unsat_16_27.xml	scheduling	answered	refuted	status=refuted	3101153	UNKNOWN	UNSATISFIABLE	2000	0	278864253	126319330	6.26	3.29
+5246b7b99ba005af421d86299f7d26d0	b15	itc99	same		status=none where=budget why=cycle	40721	UNKNOWN	UNKNOWN	2000	2000	279216174	279256895	8.42	8.49
+83b330c934d6dd35d56e1b1ca3638b3c	j3037_1_mdd_b	scheduling	same		status=none where=budget why=cycle	70421	UNKNOWN	UNKNOWN	2001	2001	300901225	300971646	5.86	5.90
+3197b65ef50328394a0c9e73281d7122	b20_1	itc99	same		status=none where=budget why=cycle	47598	UNKNOWN	UNKNOWN	2000	2000	275632748	275680346	7.01	7.12
+e7addace716ccd5c16ff9a5650869465	mp1-klieber2017s-0300-032-t12	mp1	same		status=none where=budget why=cycle	45476	UNKNOWN	UNKNOWN	2000	2000	328680869	328726345	8.52	8.66
+53c21f3e78f060883026b5a12ba691d8	maximum_constrained_partition_14_bits_n200	singletons	same		status=none where=budget why=no-rule	127831	UNKNOWN	UNKNOWN	2000	2000	240286368	240414199	5.48	5.48
+d0298807e51730261ef65db827dcd70f	Break_triple_16_70.xml	break-scheduling	same		status=loose where=budget	174360	UNKNOWN	UNKNOWN	2000	2000	286139294	286313654	6.45	6.45
+5ff5e9d5aab95667d3d2bd50e1e6792a	b21	itc99	same		status=none where=budget why=cycle	57629	UNKNOWN	UNKNOWN	2000	2000	283756820	283814449	7.87	7.86
+7a044c997ede14d00002f1db39d45170	sum_of_3_cubes_37_bits_87	sum-of-cubes	same		status=none where=budget why=no-rule	147933	UNKNOWN	UNKNOWN	2001	2001	362993818	363141751	4.65	4.69
+5831f35622f3e6c666f0cee6cac60e4c	s38584	iscas	same		status=none where=budget why=cycle	56527	UNKNOWN	UNKNOWN	2000	2000	316887730	316944257	8.12	8.20
+94dd280b1562ee7dae44b303b8fed233	Break_unsat_18_31.xml	scheduling	answered	refuted	status=refuted	4419154	UNKNOWN	UNSATISFIABLE	2000	0	311075182	154847039	6.96	3.79
+a7e7d0f855781da215aed50e523a821c	b22_1	itc99	same		status=none where=budget why=cycle	73226	UNKNOWN	UNKNOWN	2001	2001	290510318	290583544	8.05	7.90
+3593875d75d6e836a3ac328c5426c1b5	Break_18_32.xml	scheduling	same		status=tight where=bound	2252742	UNKNOWN	UNKNOWN	2000	2000	300164296	302417038	6.64	6.63
+26254890fa7107f85242ec9190da2a7a	002	cryptography	same		status=none where=budget why=known	222653	UNKNOWN	UNKNOWN	2000	2000	388354757	388577410	3.08	3.09
+0876c518e5653369e20fb1ee0bb8db40	mp1-klieber2017s-0500-023-t12	crafted-cec	same		status=none where=budget why=cycle	71415	UNKNOWN	UNKNOWN	2000	2000	340784786	340856201	11.45	11.11
+b361efe85442bd535849708e2b7ac639	b22	itc99	same		status=none where=budget why=cycle	85464	UNKNOWN	UNKNOWN	2000	2000	302384914	302470378	8.56	8.41
+5ab3040d8617bf9f4d4cef4e56dcfd03	g2-hwmcc15deep-6s161-k17	hardware-miter	same		status=none where=budget why=cycle	100207	UNKNOWN	UNKNOWN	2003	2003	318671602	318771809	7.99	8.00
+caead0e04b6de4365822b25dfd55967f	preimage_80r_490m_160h_seed_150	cryptography	same		status=none where=budget why=cycle	239504	UNKNOWN	UNKNOWN	2000	2000	471822846	472062350	6.93	6.97
+f054205a7cef98e5021016f864c69816	summle_X11112_steps6_I1-2-2-4-4-8-25-100	summle	same		status=loose where=bound	397318	UNKNOWN	UNKNOWN	2000	2000	599809778	600207096	8.42	8.42
+6ef090a10c10352090100af7b6654c31	summle_X8638_steps7_I1-2-2-4-4-8-25-100	summle	same		status=loose where=bound	478466	UNKNOWN	UNKNOWN	2002	2002	486551965	487030431	8.17	8.20
+a552a058e6376a36b1f1b2724f228364	IBM_FV_2004_rule_batch_1_31_1_SAT_dat.k40.debugged	hardware-verification	same		status=none where=budget why=known	151891	UNKNOWN	UNKNOWN	2000	2000	417036710	417188601	10.13	10.11
+ecca77b5350eca6a4323edd5b38208c6	004	cryptography	same		status=none where=budget why=known	234361	UNKNOWN	UNKNOWN	2001	2001	391521454	391755815	2.97	2.96
+c82eee3badbc8432dad72d1d575a0ea6	preimage_80r_495m_160h_seed_379	cryptography	same		status=none where=budget why=cycle	239756	SATISFIABLE	SATISFIABLE	901	901	459186155	459425911	6.23	6.25
+11cc532ecddfb10a47e0a869b4867c1b	Break_triple_20_36.xml	scheduling	same		status=tight where=bound	3518158	UNKNOWN	UNKNOWN	2001	2001	360990748	364508906	8.46	8.53
+79c109a8c1da53c6b636d3835f11a19d	grs-64-32	grs-fp-comm	same		status=none where=budget why=cycle	170256	UNKNOWN	UNKNOWN	2001	2001	455732745	455903001	12.11	12.02
+d7dbb2cba940af33b2bce37ea99b8110	6s130-opt	miter	same		status=none where=budget why=cycle	112643	UNKNOWN	UNKNOWN	2000	2000	318162282	318274925	8.60	8.65
+44c25de7963c45e92a2407ad839f6e8b	Break_20_72.xml	scheduling	same		status=loose where=budget	321497	UNKNOWN	UNKNOWN	2001	2001	369710342	370031839	8.70	8.85
+00a981f385cd209d41e1efa1f5f29bac	ibm-2004-03-k70	hardware-verification	same		status=none where=budget why=known	215439	UNKNOWN	UNKNOWN	2000	2000	390199552	390414991	9.85	9.98
+7f2b4b2bde9b866b93fbfe01341213da	asconhashv12_opt64_H5_M2-xEJ8F_m0_3_U5.c	cryptography-ascon	same		status=none where=budget why=cycle	355278	UNKNOWN	UNKNOWN	2000	2000	199952209	200307487	3.82	3.86
+1009c791cee542cdf19651fe25e6881a	summle_X4053_steps8_I1-2-2-4-4-8-25-100	summle	same		status=loose where=bound	563644	UNKNOWN	UNKNOWN	2000	2000	508403294	508966938	8.74	8.89
+30e680ded3b9be6be0b5baac273f2646	asconhashv12_opt64_H5_M2-A8qZX_m0_3_U23.c	cryptography-ascon	same		status=none where=budget why=cycle	355259	UNKNOWN	UNKNOWN	2000	2000	200646851	201002110	3.95	3.99
+70da0b784f49350e05c0ff8434acdc15	x-epic_a19-p15_transition	hwmc-step-transition	same		status=none where=budget why=cycle	202693	UNSATISFIABLE	UNSATISFIABLE	20	20	364617102	364819795	7.42	7.50
+6f354fbea13b25a49f3edc1cd10c48d5	bp4_CSO_LP_FPBLE_ZR_YS.normalised	bp	same		status=none where=budget why=cycle	2604951	UNKNOWN	UNKNOWN	2000	2000	586390738	588995689	9.87	10.16
+cfc53adcc8ed18ca161bb6f8bc02b237	asconhashv12_opt64_H7_M2-gHvzZOd_m3_4_U11.c	cryptography-ascon	same		status=none where=budget why=cycle	355736	UNKNOWN	UNKNOWN	2001	2001	200096235	200451971	4.04	4.05
+51482a5b06b055edfdca576d654ce191	bob12s09-opt	hwmcc-bob	same		status=none where=budget why=cycle	118681	UNKNOWN	UNKNOWN	2001	2001	329957115	330075796	11.98	12.20
+be5c82b97513a31e0b3bcc1c231018ad	asconhashv12_opt64_H15_M2-kwhXs2juqFoKAYA_m12_13_U16.c	cryptography-ascon	same		status=none where=budget why=cycle	357812	UNKNOWN	UNKNOWN	2001	2001	201606990	201964802	3.83	3.86
+9a413c250f82a93d513d4092ba654ee2	asconhashv12_opt64_H4_M2-ldRf_m1_2_U21.c	cryptography-ascon	same		status=none where=budget why=cycle	355597	UNKNOWN	UNKNOWN	2001	2001	198848237	199203834	3.95	3.99
+b8f5fc2425facb3aec52a665f32a500c	asconhashv12_opt64_H6_M2-PgbpwX_m0_4_U1.c	cryptography-ascon	same		status=none where=budget why=cycle	355442	UNKNOWN	UNKNOWN	2001	2001	199909473	200264915	3.80	3.84
+71dbf7ab78ef93c3d491c67752f03fd1	hwmcc10-timeframe-expansion-k45-nusmvguidancep9-tseitin	hardware-bmc	same		status=none where=budget why=cycle	141703	UNKNOWN	UNKNOWN	2003	2003	350898689	351040392	10.00	10.08
+008e7716c69009090ff6bd0048dc55f8	SAT_dat.k10	hardware-verification	same		status=none where=budget why=no-rule	207559	UNKNOWN	UNKNOWN	2000	2000	339351133	339558692	10.21	10.30
+8fcc57f6c75cb2ac48d19e3038ad3c6c	asconhashv12_opt64_H6_M2-4XKSMr_m1_3_U25.c	cryptography-ascon	same		status=none where=budget why=cycle	355702	UNKNOWN	UNKNOWN	2000	2000	199556130	199911832	3.81	3.84
+f448874997bae64bd455fb00309dc738	asconhashv12_opt64_H7_M2-OrF8zEw_m2_4.c	cryptography-ascon	same		status=none where=budget why=cycle	355758	UNKNOWN	UNKNOWN	2001	2001	199446343	199802101	3.72	3.73
+20cae5fe475d571da703f89d5da4bb8f	grs-96-32	grs-fp-comm	same		status=none where=budget why=cycle	227855	UNKNOWN	UNKNOWN	2000	2000	526923459	527151314	15.17	15.58
+9cd3acdb765c15163bc239ae3a57f880	FmlaEquivChain_4_6_6.sanitized	equivalence-chain-principle	same		status=none where=budget why=known	454666	UNKNOWN	UNKNOWN	2005	2005	1175978629	1176433295	14.47	14.68
+075ca0a158690a55b7254d9aaee2e103	asconhashv12_opt64_H4_M2-LOD9_m0_2_U19.c	cryptography-ascon	same		status=none where=budget why=cycle	355502	UNKNOWN	UNKNOWN	2001	2001	199835002	200190504	3.80	3.76
+47f5872181a581dff34eb33123fe3242	b17	itc99	same		status=none where=budget why=cycle	127416	UNKNOWN	UNKNOWN	2000	2000	323628462	323755878	15.70	15.84
+e444548857eaf649c4624e3494c89c8e	asconhashv12_opt64_H8_M2-bL4cM6NJ_m4_5_U14.c	cryptography-ascon	same		status=none where=budget why=cycle	445818	UNKNOWN	UNKNOWN	2001	2001	240491286	240937104	4.72	4.71
+e0bf26a7527cd162c7d3016d4b2ab9fb	md5_48_1	cryptography	same		status=none where=budget why=known	236613	UNKNOWN	UNKNOWN	2001	2001	210464621	210701234	5.78	5.81
+1b02025658c2a23e1fd3ce0a9c3633cb	asconhashv12_opt64_H8_M2-I61h2mH5_m2_6.c	cryptography-ascon	same		status=none where=budget why=cycle	446380	UNKNOWN	UNKNOWN	2001	2001	240586168	241032548	4.89	4.90
+305ad7d773d6c72be9b1efbf7bf482e0	asconhashv12_opt64_H9_M2-MIC4kfhiA_m0_6_U2.c	cryptography-ascon	same		status=none where=budget why=cycle	446054	UNKNOWN	UNKNOWN	2003	2003	240301130	240747184	4.73	4.75
+f48735588e3515135f039e8bc8efaee5	asconhashv12_opt64_H11_M2-MxJOnbQIXNd_m5_6.c	cryptography-ascon	same		status=none where=budget why=cycle	446140	UNKNOWN	UNKNOWN	2001	2001	240522917	240969057	5.31	5.34
+f02379d63678798e38dcc52b043cc51d	asconhashv12_opt64_H13_M2-axxJh7DAq767y_m4_5.c	cryptography-ascon	same		status=none where=budget why=cycle	445785	UNKNOWN	UNKNOWN	2000	2000	239676234	240122019	4.82	4.84
+0a02751cacf5e1cdfcc842a7f220199f	hwmcc17miters-xits-iso-bobsmfpu.sanitized	hardware-miter	same		status=none where=budget why=cycle	192564	UNSATISFIABLE	UNSATISFIABLE	0	0	376298355	376490919	9.36	9.39
+396245861b331d45e1345bd43fe352e2	asconhashv12_opt64_H8_M2-1yQCyA0j_m2_6.c	cryptography-ascon	same		status=none where=budget why=cycle	446272	UNKNOWN	UNKNOWN	2000	2000	240848771	241295043	4.63	4.65
+9f3ef12b5b68f92eb9265721ea73bb03	asconhashv12_opt64_H9_M2-Jdds95CIv_m1_5.c	cryptography-ascon	same		status=none where=budget why=cycle	445770	UNKNOWN	UNKNOWN	2001	2001	240031218	240476988	4.93	4.96
+83dc8f675657b3e6d148ef5cf897fb82	openstacks-sequencedstrips-nonadl-nonnegated-os-sequencedstrips-p30_3.025-NOTKNOWN	planning	same		status=none where=budget why=known	292094	UNKNOWN	UNKNOWN	2000	2000	506814944	507107038	10.62	10.71
+6969c86fbc5814332ab8615031334fa8	asconhashv12_opt64_H11_M2-fCHjS2L0du5_m2_4.c	cryptography-ascon	same		status=none where=budget why=cycle	445928	UNKNOWN	UNKNOWN	2000	2000	241100236	241546164	4.61	4.60
+d0fe6bf914469ca51675bac9078a2c0b	asconhashv12_opt64_H10_M2-pH7B6T6Vub_m6_7.c	cryptography-ascon	same		status=none where=budget why=cycle	446476	UNKNOWN	UNKNOWN	2001	2001	240897653	241344129	5.07	5.07
+25b7a69d04a5029cf4ba2f483b5bec45	asconhashv12_opt64_H9_M2-LSGb5PgEM_m2_7.c	cryptography-ascon	same		status=none where=budget why=cycle	445713	UNKNOWN	UNKNOWN	2001	2001	240426369	240872082	4.74	4.76
+558113ad4d50130351db8c426230a50f	asconhashv12_opt64_H9_M2-wNfQskE8G_m1_6_U0.c	cryptography-ascon	same		status=none where=budget why=cycle	446114	UNKNOWN	UNKNOWN	2001	2001	240571563	241017677	4.78	4.77
+1a63072b90f88c7fa621b5041f412b79	asconhashv12_opt64_H8_M2-nm2vUdkK_m3_5_U3.c	cryptography-ascon	same		status=none where=budget why=cycle	445771	UNKNOWN	UNKNOWN	2001	2001	239731621	240177392	4.78	4.79
+16c999d046885c8e51f196e60c34d966	aaai10-planning-ipc5-pathways-17-step20	planning	same		status=none where=budget why=cycle	175098	UNKNOWN	UNKNOWN	2000	2000	490169718	490344816	13.81	13.89
+a5419a63d913bde0ba5bcd8a8571342f	asconhashv12_opt64_H11_M2-tBi5i1RIgRz_m0_1_U23.c	cryptography-ascon	same		status=none where=budget why=cycle	445733	UNKNOWN	UNKNOWN	2000	2000	240148953	240594686	4.71	4.78
+96ae6bde39369f75aa975b0f5b74c325	asconhashv12_opt64_H13_M2-NBRdIKEb8MS2W_m3_5.c	cryptography-ascon	same		status=none where=budget why=cycle	445709	UNKNOWN	UNKNOWN	2000	2000	240959802	241405511	4.73	4.79
+711ff7681711949f44b07a0d530dc729	asconhashv12_opt64_H12_M2-CxLJidFX21oI_m3_6_U2.c	cryptography-ascon	same		status=none where=budget why=cycle	446000	UNKNOWN	UNKNOWN	2001	2001	240387072	240833072	4.67	4.74
+3ef7fa06c6380f12cfe2970873da6fb1	grs-64-48	grs	same		status=none where=budget why=cycle	264013	UNKNOWN	UNKNOWN	2000	2000	679540105	679804118	18.52	18.88
+a1276d5dcb822aa03806df58fa9ca1c8	grs-128-32	grs-fp-comm	same		status=none where=budget why=cycle	285454	UNKNOWN	UNKNOWN	2001	2001	711187736	711473190	18.24	17.62
+56913ff910c49dd5010653720970d944	grs-32-64	grs	same		status=none where=budget why=cycle	270863	UNKNOWN	UNKNOWN	2002	2002	726544594	726815457	22.24	22.26
+912ce8c21d8fb8abc491cb205ec23e9f	hwmcc20miters-iso-mul2.sanitized	hardware-miter	same		status=none where=budget why=cycle	318976	UNSATISFIABLE	UNSATISFIABLE	0	0	620769700	621088676	16.10	16.42
+7bdf3e5401cc263951003b569bcd689c	bv_ILA_Piccolo_BEQ_sanity_transition	hwmc-step-transition	same		status=none where=budget why=cycle	434912	UNKNOWN	UNKNOWN	2000	2000	448984322	449419234	10.98	10.91
+f959755d7c68ea8b64d900e589fbe21f	slp-synthesis-aes-top29	cryptography	same		status=none where=budget why=cycle	251579	UNKNOWN	UNKNOWN	2000	2000	526662711	526914290	23.78	24.10
+06b138e8a6da806e88ac7da2919cef30	grs-192-32	grs-fp-comm	same		status=none where=budget why=cycle	400653	UNKNOWN	UNKNOWN	2001	2001	959614805	960015458	23.67	23.64
+79b9e24dd9af185dbec18c9b0a32b1e2	g2-slp-synthesis-aes-top30	cryptography	same		status=none where=budget why=cycle	268820	UNKNOWN	UNKNOWN	2000	2000	551959579	552228399	25.71	25.51
+1545660e72158c7e90da5ad4c877a124	hwmcc20miters-iso-rast-p06.sanitized	hardware-miter	same		status=none where=budget why=cycle	266819	UNSATISFIABLE	UNSATISFIABLE	0	0	376413997	376680816	29.34	29.24
+1a20d903db74ab566efc68a35e6b0ec5	hwmcc20miters-iso-rast-p11.sanitized	hardware-miter	same		status=none where=budget why=cycle	266799	UNSATISFIABLE	UNSATISFIABLE	0	0	405408722	405675521	31.85	31.58
+96dea3458b5470bd6db5704a0d1e9742	bv_ILA_Piccolo_JALR_sanity_transition	hwmc-step-transition	same		status=none where=budget why=cycle	435444	UNKNOWN	UNKNOWN	2000	2000	455717529	456152973	11.06	11.10
+fdc4dd704e4d93a50fafb1debd8a6789	bp4_CB_LP_FPBLE.normalised	bp	same		status=none where=budget why=cycle	2047095	UNKNOWN	UNKNOWN	2000	2000	864770285	866817380	29.31	28.96
+d6afa5689d75e37111656db8980dd54b	grs-160-48	grs	same		status=none where=budget why=cycle	504131	UNKNOWN	UNKNOWN	2030	2030	1097232920	1097737051	30.50	29.10
+76bef98aafe7e718e98761f058c7dc1d	bp4_CB_CSO_LP_FPBEQ_FPBLE.normalised	bp	same		status=none where=budget why=known	1987319	UNKNOWN	UNKNOWN	2001	2001	842746772	844734091	31.03	30.01
+fd1fbc1b090c14746a883b3a17259743	9vliw_bp_mc.shuffled	hardware-verification	same		status=none where=budget why=cycle	123452	UNKNOWN	UNKNOWN	2002	2002	320544786	320668238	12.37	12.26
+792495b57d6145fd21d7076eab2ab06a	grs-64-64	grs-fp-comm	same		status=none where=budget why=cycle	373492	UNKNOWN	UNKNOWN	5335	5335	1314784599	1315158091	43.68	43.59
+72cec28d6e34efe366150066b71edc33	bp4_LPI_FPBEQ_ZR.normalised	bp	same		status=none where=budget why=known	1667922	UNKNOWN	UNKNOWN	2000	2000	673966671	675634593	32.36	32.94
+2f219dfa21d996e1834aa247f934f304	grs-192-48	grs-fp-comm	same		status=none where=budget why=cycle	584170	UNKNOWN	UNKNOWN	2000	2000	1295702788	1296286958	32.70	33.08
+f37757b26c83935780be4f814f8ea401	bp4_TCO_IXA_FPBLE_ZR.normalised	bp	same		status=none where=budget why=known	1601838	UNKNOWN	UNKNOWN	2001	2001	671991547	673593385	35.51	36.19
+c6470503d1ff16cbafa18764b13d80ed	bp4_IXA_FPBEQ_ZR.normalised	bp	same		status=none where=budget why=known	1603575	UNKNOWN	UNKNOWN	2000	2000	674626708	676230283	37.29	37.12
+1b9f94befb5bc867c0e882f49973f793	bp4_BC012_AM_FPBEQ_ZR.normalised	bp	same		status=none where=budget why=known	1611255	UNKNOWN	UNKNOWN	2001	2001	689288483	690899738	35.53	35.50
+af750c18578d52e60472315692ad83c0	si2-b03m-m800-03	subgraph-isomorphism	same		status=none where=budget why=known	1273596	UNKNOWN	UNKNOWN	2003	2003	519442100	520715696	9.43	9.67
+9277f5d1bc65276294617e672c4f2443	bp4_BC012_CSO_FPBEQ_FPBLE_ZR.normalised	bp	same		status=none where=budget why=known	1618021	UNKNOWN	UNKNOWN	2001	2001	689702716	691320737	35.56	35.48
+dbe12d6d2e341d7b4e4216142f29e170	bp4_BC012_CSO_AM_FPBEQ_FPBLE_ZR.normalised	bp	same		status=none where=budget why=known	1623314	UNKNOWN	UNKNOWN	2000	2000	697030432	698653746	36.31	35.72
+b6c44ccb3174b7f0a69185b11de86cfa	grs-128-64	grs-fp-comm	same		status=none where=budget why=cycle	578483	UNKNOWN	UNKNOWN	2001	2001	1378627278	1379205761	40.16	40.25
+35b9091b90bd28a492c9556d6fc4348d	bp4_TCO_CSO_ZR.normalised	bp	same		status=none where=budget why=known	1838115	UNKNOWN	UNKNOWN	2002	2002	709954254	711792369	35.14	35.31
+5dbe7b31f9b8d8e56045493439adb949	bp4_CSO_IXA_ZR.normalised	bp	same		status=none where=budget why=known	1839885	UNKNOWN	UNKNOWN	2000	2000	710632889	712472774	36.93	36.67
+98a9352230efc411c092f1dcdcdedcfc	bp4_BC012_IXA_LPI_FPBLE.normalised	bp	same		status=none where=budget why=known	1320544	UNKNOWN	UNKNOWN	2002	2002	714040785	715361329	34.61	34.69
+98e8aa2ace21d3362ef51524ad546764	bp4_TCO_CSO_IXA_LP_ZR.normalised	bp	same		status=none where=budget why=cycle	1879056	UNKNOWN	UNKNOWN	2002	2002	944765832	946644888	38.29	38.69
+3b5d7ec347010e177bfa04b298fc75cf	nla-digbench-scaling_dijkstra-u_valuebound1_transition	hwmc-step-transition	same		status=none where=budget why=known	555662	UNSATISFIABLE	UNSATISFIABLE	0	0	468595112	469150774	22.84	23.15
+29b573e0f7b922c4bd0a675db005265f	b18	itc99	same		status=none where=budget why=cycle	370325	UNKNOWN	UNKNOWN	2001	2001	442282181	442652506	25.32	25.40
+a0c7aea176b5a2b65c27c8af7039326b	grs-160-64	grs-fp-comm	same		status=none where=budget why=cycle	680963	UNKNOWN	UNKNOWN	2001	2001	1467139148	1467820111	38.58	38.89
+546f8e069aa450002a30c9c47538fe95	intel047_Iter78	hwmcc-iter	same		status=none where=budget why=cycle	420729	UNKNOWN	UNKNOWN	2001	2001	378712445	379133174	11.90	12.19
+d3e4e0f01836bb359725c6aa5072afce	bp4_BC012_AM_IXA_LPI.normalised	bp	same		status=none where=budget why=known	1634563	UNKNOWN	UNKNOWN	2000	2000	774285492	775920055	35.87	36.82
+27cb3a6ca772613c5998d7f78a55ba45	bp4_AM_IXA_FPBLE.normalised	bp	same		status=none where=budget why=known	1795534	UNKNOWN	UNKNOWN	2001	2001	745638095	747433629	41.07	41.91
+f5c12b1eb9c49e994abb238576a9372b	bp4_BC012_CSO_IXA_LP_FPBLE.normalised	bp	same		status=none where=budget why=known	1315010	UNKNOWN	UNKNOWN	2004	2004	760362867	761677877	40.97	42.20
+0f269188707a1b2f309dd1c70bfe22b0	bp4_BC012_CSO_AM_IXA.normalised	bp	same		status=none where=budget why=known	2114229	UNKNOWN	UNKNOWN	2001	2001	788299879	790414108	40.44	41.98
+14a5ff0d6213dcfe182ec656764bbdfb	satcoin-genesis-UNSAT-9080	satcoin	same		status=none where=budget why=known	736808	UNKNOWN	UNKNOWN	2000	2000	469863107	470599915	14.39	14.15
+361290e60ab2a8ea9dccfcff65bf0778	satcoin-genesis-UNSAT-9880	satcoin	same		status=none where=budget why=known	736808	UNKNOWN	UNKNOWN	2002	2002	484790583	485527391	15.27	15.18
+53799aafcd0c684a2adc79400bd35f82	satcoin-genesis-UNSAT-5920	satcoin	same		status=none where=budget why=known	736808	UNKNOWN	UNKNOWN	2001	2001	320752091	321488899	7.00	7.04
+d88a8a62342be0ef04bd3b429f311352	bp4_BC012_CSO_IXA_LP.normalised	bp	same		status=none where=budget why=known	1629650	UNKNOWN	UNKNOWN	2000	2000	805142329	806771979	40.93	42.45
+a49ec44c8d9972cda278d48b6dbef09e	grs-32-128	grs	same		status=none where=budget why=cycle	768755	UNKNOWN	UNKNOWN	2002	2002	1579256315	1580025070	47.00	47.87
+8a7a61a63a718e4dc5aba5426b31c063	satcoin-genesis-UNSAT-18400	satcoin	same		status=none where=budget why=cycle	737993	UNKNOWN	UNKNOWN	2002	2002	480399245	481137238	15.40	15.38
+08be288536c3178e6874a5676493923c	g2-hwmcc15deep-bob12s02-k16	hardware-miter	same		status=none where=budget why=cycle	469368	UNKNOWN	UNKNOWN	2001	2001	547594060	548063428	20.48	20.42
+85240babab8083e1b381e2971d875ab8	satcoin-genesis-UNSAT-17800	satcoin	same		status=none where=budget why=cycle	737993	UNKNOWN	UNKNOWN	2000	2000	615630708	616368701	21.65	21.68
+5437ba8972228ea5531a69a9aa064acc	satcoin-genesis-UNSAT-19800	satcoin	same		status=none where=budget why=cycle	737993	UNKNOWN	UNKNOWN	2001	2001	507251400	507989393	15.55	15.66
+524848d379582b63060ed43d3729b9f3	satcoin-genesis-UNSAT-19500	satcoin	same		status=none where=budget why=cycle	737993	UNKNOWN	UNKNOWN	2000	2000	374341415	375079408	9.89	10.06
+bab57c8799cb05c8c1757c60d4ebdefd	satcoin-genesis-UNSAT-17400	satcoin	same		status=none where=budget why=cycle	737993	UNKNOWN	UNKNOWN	2000	2000	566501053	567239046	18.97	19.23
+46e119b7ff8d0781354bfe68139c99b5	grs-96-96	grs-fp-comm	same		status=none where=budget why=cycle	784114	UNKNOWN	UNKNOWN	2000	2000	1603388068	1604172182	52.15	52.90
+0205e2dffaef93a90c239df31755f2e1	bp4_CSO_AM_IXA_LP.normalised	bp	same		status=none where=budget why=known	1635122	UNKNOWN	UNKNOWN	2000	2000	809076391	810711513	42.53	42.26
+21667cf04beae213adbab0d48408a7e4	satcoin-genesis-UNSAT-10600	satcoin	same		status=none where=budget why=cycle	737993	UNKNOWN	UNKNOWN	2003	2003	466893499	467631492	14.17	14.40
+0eb98926b26343d31954169dfbde2b24	satcoin-genesis-UNSAT-11900	satcoin	same		status=none where=budget why=cycle	737993	UNKNOWN	UNKNOWN	2000	2000	695998633	696736626	25.48	25.99
+b18b24418dd863c1d631698d7d45041f	div_miter_lec__2	div-sqrt-miter	same		status=none where=budget why=cycle	203601	UNSATISFIABLE	UNSATISFIABLE	0	0	4308996530	4309200131	135.87	141.86
+aacfb8797097f698d14337d3a04f3065	barman-pfile06-022.sas.ex.7	planning	same		status=none where=budget why=known	2442737	UNSATISFIABLE	UNSATISFIABLE	1291	1291	2148458026	2150900763	16.25	16.33
+8f7cd9fb4b8852fdf9a21c606724c71a	satcoin-genesis-UNSAT-12300	satcoin	same		status=none where=budget why=cycle	737993	UNKNOWN	UNKNOWN	2000	2000	820269027	821007020	31.60	31.56
+358fa8d20aa467c7e9b9bf34f73d1dc9	patat-08-comp-3	unknown	same		status=none where=budget why=known	981997	UNKNOWN	UNKNOWN	2000	2000	471975835	472957832	12.68	12.83
+e51a98d78f61103e0672579e87cfd7e5	satcoin-genesis-UNSAT-11400	satcoin	same		status=none where=budget why=cycle	737993	UNKNOWN	UNKNOWN	2001	2001	802015985	802753978	31.16	30.66
+6bb485770dbc3943ea84933a03131958	satcoin-genesis-UNSAT-18600	satcoin	same		status=none where=budget why=cycle	737993	UNKNOWN	UNKNOWN	2002	2002	768325133	769063126	29.66	29.08
+ddd3b43476c18cf483aac233d4dc1c68	PRP_20_40	profitable-robust-production	same		status=none where=budget why=known	904874	UNKNOWN	UNKNOWN	2001	2001	695160293	696065167	12.11	12.23
+8e30bfdb721ca0a20031c79a76f9aa7c	satcoin-genesis-UNSAT-18800	satcoin	same		status=none where=budget why=cycle	737993	UNKNOWN	UNKNOWN	2000	2000	1058149953	1058887946	43.18	43.13
+d3529338d35aa27e8024932d3b5f64b5	PRP_20_50	profitable-robust-production	same		status=none where=budget why=known	1133961	UNKNOWN	UNKNOWN	2000	2000	933349679	934483640	15.26	15.27
+62c763bdf8d351b15df3a4d62a03eba0	g2-ak128astepbg2asisc	miter	same		status=none where=budget why=cycle	775075	SATISFIABLE	SATISFIABLE	0	0	1366697391	1367472466	45.01	45.02
+385a678ba820d79c6fb5f497adaf32ec	grs-48-128	grs-fp-comm	same		status=none where=budget why=cycle	864949	UNKNOWN	UNKNOWN	2000	2000	1728562849	1729427798	52.24	51.90
+9777418f75e1dfbd7d34e9b0ba4bf0b5	grs-64-128	grs-fp-comm	same		status=none where=budget why=cycle	961144	UNKNOWN	UNKNOWN	2001	2001	1795455497	1796416641	49.20	49.03
+93a87994c03a7752f85d863239555d48	PRP_30_35	profitable-robust-production	same		status=none where=budget why=known	1188237	UNKNOWN	UNKNOWN	2002	2002	1007362247	1008550484	17.17	17.14
+fe851239cedd4197c5390cee55fee723	grs-256-64	grs	same		status=none where=budget why=cycle	988400	UNKNOWN	UNKNOWN	2011	2011	2364511263	2365499663	54.47	54.43
+1576e239e1c17939f24688a12fb10fae	6s299b685_Iter22	hwmcc-iter	same		status=none where=budget why=cycle	765576	SATISFIABLE	SATISFIABLE	1323	1323	576172854	576938430	23.63	23.46
+4106867bc76b8794330a205cf8a303ad	bvsub_19952.smt2	bitvector	same		status=none where=budget why=cycle	1380539	UNKNOWN	UNKNOWN	2000	2000	1967369310	1968749849	37.51	37.93
+0cfe9c90d3a51435a5e4dba7634b882f	g2-ak128boothbg2msisc	miter	same		status=none where=budget why=cycle	1132185	SATISFIABLE	SATISFIABLE	0	0	1265904332	1267036517	66.17	65.12
+5411047bc24f4321f0e490e01e4a0910	goldcrest-and-9	risc-instruction-removal-golcrest	same		status=none where=budget why=cycle	920852	UNKNOWN	UNKNOWN	2000	2000	1122731449	1123652301	47.77	47.42
+44ad104c3b0c83b4cfc260583dee2397	PRP_30_36	profitable-robust-production	same		status=none where=budget why=known	1223552	UNKNOWN	UNKNOWN	2002	2002	1029313954	1030537506	17.28	17.24
+0d3e99a07b6a6b67ac59d706c0af9d68	grs-32-160	grs-fp-comm	same		status=none where=budget why=cycle	1107808	UNKNOWN	UNKNOWN	2102	2102	2362404742	2363512550	62.70	61.97
+1b86f59ce4c43f19f0ad1238f8c362b4	PRP_30_37	profitable-robust-production	same		status=none where=budget why=known	1257192	UNKNOWN	UNKNOWN	2000	2000	1049382761	1050639953	17.72	17.72
+0a4880c0e882e6a4a31943522573c394	b19_1	itc99	same		status=none where=budget why=cycle	726015	UNKNOWN	UNKNOWN	2000	2000	559599214	560325229	31.78	31.12
+3a7a64e1d6cf5ce969b2b05b5464f707	PRP_30_38	profitable-robust-production	same		status=none where=budget why=known	1292353	UNKNOWN	UNKNOWN	2001	2001	1073292099	1074584452	17.80	17.88
+207ebdf62e5ce54c8b4ddeeb17843a56	hhyp_cec_multi_2	singletons	same		status=none where=budget why=cycle	897935	UNKNOWN	UNKNOWN	2001	2001	747069187	747967122	24.92	24.80
+f55acea8f0d207becbbbd26a11d97841	grs-48-160	grs-fp-comm	same		status=none where=budget why=cycle	1226443	UNKNOWN	UNKNOWN	2000	2000	2335727553	2336953996	60.38	59.30
+3498eea73b78ddc444cbee48b121c541	grs-64-160	grs-fp-comm	same		status=none where=budget why=cycle	1345077	UNKNOWN	UNKNOWN	2000	2000	2399519548	2400864625	61.84	60.47
+036b541db9d0839b0591d408ff4f77ae	aes_decry_2_rounds.debugged	software-verification	same		status=none where=budget why=cycle	1570393	UNKNOWN	UNKNOWN	2000	2000	1807267984	1808838377	40.41	39.75
+63732c330adb8de8dd47ce1693b86d0e	FmlaEquivChain_4_8_8.sanitized	equivalence-chain-principle	same		status=none where=budget why=known	2756736	UNKNOWN	UNKNOWN	2024	2024	1972349859	1975106595	25.99	25.91
+b44611ea7852dd30215cc1cb09e1ab79	PRP_30_39	profitable-robust-production	same		status=none where=budget why=known	1326030	UNKNOWN	UNKNOWN	2001	2001	1093753471	1095079501	18.43	18.25
+291c2b4fa2d8b009cd2a8331891ba667	PRP_30_40	profitable-robust-production	same		status=none where=budget why=known	1361138	UNKNOWN	UNKNOWN	2000	2000	1122357264	1123718402	18.81	18.77
+9631e4082abf03e560b889c5715d3979	PRP_30_41	profitable-robust-production	same		status=none where=budget why=known	1394791	UNKNOWN	UNKNOWN	2000	2000	1141428001	1142822792	18.84	18.99
+65f7145996bbec02b90bd0fa64a20502	test_v7_r12_vr10_c1_s18160.smt2-stp212	smt2	same		status=none where=budget why=cycle	1343193	UNKNOWN	UNKNOWN	2000	2000	694784655	696127848	25.26	25.64
+818c585e5986431917605fca8d775034	g2-hwmcc15deep-oski15a10b10s-k20	g2-t	same		status=none where=budget why=cycle	1043153	UNKNOWN	UNKNOWN	2000	2000	712088071	713131224	29.89	30.11
+f70788e8446c1bc42684316de0a6c164	hwmcc20miters-iso-mul3.sanitized	hardware-miter	same		status=none where=budget why=cycle	1265628	UNSATISFIABLE	UNSATISFIABLE	0	0	1609521848	1610787476	47.53	47.73
+2925ee90763e08b2f7e79c7c713c86b9	at-least-two-ibm-2004-23-k100	at-least-two	same		status=none where=budget why=known	2264247	UNKNOWN	UNKNOWN	2000	2000	1807176562	1809440809	32.11	32.55
+df813fe752353c2cc3b9040865aecfe4	veer_axi_yosyshq_appnote_123_veer_axi-p06_transition	hwmc-step-transition	same		status=none where=budget why=cycle	1304129	UNKNOWN	UNKNOWN	2000	2000	721781403	723085532	31.25	31.33
+e06be7a69dbd6d6866a2799cd40c4bfe	hwmcc20miters-iso-mul7.sanitized	hardware-miter	same		status=none where=budget why=cycle	1270749	UNSATISFIABLE	UNSATISFIABLE	0	0	1660352789	1661623538	54.37	54.43
+ebbda8d90dfd9b6500bf932f952907a6	2018D_VexRiscv-regch0-20-p1_step	hwmc-step-transition	same		status=none where=budget why=unit-head	1902905	UNKNOWN	UNKNOWN	2000	2000	1344542724	1346445629	33.84	33.48
+04f43bb4a4f2c193a18e7195a4fd8e41	goldcrest-and-11	goldcrest	same		status=none where=budget why=cycle	1232533	UNKNOWN	UNKNOWN	2002	2002	1605456786	1606689319	68.81	68.65
+f626408ec204fd8e1a7924d0e59672e9	oski15a01b41s_opt	oski	same		status=none where=budget why=cycle	1297805	UNKNOWN	UNKNOWN	2000	2000	875174044	876471849	37.20	37.02
+28eeb2beac7005a9afa98e4d3aaca621	oski15a01b40s_opt	oski	same		status=none where=budget why=cycle	1298063	UNKNOWN	UNKNOWN	2007	2007	846911528	848209591	36.24	36.43
+5911653e4edadec391654c8f06353f9a	oski15a01b06s_opt	oski	same		status=none where=budget why=cycle	1296372	UNKNOWN	UNKNOWN	2001	2001	692827175	694123547	29.70	29.92
+d839601ab519549e507de27b868fa48b	oski15a01b19s_opt	oski	same		status=none where=budget why=cycle	1298224	UNKNOWN	UNKNOWN	2001	2001	899369347	900667571	37.31	37.37
+d5928883c1e1f70764a31a83aa419eaf	oski15a01b42s_opt	oski	same		status=none where=budget why=cycle	1295278	UNKNOWN	UNKNOWN	2001	2001	919594690	920889968	39.13	38.99
+3c129545f090ef08b6ef89a2903ff83e	oski15a01b09s_opt	oski	same		status=none where=budget why=cycle	1299590	UNKNOWN	UNKNOWN	2001	2001	889013054	890312644	36.82	36.72
+5c47810953b22baa5f6f45585430fc77	oski15a01b20s_opt	oski	same		status=none where=budget why=cycle	1295666	UNKNOWN	UNKNOWN	2000	2000	687429299	688724965	30.07	29.92
+dbe18c99e95ac42816b99b96d36a8732	grs-32-256	grs-fp-comm	same		status=none where=budget why=cycle	2488069	UNKNOWN	UNKNOWN	2000	2000	2823868808	2826356877	60.44	60.47
+5314fd6ccb53b6f6af49a594ea68a273	oski15a01b15s_opt	oski	same		status=none where=budget why=cycle	1299154	UNKNOWN	UNKNOWN	2001	2001	901825162	903124316	37.04	36.67
+d99fd10afec0eea1a41a429936bfef59	oski15a01b02s_opt	oski	same		status=none where=budget why=cycle	1295751	UNKNOWN	UNKNOWN	2001	2001	804954182	806249933	33.17	32.87
+89120de895868a3fccd74f30f78a5448	grs-192-160	grs-fp-comm	same		status=none where=budget why=cycle	2294035	UNKNOWN	UNKNOWN	2036	2036	3005025487	3007319522	70.33	70.19
+35748015c5f16c9ee7e4d1894af497a0	oski15a01b39s_opt	oski	same		status=none where=budget why=cycle	1296457	UNKNOWN	UNKNOWN	2001	2001	696575375	697871832	29.30	29.21
+c0bd86bd7ca2c65e44311de374168150	goldcrest-and-14	goldcrest	same		status=none where=budget why=cycle	1767116	UNKNOWN	UNKNOWN	2001	2001	1925743273	1927510389	76.40	75.62
+bdc85226a8d910a8b7d6a8730c7a4572	PRP_40_40	profitable-robust-production	same		status=none where=budget why=known	1817402	UNKNOWN	UNKNOWN	2001	2001	1489627502	1491444904	25.43	25.56
+753ca299a6ab46e28ece1aefa38f4947	oski15a01b01s_opt	oski	same		status=none where=budget why=cycle	1299643	UNKNOWN	UNKNOWN	2001	2001	857231404	858531047	36.13	36.08
+2c8eb0402be32cf281e23f00d5a16259	oski15a01b45s_opt	oski	same		status=none where=budget why=cycle	1297698	UNKNOWN	UNKNOWN	2001	2001	907919657	909217355	37.83	38.00
+44fd38bd0c5fc7336be468161dee4eda	post-cbmc-aes-ee-r3-noholes	software-verification	same		status=none where=budget why=known	2535210	UNKNOWN	UNKNOWN	2000	2000	1439352836	1441888046	33.27	33.49
+8fa526d20599ca8c3d613e9066d62e61	sat-bench-trig-taylor2	trigonometric-functions	same		status=none where=budget why=cycle	2789039	UNKNOWN	UNKNOWN	2001	2001	1417153140	1419942179	40.61	40.84
+0e36fa2e12f32cde67937803299fb57b	6s268r_Iter94	hwmcc-iter	same		status=none where=budget why=cycle	1370765	UNKNOWN	UNKNOWN	2002	2002	670640818	672011583	35.06	35.40
+dcf5b8224d1e0748871c83ee10067255	2dlx_ca_bp_f_liveness	hardware-verification	same		status=none where=budget why=cycle	2995655	UNKNOWN	UNKNOWN	2000	2000	1258904608	1261900263	50.46	49.79
+a7bbcc6535cca5a37f015f29090e8797	grs-48-256	grs-fp-comm	same		status=none where=budget why=cycle	2674023	UNKNOWN	UNKNOWN	2002	2002	2974323302	2976997325	68.08	68.43
+d02fae1e84cfbe799c792ba237f08f66	exam_flat_0.04_2018_3	scheduling	same		status=none where=budget why=no-rule	1640143	UNKNOWN	UNKNOWN	2001	2001	1386348198	1387988341	54.24	54.97
+2e808d215e4155379a847b146ef38b34	goldcrest-or-16	risc-instruction-removal-golcrest	same		status=none where=budget why=cycle	2168230	UNKNOWN	UNKNOWN	2000	2000	2064274504	2066442734	76.01	76.70
+c8cde50f32ca3f78a4c74a173c63449b	bp5_CSO.normalised	bp	same		status=none where=budget why=parts	9261972	UNKNOWN	UNKNOWN	2000	2000	1580075286	1589337258	67.76	68.86
+f0426369f61595aee97055965ee7e6a3	hwmcc12miters-xits-iso-6s111.sanitized	hardware-miter	same		status=loose where=bound	3328612	UNSATISFIABLE	UNSATISFIABLE	0	0	1703128674	1706457286	71.40	72.75
+0ef0d91d378eab41ba6fb9dfc9b87fc8	sat-bench-trig-taylor4	trigonometric-functions	same		status=none where=budget why=cycle	4892780	UNKNOWN	UNKNOWN	2000	2000	2084170734	2089063514	59.43	60.06
+ab02c7ef78bda1f427d5e3f1f26b1ae5	sum_of_three_cubes_906_known_representation	sum-of-cubes	same		status=none where=budget why=known	6744372	UNKNOWN	UNKNOWN	2000	2000	2550726199	2557470571	68.17	67.64
+7b48f9354d25521bd542d859c0ecdde9	hwmcc17miters-xits-iso-oski15a08b00s.sanitized	hardware-miter	same		status=none where=budget why=cycle	3585559	UNSATISFIABLE	UNSATISFIABLE	0	0	1902658799	1906244358	90.87	90.43
+2b60f9be1439f63b7f174c6b8ca7fedf	sgen1-unsat-121-100	sgen	same		status=none where=units	8	UNSATISFIABLE	UNSATISFIABLE	0	0	176461	176469	0.01	0.01
+c69c5163c9087ffe770743bd4cdafcc9	tseitin_d3_n162.sanitized	tseitin-formulas	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	32219	32219	0.01	0.01
+385e2c7010a419a9bd47b9258c9d2903	tseitin_d3_n200	tseitin	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	43958	43958	0.01	0.01
+dd169198070f9aa35015de65e8209a05	LZMAFile_write_12	register-allocation	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	1124703	1124703	0.02	0.02
+d7f381cd99ca40ba3324c8cc03a54269	mchess16-mixed-25percent-blocked	mutilated-chessboard	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	1480132	1480132	0.03	0.03
+8704094951693f99fd21403a039c8131	mchess_16	mutilated-chessboard	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	2369565	2369565	0.04	0.04
+c9af5b23c87350f5d817acc9ca7b69bb	CNF_to_alien_12	register-allocation	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	1767623	1767623	0.04	0.04
+d88c6afc13cdad0e2c8371a879692b39	battleship-13-13-unsat	battleship	same		status=none where=units	37	UNKNOWN	UNKNOWN	2000	2000	26678145	26678182	0.29	0.29
+ff867fd35aa52058382a8b0c21cd1f38	mchess20-mixed-35percent-blocked	mutilated-chessboard	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	3420462	3420462	0.06	0.06
+6e139783cfbcfeec85b49750ad11a615	x9-06068.sat.sanitized	x9	same		status=none where=units	84	UNKNOWN	UNKNOWN	2000	2000	29008348	29008432	0.71	0.72
+5690b9b0380aa9508699e56cae5918b5	170058440	hgen	same		status=none where=units	35	UNKNOWN	UNKNOWN	2000	2000	1520625	1520660	0.08	0.08
+36c342091848d5d6a1a8eeb3a8b49b86	rovers1_ks99i.renamed-as.sat05-3971	planning	same		status=none where=candidates	390	SATISFIABLE	SATISFIABLE	0	0	11581733	11582123	0.14	0.14
+2d0c041c0fe72dc32527bfbf34f63e61	170223547	anon-id	same		status=none where=units	35	UNKNOWN	UNKNOWN	2002	2002	1561116	1561151	0.08	0.08
+b1c8eaa002ac2fa1c8bfd1002738e78e	cliquecolouring_n15_k7_c6.sanitized	clique-coloring	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	14395768	14395768	0.14	0.14
+03e9d1abe418a1727bbf2ead77d69d02	php15-mixed-15percent-blocked	pigeonhole	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	2084642	2084642	0.05	0.05
+9af7646fc4a32c6f2744ddc0c4b654b7	brocard_problem_large	brocard	same		status=none where=budget why=known	6561873	UNKNOWN	UNKNOWN	2000	2000	2396052232	2402614105	80.10	80.43
+ded23680dfeab2879c05bc0e4de21126	x9-09014.sat.sanitized	knights-tour	same		status=none where=units	126	UNKNOWN	UNKNOWN	2001	2001	31622939	31623065	0.72	0.73
+edceb8782e72e290fa54757dbfdd0173	x9-09057.sat.sanitized	knights-tour	same		status=none where=units	126	UNKNOWN	UNKNOWN	2000	2000	31618765	31618891	0.76	0.75
+0a8a4c28d27228e954354ea0a6e7f16c	sum_of_three_cubes_42_known_representation	sum-of-cubes	same		status=none where=budget why=known	6986944	UNKNOWN	UNKNOWN	2000	2000	2611853650	2618840594	68.71	68.50
+24b93d0bf941e4b050c9109e4cb7faf4	connm-ue-csp-sat-n600-d-0.02-s1022905465.used-as.sat04-951	generic-csp	same		status=none where=units	200	UNKNOWN	UNKNOWN	2001	2001	14742529	14742729	0.43	0.43
+eddd68e14d69cce7190b99f4e7abdafb	x9-10098.sat.sanitized	knights-tour	same		status=none where=units	140	UNKNOWN	UNKNOWN	2002	2002	32507511	32507651	0.73	0.73
+e08f11f0a3bd266ee5c78ce332de107f	x9-10096.sat.sanitized	knights-tour	same		status=none where=units	140	UNKNOWN	UNKNOWN	2001	2001	32487844	32487984	0.74	0.74
+f45e5faf1bcccbdd3065dd6367c3bd16	x9-10083.sat.sanitized	knights-tour	same		status=none where=units	141	UNKNOWN	UNKNOWN	2000	2000	32581650	32581791	0.74	0.74
+04ded94454830d4ea960327e8b91f5a3	mdp-28-14-sat	minimum-disagreement-parity	same		status=none where=candidates	922	UNKNOWN	UNKNOWN	2001	2001	9726715	9727637	0.16	0.16
+aa9b67fd19d54ad51b93ee4ba5dc75fc	x9-10002.sat.sanitized	knights-tour	same		status=none where=units	140	UNKNOWN	UNKNOWN	2000	2000	32652919	32653059	0.72	0.72
+c21096fa2f550785c33dc862d83bc941	case17.normalised	case	same		status=none where=units	154	UNKNOWN	UNKNOWN	2000	2000	33312818	33312972	0.74	0.73
+c5a98231dd54cbca06135293bb7e1985	x9-11053.sat.sanitized	knights-tour	same		status=none where=units	154	UNKNOWN	UNKNOWN	2001	2001	33327137	33327291	0.76	0.76
+3619135ee5865be0a107449fb31defd9	arles_thres20_p10_r7475	arles	same		status=none where=candidates	2712	UNSATISFIABLE	UNSATISFIABLE	0	0	23750287	23752999	0.36	0.36
+09c1b79b1cfe3522364fe60aef780703	x9-12092.sat.sanitized	knights-tour	same		status=none where=units	168	UNKNOWN	UNKNOWN	2000	2000	34221386	34221554	0.75	0.76
+6f40bd5ac85e2a53b392d8f0369e7f1f	harder-fphp-016-015.sat05-1230.reshuffled-07	php	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	1068770	1068770	0.03	0.03
+8ffd718f763ed7a3f691cf46e57f8d98	mdp-32-10-sat	minimum-disagreement-parity	same		status=none where=candidates	1206	UNKNOWN	UNKNOWN	2000	2000	14187485	14188691	0.21	0.21
+ca3c65a863526793968fc30618a42709	case16.normalised	case	same		status=none where=units	169	UNKNOWN	UNKNOWN	2000	2000	34270118	34270287	0.75	0.75
+964162c1faee2c1e3a4dfa4f9c75c34f	php18-mixed-15percent-blocked	pigeonhole	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	4528636	4528636	0.09	0.09
+3f67f6767764855e516e5394be1145e5	gto_p60c238-sc2018	singletons	same		status=none where=candidates	478	UNKNOWN	UNKNOWN	2000	2000	27188648	27189126	0.63	0.63
+a5dc6226e4c0bebb06926efe55640995	mdp-36-10-sat	minimum-disagreement-parity	same		status=none where=candidates	1513	UNKNOWN	UNKNOWN	2000	2000	22013737	22015250	0.28	0.28
+62dcbf79f5ecef5618c9d9a00311326c	pcmax-scheduling-m13-1655-9604-UNSAT.sanitized	scheduling	same		status=none where=candidates	4331	UNKNOWN	UNKNOWN	2000	2000	68999142	69003473	1.26	1.27
+0a27eb7c16c1e69ff4d087d217ac89cb	noL-11-0.sanitized	heule-nol	same		status=none where=units	244	UNKNOWN	UNKNOWN	2001	2001	19359692	19359936	0.29	0.29
+a45b60e53917968f922b97c6f8aa8db3	unsat-set-b-fclqcolor-10-07-09.sat05-1282.reshuffled-07	clique-coloring	same		status=none where=units	142	UNKNOWN	UNKNOWN	2000	2000	134057018	134057160	1.32	1.32
+4517202fdd0ccc8a97d83684b021ea96	VanDerWaerden_2-3-14_186	waerden	same		status=none where=units	306	UNKNOWN	UNKNOWN	2001	2001	22446494	22446800	0.71	0.71
+b8c7c777e76995e5bf7b517f2db234ba	noL-11-16.sanitized	heule-nol	same		status=none where=candidates	4513	UNKNOWN	UNKNOWN	2000	2000	32661088	32665601	0.69	0.69
+385042a6042a0df5ddfec6e17f285ae7	lec_mult_CvD_11x11.sanitized	hardware-miter	same		status=none where=units	259	UNSATISFIABLE	UNSATISFIABLE	0	0	30409942	30410201	0.30	0.30
+a0bcdaffb0ea36b678899fd86bdc7f18	arles_thres10_p10_r8186	arles	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	2152683	2152683	0.02	0.02
+31bb67fe67e57dbeb8c4819b01892588	hwmcc17miters-xits-iso-oski15a08b08s.sanitized	hardware-miter	same		status=none where=budget why=cycle	3586767	UNSATISFIABLE	UNSATISFIABLE	0	0	1860712372	1864299139	88.47	86.57
+778e0fd8f034b7cfd539b1b523ed4c4a	lec_mult_CvW_12x12.sanitized	hardware-miter	same		status=none where=units	319	UNSATISFIABLE	UNSATISFIABLE	44	44	32401127	32401446	0.38	0.38
+3663000b31a5c80922afc6e48322accb	6s165	miter	same		status=none where=candidates	2303	UNKNOWN	UNKNOWN	2000	2000	38585752	38588055	0.68	0.68
+6147e666b75f603a4c4490d21ab654cd	hid-uns-enc-6-1-0-0-0-0-14492	singletons	same		status=none where=ternary	194	UNKNOWN	UNKNOWN	2000	2000	144345418	144345612	3.26	3.24
+cd118ff851f95661b2a3adfc3e393c74	Schur_160_5_d34	schur-coloring	same		status=none where=units	865	UNKNOWN	UNKNOWN	2000	2000	183269319	183270184	2.19	2.19
+71270454196ae092b28d0a74300a85e1	Schur_161_5_d40	schur-coloring	same		status=none where=units	860	UNKNOWN	UNKNOWN	2000	2000	182146757	182147617	2.21	2.22
+28f29fe949422ec88892e18073de065c	5col100_15_6.shuffled	graph-coloring	same		status=none where=candidates	428	UNKNOWN	UNKNOWN	2000	2000	8018256	8018684	0.19	0.19
+ae7e391be73431e5dddf2bbafe95758a	WS_400_24_70_10.apx_2_DC-ST	argumentation	same		status=none where=ternary	487	UNKNOWN	UNKNOWN	2001	2001	61674048	61674535	0.84	0.85
+0fa8623240b5c14c1308f863a6dc88ab	urqh1c5x5.shuffled-as.sat03-1468.cnf.mis-103.debugged	tseitin	same		status=none where=candidates	9216	UNSATISFIABLE	UNSATISFIABLE	1	1	168471553	168480769	2.84	2.85
+ddc0720fa5a91d9cc0dc726644ab9e9f	6s167-opt	miter	same		status=none where=candidates	3461	UNKNOWN	UNKNOWN	2000	2000	42082329	42085790	0.74	0.73
+aa4a861240c0c39b5aa44602133ae5e1	stb_418_125.apx_2_DC-ST	argumentation	same		status=none where=ternary	541	UNKNOWN	UNKNOWN	2000	2000	44611884	44612425	0.44	0.44
+bdcdb52d16f87ea20f091ca4b0b6a36f	lec_mult_CvK_11x10.sanitized	hardware-miter	same		status=none where=units	443	UNSATISFIABLE	UNSATISFIABLE	0	0	44620819	44621262	0.63	0.62
+78e8f5b0d59512cc4910fd63b4acb7fa	RoundRobin_n17_d14	roundrobin	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	30528064	30528064	0.49	0.53
+945d67baeb7860df648ab6ef4782d5ed	stb_792_333.apx_1_DS-ST	argumentation	same		status=none where=candidates	1210	UNKNOWN	UNKNOWN	2000	2000	28564055	28565265	0.44	0.44
+04e219c640ed59dc68ea2d50493de5b5	mp1-Nb5T15	polynomial-multiplication	same		status=none where=units	787	UNKNOWN	UNKNOWN	2000	2000	67628443	67629230	0.95	0.95
+211938776d92f11870a687abd11d55a4	iso-icl004.shuffled-as.sat05-3238	quasigroup-completion	same		status=none where=candidates	4976	UNSATISFIABLE	UNSATISFIABLE	0	0	9670249	9675225	0.24	0.24
+21415e807689ea75536e846a24623de1	clqcl_50_6_5.normalised	clqcl	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	199200621	199200621	1.53	1.54
+0fa9521ff633b27be11525a7b0f7d8b6	jgiraldezlevy.2200.9086.08.40.41	random-modularity	same		status=none where=units	284	UNKNOWN	UNKNOWN	2000	2000	7579781	7580065	0.23	0.23
+362d153b4162127bc42796180110f483	Carry_Bits_Fast_19.cnf	bits-fast	same		status=none where=candidates	13580	UNKNOWN	UNKNOWN	2002	2002	117596336	117609916	0.83	0.83
+1165e12b6addad01b491c4616306186c	mulhs016-sc2009	bitvector	same		status=none where=candidates	3542	UNKNOWN	UNKNOWN	2000	2000	45274677	45278219	0.76	0.76
+8cfc8e99d31bcaf18ff3360b08c8521c	sat-bench-trig-taylor6	trigonometric-functions	same		status=none where=budget why=cycle	7295593	UNKNOWN	UNKNOWN	2001	2001	2421252651	2428548244	65.15	64.78
+773f3bd29e202ff700d8b5b459857a2c	Folkman-175-9054056.sanitized	heule-folkman	same		status=none where=units	591	UNKNOWN	UNKNOWN	2000	2000	14855672	14856263	0.28	0.28
+fcc4c4522c54db2f1cee86fe0fff5f4a	x-epic_a19-p16_step	hwmc-step-transition	same		status=none where=budget why=unit-head	4518498	UNKNOWN	UNKNOWN	2613	2613	2015358451	2019876949	74.08	73.13
+d40a68825bdbcdd7642b249325a7b6a2	Folkman-180-5383714.sanitized	heule-folkman	same		status=none where=units	602	UNKNOWN	UNKNOWN	2000	2000	15291482	15292084	0.28	0.28
+2de9b79919882078aea76f297fc923e5	case11.normalised	case	same		status=none where=units	1364	UNKNOWN	UNKNOWN	2001	2001	44755718	44757082	0.85	0.85
+bfadd34e71516e95d0ba2a3a8fb2ba03	pcmax-scheduling-m19-10199-62102-UNSAT.sanitized	scheduling	same		status=none where=candidates	30700	UNKNOWN	UNKNOWN	2004	2004	199919245	199949945	3.02	3.00
+6b2ccabf0304af478a558b8a333ced32	grs-192-256	grs-fp-comm	same		status=none where=budget why=cycle	4347612	UNKNOWN	UNKNOWN	2000	2000	3830612667	3834960279	126.95	125.46
+e6cdc2687fa53506021f05b60ad0c6a2	GracefulGraph-K05-P02_c18	unknown	same		status=none where=units	864	UNKNOWN	UNKNOWN	2001	2001	92689146	92690010	1.31	1.32
+2a4680a801ad32ab8768030250daf0c8	ER_500_10_5.apx_2_DC-ST	argumentation	same		status=none where=ternary	1215	UNKNOWN	UNKNOWN	2001	2001	86185761	86186976	1.15	1.16
+587150fb7b12a6b5dd7e4a9446b9713b	iso-ukn004.shuffled-as.sat05-3385	quasigroup-completion	same		status=none where=candidates	5268	SATISFIABLE	SATISFIABLE	0	0	18247851	18253119	0.49	0.50
+c0074020a48535e6062421cea2850dd0	st_659_37_25_686.normalised	argumentation	same		status=none where=candidates	2226	UNKNOWN	UNKNOWN	2001	2001	174730865	174733091	1.66	1.65
+22d0a2fdc65d884c2bbde56af9feba4a	intervals961	interval-matching	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	47241048	47241048	0.71	0.71
+43fbacb24ea30054dece1de179c4ca7e	ER_400_20_7.apx_1_DS-ST	argumentation	same		status=none where=ternary	1513	UNKNOWN	UNKNOWN	2001	2001	54933278	54934791	0.84	0.84
+d3daba681653ea969bedf0c4a2fdb947	ER_400_20_7.apx_1_DC-ST	argumentation	same		status=none where=ternary	1513	UNKNOWN	UNKNOWN	2000	2000	53242592	53244105	0.79	0.79
+1156429862d3c03160406d6d1a786f11	rphp_p8_r170.sanitized	relativized-pigeon-hole	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	410508918	410508918	4.63	4.63
+0ccb0f855352783a972be45188bf3164	SCPC-500-12	scpc	same		status=none where=units	482	UNKNOWN	UNKNOWN	2000	2000	162783043	162783525	2.15	2.15
+19c6a29181bee2f3aa03bfb5c5d693d0	brent_9_0	brent-equations	same		status=none where=candidates	7429	UNKNOWN	UNKNOWN	2001	2001	136474047	136481476	1.61	1.59
+c2bfe541b7cff948fa3193e9ca0eddee	frb45-21-2.used-as.sat04-884	random-csp	same		status=none where=units	1933	UNKNOWN	UNKNOWN	2000	2000	55516174	55518107	1.03	1.03
+220bb8aa093e502c47afcdac3140d67c	vmpc_24.renamed-as.sat05-1912	cryptography	same		status=none where=units	2121	UNKNOWN	UNKNOWN	2000	2000	181840129	181842250	3.72	3.72
+70ce0cff914efdc48f2a8fe86b5c68c6	TableModel_output_8_4_7.bul_.dimacs	social-golfer	same		status=none where=units	5155	SATISFIABLE	SATISFIABLE	0	0	1186423314	1186428469	11.36	11.30
+52be8740aab896317320cd44a5d2af2f	intervals753	interval-matching	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	59419156	59419156	0.88	0.88
+f1973c0a4e960a914ff12aa7e4e9293c	lockchart-group2-rnd0.3-L19-K38-P8D4J1_4	lockchart	same		status=none where=units	1386	SATISFIABLE	SATISFIABLE	0	0	813521547	813522933	36.00	35.69
+21b173943af57eefaac5e88bfa2662ad	shuffling-1-s1769330284-of-bench-sat04-422.used-as.sat04-561	shuffling-sat04	same		status=none where=candidates	1919	UNKNOWN	UNKNOWN	2001	2001	165458654	165460573	2.47	2.48
+8d4b50ec0cf99097e9ab0835937afee5	hwmcc17miters-xits-iso-6s281b35.sanitized	hardware-miter	same		status=none where=budget why=cycle	8533630	UNSATISFIABLE	UNSATISFIABLE	0	0	2402334278	2410867908	91.47	88.43
+c5ae0ec49de0959cd14431ce851c14f8	Circuit_multiplier22	circuit-multiplier	same		status=none where=units	587	UNKNOWN	UNKNOWN	2001	2001	75164945	75165532	2.07	2.08
+e207ba2df64495327f715e08155a220f	fermat-834855329100173267	factoring	same		status=none where=units	2171	UNKNOWN	UNKNOWN	2001	2001	230650442	230652613	2.65	2.67
+1a40d2d8c589799a0d267cae03fcd4c5	SCPC-800-40	set-covering	same		status=none where=units	1046	UNKNOWN	UNKNOWN	2002	2002	139045339	139046385	1.16	1.16
+695e287a447fcdd924985a6e73057a38	rbsat-v1150c84314gyes1	rbsat	same		status=none where=units	2634	UNKNOWN	UNKNOWN	2001	2001	61443310	61445944	1.23	1.24
+576ebc1333f2c466c2dec98792721e1f	j3037_9_rggt_b	scheduling	same		status=none where=candidates	28611	UNKNOWN	UNKNOWN	2001	2001	285161054	285189665	5.30	5.29
+faeb113864d97ea4cb3f01f95d2fe92f	SCPC-800-44	set-covering	same		status=none where=units	1053	UNKNOWN	UNKNOWN	2001	2001	139717481	139718534	1.17	1.17
+1e3c3e8d349759b8b482a6f2721762c4	apn-sbox5-cut3-symmbreak	cryptography	same		status=none where=candidates	49203	UNKNOWN	UNKNOWN	2001	2001	88483836	88533039	1.37	1.37
+be6411f4784a3c879886dda807cdc607	j3037_10_mdd_b	scheduling	same		status=none where=candidates	19652	UNKNOWN	UNKNOWN	2001	2001	276667070	276686722	5.23	5.21
+b27017cae233481c679e3c3be6f00af8	SAT_dat.k100-24_1_rule_2	sat-dat	same		status=none where=budget why=cycle	4780758	UNKNOWN	UNKNOWN	2000	2000	2226776845	2231557603	99.49	94.34
+dafc03ea784fee849febca7b64230558	pcmax-scheduling-m30-14113-167638-UNSAT.sanitized	scheduling	same		status=none where=candidates	66053	UNKNOWN	UNKNOWN	2005	2005	263692628	263758681	3.98	3.99
+ce49f590c98885f7ac95567f2b1e7dd5	CNP-5-1100	graph-coloring	same		status=none where=ternary	5247	UNKNOWN	UNKNOWN	2001	2001	115006543	115011790	3.18	3.18
+ed9f304b537a768f462bd1c723c5396e	ITC2021_Early_9.xml	itc2021	same		status=none where=candidates	10124	UNKNOWN	UNKNOWN	2000	2000	259797195	259807319	4.94	4.95
+3746303c659ef65aaa78f3b52cd5de49	6s299b685_Iter30	hwmcc-iter	same		status=none where=budget why=cycle	5391889	UNKNOWN	UNKNOWN	2002	2002	2015635293	2021027182	112.27	105.03
+1f6cf91464c6a19022144774b162a3cc	ER_500_30_3.apx_2_DC-ST	argumentation	same		status=none where=ternary	3561	UNKNOWN	UNKNOWN	2001	2001	74744125	74747686	1.12	1.12
+8f391f2bf8167f1b96467f3479b33dc5	oddball_20_5_ttf.normalised	oddball	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	177072175	177072175	3.03	2.97
+00d5a43a481477fa4d56a2ce152a6cfb	st_890_86_9_572.normalised	argumentation	same		status=none where=candidates	5656	UNKNOWN	UNKNOWN	2000	2000	138165467	138171123	1.96	1.96
+ed76b075cdf07435c6e4f6203dd10cb7	SCPC-700-88	set-covering	same		status=none where=units	860	UNKNOWN	UNKNOWN	2001	2001	137959650	137960510	1.07	1.07
+07c50b89d97a55b6e1629999a445a2ba	ctl_4201_555_unsat_pre	scheduling	same		status=none where=units	4427	UNKNOWN	UNKNOWN	2002	2002	291593968	291598395	6.86	6.77
+44b249f51321a2bf38f730534b781bec	c880_gr_rcs_w7.shuffled	fpga-routing	same		status=none where=units	1929	SATISFIABLE	SATISFIABLE	0	0	122126972	122128901	2.44	2.46
+3cda1cbfbcabfc71ece7961d4d6ad1bb	lockchart-group2-rnd0.3-L19-K38-P8D4J1_3	lockchart	same		status=none where=units	1387	SATISFIABLE	SATISFIABLE	0	0	1284199606	1284200993	59.46	59.73
+46d75199933980fdb856f13e5b1817dd	1-TC-256-K-64.sanitized	independent-set	same		status=none where=candidates	72843	UNSATISFIABLE	UNSATISFIABLE	0	0	468342402	468415245	7.64	7.72
+8cf6b81061285343c4f33c51afdb3fbb	minxor128	bitvector	same		status=none where=candidates	41013	UNKNOWN	UNKNOWN	2001	2001	369672907	369713920	8.45	8.52
+c0293283432a9b15cd743702163f5184	mp1-Nb7T42	polynomial-multiplication	same		status=none where=units	6529	UNKNOWN	UNKNOWN	2000	2000	380207220	380213749	6.72	6.73
+931621d9964e9d0cd1c4001822015c92	DLTM_twitter845_79_19	dltm	same		status=none where=candidates	66402	UNKNOWN	UNKNOWN	2001	2001	374808184	374874586	8.12	8.12
+86173292a2c6a506acf27a81db853bb5	ktf_TF-7.tf_3_0.06_113	ktf	same		status=none where=candidates	131989	UNKNOWN	UNKNOWN	2000	2000	378058593	378190582	8.27	8.26
+9e85aad5707405fb349c6c5548040cf4	pcmax-scheduling-m35-32274-371389-SAT.sanitized	scheduling	same		status=none where=candidates	186785	UNKNOWN	UNKNOWN	2000	2000	394876103	395062888	6.15	6.19
+23c4e178c94c0dff82ea6c87abed7ecc	rphp_p60_r60	rphp	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	955081836	955081836	35.58	35.18
+39fba35826ce8c87cd8e8de1969b2dd2	SGI_30_80_26_70_4-log.shuffled-as.sat03-208	subgraph-isomorphism	same		status=none where=units	1670	UNKNOWN	UNKNOWN	2000	2000	25745327	25746997	0.22	0.22
+2115182958f6cfb5a172a24f989b86dd	rook-42-0-1	rooks	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	101275941	101275941	2.18	2.20
+bea83d274b1c57b2171b380e34fd645d	xor_op_n36_d3	xor-op	same		status=none where=units	10797	UNSATISFIABLE	UNSATISFIABLE	489	489	632000349	632011146	2.24	2.26
+74f145bb935650f5c982d7eec6967945	pcmax-scheduling-m43-38782-385402-SAT.sanitized	scheduling	same		status=none where=candidates	176880	UNKNOWN	UNKNOWN	2001	2001	421867349	422044229	6.85	6.91
+334aa882de28856fc8c75885285d2a3c	HCP-446-105	hamiltonian-cycle	same		status=none where=candidates	63945	UNKNOWN	UNKNOWN	2001	2001	220133311	220197256	5.08	5.10
+526caead2f3c84c2918a2fc775dc3e97	ramsey_3_7_23.normalised	ramsey	same		status=none where=units	7716	UNKNOWN	UNKNOWN	2002	2002	204025676	204033392	4.76	4.69
+5ea72bcdccc86bd1a924029f7b81aec5	atco_enc1_opt1_10_15	scheduling	same		status=none where=candidates	49178	UNKNOWN	UNKNOWN	2000	2000	789982331	790031509	10.39	10.52
+8403d03df1ce64af3bf7581449d320fb	brent_63_0.26	brent-equations	same		status=none where=candidates	44851	UNKNOWN	UNKNOWN	2000	2000	179918538	179963389	3.76	3.79
+981c4e83c5dd3694af4c367958e0ee5f	tseitin_grid_n250_m250	tseitin	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	53830693	53830693	0.62	0.62
+cdd89d1b9259dcf26d4a53ba94041e93	sted2_0x0_n219-342	sted	same		status=none where=candidates	44664	UNKNOWN	UNKNOWN	2001	2001	566220943	566265607	10.61	10.76
+8ade10da9731ce31d103c1687ff40a3d	brent_63_0.15	brent-equations	same		status=none where=candidates	48431	UNKNOWN	UNKNOWN	2001	2001	183696624	183745055	4.03	4.02
+6cd9571bc71cc0c3fb08aeafb9ca37e4	sted1_0x24204-330	sted	same		status=none where=candidates	66127	UNKNOWN	UNKNOWN	2000	2000	500921680	500987807	9.48	9.42
+27570c6780aaade3dc771c6a12534fb8	reconf10_22_queen20_3_8667	reconf	same		status=none where=candidates	229529	UNKNOWN	UNKNOWN	2000	2000	476741741	476971270	11.45	11.60
+57c305967b30c503da1737258e6cc7e5	6s20-sc2013	miter	same		status=none where=candidates	44705	UNKNOWN	UNKNOWN	2002	2002	332189750	332234455	13.42	13.42
+9da32436de386f3b4f8e6ec1db552349	HCP-529-420	hcp	same		status=none where=candidates	84218	UNKNOWN	UNKNOWN	2001	2001	1130550462	1130634680	17.49	17.69
+8e62c5d47920ffe36052f86177403e70	SC25_Timetable_C_393_E_45_Cl_26_D_7_T_50.normalised	timetable	same		status=none where=candidates	256465	UNKNOWN	UNKNOWN	2000	2000	679698363	679954828	14.91	14.81
+4e3195a382f5af213444736fcc8b364f	case1.normalised	case	same		status=none where=units	7933	UNKNOWN	UNKNOWN	2004	2004	240809629	240817562	4.98	4.96
+d8f131a86243ef138af39abf52a479e5	SC23_Timetable_C_481_E_51_Cl_32_D_6_T_50	school-timetabling	same		status=none where=candidates	310212	UNKNOWN	UNKNOWN	2001	2001	760276781	760586993	16.86	17.09
+323223c497a22051f5a3ef508ccbaa7c	SC23_Timetable_C_477_E_50_Cl_32_D_6_T_50	school-timetabling	same		status=none where=candidates	311180	UNKNOWN	UNKNOWN	2001	2001	766789686	767100866	16.92	17.09
+a70883771fd1c210d94a916d52510a3a	gm28sparrc	gm-sparrc	same		status=none where=candidates	281637	UNKNOWN	UNKNOWN	2001	2001	693878833	694160470	28.66	29.54
+3e7dc7350195104b76b7d03ab5b0af8f	SC23_Timetable_C_490_E_50_Cl_33_D_6_T_50	school-timetabling	same		status=none where=candidates	317247	UNKNOWN	UNKNOWN	2003	2003	777833580	778150827	17.29	17.36
+f20c2aa0f9cced05a74031e0a3afaa1a	SC23_Timetable_C_473_E_50_Cl_32_D_6_T_50	school-timetabling	same		status=none where=candidates	316344	UNKNOWN	UNKNOWN	2000	2000	762350716	762667060	16.74	16.84
+9dcbf221b8d2bb01f30bcca283f3608d	EDP3-11000	erdos-discrepancy	same		status=none where=units	21238	UNKNOWN	UNKNOWN	2000	2000	415589554	415610792	10.75	10.69
+01bd0865ab694bc71d80b7d285d5777d	shuffling-2-s1480152728-of-bench-sat04-434.used-as.sat04-711	hardware-bmc	same		status=none where=budget why=known	1448550	UNKNOWN	UNKNOWN	2001	2001	1857560057	1859008607	178.24	172.55
+bd12a2b66110451b050bd5d2943b1854	ITC2021_Early_10.xml	scheduling	same		status=none where=candidates	170125	UNKNOWN	UNKNOWN	2000	2000	707657800	707827925	14.94	14.83
+c7ee94464ba3b25e97fc9b38868b7154	SC25_Timetable_C_481_E_48_Cl_32_D_7_T_58.normalised	timetable	same		status=none where=candidates	355816	UNKNOWN	UNKNOWN	2001	2001	852582454	852938270	18.63	18.54
+37ca184832fc6fa43a22ae900f1756a2	circuit_32in32out_with_350gates_6in6out_dist64_seed1.sanitized	random-circuits	same		status=none where=ternary	44101	UNKNOWN	UNKNOWN	2001	2001	784502459	784546560	6.86	7.13
+9e6c2e7b0d6f58e449716deb9305525a	circuit_32in32out_with_96gates_7in7out_dist128_seed1.sanitized	random-circuits	same		status=none where=ternary	48769	UNKNOWN	UNKNOWN	2002	2002	989842849	989891618	8.24	8.18
+8bf63d50ebdb645b75a24370b8f94d31	sokoban-p20.sas.cr.25	planning	same		status=none where=candidates	79560	UNKNOWN	UNKNOWN	2000	2000	1160222247	1160301807	41.83	42.32
+70bfbd054dc9ffd394fab32845b492d3	circuit_32in32out_with_100gates_7in7out_dist64_seed2.sanitized	random-circuits	same		status=none where=ternary	50801	UNKNOWN	UNKNOWN	2001	2001	1033261137	1033311938	8.40	8.41
+907e7dc703e16ad2c7e56a33fe3b3e5f	manol-pipe-g10bid_i	hardware-verification	same		status=none where=candidates	202353	UNKNOWN	UNKNOWN	2000	2000	562148627	562350980	25.81	25.70
+1b3c7ac17705be94daaddb5f5ae4816b	rook-56-0-0	rooks	same		status=skipped where=refuted-before	0	UNSATISFIABLE	UNSATISFIABLE	0	0	244531441	244531441	6.64	6.64
+f4ca5fca83e870d2ed56f2b00b074ed4	TT7F-33-24B	singletons	same		status=none where=units	17981	UNKNOWN	UNKNOWN	2001	2001	1541253945	1541271926	10.53	10.83
+d421913def55cb5f7302ffe9918cc153	snw_16_8_preOpt_pre	snw	same		status=none where=units	76120	UNKNOWN	UNKNOWN	2000	2000	1181735331	1181811451	34.47	34.49
+59825ed96dc3bbdbd8789a4870b323ec	hcp_CP18_18	knights-problem	same		status=none where=candidates	56864	UNKNOWN	UNKNOWN	2000	2000	1919356280	1919413144	56.26	56.76
+8733dfd02c923d69720500c9ec8ce36a	reconf10_70_queen14_2	reconf	same		status=none where=candidates	1117622	UNKNOWN	UNKNOWN	2001	2001	1571499360	1572616982	51.29	51.09
+07cea7a64248a60d509368d09d3057c2	pj2013_k9	pj	same		status=none where=candidates	528112	UNKNOWN	UNKNOWN	2213	2213	1317078415	1317606527	49.14	48.00
+847df6bb7bd0a8fcedb57e012cfe0014	valves-gates-1-k617-unsat.shuffled-as.sat03-412	valves	same		status=none where=budget why=known	2825385	UNKNOWN	UNKNOWN	2000	2000	2088726105	2091551490	213.55	215.78
+6832fe907740af686fde98518067ea3f	velev-pipe-sat-1.0-b7	velev-pipe	same		status=none where=candidates	787994	UNKNOWN	UNKNOWN	2000	2000	2461528490	2462316484	68.18	66.39
+a98d77ba9d3fbe8b7c55cbf75b2b43a8	TableModel_output_6_3_8.bul_.dimacs	social-golfer	same		status=none where=units	1236	SATISFIABLE	SATISFIABLE	0	0	6693405539	6693406775	233.23	233.12
+6077d4e5f755124ddc84068d6ccb630f	Nb44T6	polynomial-multiplication	same		status=none where=units	210540	UNKNOWN	UNKNOWN	2001	2001	2607048089	2607258629	122.23	118.90
+ac3887576c2ce781202b9fe0fdc31420	pj2008_k80	pj	same		status=none where=candidates	2377108	UNKNOWN	UNKNOWN	2001	2001	2903809927	2906187035	114.67	112.33
+aa6e6f67719ca43aef922f2ebabc409a	1-ZC-1024-K-117.sanitized	independent-set	same		status=none where=candidates	769675	UNKNOWN	UNKNOWN	2000	2000	24783015396	24783785071	528.34	539.25
+f26f199564d6ffac7e700c2e66470ec0	TableSymModel_output_6_4_6.bul_.dimacs	social-golfer	same		status=none where=candidates	9226	SATISFIABLE	SATISFIABLE	0	0	18004442479	18004451705	710.31	709.37
+d60f56735dc8e89d7d91a01f4340df0c	baseballcover13with25_and3positions	baseball-lineup	same		status=none where=candidates	2498583	UNKNOWN	UNKNOWN	2000	2000	11786566165	11789064748	554.21	666.50
+a09a2d7397732447bdcc9651973767b7	TableSymModel_output_6_5_6.bul_.dimacs	social-golfer	cut	a run was cut by the wall limit	status=none where=candidates	15422							900.11	900.11
+af5838e83024d2dee3942be8d8e35fec	TableModel_output_8_4_8.bul_.dimacs	social-golfer	cut	a run was cut by the wall limit	status=none where=units	5954							900.11	900.11

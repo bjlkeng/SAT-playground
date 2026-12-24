@@ -1,0 +1,73 @@
+run	runner	formula	seed	arm	options	result	seconds	conflicts	work	check	pass_status	pass_where	budget	rows	sets	bound	proof_lines	derived	pass_work
+r1	feature_ablation.py	Break_08_24	0	base		SATISFIABLE	0.709	0	39874567	ok									
+r1	feature_ablation.py	Break_08_24	0	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	0.705	0	39894667	ok	loose	budget		16					20100
+r1	feature_ablation.py	Break_08_24	1	base		SATISFIABLE	0.686	0	39874567	ok									
+r1	feature_ablation.py	Break_08_24	1	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	0.705	0	39894667	ok	loose	budget		16					20100
+r1	feature_ablation.py	Break_08_24	2	base		SATISFIABLE	0.704	0	39874567	ok									
+r1	feature_ablation.py	Break_08_24	2	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	0.708	0	39894667	ok	loose	budget		16					20100
+r1	feature_ablation.py	Break_12_30	0	base		SATISFIABLE	8.158	76547	364054701	ok									
+r1	feature_ablation.py	Break_12_30	0	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	8.154	76547	364120947	ok	loose	budget		24					66246
+r1	feature_ablation.py	Break_12_30	1	base		SATISFIABLE	12.370	61325	346057205	ok									
+r1	feature_ablation.py	Break_12_30	1	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	7.430	61325	346123451	ok	loose	budget		24					66246
+r1	feature_ablation.py	Break_12_30	2	base		SATISFIABLE	14.297	189821	599476294	ok									
+r1	feature_ablation.py	Break_12_30	2	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	14.297	189821	599542540	ok	loose	budget		24					66246
+r1	feature_ablation.py	Break_12_50	0	base		SATISFIABLE	8.975	87586	409958876	ok									
+r1	feature_ablation.py	Break_12_50	0	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	9.002	87586	410032776	ok	loose	budget		24					73900
+r1	feature_ablation.py	Break_12_50	1	base		SATISFIABLE	12.169	111879	530547787	ok									
+r1	feature_ablation.py	Break_12_50	1	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	12.145	111879	530621687	ok	loose	budget		24					73900
+r1	feature_ablation.py	Break_12_50	2	base		SATISFIABLE	8.449	85484	384745912	ok									
+r1	feature_ablation.py	Break_12_50	2	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	8.449	85484	384819812	ok	loose	budget		24					73900
+r1	feature_ablation.py	Break_20_72	0	base		SATISFIABLE	1061.528	20045815	34251750790	ok									
+r1	feature_ablation.py	Break_20_72	0	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	1054.270	20045815	34252072287	ok	loose	budget		40					321497
+r1	feature_ablation.py	Break_20_72	1	base		TIMEOUT	1800.028	31875703	56469828982	skip									
+r1	feature_ablation.py	Break_20_72	1	pass	--structrelax=1 --structrelaxtight=0	TIMEOUT	1800.033	31723916	56025522566	skip	loose	budget		40					321497
+r1	feature_ablation.py	Break_20_72	2	base		TIMEOUT	1800.036	33152644	57499621006	skip									
+r1	feature_ablation.py	Break_20_72	2	pass	--structrelax=1 --structrelaxtight=0	TIMEOUT	1800.031	33273431	57648877207	skip	loose	budget		40					321497
+r1	feature_ablation.py	Break_triple_04_06	0	base		SATISFIABLE	0.038	0	1084373	ok									
+r1	feature_ablation.py	Break_triple_04_06	0	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	0.042	0	1091526	ok	loose	bound	6	8	4	4			7153
+r1	feature_ablation.py	Break_triple_04_06	1	base		SATISFIABLE	0.039	0	1084373	ok									
+r1	feature_ablation.py	Break_triple_04_06	1	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	0.040	0	1091526	ok	loose	bound	6	8	4	4			7153
+r1	feature_ablation.py	Break_triple_04_06	2	base		SATISFIABLE	0.039	0	1084373	ok									
+r1	feature_ablation.py	Break_triple_04_06	2	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	0.041	0	1091526	ok	loose	bound	6	8	4	4			7153
+r1	feature_ablation.py	Break_triple_14_48	0	base		SATISFIABLE	39.704	554805	1447463725	ok									
+r1	feature_ablation.py	Break_triple_14_48	0	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	44.304	554805	1447574714	ok	loose	budget		28					110989
+r1	feature_ablation.py	Break_triple_14_48	1	base		SATISFIABLE	89.761	1120009	2970306693	ok									
+r1	feature_ablation.py	Break_triple_14_48	1	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	89.827	1120009	2970417682	ok	loose	budget		28					110989
+r1	feature_ablation.py	Break_triple_14_48	2	base		SATISFIABLE	72.179	955858	2541543015	ok									
+r1	feature_ablation.py	Break_triple_14_48	2	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	71.438	955858	2541654004	ok	loose	budget		28					110989
+r1	feature_ablation.py	Break_triple_16_70	0	base		SATISFIABLE	146.795	1515635	4531910886	ok									
+r1	feature_ablation.py	Break_triple_16_70	0	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	147.226	1515635	4532085246	ok	loose	budget		48					174360
+r1	feature_ablation.py	Break_triple_16_70	1	base		SATISFIABLE	37.541	351658	1315994972	ok									
+r1	feature_ablation.py	Break_triple_16_70	1	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	37.694	351658	1316169332	ok	loose	budget		48					174360
+r1	feature_ablation.py	Break_triple_16_70	2	base		SATISFIABLE	91.550	891207	2927057244	ok									
+r1	feature_ablation.py	Break_triple_16_70	2	pass	--structrelax=1 --structrelaxtight=0	SATISFIABLE	91.832	891207	2927231604	ok	loose	budget		48					174360
+r1	feature_ablation.py	Break_unsat_04_03	0	base		UNSATISFIABLE	0.067	0	2215869	ok									
+r1	feature_ablation.py	Break_unsat_04_03	0	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	0.027	0	745446	ok	refuted		3	8	4	4	385		16432
+r1	feature_ablation.py	Break_unsat_04_03	1	base		UNSATISFIABLE	0.062	0	2215869	ok									
+r1	feature_ablation.py	Break_unsat_04_03	1	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	0.027	0	745446	ok	refuted		3	8	4	4	385		16432
+r1	feature_ablation.py	Break_unsat_04_03	2	base		UNSATISFIABLE	0.063	0	2215869	ok									
+r1	feature_ablation.py	Break_unsat_04_03	2	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	0.028	0	745446	ok	refuted		3	8	4	4	385		16432
+r1	feature_ablation.py	Break_unsat_06_07	0	base		UNSATISFIABLE	1.661	39792	83923680	ok									
+r1	feature_ablation.py	Break_unsat_06_07	0	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	0.073	0	2861658	ok	refuted		7	12	4	8	1629		71546
+r1	feature_ablation.py	Break_unsat_06_07	1	base		UNSATISFIABLE	1.271	25029	64412776	ok									
+r1	feature_ablation.py	Break_unsat_06_07	1	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	0.064	0	2861658	ok	refuted		7	12	4	8	1629		71546
+r1	feature_ablation.py	Break_unsat_06_07	2	base		UNSATISFIABLE	1.470	32466	72883012	ok									
+r1	feature_ablation.py	Break_unsat_06_07	2	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	0.064	0	2861658	ok	refuted		7	12	4	8	1629		71546
+r1	feature_ablation.py	Break_unsat_14_23	0	base		TIMEOUT	1800.016	24831580	54882620190	skip									
+r1	feature_ablation.py	Break_unsat_14_23	0	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	2.234	0	85903962	ok	refuted		23	28	4	24	24247		1688647
+r1	feature_ablation.py	Break_unsat_14_23	1	base		TIMEOUT	1800.019	24492975	55119804751	skip									
+r1	feature_ablation.py	Break_unsat_14_23	1	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	2.240	0	85903962	ok	refuted		23	28	4	24	24247		1688647
+r1	feature_ablation.py	Break_unsat_14_23	2	base		TIMEOUT	1800.016	21520641	53496580688	skip									
+r1	feature_ablation.py	Break_unsat_14_23	2	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	2.225	0	85903962	ok	refuted		23	28	4	24	24247		1688647
+r1	feature_ablation.py	Break_unsat_16_27	0	base		TIMEOUT	1800.017	13693081	50000007927	skip									
+r1	feature_ablation.py	Break_unsat_16_27	0	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	3.264	0	126319330	ok	refuted		27	32	4	28	36211		3101153
+r1	feature_ablation.py	Break_unsat_16_27	1	base		TIMEOUT	1800.018	12841323	49367494790	skip									
+r1	feature_ablation.py	Break_unsat_16_27	1	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	3.267	0	126319330	ok	refuted		27	32	4	28	36211		3101153
+r1	feature_ablation.py	Break_unsat_16_27	2	base		TIMEOUT	1800.017	12330137	48832556265	skip									
+r1	feature_ablation.py	Break_unsat_16_27	2	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	3.278	0	126319330	ok	refuted		27	32	4	28	36211		3101153
+r1	feature_ablation.py	Break_unsat_18_31	0	base		TIMEOUT	1800.016	16704445	55975829422	skip									
+r1	feature_ablation.py	Break_unsat_18_31	0	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	3.800	0	154847039	ok	refuted		31	36	4	32	51413		4419154
+r1	feature_ablation.py	Break_unsat_18_31	1	base		TIMEOUT	1800.016	16432119	55418171931	skip									
+r1	feature_ablation.py	Break_unsat_18_31	1	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	3.801	0	154847039	ok	refuted		31	36	4	32	51413		4419154
+r1	feature_ablation.py	Break_unsat_18_31	2	base		TIMEOUT	1800.019	17849979	60569972637	skip									
+r1	feature_ablation.py	Break_unsat_18_31	2	pass	--structrelax=1 --structrelaxtight=0	UNSATISFIABLE	3.852	0	154847039	ok	refuted		31	36	4	32	51413		4419154

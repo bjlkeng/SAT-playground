@@ -168,6 +168,11 @@ pub(crate) struct Clock<'a> {
     pub(crate) began: Vec<(&'static str, u64)>,
     /// Of the work: literals looked at inside long clauses.
     looks: u64,
+    /// For tests: the stop flag goes up at this `poll` (0: never).
+    #[cfg(test)]
+    pub(crate) trip_at: u64,
+    #[cfg(test)]
+    pub(crate) polls: u64,
 }
 
 impl<'a> Clock<'a> {
@@ -175,7 +180,27 @@ impl<'a> Clock<'a> {
     pub(crate) fn new(ticks: &'a mut u64, stop: &'a AtomicBool, short: &'a dyn Fn() -> bool, budget: u64) -> Clock<'a> {
         let base = *ticks;
         let room = budget.saturating_sub(base).saturating_mul(UNITS_PER_TICK);
-        Clock { ticks, stop, short, base, room, work: 0, next: STEP.min(room.saturating_add(1)), over: None, step: "start", at: "", began: Vec::with_capacity(16), looks: 0 }
+        Clock { ticks, stop, short, base, room, work: 0, next: STEP.min(room.saturating_add(1)), over: None, step: "start", at: "", began: Vec::with_capacity(16), looks: 0, #[cfg(test)] trip_at: 0, #[cfg(test)] polls: 0 }
+    }
+
+    /// The stop flag alone, for work that is paid for already: nothing is
+    /// charged, and the pass ends when the flag is up.
+    pub(crate) fn poll(&mut self) -> Result<(), End> {
+        #[cfg(test)]
+        {
+            self.polls += 1;
+            if self.polls == self.trip_at {
+                self.stop.store(true, Ordering::Relaxed);
+            }
+        }
+        if self.over.is_some() {
+            return Err(End);
+        }
+        if self.stop.load(Ordering::Relaxed) {
+            let why = if (self.short)() { Why::NoRoom } else { Why::Stopped };
+            return Err(self.end(why));
+        }
+        Ok(())
     }
 
     /// Pay `n` units for work that comes next. A charge the limit does not
@@ -2113,6 +2138,43 @@ impl<'c, 'a> Checker<'c, 'a> {
         }
         p.back(base);
         Ok(true)
+    }
+
+    /// The clock the checker counts its work on, for the caller's own work
+    /// while the checker lives (src/structrelax.rs).
+    pub(crate) fn clock(&mut self) -> &mut Clock<'a> {
+        self.p.clock
+    }
+
+    /// How many literals are set now: the place `back_to` returns to.
+    pub(crate) fn mark(&self) -> usize {
+        self.p.trail.len()
+    }
+
+    /// Set every literal of `lits` true on trial, on top of what is set, and
+    /// propagate. True: a conflict (a literal of `lits` is false already, or
+    /// propagation runs into an all-false clause). What was set stays set
+    /// until `back_to`; a caller that goes on after "false" has a state in
+    /// which propagation is complete. (src/structrelax.rs: a pattern of a row
+    /// is several literals, and two patterns are tried one on top of the
+    /// other.)
+    pub(crate) fn assume(&mut self, lits: &[Lit]) -> Result<bool, End> {
+        let p = &mut self.p;
+        p.clock.pay(lits.len() as u64 + 1)?;
+        for &l in lits {
+            match p.val[l as usize] {
+                -1 => return Ok(true),
+                0 => p.set(l, ASSUMED),
+                _ => {}
+            }
+        }
+        Ok(!matches!(p.propagate()?, Hit::Quiet))
+    }
+
+    /// Take back everything set since `mark` was read.
+    pub(crate) fn back_to(&mut self, mark: usize) {
+        debug_assert!(mark >= self.p.root && mark <= self.p.trail.len());
+        self.p.back(mark);
     }
 
     /// "Not a" follows by propagation alone: setting a true runs into a

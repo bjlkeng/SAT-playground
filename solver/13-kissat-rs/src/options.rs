@@ -780,6 +780,21 @@ kissat_options! {
     // earlier passes stopped
     (structpoints, 1, 0, 1, "structure pass: point symmetry, lex-leader chains"),
     (structpointsticks, 1_000_000, 0, i32::MAX, "structure pass: point step work limit (K)"),
+    // Not in kissat (beads SAT-playground-d96.76 and d96.77, 2026-12-23;
+    // src/structrelax.rs): rows of relaxed constraints under a budget. A
+    // relaxation literal b has the clauses (b x y) and (b -x -y): x and y
+    // differ unless b. The pass reads the relaxation literals that are the
+    // inputs of a cardinality network ending in a unit clause (the budget:
+    // at most k of them are true), joins their pairs into chains of
+    // variables, cuts the chains into rows, and finds by unit propagation
+    // which rows cannot both go without a relaxation. That gives a lower
+    // bound on the true relaxation literals; when it is above the budget the
+    // formula is refuted, with no search, by a cutting-planes derivation in
+    // the stage's VeriPB proof. Off by default: built and measured as an
+    // option, the owner decides. structrelaxticks is its own work limit,
+    // counted from where the earlier passes stopped
+    (structrelax, 0, 0, 1, "structure pass: rows of relaxed constraints under a budget"),
+    (structrelaxticks, 50_000, 0, i32::MAX, "structure pass: relaxed rows work limit (K)"),
     // the sorter pass (bead SAT-playground-skz.22, 2026-10-26): on by
     // default since 2026-10-27, the owner's call after the two-seed
     // 400-cell run (317/316 and 318/320 off/on: the two BubbleVsPancakeSort
@@ -1342,7 +1357,8 @@ mod tests {
         // structtensor, structtensorclauses, structtensorticks (2026-12-23,
         // bead d96.53)
         // freewalkrel, freewalkrelreadticks (2026-12-23, bead d96.102)
-        assert_eq!(OPTION_TABLE.len(), 158 + 148);
+        // structrelax, structrelaxticks (2026-12-23, beads d96.76, d96.77)
+        assert_eq!(OPTION_TABLE.len(), 158 + 150);
     }
 
     #[test]

@@ -75,6 +75,7 @@ pub mod structnum;
 pub mod structexcl;
 pub mod structmatch;
 pub mod structpair;
+pub mod structrelax; // not in kissat: rows of relaxed constraints under a budget
 pub mod structparity;
 pub mod structproof;
 pub mod structsort;

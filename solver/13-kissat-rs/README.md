@@ -22063,6 +22063,404 @@ with 30,000 MiB). Harness folders `log/abtest-fastel0-2023-2026-12-23-15-06-40`,
 `benchmarks/rl/fastel_2026-12-23.tsv` (one row a formula, an arm and a
 track).
 
+## Rows of relaxed constraints under a budget (2026-12-23/24; beads `SAT-playground-d96.76`, `d96.77`; `--structrelax`, off by default)
+
+**Not in kissat. Option `structrelax`, off by default; the owner decides.** The rules for the code
+are in `CONVENTIONS.md`, "The relaxed-rows pass", and are binding.
+
+### The question
+
+Sixteen formulas of the 2024 and 2025 tracks (`Break_*`) ask for a sports schedule with at most k
+"breaks": variable h(t, r) says that team t is at home in round r, and a team has a break when it
+is at home in two rounds in a row, or away in two. Three of them (`Break_unsat_14_23`, `_16_27`,
+`_18_31`) were refuted by no solver of the 2024 competition and not by ours. A script had shown
+that a counting argument refutes them without a search (`log/nextsteps-2026-12-23/`). The
+question: can the stage before the search find that argument by itself, reading the formula by
+what its clauses mean, write it as a proof the checker accepts, and cost almost nothing on the
+formulas that do not have the shape?
+
+### The result
+
+With the pass on, the three formulas are refuted at every seed in 2.2 to 3.9 s with no conflict,
+every proof confirmed by VeriPB; as shipped, the search gives no answer in 1,800 s at any seed.
+
+Seeds 0, 1, 2; 1,800 s; one frozen build (`solver/13-j163-relax-snapshot`); the harness
+`tools/feature_ablation.py`, 12 jobs:
+
+| formula | budget | rows, sets, bound | as shipped | with `--structrelax=1` |
+|---|---|---|---|---|
+| `Break_unsat_14_23` | 23 | 28, 4, 24 | no answer, 3 of 3 (21.5M to 24.8M conflicts) | refuted 3 of 3, 2.2 s, no conflict |
+| `Break_unsat_16_27` | 27 | 32, 4, 28 | no answer, 3 of 3 (12.3M to 13.7M) | refuted 3 of 3, 3.3 s, no conflict |
+| `Break_unsat_18_31` | 31 | 36, 4, 32 | no answer, 3 of 3 (16.4M to 17.8M) | refuted 3 of 3, 3.8 to 3.9 s, no conflict |
+| `Break_unsat_04_03` | 3 | 8, 4, 4 | refuted 3 of 3, 0.1 s | refuted 3 of 3, under 0.1 s |
+| `Break_unsat_06_07` | 7 | 12, 4, 8 | refuted 3 of 3, 1.3 to 1.7 s (25K to 40K conflicts) | refuted 3 of 3, 0.1 s, no conflict |
+| the seven with a budget above the bound | | | 19 of 21 runs | the same 19, each with the same conflict count |
+
+Solved runs of the 36: 25 as shipped, 34 with the pass; no contradiction; every answer passed its
+check (25 of 25 and 34 of 34: models against the formula, refutations through `tools/proof_gate.py`).
+The two runs without an answer in both arms are `Break_20_72` at seeds 1 and 2.
+
+### Terms
+
+- A **relaxation literal** is a literal b that occurs in exactly two clauses of three literals,
+  `(b x y)` and `(b -x -y)`: the variables x and y differ unless b is true. b "relaxes" the
+  constraint "x and y differ".
+- The **budget** is a cardinality constraint, "at most k of these literals are true", over the
+  relaxation literals. The files write it as a network of auxiliary variables (a totalizer or a
+  sorting network: each auxiliary variable says "at least j of this group of inputs are true") and one
+  unit clause that sets the output "at least k + 1 are true" false.
+- A **row** is a run of variables x1, x2, .., each joined to the next by a relaxed constraint. A row
+  whose relaxation literals are all false alternates, so it has exactly two assignments: x1 true, or
+  x1 false. These two are the row's **patterns**.
+- **Cutting planes** is reasoning with linear inequalities over 0/1 variables: add two of them,
+  multiply one by a number, divide and round up. VeriPB is the checker for proofs written that way.
+
+### The argument on a toy formula
+
+18 variables, 32 clauses (`tools/relax_toy_proof.py`, the toy `toy_rows(4, 1, "totalizer")`):
+
+- four pairs (x1, y1) .. (x4, y4), variables 1 to 4 and 5 to 8, and four relaxation literals b1 ..
+  b4, variables 9 to 12, with the clauses `(b_i x_i y_i)` and `(b_i -x_i -y_i)`;
+- at most one x_i is true and at most one y_i (twelve clauses of two literals);
+- the budget "at most one b_i is true": auxiliary variables 13 to 18 with the clauses
+  `b1 -> 13`, `b2 -> 13`, `b1 and b2 -> 14`, `b3 -> 15`, `b4 -> 15`, `b3 and b4 -> 16`,
+  `13 -> 17`, `15 -> 17`, `14 -> 18`, `16 -> 18`, `13 and 15 -> 18`, and the unit clause `(-18)`.
+
+By hand: a pair whose b_i is false is "x true, y false" or "x false, y true". Two pairs cannot both be
+of the first kind (at most one x is true), nor both of the second. So at most two pairs go without
+their relaxation, at least two b_i are true, and the budget of one is broken. No decision was needed.
+
+What the pass does with it, step by step:
+
+| step | what it finds on the toy |
+|---|---|
+| relaxation literals | 9, 10, 11, 12: each is in exactly two clauses of three literals, and they have the form above |
+| the budget | the unit clause `(-18)`; 18 is implied by 14, by 16, and by 13 and 15 together; following those back ends at the four relaxation literals. Variable 17 is not needed for 18 and is left out |
+| the budget's number | the network is three groups: {b1, b2}, {b3, b4} and all four. 13 needs one true input of its group and 14 needs two; the same for 15 and 16. For 18: with two true inputs, both left gives 14, both right gives 16, one each gives 13 and 15, and each case implies 18; with one true input 18 does not follow. So two true inputs force 18, and `(-18)` says: at most one |
+| rows | four rows, one pair each |
+| patterns | for row i: X_i is "b_i false and x_i true", Y_i is "b_i false and x_i false" |
+| exclusions | every two patterns of different rows are set together and unit propagation is run over the whole formula. X_1 with X_2 falsifies `(-x1 -x2)`. X_1 with Y_2 makes x3, x4, y3, y4 false, so b3 and b4 true, so 16 and 18 true: a conflict with `(-18)`. All pairs end in a conflict |
+| cover | one set holds all eight patterns: at most one pattern is true |
+| bound | each of the 4 rows has a true pattern or a true relaxation literal; at most 1 pattern is true; so at least 4 - 1 = 3 relaxation literals are true |
+| compare | 3 is above the budget of 1: no model |
+
+(The pass finds a stronger bound than the argument by hand, 3 against 2, because its exclusion test
+sees the budget too. In the competition's formulas the sets are the ones a person would name.)
+
+The pass's line for the toy:
+`c structrelax status=refuted units=1 ternary=11 candidates=4 walked=1 budgets=1 inputs=4 heads=5 nodes=3 chains=4 floor=1 budget=1 split=1 rows=4 sets=1 bound=3 probes=32 cases=9 proof_lines=91 work=1832`.
+
+In `Break_unsat_18_31` the same steps find 594 relaxation literals in one budget of 31; 18 chains of
+34 variables, one a team; 36 rows of 16 relaxation literals each (each chain cut in two halves; the
+relaxation literal that joins the halves is in no row); 72 patterns in 4 sets; so at least
+36 - 4 = 32 relaxation literals are true, against a budget of 31. In the toy a row is one pair and
+the cover is one set. In the real formula a row is one half of one team's season and a relaxation
+literal is a break: a team with no break in a half alternates, so its venue in the half's first
+round fixes the half ("starts at home", "starts away"). Two teams with the same break-free pattern
+in a half are at home in the same rounds, so they cannot meet in that half, which the formula
+demands. So each half has at most one team of each pattern: four sets, at most 4 break-free halves
+among the 2n, at least 2n - 4 breaks. The pass knows none of this; it finds the rows, the patterns
+and the four sets by the steps of the table.
+
+### What the pass does
+
+1. **Cheap tests first.** One look at the clause lengths: without a unit clause and four clauses of
+   three literals the pass ends. Then one pass over the clauses of three literals finds the
+   candidates for relaxation literals with a table by literal (a count and a sum); fewer than two
+   end the pass.
+2. **A budget.** For a unit clause `(-o)` it follows the clauses that imply o backwards ("a and c
+   give h") until it reaches relaxation literals. What it accepts is a tree of groups: the inputs get
+   numbers in the order a depth-first walk meets them, every auxiliary variable depends on a run of
+   consecutive inputs, and two runs are nested or apart. A group is two smaller groups merged, or up
+   to six single inputs.
+3. **The budget's number, with no search.** For every output of a group the pass finds the least
+   count j such that j true inputs of the group force the output, for every way to share j between
+   the group's two parts. The root's count m gives the budget, m - 1. Before that, a cheap lower
+   limit for m is taken along the tree; a budget that is already above the number of rows any split
+   can give ends the pass there (`status=loose where=budget`).
+4. **Rows.** The pairs (x, y) of the relaxation literals join variables into chains. A row is a
+   chain, or one of its equal halves, thirds or quarters; each split is tried and the best bound kept.
+5. **Exclusions and the cover.** Two patterns of different rows exclude each other when setting both
+   gives a conflict by unit propagation over the whole formula. A greedy cover puts the patterns in
+   sets whose members exclude each other two by two. With R rows and c sets, at least L = R - c
+   relaxation literals are true. A cover of more sets than rows gives no bound: R - c is below
+   zero, and the sum of the rows and the sets then says nothing about the relaxation literals.
+6. **Compare.** L above the budget: the formula has no model. L equal to the budget: nothing is
+   refuted, and the pass derives nothing (`status=tight where=bound`). L below: nothing follows
+   (`status=loose where=bound`). No bound at all, because every split's cover has more sets than
+   rows: `status=loose where=sets`, whatever the budget's number is.
+7. **The check before the claim.** Before the empty clause is handed over, every fact the argument
+   uses is tried again from the formula's clauses by the stage's propagator for such checks, not
+   from the tables the reading made: the rows' relaxation literals are distinct inputs of the
+   budget, every pattern is in one set, every two patterns of a set conflict, every case of every
+   group's count conflicts when its output is set false, and the unit clause is there. A fact that
+   fails ends the pass with nothing derived (`status=check-failed where=` and the fact). That line
+   is no statement about the formula: it says that the reading claimed something the formula's
+   clauses do not give, which is a fault of the pass, and the run goes on as it would without the
+   pass.
+8. **The proof.** The argument is written into the stage's VeriPB proof (next heading), and the empty
+   clause is handed over only after every line reached the file.
+
+The pass runs in the stage behind the pairing pass, the matching pass and its exclusion step, with a
+work limit of its own (`structrelaxticks`, 50M ticks), every table asked of the memory guard.
+
+### The budget without a helper solver
+
+The brief for this pass said to certify the budget by asking a helper solver whether k + 1
+relaxation literals can be true. That was measured first (`log/breakpass-2026-12-23/helper/`, the
+parts pass's helper options on the network alone): 57,180 conflicts and 3.5 s for the 14-team
+network, 83,995 and 5.3 s for 16 teams, 144,098 and 13.9 s for 18 teams, 855,176 and 137 s for the
+network of `Break_20_72`. A cardinality network is hard for clause learning in exactly this question,
+and the helper's refutation would have to be written into the proof as well.
+
+So the pass reads the network's own structure instead (steps 2 and 3). Each group's count is a small
+finite check: the two parts' outputs for a split of j, the group's rules, and whether the output
+follows. The whole pass, proof included, then costs 1.7M to 4.4M ticks on the three large formulas
+it refutes (32 to 87 ms of its own time in a run without a proof file), and the proof of the budget
+is a few lines for every group.
+
+What this costs in reach: a budget written in another way than a tree of mergers is not read, and
+the pass says `none` (the limits are listed below).
+
+### The proof
+
+VeriPB, the stage's proof file. z is a new variable for a pattern, t(S, j) a new variable for "at
+least j inputs of group S are true"; `red` introduces a variable by its definition, `rup` is a
+clause that unit propagation confirms, `pol` is a cutting-planes step.
+
+| line | what it says | how |
+|---|---|---|
+| pattern | z is true exactly when its row's relaxation literals are false and the first variable has the pattern's value | `red`, twice |
+| row | a row has one of its two patterns or a true relaxation literal | `rup` |
+| exclusion | two patterns of a set are not both true | `rup` |
+| set | at most one pattern of the set is true | `pol`, one member at a time |
+| lower | the sum of the rows' relaxation literals is at least R - c | `pol`: the rows plus the sets |
+| counter | t(S, j) is true exactly when at least j inputs of S are true | `red`, twice |
+| split | t(S, j) implies t(A, x) or t(B, y) whenever x + y = j + 1 | `pol` |
+| lemma | t(S, j) implies the group's output with count j | `rup`, case by case |
+| budget | at most m - 1 inputs are true | `rup` (the lemma and the unit clause), then `pol` |
+| last | lower plus budget: 0 >= L - (m - 1), which is false | `pol`, then the empty clause |
+
+The proof's terms are counted by a first run of the proof writer that writes nothing, and paid for in
+one piece before the first line is written, so a work limit cannot leave half a proof. The reference
+for every line is `tools/relax_toy_proof.py`, which writes the same proof for toy formulas and has
+VeriPB check each one (`selftest`; the toys that are deliberately wrong are rejected).
+
+The five proofs: 385 lines (18 KB) for `Break_unsat_04_03`, 1,629 for `_06_07`, 24,247 (1.75 MB) for
+`_14_23`, 36,211 (2.7 MB) for `_16_27`, 51,413 (4.2 MB) for `_18_31`; the gate confirms them in 0.0,
+0.6, 23.8, 35.4 and 57.8 s.
+
+### The sixteen formulas
+
+The pass alone, its line on each formula (the same numbers in every run, at every seed):
+
+| formula | track | budget | rows | sets | bound | the pass says | its work in ticks |
+|---|---|---|---|---|---|---|---|
+| `Break_unsat_04_03` | 2024 | 3 | 8 | 4 | 4 | refuted | 16,432 |
+| `Break_unsat_06_07` | 2024 | 7 | 12 | 4 | 8 | refuted | 71,546 |
+| `Break_unsat_14_23` | 2024 | 23 | 28 | 4 | 24 | refuted | 1,688,647 |
+| `Break_unsat_16_27` | 2024 | 27 | 32 | 4 | 28 | refuted | 3,101,153 |
+| `Break_unsat_18_31` | 2024 | 31 | 36 | 4 | 32 | refuted | 4,419,154 |
+| `Break_04_04` | 2025 | 4 | 8 | 4 | 4 | equal (`tight`) | 6,442 |
+| `Break_triple_12_20` | 2025 | 20 | 24 | 4 | 20 | equal | 414,861 |
+| `Break_18_32` | 2024 | 32 | 36 | 4 | 32 | equal | 2,252,742 |
+| `Break_triple_20_36` | 2024 | 36 | 40 | 4 | 36 | equal | 3,518,158 |
+| `Break_triple_04_06` | 2025 | 6 | 8 | 4 | 4 | above (`loose where=bound`) | 7,153 |
+| `Break_08_24` | 2024 | 24 or more | at most 16 | | | above (`loose where=budget`) | 20,100 |
+| `Break_12_30` | 2025 | 30 or more | at most 24 | | | above | 66,246 |
+| `Break_12_50` | 2025 | 50 or more | at most 24 | | | above | 73,900 |
+| `Break_triple_14_48` | 2025 | 48 or more | at most 28 | | | above | 110,989 |
+| `Break_triple_16_70` | 2025 | 70 or more | at most 48 | | | above | 174,360 |
+| `Break_20_72` | 2024 | 72 or more | at most 40 | | | above | 321,497 |
+
+The whole run on `Break_unsat_18_31` does 154.8M ticks in 3.8 s, of which the pass does 4.4M: the
+rest is the reading of the file and the passes of the stage that run before it and find nothing.
+By step, the pass's work on the three large refuted formulas is the proof (37 to 45%), the
+budget's number (28 to 35%), the check before the claim (10 to 12%) and the exclusions (7 to 17%).
+
+Where the budget is above the bound (seven formulas, 21 runs) both arms give the same answer with
+the same conflict count in every run, and in the 19 runs both solve the work is higher by the
+pass's own work exactly (7,153 to 321,497 ticks). `Break_20_72` is solved at seed 0 only, in both
+arms (1,061.5 and 1,054.3 s, 20,045,815 conflicts each).
+
+On the four formulas with a budget equal to the bound the pass derives nothing in this commit, and
+the search is the search without it (the same-search check below has all sixteen formulas).
+
+### The three tracks
+
+The pass alone in the stage on the 1,146 formulas of the 2023, 2024 and 2025 tracks
+(`benchmarks/rl/relax_census_2026-12-24.tsv`; the measured build; one run a formula to the end of the
+stage). The stage runs on 1,016 of them (129 are over the stage's size limit, one cannot be read
+under 16 GB), and on every one of those the pass does some work: at the least the one look at the
+clause lengths.
+
+| how far the pass gets | formulas | its work in ticks: middle, 90th percentile, most | its own time: middle, most |
+|---|---|---|---|
+| the first test: no unit clause, or fewer than four clauses of three literals | 461 | 787; 17,981; 265,174 | under 1 ms; 16 ms |
+| fewer than two candidates for a relaxation literal | 281 | 36,584; 350,087; 2.50M | 1 ms; 100 ms |
+| a unit clause's cone walked, no budget | 253 | 445,770; 2.11M; 9.26M | 16 ms; 1,342 ms |
+| a budget read and rows found | 21 | 321,497; 3.33M; 4.42M | 12 ms; 241 ms |
+
+So 555 of the 1,016 formulas see work beyond the first test, and 274 of them have the lists "which
+clauses hold this literal" built and a cone walked.
+
+The 21 are the sixteen `Break` formulas and five others (a multiplier check with a budget of 31 over
+32 rows in 31 sets, three `summle` formulas and one hardware miter with a budget of 1 over 2 rows in
+2 sets); on all five the bound is below the budget and nothing is derived. No formula outside the
+family is refuted or given clauses, no cover has more sets than rows, and no run says `check-failed`.
+
+**The cost where nothing is found** (995 formulas with `status=none`): the pass's work is 9,336
+ticks in the middle, 784,114 at the 90th percentile, 4.5M at the 99th and 9.26M at the most (the
+limit is 50M); 502 formulas pay at most 10,000 ticks and 905 at most a million. Its own time is
+under a millisecond in the middle, 35 ms at the 90th percentile, 248 ms at the 99th and 1.3 s at
+the most; summed over the 995 formulas it is 284M ticks and 12.9 s.
+
+The 1.3 s are a formula whose variables are numbered in a shuffled order (its name says so): the
+pass's tables by literal then miss the cache at every step, and a tick of the pass takes about
+400 ns where the middle formula's takes 37. A test of that (`log/breakpass-2026-12-23/open.py`): on
+a large formula with its numbering as written the pass takes 249 ms for 7.0M ticks, and on the same
+formula with its variables renamed at random 750 ms for the same ticks. The work clock does not see
+the difference.
+
+### Off means off, and the same search
+
+- **Off.** With no option the measured build (j163) is the frozen default build of 2026-12-22
+  (`solver/13-j152-fiveon-snapshot`) on 100 of the 100 medium formulas under 2G ticks and on 9 of 9
+  on the stock path, in every exact field (`tools/as_baseline.py`).
+- **On, where it finds nothing.** Under the shipped defaults with `--structrelax=1`, to 2,000
+  conflicts, on the 423 formulas where the stage ends within the check's limits
+  (`benchmarks/rl/relax_same_2026-12-24.tsv`): 416 have the same search with the work higher by the
+  pass's own work exactly, 5 are the refuted `Break_unsat` formulas, and 2 were cut by the wall
+  limit in one of their two runs.
+  Run time in that check (12 runs at a time, so no timing measurement): over the 328 formulas of the
+  416 that take a second or more, the run with the pass takes 1.001 of the other's time in the
+  middle, and 0.988 to 1.016 from the 10th to the 90th percentile. One formula stands out,
+  `baseballcover13with25_and3positions` (3.6M variables): 554 s without the pass and 667 s with it,
+  for the same search and 96 ms of the pass's own time; the other 327 together take 6 s less with
+  the pass than without. Both arms of that formula were then started at the same moment on two
+  neighbouring cores: 652.9 s without the pass and 655.8 s with it; and once more with the cores
+  exchanged, while this work's other checks loaded the machine: 793.3 s and 865.5 s. The work is the
+  same in every one of these runs (the arms differ by the pass's 2,498,583 ticks). The run time of
+  this formula moves by a quarter with the load and the core, so its 112 s in the check are no
+  measure of the pass.
+- **The committed build.** The runs on the clock were made with the frozen build j163 (the work
+  branch before it was moved onto the `main` of 2026-12-24, which had gained an option of the parts
+  pass, the tensor rank pass and the walk over equivalence relations in between). j163 also has the next commit's option for a
+  budget equal to the bound (`structrelaxtight`); it is 0 in every run reported here, and the
+  tables name it. The committed build was held to it:
+  the code of this commit (the pass without the clauses for the search), built on that `main`,
+  was run beside j163 with `--structrelaxtight=0` on the sixteen `Break` formulas, alone in the
+  stage and under the shipped defaults. All 32 runs give j163's proof file byte for byte and its
+  line (status, budget, rows, sets, bound, proof lines) in every field but one: the pass's work is
+  one tick lower on `Break_unsat_04_03` and `Break_unsat_14_23` (16,431 and 1,688,646 ticks).
+  j163 also holds the code of the next commit, whose proof step pays two more units of work, a
+  quarter of a tick, for the two tables of the clauses handed over, which are empty in a
+  refutation. The 10 refutations pass the gate again (`log/breakpass-2026-12-23/held.py`). With
+  no option the build is the build of `main` it sits on (`solver/13-j168-mainbase-snapshot`) on 9
+  of 9 on the stock path, in every exact field. On the 100 medium formulas under 2G ticks the
+  same was checked for this commit's code one push of `main` earlier (100 of 100), and on this
+  `main` for the code of the next commit.
+
+### What was checked, and by whom
+
+- **Toys beside a reference.** `tools/relax_toy_proof.py` reads toy formulas and writes the proof in
+  Python, every proof through VeriPB.
+  The pass's unit tests and `tests/structrelax.rs` hold the pass to the same numbers on the same
+  toys, with every refutation through the proof gate, under work limits swept unit by unit and
+  under real memory limits a megabyte apart.
+- **The real formulas.** The five refutations through `tools/proof_gate.py`, on
+  the measured build and again on the committed one; in the harness runs, every answer.
+- **The orchestrator's independent re-check** (not by the agent that built the pass; script
+  `log/nextsteps-2026-12-23/relax_recheck.py`). 10,000 tampered copies of four small `Break` files
+  (one to three edits a copy: a clause deleted, a literal flipped, a unit clause or a random clause
+  of two literals added, the budget's unit clause moved to another auxiliary variable), each run
+  three ways to the end: the stock path, with the pass, and with the pass and its clauses for the
+  search. On the build of 2026-12-23 (j162): no two answers differ, every proof passes the gate,
+  every model fits; the pass refutes 3,234 copies and the plain solver agrees on every one.
+  It found one fault of the reading, which this commit has fixed: a unit clause inside the
+  cardinality network was read as a second budget, of 0, over three rows whose cover needs four
+  sets; rows less sets was stored as 0 and the budget of 0 was reported as equal to the bound.
+  Since then a cover of more sets than rows is no bound (step 5).
+  The same 10,000 copies run again on the measured build (j163; all 10,000): no problem, no
+  `check-failed`; seed by seed, the only two rows that differ from the run on j162 are those two
+  copies.
+- **Codex** (GPT-6-Astra, maximum effort) reviewed every commit of the work branch; three rounds on
+  the pass (round 1: the work that the proof writer's two runs repeat was not paid for, and the
+  reference wrote lemmas for counts above the root's; round 2: the writing run did not look at the
+  stop flag; round 3: nothing), two on the clauses for the search (round 1: the copy into the
+  stage's list could not be refused under a memory limit; round 2: nothing), one on the fix after
+  the re-check (nothing), and a last one on the two commits with these documents, whose verdict is
+  in the commit messages and the beads.
+
+### What was expected and what came out
+
+The expectations for the runs on the clock were written down before any of them ran
+(`log/breakpass-2026-12-23/EXPECT-phase2.md`). Where the results differ:
+
+- The three large refutations were expected in under 3 s each; two of them take 3.3 and 3.8 to
+  3.9 s in a 12-job run (the passes in front of this one do 150M ticks first).
+- `Break_20_72` was expected to be solved in about 1,100 s at every seed; it is solved at seed 0
+  only, in both arms. So the solved runs are 25 and 34 of 36, not 27 and 36.
+- The pass's work on the large formulas was expected to be 1.0M to 3.5M ticks, most of it the
+  exclusions and the check. It is 1.7M to 4.4M, and most of it is the proof and the budget's number
+  (the earlier numbers were of the first build, which did not yet pay for the work that the proof
+  writer's two runs repeat).
+
+As expected: the statuses of all sixteen formulas, the census (the same statuses as the first
+census, taken with the first build, on every formula), the same search wherever nothing is found,
+and the off check.
+
+### Limits of the reading, and what was not checked
+
+Each of these is a formula the pass says `none` or `loose` to; none can make it claim something false.
+
+- A budget that does not end in a unit clause on its output.
+- A budget that is not a tree of mergers: a group of three or more parts of which one is a group
+  itself, or a group of more than six single inputs with no group below it.
+- A relaxation literal whose negation is also defined by the same pair (then it is the output of an
+  XOR gate and nothing is relaxed).
+- Rows that are not a whole chain or its equal halves, thirds or quarters; more than 1,024 rows.
+
+Not checked: the pass reads one family, and the five other formulas where it reads a budget give it
+nothing, so its reach on formulas it was not written for is unknown. The runs are at three seeds
+(sixteen for `Break_18_32`) and 1,800 s. The 2026
+holdout was not read.
+
+What a tick of the pass costs: the work constant of the proof writer (`WRITE`, 24 units a term) was
+fitted on a loaded machine. On a quiet core the pass takes 84 ms on `Break_unsat_18_31` without a
+proof file and 137 ms with one (51,413 lines, 4.2 MB), for 4.42M ticks either way. That is 19 to
+31 ns a tick, where a tick of the search takes about 54 ns in a loaded run: the pass's work, the
+proof's 1.69M ticks included, is charged above its time.
+
+### Rules learned
+
+- **Measure a helper solver on the certificate's question before building on it.** "Can k + 1 inputs
+  of this cardinality network be true?" took a clause-learning helper 57K to 855K conflicts; the
+  network's own structure answers it with a finite check for every group, and that check is also the
+  proof.
+- **A difference of two counts is a bound only while it is not below zero.** The bound is rows less
+  sets. Stored with a floor of 0, a cover of more sets than rows looked like a bound of 0, and a
+  budget of 0 looked equal to it. Keep "no bound" as a value of its own, and test the case where
+  the cover is larger than the rows with a toy (three rows, at most one x among them, nothing said
+  of the y: one set of the three x patterns and three sets of one y pattern each).
+- **Perturb the real target formulas, not only toys.** The toys of the pass's tests all end in one
+  unit clause; a second unit clause inside the network, which the perturbed copies had, is a second
+  budget over a part of the rows, and no toy had one.
+- **A proof writer that runs twice does its scans twice, and both are work.** The first build paid
+  for the lines it wrote and not for what the counting run and the writing run both look at; the
+  reviewer found it, and the pass's work on the largest refuted formula went from 2.9M to 4.4M
+  ticks.
+
+Names. Option `structrelax` (0), `structrelaxticks` (50,000K); `src/structrelax.rs`, `tests/structrelax.rs`,
+`tools/relax_toy_proof.py`; tables
+`benchmarks/rl/relax_break_2026-12-24.tsv` (every run on the clock; its column `run`: `r1` the
+twelve formulas beside the default),
+`relax_census_2026-12-24.tsv`, `relax_same_2026-12-24.tsv`; frozen builds
+`solver/13-j163-relax-snapshot` (measured), `13-j168-mainbase-snapshot` (the `main` the commit sits
+on) and `13-j169-relax-snapshot` (the code of the work's last commit); logs
+`log/breakpass-2026-12-23/` (not in the repository); beads `SAT-playground-d96.76` (the
+refutation), `d96.111` (what the pass does not read).
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit
