@@ -1224,12 +1224,24 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   literal keeps at most `MAX_LINKS` (8) implications of each kind, the
   first in the order of the clauses, and the second scan takes up at most
   `MAX_HITS` (4,096) clauses: fixed sizes, so nothing here grows with what
-  is found. After any change: the checks of the parts pass and of the
+  is found. (7) *A cut taken on the exchanged set is the pass's answer*:
+  when its questions run into the cut's limit, the set as read is not
+  tried again, and the pass can spend more than it does without the
+  option (`1-ZC-512-K-64`: the exchanged set's first bound question is
+  answered and a second is asked, 27.9G ticks in place of 22.5G, and
+  nothing comes of it). So "where nothing stays exchanged the work is
+  higher by `equiv_ticks`" says nothing about the formulas with an
+  exchange: those are measured on the clock, old against new, and
+  `1-ZC-512-K-65` falls only with the cut's limit raised too (the two
+  questions take 40.8G ticks; the limit as shipped is 30G). After any
+  change: the checks of the parts pass and of the
   split bound (the two entries above), `python3 tools/parts_toy_proof.py
   selftest`, `1-ZC-512-K-65` with `--structpartsequiv=1
   --structpartscutticks=60000000` and `K-67` with `--structpartsequiv=1`
   through the gate, and `census.py` and `same.py` of
-  `log/zcread-2026-12-23/` on a frozen build.
+  `log/zcread-2026-12-23/` on a frozen build (the census with the option
+  on, off, and on the build before with no word of the option:
+  `cmp_arms.py`).
 - **Input enumeration (`src/structenum.rs`, `structenum`, on by default
   since 2026-12-11, and the stock option lists give `--structenum=0`; beads
   `SAT-playground-d96.31.6` and `d96.31.15`).** With the cutting-planes

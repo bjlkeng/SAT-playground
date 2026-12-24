@@ -19443,7 +19443,8 @@ literal. On K-67 the bounds may add up to 65: the 256-side gets 33 ("at least 34
 255-side 32 ("at least 33?" no), and 33 + 32 + 1 = 66 < 67. On K-65 they may add up to 63, so
 one side has to be shown to allow at most 31, its true maximum: that question had no answer in
 an hour, and the step ends at its limit. (Counted over all 512 vertices, K-65 would need "at
-most 32" of each half, 358 s each for the helper; bead `SAT-playground-d96.94`.) K-63 and K-64
+most 32" of each half, 358 s each for the helper; bead `SAT-playground-d96.94`, built since: the
+section "An input literal counted in place of an equal literal of the encoding" below.) K-63 and K-64
 need at most 31 on both sides, and a symmetry step besides (bead `SAT-playground-d96.57`).
 
 **The census.** The stock path with the count reader and the parts pass on, the option on,
@@ -20925,6 +20926,428 @@ differ same cost cross expect table`, `read/extra.py`, `read/twin-recheck.sh`,
 track; the steps' own work in ticks). Beads: `d96.104` (this run), `d96.47`,
 `d96.48`, `d96.49`, `d96.51`, `d96.87` (the steps), `d96.91` (the harness's
 check).
+
+## An input literal counted in place of an equal literal of the encoding (2026-12-23/24; bead `SAT-playground-d96.94`; `--structpartsequiv`, off by default)
+
+**The question.** The split bound (the section "The split bound" above) refutes `1-ZC-512-K-67` and
+stops one unit short of `1-ZC-512-K-65`. The reason was named there: the count reader returns "at
+least K of x2 .. x512 and -x513", where x513 is an auxiliary variable of the file's own counter that
+says "x1 is false". Vertex 1 is then not among the counted variables, the literal -x513 lies in no
+clause the pass keeps and is counted as true, and the bound is one higher than it has to be. If the
+parts pass counts x1 in place of -x513, does K-65 fall? And can that be done in the parts pass
+alone, so that the four other steps that read the count reader's constraints get what they got
+before?
+
+**Result. With the option and the split bound's limit at 60G ticks, `1-ZC-512-K-65` is refuted in
+933 to 946 s at seeds 0, 1 and 2, with a proof the gate accepts; no solver of the 2024 competition
+answered it, and the default has no answer in 1,800 s at these seeds. With the option alone it is
+not refuted: the limit as shipped, 30G ticks, ends the second of the two questions. What the option
+alone changes is `K-67`, refuted in 168 to 186 s in place of 386 to 411 s. On the other 1,138
+formulas of the three tracks nothing stays exchanged, so no answer changes there.**
+
+**Terms.** A *cardinality constraint* says "at least `need` of these literals are true"; its
+literals are the *counted* literals. An *auxiliary variable* is a variable an encoding adds: here
+the states of the counter that the file uses to write "exactly K of x1 .. x512" in clauses. The
+*count reader* (`src/cardread.rs`) recovers cardinality constraints from such clauses. The *parts
+pass* splits the formula's other clauses into parts that share no variable and asks a *helper
+solver* (a solver of its own, no inprocessing) how many counted literals each part allows; a counted
+literal that lies in none of the clauses the pass keeps is *free* and is counted as true. The *split
+bound* cuts one large part along breadth-first layers and bounds the two sides. A clause is *RUP*
+when unit propagation proves it. *VeriPB* checks proofs written as sums of linear inequalities over
+0/1 variables: a `rup` line is a RUP clause, a `pol` line adds earlier lines up, an `e` line checks
+that a line is the constraint named. The *proof gate* (`tools/proof_gate.py`) runs VeriPB on the
+stage's file and drat-trim on the search's file.
+
+### Measured before the code
+
+1. *What the pass is given on K-65* (the frozen default, `solver/13-j152-fiveon-snapshot`; the
+   stock path with the count reader, the parts pass and the split bound, stopped before the
+   search). The constraint: "at least 65 of x2 .. x512 and -x513" and its twin "at least 447 of
+   the negations". The split leaves out one block of 31,712 variables that are not counted, the
+   counter with x1 in it, and its 1,105,599 clauses, among them the nine edges of vertex 1; -x513
+   is the one free literal; the part that is cut has 6,903 clauses and 511 counted literals, and
+   the sides have 256 and 255. The clauses that link the two variables: (x1 v x513), so -x513
+   implies x1; and (-x1 v x514), (-x513 v -x514), so x1 implies -x513 through x514, "x1 is
+   true". The counter was read back clause for clause (`log/zcread-2026-12-23/zc_encoding.py`:
+   written afresh from that description it is the file's 1,104,696 other clauses, none more and
+   none fewer): a state s(i, c) says "of x1 .. xi exactly c are true", and x513 and x514 are
+   s(1, 0) and s(1, 1).
+2. *How often a free literal occurs* (the census of the split bound,
+   `log/splitcut-2026-12-21/census-final.tsv`, column `free`; 1,146 formulas). On 27: the eight
+   1-ZC formulas (1 each), the eleven 1-ET and 1-TC formulas (2 each; separate parts, answered
+   today), three `ContextModel` formulas (1 each, one part), two break-scheduling formulas (all 20
+   literals free, no part), and one each of `arles` (243 of 397), `sted2` (342 of 420) and
+   `UR-15-10p0` (1 of 5,645), which have separate parts and are left open.
+3. *Does K-65 fall once vertex 1 is counted?* A rewritten file is no test: with x513 replaced the
+   reader reads another constraint. So the two questions the pass would ask were written as
+   files, as the helper gets them (the half's edges and the pass's own counter), and run with
+   the helper's options: "at least 33 of the 256 words of weight 5 to 9" has no model after
+   6,854,450 conflicts and 21.43G ticks; "at least 33 of the 256 words of weight 0 to 4" none
+   after 5,976,833 conflicts and 18.61G ticks (the second is the question the split bound's
+   section timed as a file: 358 s). So 32 + 32 = 64 < 65 refutes K-65, for 40.0G ticks. **That
+   is more than the split bound's limit, 30G ticks**: a question gets three quarters of what is
+   left of the limit, so the two need a limit of about 47G. Written down before any run of the
+   new code: with the option alone K-65 does not fall, and with the limit at 60G it does.
+
+### What the step does
+
+1. It runs in the parts pass, behind every set of counted literals the pass tried as read, and
+   only for a set that was not answered as separate parts and goes to the split bound. Where the
+   pass answers today nothing is looked at. With the split bound off (`--structpartscut=0`) the
+   option does nothing.
+2. For such a set with free literals, at most 64 of them, one scan of the formula's clauses
+   finds, for each free literal l: the clauses of two literals that hold l's variable and one
+   variable that is not counted (each is an implication from l or to l); and, for every variable
+   that is not counted, whether it has a clause whose other variables are all counted and lie in
+   kept clauses (a clause of the input's own, like an edge of vertex 1).
+3. A second scan is made only when a free literal has such implications and no candidate yet:
+   it follows one more clause of two literals between two variables that are not counted (x1
+   implies x514, and x514 implies -x513).
+4. An input literal x is taken for l when l implies x by one clause or a chain of two, x has a
+   clause of the kind of step 2, and, when the pass also uses the twin constraint over the
+   negated literals, x implies l the same way. Each x is taken once.
+5. x is counted in l's place, in the pass's own copy of the constraint. What the count reader
+   returned is not changed, so the count engine, the demand check with its clique covers and the
+   cutting-planes pass get the constraint as read.
+6. The split bound then looks for its cut on the set with the exchanged literals: the split
+   (x's clauses are kept now, since all their variables are counted), the part with the most
+   clauses, the layers. When a cut is taken the pass goes on with it as for any set: the
+   questions, the sum.
+7. When that look gives no cut, the exchange is undone: the set as read gets its own look for a
+   cut, exactly as without the option, and the work of the look that failed is the option's own
+   (the pass's line then says `equiv=back`). An exchange can lose a cut: the input's clauses join
+   the part, the breadth-first layers change, and a part that was cut into two even sides can
+   come out with one side that holds nearly everything (the toy `star16-10` below).
+8. With a proof file, a refutation writes the exchanged constraint into the stage's VeriPB file
+   before it is used: for each exchange the clause "l implies x" as a `rup` line, one `pol` line
+   that adds those clauses to the reader's constraint (l and its negation cancel, and x is
+   left), and an `e` line that checks the sum to be "at least `need` of the exchanged literals".
+   For the twin constraint the link is "x implies l".
+9. The option has a work limit of its own (`structpartsequivticks`, 400M ticks). The scans are
+   charged before they are made, a look for a cut that is undone is charged to it too (when that
+   look does not fit what is left of the limit, the exchange is undone as well,
+   `equiv=cut-limit`), and what the option charged is given to the pass on top of its limit. So
+   where no literal is exchanged, and where an exchange is undone, the pass does exactly what it
+   does without the option, and the run's work is higher by the option's own work, the
+   `equiv_ticks` field of the pass's line.
+
+### A toy, by hand
+
+Four vertices on a path, a - b - c - d: the clauses (-a v -b), (-b v -c), (-c v -d). An auxiliary
+variable s with (a v s) and (-a v -s), so s is "a is false". The constraint as the reader returns
+it: "at least 3 of -s, b, c, d". (No three vertices of the path are free of an edge, so the formula
+has no model.)
+
+| Step | As read: -s, b, c, d | With a counted in place of -s |
+|---|---|---|
+| clauses kept | (-b v -c), (-c v -d); the three clauses that hold a are left out with the encoding, since a is not counted | all three edges; (a v s), (-a v -s) are left out |
+| free literals | -s: it is in no kept clause, so it counts as true | none |
+| the part | the path b - c - d | the path a - b - c - d |
+| cut in the middle | {b} and {c, d}: at most 1 and at most 1 | {a, b} and {c, d}: at most 1 and at most 1 |
+| the bound | 1 + 1 + 1 (the free literal) = 3 | 1 + 1 = 2 |
+| against "at least 3" | 3 is not less than 3: nothing | 2 < 3: no model |
+
+The exchange. -s implies a, by the clause (a v s). a implies -s, by (-a v -s). And a has a clause
+whose other variables are all counted and kept: (-a v -b). The proof's three lines: `rup` s + a >= 1
+(the clause (a v s) itself); `pol`: the reader's ~s + b + c + d >= 3 plus that line gives ~s + s + a
++ b + c + d >= 4, and since ~s + s = 1 this is a + b + c + d >= 3; `e`: that line is "at least 3 of
+a, b, c, d". The split bound's own proof follows, as in its section. (The pass looks only at
+constraints over 8 or more literals, so it would not run on this toy; its tests use paths of 16 to
+64 vertices behind the counter of the 1-ZC files, `tests/structparts.rs`.)
+
+**A second toy, where the exchange loses the cut** (`star16-10`, the test
+`an_exchange_that_loses_the_cut_is_undone`). Vertex x1 has an edge to every vertex of the path x2 -
+x3 - .. - x16, and the file's counter says "exactly 10 of x1 .. x16". An independent set of this
+graph is x1 alone or a set of the path, at most 8 vertices, so there is no model.
+
+| | As read: x1 counted through the counter's first state | With x1 counted |
+|---|---|---|
+| clauses kept | the 14 edges of the path; the 15 edges of x1 are left out with the counter | all 29 edges |
+| the part | the path of 15 | the path and x1, which is next to every vertex |
+| breadth-first layers | 15, one vertex a layer | at most three, since x1 is next to every vertex: the start, then x1 and the start's neighbours, then all the rest |
+| a cut | in the middle: 1 clause across, sides of 7 and 8 | none: at every boundary x1's edges go across (12 of the 29 clauses or more, where an eighth is allowed) or a side is too small |
+| the bound | 4 + 4 and the free literal: 9 < 10, no model (4 questions, 9 conflicts of the helper) | no bound |
+
+So with the exchange kept the pass would say nothing on a formula it refutes without the option. The
+exchange is undone, the set as read gets its cut, and the formula is refuted as before: the pass's
+line is the line without the option (`equiv=back`, the work higher by the option's own), and the
+three proof files are the same byte for byte.
+
+### What was done, in order
+
+1. The three measurements above, on the frozen default, before any code.
+2. The proof on toys through VeriPB and the gate, before solver code (`tools/parts_toy_proof.py`,
+   `prove_swap`): a path of 16 counted through -x17 under "at least 9" is refuted and both proof
+   files pass; the same path under "at least 8" is left open (it has a model); and an exchange
+   for a literal that is not implied is rejected by VeriPB.
+3. The step in `src/structparts.rs` (`equal_inputs`, `write_swaps`, `cut_look`), two options,
+   and tests: 9 unit tests of the look and of the three proof lines (22 in the module) and 10
+   integration tests (39 in the file: the 1-ZC counter written in Rust and checked to mean
+   "exactly K"; paths of 16, 24 and 40 refuted with the gate; a formula with a model kept; the
+   negated direction; the same search where nothing is exchanged; off by default and without the
+   split bound; a sweep of the look's limit; 60 random formulas against the plain answer; real
+   memory limits a megabyte apart; the exchange that loses the cut).
+4. A first trial on K-65 and K-67, with proofs, through the gate. It showed two things that
+   changed the code. On the second toy above the first version lost a cut the default takes:
+   the undo of step 7 was built. And on the two 1-ZC-1024 formulas the option's limit, 100M
+   ticks then, ended between the scans and the look for a cut: the limit is 400M now.
+5. The eight targets at seeds 0, 1 and 2 beside the frozen default (1,800 s, 16 GB, every answer
+   checked); `K-65` with the split bound's limit at 60G ticks, with the option at three seeds
+   and without it at one; the pass alone with 30G and with 60G on the formulas where its
+   questions are not answered; the fifteen formulas where the parts pass finds separate parts;
+   the census of the 1,146 formulas; the same-search checks.
+
+### Results
+
+**The eight targets.** The frozen default beside the new build with `--structpartsequiv=1`; seeds 0,
+1 and 2; 1,800 s; 16 GB; one run a core, the core's second hardware thread idle; every answer
+checked by the harness (the proof gate for a refutation, the model against every clause). "As read"
+is the pass in the default's runs, "exchanged" the pass with the option; the pass does the same at
+every seed, because its helper solver takes no seed.
+
+| Formula (2024) | The frozen default, seeds 0, 1, 2 | With the option, seeds 0, 1, 2 | Conflicts of the search | The pass, as read | The pass, exchanged |
+|---|---|---|---|---|---|
+| `1-ZC-512-K-65` | no answer | no answer | 8.4M to 10.1M, and 9.9M to 11.7M | sides of 256 and 255; "at most 32" proved of the side of 256, the question to the side of 255 ("at least 32?") at the limit after 27.89G ticks | sides of 256 and 256; "at most 32" proved of one half, the other half's question ("at least 33?") at the limit after 27.90G ticks |
+| `1-ZC-512-K-67` | refuted in 411, 410, 386 s | refuted in 168, 168, 186 s | none in either | 33 + 32 and the free literal: 66 < 67; 6.30M conflicts of the helper, 18.25G ticks | 33 + 33 = 66 < 67; 3.09M conflicts of the helper, 7.96G ticks |
+| `1-ZC-512-K-64` | no answer | no answer | 8.9M to 10.1M, and 8.7M to 9.9M | sides of 256 and 255; the first bound question at the limit after 22.53G ticks | sides of 256 and 256; "at most 32" proved of one half, the other half's question ("at least 32?") at the limit after 27.90G ticks |
+| `1-ZC-512-K-63` | no answer | no answer | 8.7M to 8.9M, and 9.4M to 9.7M | the first bound question at the limit after 22.53G ticks | the same question at the limit after 22.54G ticks |
+| `1-ZC-512-K-61` | a model in 413, 462, 591 s | a model in 426, 526, 678 s | 2,154,757, 2,909,400 and 4,043,154 in both arms | open: the sides' models reach 61 (93M ticks) | open (98M ticks) |
+| `1-ZC-512-K-60` | a model in 515, 719, 702 s | a model in 490, 727, 714 s | 2,887,972, 4,480,181 and 4,757,615 in both arms | open: the sides' models reach 60 (53M ticks) | open (96M ticks) |
+| `1-ZC-1024-K-116` | no answer | no answer | 1.6M to 2.2M, and 2.1M to 2.9M | sides of 386 and 637; the first bound question at the limit after 22.70G ticks | sides of 386 and 638; the same question at the limit after 22.74G ticks |
+| `1-ZC-1024-K-117` | no answer | no answer | 2.0M to 2.1M, and 2.2M to 2.6M | as for `K-116`: 22.70G ticks | as for `K-116`: 22.74G ticks |
+
+The six refutations of `K-67` went through the gate and the twelve models were verified, all within
+the harness's limit for a check (3,600 s). Where the pass answers nothing the search is the
+default's: on `K-60` and `K-61` the two arms make the same number of conflicts at every seed, and
+the work differs by what the pass's questions cost more or less on the exchanged sides (43.2M ticks
+more on `K-60`, 5.3M more on `K-61`). The seconds of those six pairs differ by 5% less to 15% more
+for the same search: the two arms ran on two cores at different hours of a machine that other runs
+shared. Started at the same moment on four neighbouring cores (`pair61.sh`), the frozen default and
+the new build with the option take the same time on `K-61`: 457.5 and 453.2 s at seed 1, 585.6 and
+585.6 s at seed 2, with the same conflicts and both models verified.
+
+On `K-67` the bound is the same, 66, and it is reached in another way. As read, the 256-side is
+asked "at least 34?" and the 255-side "at least 33?", and the free literal is the last unit.
+Exchanged, both sides have 256 vertices and both are asked "at least 34?"; the helper refutes the
+two in 3.09M conflicts where the two as read take 6.30M. (As files, each "at least 34 of 256?" takes
+about 3.9G ticks.)
+
+**`K-65` with the split bound's limit at 60G ticks** (`--structpartscutticks=60000000`; outside the
+harness, whose checker has 3,600 s; the same core rule):
+
+| Run | Answer | Seconds | The pass |
+|---|---|---|---|
+| the option and 60G, seeds 0, 1, 2 | refuted | 933, 946, 946 | sides of 256 and 256; "at most 32" proved of each: 64 < 65; 4 questions, 12.83M conflicts of the helper, 40.82G ticks; no conflict in the search |
+| 60G without the option, seed 0 (the control) | no answer | 1,800 (the limit) | sides of 256 and 255; "at most 32" proved of the side of 256; the question to the side of 255, "at least 32?", at the limit after 50.39G ticks (4 questions, 15.66M conflicts of the helper) |
+
+The proof is 1.26 GB of DRAT and 85 MB of VeriPB. The gate accepted it in 7,389 s (the trial run of
+the first version of the code, `log/zcread-2026-12-23/phase1.txt`), and the three clock runs of the
+final build wrote the same three files byte for byte (sha256, `proofs-gated.sha256`, `clock.txt`).
+The two questions that decide the formula are "at least 33 of the 256 words of weight 5 to 9?" and
+"at least 33 of the 256 words of weight 0 to 4?": no, twice. With 30G the first is answered and the
+second gets three quarters of what is left, which is not enough.
+
+**What a limit of 60G costs where the questions are not answered** (the pass alone with the option,
+stopped before the search, seed 0; one run a core, the second hardware thread idle; the seconds are
+the whole process up to the search, of which reading the formula and the stage's other passes are 14
+to 16 s on the 1-ZC-512 formulas and 39 s on the 1-ZC-1024 pair):
+
+| Formula | 30G, as shipped | 60G | How the pass ends with 60G |
+|---|---|---|---|
+| `1-ZC-512-K-65` | 605 s; at the limit after 27.90G ticks | 933 to 946 s, the whole run | refuted: 40.82G ticks |
+| `1-ZC-512-K-64` | 610 s; at the limit after 27.90G ticks (with the option off: 521 s, 22.53G) | 1,129 s | at the limit after 50.40G ticks; 4 questions, 15.56M conflicts of the helper |
+| `1-ZC-512-K-63` | 518 s; 22.54G ticks | 1,090 s | at the limit after 45.04G ticks; 3 questions, 12.90M conflicts |
+| `1-ZC-1024-K-116` | 520 s; 22.74G ticks | 1,217 s | at the limit after 45.24G ticks; 3 questions, 8.81M conflicts |
+| `1-ZC-1024-K-117` | 524 s; 22.74G ticks | 1,160 s | at the limit after 45.24G ticks; 3 questions, 8.81M conflicts |
+
+So with 60G the four formulas that stay open lose 519 to 697 s more of the run to the pass (1,090 to
+1,217 s in place of 518 to 610 s). None of the four is solved by either arm in 1,800 s at any of the
+three seeds.
+
+**The fifteen formulas where the parts pass finds separate parts.** With the option on, the twelve
+it answers keep their answers: ten refutations through the gate and two models verified
+(`1-TC-256-K-63`, `1-ET-512-K-96`). The three it leaves open (`arles_thres10_p20_r4514`,
+`sted2_0x0_n219-342`, `UR-15-10p0`) print the same line of the pass and do the same work with the
+option off and on, to 2,000 conflicts. No look is made on any of the fifteen: the step runs only for
+a set that goes to the split bound. With the binary's defaults (the option off) the five hard `1-ET`
+formulas of the parts pass's own check give four proofs through the gate and the model of `K-96`, on
+the new build.
+
+**The census of the 1,146 formulas.** The stock path with the count reader, the parts pass, the
+split bound and the option on, stopped before the search, the cut's limit at 1M ticks (so that the
+look is read and not the cut's questions; `log/zcread-2026-12-23/census.py`):
+
+| Outcome with the option on | Formulas |
+|---|---:|
+| the stage does not run (more than 10M clauses, or no room; `17.normalised` dies while it is read, as in every run under 16 GB) | 130 |
+| no constraint worth a look: the parts pass does no work | 864 |
+| the parts pass works and the option looks at nothing | 138 |
+| the option looks and exchanges nothing | 6 |
+| a literal exchanged, and the split bound's cut taken on the exchanged set | 8 |
+| all | 1,146 |
+
+The eight with an exchange are the eight 1-ZC formulas of 2024: one free literal each, one input
+found for it (x1), sides of 256 and 256 on the six 1-ZC-512 formulas (255 and 256 as read) and of
+386 and 638 on the two 1-ZC-1024 (386 and 637). The six without one: on the five `ContextModel`
+formulas of 2023 the free literal has clauses of two literals to variables that are not counted, and
+none of those has a clause of its own among the kept counted variables; on `anbul-dated-5-15-u`
+3,164 literals are free, more than the 64 the step looks at, and it does no work. Among the 138 are
+the sixteen other formulas with a free literal: the eleven `1-ET` and `1-TC` formulas the parts pass
+answers as separate parts, the three it leaves open, and two break-scheduling formulas with no part
+to cut; no look is made there. (That is 30 formulas with a free literal where the count before the
+code was 27: the pass's line gives the free literals of the first set of counted literals it tried,
+and on two of the five `ContextModel` formulas and on `anbul-dated-5-15-u` they are in the second
+set.) The 48 models of this census (two built by the parts pass, 46 found by the solver before its
+first conflict) were checked against their formulas.
+
+**Cost.** The option does work of its own on 13 of the 1,146 formulas: the two scans, 0.7M to 42.0M
+ticks, 6.5M in the middle, 134M in all (the 1-ZC-1024 pair 41M and 42M each, the six 1-ZC-512 6.4M
+to 7.6M, the five `ContextModel` 0.7M to 2.5M). In processor seconds (`seconds.py`: each of the 14
+formulas three times with the option off and three times on, in turn, on a core whose second
+hardware thread is idle) the option's own work is 0.01 s in the middle and 0.08 s at the most (the
+1-ZC-1024 pair) when the stage runs alone; with the binary's defaults, stopped before the search,
+the difference (0.37 s less to 0.87 s more) is inside what three runs of one arm differ by (up to
+1.17 s). On the other 1,133 it does no work (on `anbul-dated-5-15-u` it counts the free literals of
+the set and stops). Where the exchange is kept, what the pass does afterwards is the split bound's
+work on another set, and it can be less or more: 10.3G ticks less on `K-67`; 43M more on `K-60`; and
+5.4G more on `K-64`, where the exchanged set's first bound question is answered ("at most 32" of one
+half) and a second is asked before the limit ends the pass, while as read the first question is the
+one that runs out. On the clock that is 89 s on `K-64` (the pass alone: 610 s with the option, 521 s
+without).
+
+**The same search.** The binary's defaults with the option off and on, both to 2,000 conflicts, the
+cut's limit at 1M ticks in both (`same.py`), on the 14 formulas where the option looks: **14 of 14
+the same**: every field of the work-clock line is equal but `ticks` and `work`, and those differ by
+the difference of the pass's two lines exactly. On the six where nothing is exchanged that
+difference is the option's own work and the pass's line is the line without the option. On the
+clock, with the limits as shipped, the six runs of `K-60` and `K-61` make the same conflicts in both
+arms. For the other 1,132 formulas the census was run with the option off too, on the 138 where the
+parts pass does any work (and on `17.normalised`, which dies while it is read): the row with the
+option is the row without it in every field. On the remaining 993 the parts pass does no work in the
+census with the option on (864), or the stage does not run (129).
+
+**Off means off.** Four comparisons of the new build with the option off against the frozen default,
+the build before (`solver/13-j152-fiveon-snapshot`). (1) `tools/as_baseline.py` on the 100 medium
+formulas of 2025 under 2G ticks of work, no option: 100 of 100 identical in every exact field (the
+answer, the work-clock line, the counters, the output, the model, the sizes and hashes of the proof
+files); the stock path 9 of 9. (2) The parts pass's own line in the census's run, on the 152
+formulas where the pass does any work and on `17.normalised`: 153 of 153 identical in every field
+(`cmp-j183off-j152.txt`). (3) The parts pass's own check after a change
+(`log/splitcut-2026-12-21/same3.py`, three runs a formula to 2,000 conflicts on its 262 formulas:
+the new build with `--structparts=0`, the new build, the frozen default): **262 of 262.** The new
+build with its defaults prints the frozen default's work-clock line and the frozen default's line of
+the pass in every field, with the same answer and exit code, on all 262. Against the run with the
+pass off, 261 have the same search with the work higher by the pass's own work exactly, and one is
+answered by the pass (`K-67`, refuted by both builds). No run was cut by the wall limit (2,400 s).
+(4) The whole test suite, 776 tests, and the five hard `1-ET` formulas with the binary's defaults:
+four proofs through the gate, the model of `K-96` verified.
+
+### What it means
+
+The measurement behind the bead holds. The parts pass was one unit short on `K-65` because the
+reader's constraint counts an auxiliary literal for vertex 1, and with the input counted the pass's
+own argument refutes the formula: two halves of 256 vertices, at most 32 of each, and 64 is less
+than 65. No solver of the 2024 competition answered `K-65` (14 sequential and 9 parallel solvers in
+`benchmarks/rl/track_2024.tsv`; the benchmark database lists its answer as unknown), and our default
+has no answer in 1,800 s at three seeds. The step is small: it changes which literal the pass
+counts, by a line of the proof, and leaves the reader and its four other users alone.
+
+It is not enough by itself. The two questions take 40.8G ticks together and the split bound stops at
+30G, so the refutation needs two things, the option and a limit of about 47G or more. The second has
+a price: where the questions are not answered the pass then spends about twice as long before the
+search starts (1,090 to 1,217 s in place of 518 to 610 s on `K-63`, `K-64` and the two 1-ZC-1024
+formulas). With the option alone, what changes on the three tracks is one formula's time: `K-67` in
+168 to 186 s in place of 386 to 411 s.
+
+For the owner's two hypotheses about the formulas still unsolved (a stronger theory, or better
+search and technique), this is the structure map's finding once more: the argument was there, and
+the reader handed it the wrong literal. Nothing new was needed for `K-65` but the unit of slack the
+reader had taken away. It says nothing about `K-63` and `K-64`: with vertex 1 counted they still
+need "at most 31" of a half, which is the half's true maximum and the helper's hardest question, and
+a symmetry step besides (bead `SAT-playground-d96.57`).
+
+**Two decisions for the owner; neither is taken here.** (1) The option on by default: its own work
+is at most 42M ticks on 13 formulas, it changes no answer on the three tracks, it makes `K-67` more
+than twice as fast, and it makes the pass 89 s longer on `K-64`, which stays unsolved. (2) The split
+bound's limit from 30G to 60G ticks (`structpartscutticks`): with (1) it gains `K-65`, one formula
+of the 2024 track, in about 940 s, with a proof whose check takes two hours; it costs 9 to 12
+minutes more on the four formulas where the cut's questions are not answered, which no arm solves in
+1,800 s. Without (1) a larger limit gains nothing: with 60G and no option (one run, seed 0) the pass
+proves "at most 32" of the side of 256, its question to the side of 255, "at least 32?", runs to the
+limit after 50.39G ticks, and the run has no answer in 1,800 s. Recommended: the two together or
+neither. Together they gain one formula that nobody answered and lose none on the three tracks; (1)
+alone is a speed-up of one formula. What stays a risk with (2) is a formula we have not seen whose
+cut is taken and whose questions are not answered: the pass then takes up to 20 minutes of the run
+in place of 10. A flip of (1) follows the default-flip checklist (`--structpartsequiv=0` in every
+stock option list); the proof of `K-65` needs a checker limit of more than two hours, or it is
+counted as not finished.
+
+### Caveats
+
+1. **K-65 needs the option and a larger limit of the split bound.** The option alone leaves the
+   limit at 30G ticks, and the two questions need about 40G (a question gets three quarters of
+   what is left, so a limit of about 47G is the least that works; 60G was run). No limit is
+   changed here. A limit of 60G doubles the time the pass can spend where its questions are not
+   answered: on K-64, K-63 and the two 1-ZC-1024 formulas it is 1,090 to 1,217 s in place of 518
+   to 610 s, and all four are unsolved by the default.
+2. **One generator.** A literal is exchanged on eight of the 1,146 formulas, the 1-ZC ones, and
+   the step answers one of them that the default does not. The rule is stated without the
+   generator (a free literal, an input that is equal to it by clauses of two literals, an input
+   clause among the kept variables), but nothing else on the three tracks has that shape.
+3. **The input's own clause is a strict test.** On the five `ContextModel` formulas the free
+   literal has implications to variables that are not counted, and none of those has a clause
+   whose other variables are all counted and kept: nothing is exchanged. A wider rule was not
+   tried (bead `SAT-playground-d96.112`).
+4. **Only before the split bound.** A set that is answered as separate parts keeps its literals
+   as read: the eleven `1-ET` and `1-TC` formulas have two free literals each and are answered
+   today, so nothing was built for them (the same bead).
+5. **A cut taken on the exchanged set ends the pass.** When its questions then run into the
+   limit, the set as read is not tried again. With the same cut the exchanged bound can only be
+   the smaller one (the side that gains the input allows at most one more, and the free
+   literal's unit is gone), but the exchange moves the cut, and a question can be harder for
+   the helper. On the eight formulas with an exchange the pass answers what it answers as read
+   (K-67), and the tests' 60 random formulas keep their answers. The pass can also spend more:
+   on K-64 the exchanged set's first bound question is answered and a second is asked, 27.9G
+   ticks in place of 22.5G (610 s in place of 521 s), and nothing comes of it.
+6. **The proof of K-65 is large**: 1.26 GB of DRAT and 85 MB of VeriPB. The gate took 7,389 s
+   on a shared core, more than the 3,600 s the harness gives its checker, so in a harness run
+   the answer would be counted as "not finished by the checker". The three clock runs were
+   therefore made outside the harness and their proof files compared by hash with the files the
+   gate accepted.
+7. **The seed.** The helper solver has fixed options and takes no seed, so the pass does the
+   same work and writes the same proof at every seed; the three seeds differ in the time only,
+   and in the search where the pass answers nothing.
+8. The other four steps that read the count reader's constraints (the count engine, the demand
+   check, its clique covers, the cutting-planes pass) still get "-x513" and not "x1". Whether
+   any of them would gain from the input literal was not measured.
+9. Without a proof file the refutation is the helper's word, as for every answer of the parts
+   pass.
+10. The 2026 holdout was not read.
+
+Options: `structpartsequiv` (0), `structpartsequivticks` (400,000K). Code: `src/structparts.rs`
+(`equal_inputs`, `write_swaps`, `cut_look`, `EquivLimit`), the call in `src/structure.rs`; tests in
+`tests/structparts.rs` and in the module; the toy proof in `tools/parts_toy_proof.py` (`prove_swap`,
+in its selftest). CONVENTIONS: "An input literal counted in place of an equal literal of the
+encoding". Bead `SAT-playground-d96.94`; not built, bead `SAT-playground-d96.112`. Commit `e9d0f4e`
+holds the code, the tests, the tool and the CONVENTIONS entry. Frozen builds:
+`solver/13-j152-fiveon-snapshot` (the default, the build before), `solver/13-j183-zcread-snapshot`
+(the committed code, sha256 5e950664...; every number of this section but the gate's verdicts on the
+proofs of `K-65` and `K-67` in 7,389 s and 884 s, which were made on the files of a trial build of
+the first version, `log/zcread-2026-12-23/bin/try1`; the final build's clock runs of `K-65` wrote
+the same files, and its proofs of `K-67` went through the harness's gate),
+`solver/13-j181-zcread-snapshot` (the first version, without the undo) and
+`solver/13-j182-zcread-snapshot` (with the undo, the option's limit at 100M: its census showed the
+limit ending between the scans and the look on the 1-ZC-1024 pair). Scripts and raw output in
+`log/zcread-2026-12-23/` (not in the repository): `STATE.md`, `zc_encoding.py`, `census.py`,
+`cmp_arms.py`, `same.py`, `same3.py`, `tables.py`, `seconds.py`, `p2.sh`, `clock1.sh`, `pass30.sh`,
+`pair61.sh`, `p2tables.py`, `dispatch.sh`, `assemble.py`, `clock.txt`, `phase1.txt`,
+`proofs-gated.sha256`, the census tables `census-j183-equiv.tsv`, `census-j183-work-off.tsv`,
+`census-j152-work-none.tsv`, and the harness folders `log/abtest-zcread-suite-*`. Tables in the
+repository: `benchmarks/rl/structpartsequiv_census_2026-12-24.tsv` (the census with the option on:
+one row a formula, the fields of the pass's line) and
+`benchmarks/rl/structpartsequiv_runs_2026-12-24.tsv` (one row a run on the clock: 48 in the harness,
+18 outside it; the build, the options, the answer, the seconds, the search's conflicts, the work,
+the check and the pass's line).
 
 ## The tensor rank pass: a rank bound for a table of bits written as a sum of products (2026-12-23/24; bead `SAT-playground-d96.53`; `--structtensor`, off by default)
 
