@@ -53,8 +53,6 @@ instance time versus the saved-phase reference unless otherwise noted.
 | Instance | Before | After | Delta | Candidate | Category |
 |---|---:|---:|---:|---|---|
 | `544707209399nw.shuffled-as.sat03-1671` | SAT `80.630s` | SAT `40.600s` | `-40.030s` | conservative | restart/phase-policy |
-| `feistel_b64_k32_r22` | SAT `51.725s` | SAT `51.626s` | `-0.099s` | default profile vs 1.6 | benchmark-noise |
-| `feistel_b64_k52_r17` | SAT `23.249s` | SAT `23.176s` | `-0.073s` | default profile vs 1.6 | benchmark-noise |
 | `557d7d4db5399188f62bc39598c6d868-mp1-Nb7T46` | SAT `41.827s` | SAT `41.767s` | `-0.060s` | default profile vs 1.6 | benchmark-noise |
 | `random_v355_s3` | SAT `23.321s` | SAT `23.272s` | `-0.049s` | default profile vs 1.6 | benchmark-noise |
 | `random_v285_s2` | UNSAT `8.738s` | UNSAT `8.724s` | `-0.014s` | default profile vs 1.6 | benchmark-noise |

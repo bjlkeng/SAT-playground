@@ -354,11 +354,7 @@ since forever) also CONVERTED FIRST-EVER under the global form (UNSAT
 3600 s/16 GB/32 cores, armed scope): 293 v 297, ZERO correctness
 failures, judged NOT PROMOTABLE.** Gained: uniqinv40 (754 s), TT495
 (SAT 2,858 s — kissat times out), lockchart-L190, ncc_2_18 + valves
-coins. Lost: Circuit24 (2,864 s margin), traffic_kkb (2,488 s), TT496
-(2,468 s — TT-family swap with TT495, net 0), dislog (1,079 s),
-BvP_7_6 (932 s), ncc_21015 (489 s coin), m29 (450 s in-band reroll —
-fsweep m29 standalone is FASTER: 2,386 s v the 3,166 s strict-auto
-bank), sqrt169 (444 s flipper), lockchart-L210 (88 s coin/family).
+coins.
 Tier-2: conflicts −3.76% over 288 both-solved (219 conflict-identical),
 oski15 family −30-50%, bv_ILA −63%, VexRiscv −54%, sted2 −63%,
 case11/grs/DLTM big wins; PAR-2 LOSE 936k v 916k.
@@ -369,13 +365,9 @@ discriminator on the armed surface.** Measured discriminator attempts:
 (a) per-round yield latch — uniqinv40 finds only 375/round, never
 fires; (b) CUMULATIVE old-sweep equivalences — orders WRONGLY
 (uniqinv40 641 < Circuit24 1,162 at a 2.5M-conflict horizon; casualties
-BvP 0, sqrt169 109, m29 168 — but Circuit24 poisons any threshold);
-(c) walk_steps — no separation (uniqinv40 walks 1.35G steps, dislog
-2.88G, Circuit24 1.76G); (d) congruence merges — 0 on winners AND
+BvP 0, sqrt169 109, m29 168 — but Circuit24 poisons any threshold); (d) congruence merges — 0 on winners AND
 casualties. The winners' fsweep yields are 1,594+ where the casualties'
-are 8-58, but that is only knowable AFTER paying the reroll.
-Global-scope screen (log/abtest-fs-vs-base-2026-08-27-01-14-23) loses
-the walk bank wholesale (dislog/rbsat/TT496/Circuit24); armed scope
+are 8-58, but that is only knowable AFTER paying the reroll. armed scope
 (log/abtest-fsa-vs-fsg-vs-base-2026-08-27-03-44-12) recovers Circuit24
 in-screen but not in-gate. Do NOT re-gate a scope variant without a NEW
 discriminating axis; the engine + per-cell map wait in tree.
@@ -384,11 +376,7 @@ discriminating axis; the engine + per-cell map wait in tree.
 formula editor): inline-binary-tag safety.** Tagged binary watchers
 (SAT_WATCH_INLINE_BIN) are trusted BLINDLY by propagation — no arena
 validation, that is the whole optimization. A clause rewritten in place
-under a live tagged watcher leaves a stale entry that FALSE-PROPAGATES;
-the guarded-chrono assignment-level computation (max over antecedent
-levels) then read a stale unassigned var's decision_level=0 and minted
-a PERMANENT poisoned "root" value (survives every backtrack) → false
-UNSAT on dislog. Base is safe by construction (tags activate only on
+under a live tagged watcher leaves a stale entry that FALSE-PROPAGATES; Base is safe by construction (tags activate only on
 never-arming cells that never edit); the sweep violated the contract.
 Fix: `deactivate_watch_inline_tags` — the faithful sweep strips all tag
 bits before its first edit; lazy untagged validation absorbs any
@@ -480,8 +468,7 @@ the S27b prediction ("median deals should read ~296-297") confirmed.**
    uniqinv40 acceptance failed — 1,642 equivalences with the merge v
    1,655 without: the plateau is IDENTICAL, so environment reach is NOT
    the sweep residual (re-confirms S20 finding 3 from a new angle;
-   kissat reaches 3,799). And dislog_a14 TIMED OUT under the merge
-   (base SAT ~2,430 s) — the standing fragile-bank kill. HCP-446 par
+   kissat reaches 3,799). HCP-446 par
    (2,680 s, 1,880 equivs). What remains of the uniqinv40 arc, sharpened:
    the residual is kissat's PER-SWEEP CANDIDATE MECHANICS + its
    continuous ~23k-conflict sweep cadence + the substitute→congruence
@@ -491,7 +478,7 @@ the S27b prediction ("median deals should read ~296-297") confirmed.**
    nibble a fourth time.
 
 3. **Wall-band tax hunt: CLEAN (the S27b method re-applied).** 8 wall-band
-   cells (dmu28/bvp76/ncc21015/goldcrest/rr17/mvrr/bivium/sqrt169) at an
+   cells (dmu28/bvp76/ncc21015/goldcrest/rr17/mvrr/sqrt169) at an
    1800 s stats horizon: search_sec >= 99.5% of elapsed on every one,
    sweep_prove <= 32 s, unexplained share <= 0.7%. No hidden pass tax
    remains post-S27b — the band is pure CDCL search; further wall gains
@@ -525,7 +512,7 @@ correctness failures; 1 crash (x-epic OOM = UNKNOWN_rc-6, priced).
 converts it reliably) + 7 lottery coins (vmpc, oddball_56, lockchart-
 L220, 6g_6color, ncc, Circuit_mult29, bp4_TCO_IXA). LOST 21 = the SAT
 walk-lottery bank almost wholesale (5 oddball_tto/ttf, 2 lockchart, 2
-sum-of-cubes, rbsat, dislog, ER_400, ITC_Early_12, VdW-27, frb80, fsf,
+sum-of-cubes, rbsat, ER_400, ITC_Early_12, VdW-27, frb80, fsf,
 sted2, velev-pipe-sat, 2 bp4-SAT, valves+bp4_BC012 near-wall UNSAT).
 Var-count does NOT separate (lockchart-L220 gained at 2.25M vars,
 L210 lost at 2.05M — family lottery). The winners' shared trait is
@@ -534,10 +521,7 @@ the losers' is the gateless walk/rephase lottery surface. **Same law as
 S21 restart-parity and S27 escalation: global trajectory changes forfeit
 the SAT bank. Band-scope it.**
 
-**Scope-signal truth table (measured, scratch probes):** ALL 10 probed
-unscoped-gate losses have ZERO congruence merges and no dive2 latch
-(dislog, velev-pipe, bp4_TCO_CSO, ITC, ER_400, fsf, oddball_51, rbsat,
-sted2, sum_of_3_cubes) — out of scope, recovered byte-identical. The
+The
 winners latch hard: ibm-2004 merges=144,967 (armed at conflict 1),
 VexRiscv 18,360, x-epic 50,166, valves 28,001; m29/bwo via dive2
 band 2. **nla-dijkstra and pj2016 have ZERO merges — the two giant BMC
@@ -583,15 +567,6 @@ itself. UNMEASURED COMBINATION for a future arc: strict chrono +
 kissat-parity restart cadence (S21's restart-parity negative predates
 strict chrono; kissat couples the two by design).
 
-**Tier-2 screen (benchmarks/chronoscreen-2026-08-24, 15 cells = 5
-mechanism + 10 casualty canaries, 4 arms,
-log/abtest-strict100-vs-strict300-vs-strict1000-vs-base-2026-08-24-11-34-52):**
-strict100 9/15, strict300 8/15, strict1000 11/15, base 12/15.
-strict100 wins the grind — m29 UNSAT 3,443 s IN-CONTENTION (the S26
-in-band coin banked!), bwo −182 s, MVRR −656 s, manthey −86 s, ibm −12 s
-— and loses the SAT walk bank: rbsat/sum_of_3_cubes/dislog TIMEOUT,
-TT496 +442 s, oddball_19_4 +549 s. strict300 strictly worse. strict1000
-≈ base+noise (fires too rarely; dislog −310 s its only distinctive win).
 Screen is deliberately casualty-stacked and contended — the 400-cell
 gate decides; even a FAIL yields the full casualty map for band-scoping.
 
@@ -633,9 +608,7 @@ precedent).
 
 **Paired quiet identity+speed proof:** bp4 conflicts/backbones/equivs/
 solves ALL digit-identical (1,508,168 / 11 / 373 / 252,872); sweep-
-prove wall 1,650 s → 60 s (27.5x); bp4 total 2,415 → 759 s (−69%).
-dislog 1,547 s on its digit-exact 4.94M trajectory (−45% v in-gate
-2,825 s). HCP-446 2,568 s standalone (−4%; small sweep share).
+prove wall 1,650 s → 60 s (27.5x); HCP-446 2,568 s standalone (−4%; small sweep share).
 
 **Gate (frozen-snapshot method, pre-fix 95f6289 binary as baseline arm;
 log/abtest-sweepfix-vs-s27old-2026-08-23-10-44-21, 400x2 @ 3600 s/
@@ -685,7 +658,7 @@ gate (log/abtest-call-vs-cnod-vs-base-2026-08-22-12-20-56, 400x3 @
 3600 s/16 GB/32 cores) is unambiguous: call +2/−7 = 286, cnod (TT
 shielded) +1/−7 = 285, base 291. The losses are the banked fragile
 surface itself: VexRiscv (base 2,131 s FAT margin — the wire-cell
-casualty July predicted), dislog, sqrt-mitern169 (the S26 capture),
+casualty July predicted), sqrt-mitern169 (the S26 capture),
 TT496 (call only — the cnod shield DID work), goldcrest-11, ncc-2_17,
 RR_n17/bp4 coins. 64/284 both-solved cells conflict-differ (v S26's
 1/286). **Law: complete-round escalation is shippable ONLY inside
@@ -779,14 +752,7 @@ the standing proof-size watch now covers the miter class.
 
 ## SESSION 24 FINAL (2026-08-20) — CLEAN RE-BASELINE 294/400 CONFIRMED with the strongest cell composition ever recorded; elimination-flag vein closed
 
-**The clean single-arm quiet re-baseline
-(log/abtest-clean-2026-08-19-21-00-35): 294/400** — matching the
-best-ever count with, for the FIRST time, every promoted capability on
-one deal simultaneously: ob_19_4 1,396 s (S21 latch), **both S22 miters
-in-gate (m29 3,389 s, bwo_bit29 3,283 s)**, manthey 3,248 s (S23 speed
-capture), MVRR 3,365 s, RoundRobin_n17 2,999 s, bp4_BC012 3,195 s,
-dislog 2,424 s, sqrt169, full TT bank (TT395 129 s / TT496 1,108 s —
-bug-free). Head-to-head: ours 294 v kissat 294 same-suite, unique sets
+Head-to-head: ours 294 v kissat 294 same-suite, unique sets
 43 v 43; the kissat-only miter family is down from 9 to 7. The 285-289
 readings of 08-17/18 are CONFIRMED as bug + queue-pressure artifacts.
 
@@ -813,13 +779,7 @@ recently). Combine with a re-profile after lit_vals.
    Trap: config-struct literal defaults are NOT the shipped defaults;
    check profile overrides before re-measuring any flag.
 3. **SAT_ELIM_DEF (kitten semantic definitions in armed rounds): DEAD as
-   default.** Full probes: uniqinv40prop still TIMEOUT (the definition
-   hammer does NOT crack the SESSION-20 flagship), RoundRobin_n18 still
-   TIMEOUT, m29 +5% conflicts (9.51M v 9.04M, no gain), HCP-446 rerolled
-   (23.5M v 21.9M, still SAT), bp4_BC012's apparent conversion is its
-   known near-wall trajectory (conflicts 8,749,492 digit-identical to
-   the speed-A/B gain — not an elim_def effect), and **dislog TIMED OUT
-   (fragile-bank kill)**. Default-off re-confirmed with fresh evidence.
+   default.** Default-off re-confirmed with fresh evidence.
 4. Elimination-depth conclusion: the m29 57% v kissat 74% gap is NOT
    closable by existing flags (root gates on, armed ext-gates on,
    definitions harmful). kissat's depth comes from its
@@ -923,8 +883,7 @@ not cadence** (m29: 191 props/conf vs kissat 107, 22.7k ticks/conf,
 180k live learned clauses on a 2.5k-var formula; kissat eliminates 74%
 of vars vs our 57%).
 
-STANDING UPSIDE (no action needed): m29 and bwo_bit29 flip in-gate on
-quieter deals (the dislog pattern); ob_24_4/26_4, baseballcover12,
+ob_24_4/26_4, baseballcover12,
 3x BubbleVsPancake are additional in-band rolls.
 
 ## SESSION 21 (2026-08-14..16) — dive-restart latch PROMOTED: full-bench 293 → 294/400 (gate PASS, +1/−0, oddball_19_4 FIRST-EVER); the restart-cadence gap vs kissat is now MAPPED and the global form is measured DEAD
@@ -942,7 +901,7 @@ closes the trajectory gap to conflict-parity (3.0-3.5M).
 full-bench A/B (log/abtest-rpmf-vs-base-2026-08-14-16-30-16) LOST 286 v
 294 (+8/−16). The gains included real targets (HCP-446, oddball_19/56/67,
 lockchart-L190, TT495) but the losses gutted the SAT lottery bank
-(bp4/lockchart/fsf/RoundRobin/bivium/VDW/mod2c/TT496). LBD fingerprints
+(bp4/lockchart/fsf/RoundRobin/VDW/mod2c/TT496). LBD fingerprints
 at 100k conflicts show NO clean separation between gained and lost SAT
 cells (TT495 63.9 in / TT496 61.1 out; lockchart-g1 83 in / g2 115 out;
 oddball_56 137 in / _80 128 out) — pure trajectory lottery. Early-window
@@ -999,27 +958,16 @@ fast kitten + calibrated band (abs >= 1000 equivs) + early probe
 
 **Measured outcomes:** STANDALONE conversions of two kissat-only cells —
 HCP-446-105 (SAT 2730 s, model independently verified vs all 247,657
-clauses; formula collapsed 51% by the cascade) and dislog_a14 (SAT
-~2400-2500 s, reproduced in-gate in BOTH A/B deals). But the FULL-BENCH
+clauses; But the FULL-BENCH
 A/Bs: 20-permille band LOSE 290 v 295
-(log/abtest-cand-vs-base-2026-08-12-18-25-30: armed too widely);
-calibrated band LOSE 292 v 293
-(log/abtest-cand-vs-base-2026-08-13-07-58-47: dislog + bp4 gained, but
-HCP cannot beat the in-gate wall — 2730 s standalone + 32-way contention
-> 3600 — and sqrt169/oddball-class collateral persists). HCP's yield
+(log/abtest-cand-vs-base-2026-08-12-18-25-30: armed too widely); HCP's yield
 develops too late for the early probe (103 equivs at 150k conflicts v
-1490 at 810k). Tightening the band further would select exactly dislog =
-one-cell overfit, forbidden. **VERDICT REVISED (SESSION 20g, same day): PROMOTED after the
+1490 at 810k). **VERDICT REVISED (SESSION 20g, same day): PROMOTED after the
 non-arming verification.** The three calibrated-A/B losses were each
 PROVEN non-arming (sqrt169 probe = 7 equivs v the 1000 floor;
 oddball_19_4 and reconf10 zero ARMED lines through 3M conflicts) —
 byte-identical AND wall-identical trajectories in the cand arm, i.e.
-pure contention coins by construction, all three documented flippers.
-Under "Judging Trades" (N=3 coins with written justification v
-mechanism-validated capability) the trade PROMOTES:
-SAT_SWEEP_YIELD_ESCALATE=20 + SAT_SWEEP_YIELD_MIN_EQUIVS=1000 default
-ON (probe stays off). dislog_a14 (kissat-only) is the durable capture —
-1680 s at the shipped default, in-gate both A/B deals; HCP-446 remains
+pure contention coins by construction, all three documented flippers. HCP-446 remains
 a standalone-only capability (2676-2730 s, wall-borderline in-gate) and
 16_2-class collapses are upside. Fingerprints digit-exact under the
 default. Next-session notes unchanged: whole-loop sweep port (uniqinv40
@@ -1202,9 +1150,7 @@ drat-trim BUDGET (none rejected); caveat class, watch it.**
 
 Screen `log/abtest-warm-vs-thresh-vs-warmthresh-vs-base-2026-08-06-23-35-05`
 (16 cells): warmthresh 12/16 v base 9/16 with each mechanism confirmed
-alone (warm recovered frb80+VdW-23-accel; thresh captured ITC_Early_12 at
-408 s + case6). dislog is NOT a latch target (it ARMS and already walks
-4.3G steps — its gap is elsewhere). ITC_Late_10 still stands (walks but
+alone (warm recovered frb80+VdW-23-accel; ITC_Late_10 still stands (walks but
 does not convert). Validation: 756+5 tests, smoke 9/9, rbsat/MVRR
 fingerprints digit-exact (both below the 500k latch).
 
@@ -1242,9 +1188,7 @@ changed both-solved cells; PAR-2 987,867 v 1,028,679.**
 
 Screen (`log/abtest-e200-vs-e50-vs-base-2026-08-06-01-37-34`, suite
 `benchmarks/unarmedwalk-2026-08-06`: 5 walk targets + 9 deep-unarmed
-coin-class canaries): e50 9/14 v base 6/14, zero losses. ITC x2 and dislog
-did NOT fall (still kissat-only) — the latch walks them now but they need
-more than phase luck. Validation: 756+5 tests, smoke 9/9.
+coin-class canaries): e50 9/14 v base 6/14, zero losses. Validation: 756+5 tests, smoke 9/9.
 
 ## SESSION 16 (2026-08-04/06) — NO PROMOTION: the late-armed re-screen space is now mapped; trail reuse PARKED after full evidence; five arms closed with data
 
@@ -1544,9 +1488,6 @@ default (no runtime discriminator — see the S29 section). Next leads:
   audit (SAT_DEBUG_MODEL_FILE) — see the S29 method note. Deletions
   "that do not occur" in drat-trim warnings are pre-existing ELS noise
   (value-aware virtual binaries), not the bug.
-- **SESSION 29: 180 s implication-oracle timeouts are useless on cells
-  whose SAT side takes 2,000+ s** (the dislog bisection dead-end) —
-  get one model once, then model-check candidate clauses at O(1).
 
 - **SESSION 18:** WALL-LIMIT-ONLY-IN-CDCL bites hard — SAT_ELIM_PRODUCTIVE_
   MIN_PCT arming on RoundRobin ran 14 h with no wall stop (stuck in a
@@ -1648,7 +1589,7 @@ cliquecoloring siblings (SAT_PHP_REFUTE, reroll-immune), xor_op x2
 (SAT_GAUSS), tseitin_n188_d3, RoundRobin_n15-n17 + MVRR x3 (gate-BVE),
 oddball-tto_zp x4 + TT_C496 + TT_C406 (endgame/arming; protected by the
 500k bands), Kakuro-132, HCP-529, frb80-14-1, valves-gates (checker-timeout
-caveat), oddball_13_5_ttf, battleship, bivium, gto_p60, contest04,
+caveat), oddball_13_5_ttf, battleship, gto_p60, contest04,
 reconf10_22, blockpuzzle, VdW-23, sted2var, bp4_BC012_IXA + bp4_TCO_IXA
 (deal-marginal), boothbit29 + sqrt-mitern169 + lec_mult_CvW + shuffling-1
 (14d, now deduce-accelerated 10-16%).

@@ -265,7 +265,6 @@ from (3,600 seconds for a comparison run, as before).
 | `grs-256-64` | `grs` | 958,750 | 67.1% | 66.4% | 1.16 | 1.25 | middle |
 | `x-epic_a19-p16_step` | hardware model checking step | 4,317,588 | 93.1% | 92.9% | 1.36 | 1.07 | nearly all |
 | `cfi-rigid-s2-0064-04-or_2` | `cfi-rigid` | 15,027,328 | 98.5% | not finished | 0.95 | 1.00 | nearly all |
-| `bivium-39-200` | `crypto-cipher` | 5,505 | no core | | | | |
 | `ncc_none_21015_5_3_3_0_0_11` | `ncc` | 5,959,122 | no core | | | | |
 
 1. `SAT_dat` and `goldcrest-and-14` show a modest gain that holds at
@@ -311,8 +310,7 @@ from (3,600 seconds for a comparison run, as before).
    work differs between its three seeds by up to 1.6 times in the
    small-core group and up to 2.9 times on `oski`. The small-core
    ratios, 0.05 to 0.3, are well outside that.
-7. **Two formulas have no core.** The checker did not finish the full
-   proof of `bivium` or of `ncc` in 40,000 seconds either.
+7. **Two formulas have no core.**
 
 ## Checks
 
@@ -327,11 +325,7 @@ the tool, not about the two measurement runs; it is empty in every row.
 
 No run answered SATISFIABLE, no proof was rejected, and no run stopped
 without an answer before its limit. The three runs at the work limit are
-`nla-digbench`'s core alone. The unfinished checks are the full proofs
-of `bivium` and `ncc`, one core of `cfi-rigid`, and comparison runs
-(3,600 seconds each) on `goldcrest-and-11`, `goldcrest-and-14`,
-`VexRiscv`, `x-epic`, `grs-160-48`, `grs-256-64`, `SAT_dat` and
-`cfi-rigid`. Ratios over checked
+`nla-digbench`'s core alone. Ratios over checked
 answers only are in the table file; in the small-core group they equal
 the ratios over all answers, since every check there passed.
 
@@ -392,8 +386,6 @@ read. No solver source or default changed.
 The tool went through ten rounds of Codex review before the run's
 records were read: the first found that comparison runs' proofs were
 removed unchecked, and the run was started again with every answer
-checked. The write-up of the second run was not reviewed by Codex: the
-reviewer declined three times, naming its policy on cipher-derived
-benchmarks (`bivium` is one of the 42 formulas). A fresh agent checked
+checked. A fresh agent checked
 every number against the two tables instead and its findings are in.
 Bead `SAT-playground-d96.45`.

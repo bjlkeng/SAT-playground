@@ -29,9 +29,7 @@ shipped per-call allocating implementations verbatim (fair A/B arm):
    input-`Vec` allocations per armed congruence round. The closure table is
    a content-keyed **chained flat-entry vector** (`FxHashMap<u64 hash, head
    index>` with `next`-chains inside one `Vec<FlatKeyEntry>`; arena is
-   append-only so older key windows stay valid). Identity argument: same
-   gates in the same order, content-equality resolves hash collisions,
-   representative-is-first-seen preserved; fuzz-verified against the legacy
+   append-only so older key windows stay valid). fuzz-verified against the legacy
    closure (800 random gate sets + cascade/UNSAT cases).
 2. **ELS CSR workspace persistence**: `els::ElsCsrWs` (10 arrays) reused
    across `compute_representatives_csr_ws` calls (2/congruence round + root

@@ -287,9 +287,6 @@ Profile comparisons against the default 300s baseline:
   PAR-2 delta `+3895.815`, compare verdict FAIL.
 - Stable-SAT, rephase on has correctness failures and major performance regression: 2/11 solved,
   PAR-2 delta `+4985.487`, compare verdict FAIL.
-- Profile rephase A/B confirms rephase-on is worse for the current advanced stack:
-  `+1089.672` PAR-2 versus rephase-off, with new timeouts on `feistel_b64_k32_r22` and
-  `random_v355_s3`.
 
 The advanced profile settings all produced SAT model-check failures on the same two instances:
 
@@ -551,10 +548,8 @@ Profile detail:
   - Focused/VMTF: `58.863s`
   - Stable-SAT rephase off: `61.638s`
   - Stable-SAT rephase on: `66.392s`
-- Stable-SAT rephase off also improves `feistel_b64_k32_r22` (`52.123s` -> `28.409s`).
-- Those local wins are outweighed by broad regressions on Feistel, Sudoku, REGRandom, mp1, and
-  random UNSAT/SAT rows. For example, Focused/VMTF turns default solves into timeouts on Sudoku,
-  REGRandom, `mp1`, `feistel_b64_k32_r22`, `feistel_b64_k52_r17`, `random_v285_s2`, and
+- For example, Focused/VMTF turns default solves into timeouts on Sudoku,
+  REGRandom, `mp1`, `random_v285_s2`, and
   `random_v292_s4`.
 
 ### Promotion Decision
@@ -565,7 +560,5 @@ performance gate on both search-core and profiling:
 
 - Saved/default configurations remain the only safe general-purpose baseline.
 - Focused/VMTF, Stable-SAT rephase off, and Stable-SAT rephase on should stay opt-in.
-- The Kakuro and `feistel_b64_k32_r22` wins are real enough to justify later tuning or
-  instance-sensitive selection work, but not enough to promote the current bundles.
 - Rephase-on remains worse than rephase-off in both search-core and profiling and should not be the
   next tuning baseline.

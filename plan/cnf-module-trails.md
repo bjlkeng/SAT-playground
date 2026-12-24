@@ -208,8 +208,7 @@ returned the same blocks on 500 generated formulas with long clauses
 and repeated literals.
 
 The [observations](../benchmarks/rl/module_trail_2026-12-16.tsv) give
-one row per window and method. The [paired runs](../benchmarks/rl/module_controls_2026-12-16.tsv)
-give the identical results and SHA-256 hashes from each pair.
+one row per window and method.
 
 - `held` counts snapshot clauses after root simplification. `nontrivial`
   counts blocks excluding at least one boundary assignment. `width`

@@ -478,11 +478,7 @@ satisfiable with the formula, a core that is not a subset, a broken proof.
 ## 13. Off means off
 
 With no assumptions the solver must do what main's solver does, step for
-step. The baselines of step 0 (`benchmarks/assumptions/`) are the measure:
-after every step, `tools/as_baseline.py` runs the branch build over the same
-cells and `compare` must find every cell identical: the answer, the `-s`
-counters, the work-clock line, the output with times taken out, and the
-sha256 of each proof file. `solver/13-kissat-rs/tools/parity.py --corpus
+step. `solver/13-kissat-rs/tools/parity.py --corpus
 default --phases` must still match the C kissat on the stock path. The last
 check of this kind is the set `full` of the same tool: all 400 cells, each
 under its own work budget.
@@ -649,9 +645,5 @@ yes for sll-8 and still open for the three and- cells.
     in main).
 - What was noted for the merge before it was made: main's solver code had
   not changed since the branch point, so main's build was still `be9a2b05`,
-  the build every gate run compared against. The solver's source on the
-  branch had not changed since the reviewed commit either, and the binary
-  does not depend on the folder it is built in (the snapshot
-  `solver/13-j30-as5r6-snapshot`, built in its own folder, has the worktree
-  build's sha256). So main's build after the merge had to be `b3b6a491`,
+  the build every gate run compared against. So main's build after the merge had to be `b3b6a491`,
   byte for byte the build of every gate run, and it was.

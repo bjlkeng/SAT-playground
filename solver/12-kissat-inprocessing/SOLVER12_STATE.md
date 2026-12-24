@@ -17,7 +17,6 @@ Known source files:
 | `src/main.rs` | Clause arena helpers, watcher attachment/propagation, conflict analysis, restarts, learned-clause reduction, top-level simplify/search loop, DRAT stream implementation, DIMACS parsing, process entry point. |
 | `src/simp.rs` | Occurrence lists, backward subsumption/subsumption resolution, BVE, preprocessing model extension. |
 | `src/config.rs` | SolverConfig, profile/axis defaults, strict SAT_* parsing, config dump/replay/hash, feature maturity records, and legacy env compatibility. |
-| `src/stats.rs` | Solver counters, run/proof/input/formula snapshots, local JSON writer, streaming SHA-256 helper, JSON_STATS line emission, and SAT_TRACE_FULL summary formatting. |
 | `src/lit.rs` | Raw `i32` literal word conversion and literal-index mapping. |
 | `src/branch.rs` | Opt-in VMTF queue state and cursor updates; existing VSIDS heap logic still lives in `src/main.rs`. |
 | `src/limits.rs` | Placeholder boundary for future limit checks. |
@@ -179,7 +178,6 @@ These modules are present before Phase 1 algorithmic work:
 | Module | Owns now | Future growth |
 | --- | --- | --- |
 | `src/config.rs` | SolverConfig, schema-backed env parsing, replay/dump/hash, feature maturity records, profile/axis selection, and fail-fast validation. | Later tasks add implementation support for currently parked feature flags and lift validator rejections when behavior lands. |
-| `src/stats.rs` | `SolverStats`, proof/input/formula/timing snapshot types, streaming SHA-256, local JSON writer, JSON_STATS line builder, and SAT_TRACE_FULL line builder. | Later tasks populate currently-zero future counters as features land. |
 | `src/lit.rs` | Literal-to-index and raw arena word conversion helpers. | Typed literal/newtype helpers if later tasks need them. |
 | `src/branch.rs` | `VmtfQueue` linked-list stamps and search cursor. | Later branch tasks can migrate the existing VSIDS heap, phase selection, and rephase state here. |
 | `src/limits.rs` | Documented limit-check boundary. | Conflict, propagation, tick, wall-clock, RSS, learned-lit, binary, extension, and proof byte limits. |

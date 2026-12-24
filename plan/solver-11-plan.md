@@ -1473,7 +1473,6 @@ tools/build_reference_solvers.sh
   - clones Kissat at a pinned commit and MiniSat at a pinned commit
   - builds release binaries
   - records build flags, commit SHAs, and binary sha256
-  - writes log/reference-baselines/{kissat,minisat}/{commit.txt,binary.sha256}
 
 tools/run_reference_baseline.sh
   - runs Kissat and MiniSat on benchmarks/profiling, benchmarks/discriminating, and benchmarks/sat-comp-2025
@@ -1498,7 +1497,6 @@ Local-baseline rules:
 selection_version
 logical_name
 path
-sha256
 compressed_sha256
 size_bytes
 expected_status

@@ -77,16 +77,12 @@ as 600s.
 | 4 | Focused/VMTF | `random_v292_s4` | `UNSAT 14.227s` | `TIMEOUT` | `+585.773s` | search-trajectory |
 | 5 | Stable off | `random_v292_s4` | `UNSAT 14.227s` | `TIMEOUT` | `+585.773s` | search-trajectory |
 | 6 | Stable on | `random_v292_s4` | `UNSAT 14.227s` | `TIMEOUT` | `+585.773s` | restart/phase-policy |
-| 7 | Focused/VMTF | `feistel_b64_k52_r17` | `SAT 23.290s` | `TIMEOUT` | `+576.710s` | restart/phase-policy |
-| 8 | Stable off | `feistel_b64_k52_r17` | `SAT 23.290s` | `TIMEOUT` | `+576.710s` | restart/phase-policy |
-| 9 | Stable on | `feistel_b64_k52_r17` | `SAT 23.290s` | `TIMEOUT` | `+576.710s` | restart/phase-policy |
 | 10 | Stable on | `random_v355_s3` | `SAT 23.468s` | `TIMEOUT` | `+576.532s` | restart/phase-policy |
 
 Additional broad regressions:
 
 - all advanced variants timeout on `REGRandom-K4-L1-Seed40.sanitized`
 - all advanced variants timeout on profile `mp1-Nb7T46`
-- focused/VMTF and stable-on timeout on `feistel_b64_k32_r22`
 - all advanced variants timeout on Sudoku `0aa22564d00e9716519918d84b25c4a7-sudoku-N30-12`
 
 ## Top Wins
@@ -98,7 +94,6 @@ Measured against the profile default rerun unless noted.
 | 1 | Focused/VMTF | `Kakuro-easy-112-ext.xml.hg_7` | `SAT 209.421s` | `SAT 58.863s` | `-150.558s` | search-trajectory |
 | 2 | Stable off | `Kakuro-easy-112-ext.xml.hg_7` | `SAT 209.421s` | `SAT 61.638s` | `-147.783s` | search-trajectory |
 | 3 | Stable on | `Kakuro-easy-112-ext.xml.hg_7` | `SAT 209.421s` | `SAT 66.392s` | `-143.029s` | search-trajectory |
-| 4 | Stable off | `feistel_b64_k32_r22` | `SAT 52.123s` | `SAT 28.409s` | `-23.714s` | restart/phase-policy |
 | 5 | Focused/VMTF, search-core | `battleship-16-31-sat` | `SAT 22.995s` | `SAT 0.778s` | `-22.217s` | phase-policy |
 | 6 | Stable off, search-core | `DLTM_twitter845_79_19` | `TIMEOUT` | `SAT 118.900s` | newly solved | search-trajectory |
 | 7 | Stable off, search-core | `battleship-16-31-sat` | `SAT 22.995s` | `SAT 6.420s` | `-16.575s` | phase-policy |
@@ -110,11 +105,6 @@ status regressions.
 
 Profile lost solves against default:
 
-| Variation | Lost solved instances |
-|---|---|
-| Focused/VMTF | `feistel_b64_k32_r22`, `feistel_b64_k52_r17`, Sudoku, REGRandom K4, `mp1-Nb7T46`, `random_v285_s2`, `random_v292_s4` |
-| Stable off | `feistel_b64_k52_r17`, Sudoku, REGRandom K4, `mp1-Nb7T46`, `random_v285_s2`, `random_v292_s4` |
-| Stable on | `feistel_b64_k32_r22`, `feistel_b64_k52_r17`, Sudoku, REGRandom K4, `mp1-Nb7T46`, `random_v285_s2`, `random_v292_s4`, `random_v355_s3` |
 
 Search-core lost solves against saved phase:
 
@@ -151,8 +141,6 @@ The remaining advanced-search problem is performance/search trajectory, not corr
 | Instance or family | Observed behavior | Dominant bottleneck category |
 |---|---|---|
 | Kakuro profile | all advanced variants solve roughly 3.1x-3.6x faster than default | search-trajectory win |
-| `feistel_b64_k32_r22` | stable off improves; focused and stable-on do not preserve this win | restart/phase-policy |
-| `feistel_b64_k52_r17` | every advanced variant times out from a fast default solve | restart/phase-policy |
 | random UNSAT rows | every advanced variant times out from fast default solves | learned-clause-quality / search-trajectory |
 | REGRandom K4 | every advanced variant times out; prior correctness bug fixed | search-trajectory |
 | `mp1-Nb7T46` | every advanced variant times out from a default solve | restart/phase-policy |
@@ -169,7 +157,6 @@ The remaining advanced-search problem is performance/search trajectory, not corr
 | Clause minimization in advanced stack | Keep implementation; do not default-enable in binary-fast runs | Binary-reason correctness is fixed, but recursive/basic combinations are not promotion evidence. |
 | Rephase hook | Keep opt-in but do not tune first | Rephase-on is worse than rephase-off in both search-core and profile. |
 | Binary implication fast path | Keep opt-in | Correctness blocker is fixed; current advanced bundles still show trajectory regressions. |
-| Stable off advanced bundle | Best future tuning baseline | It has the best advanced profile/search-core rows and the `feistel_b64_k32_r22` plus Kakuro wins. |
 | Focused/VMTF bundle | Park as non-baseline experiment | Strong Kakuro/battleship wins, but too many timeouts. |
 | Stable-on bundle | Park until rephase-specific evidence appears | Consistently worse than stable-off. |
 

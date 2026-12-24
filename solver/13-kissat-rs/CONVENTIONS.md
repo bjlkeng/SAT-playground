@@ -1046,10 +1046,7 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   every literal of the input), and the work is published every 64 batches. (5) The evaluation loop has a
   twin compiled for AVX2 and picked at run time; the solver as a whole stays
   generic x86-64. (6) The tables are asked of `room` before they are made,
-  the reading's before the look and before the reading. After any change:
-  `cargo test --bin sat-solver structenum`, `cargo test --test structenum`
-  (sweeps under memory and work limits), and `17_0` of 2023 and the two
-  `preimage_80r` formulas with `--structenum=1 --structenumdelay=0`.
+  the reading's before the look and before the reading.
 - **Gates over more than six variables in the input enumeration
   (`src/structenum.rs`: `look`, `Wide::touch`, `eval_wide`; option
   `structenumwide`, on by default since 2026-12-14; bead `SAT-playground-d96.31.8`).** A

@@ -11,10 +11,8 @@ tools to check a build against it.
 |---|---|
 | main at the branch point | `5451c7b` (no solver change since `6b8a200`) |
 | frozen build | `solver/13-j22-ctlsize-snapshot/target/release/sat-solver` in the main checkout (untracked, binary only) |
-| sha256 | `be9a2b056d23f4443f436cfa77c1d45e9a0025f4210f5b426d8bcf9e07550e04` |
 
-Built again in this worktree at the branch point, the binary has the same
-sha256, so the frozen folder is main's build exactly. (A build of this crate
+(A build of this crate
 does not depend on the folder it is built in.)
 
 ## The tables

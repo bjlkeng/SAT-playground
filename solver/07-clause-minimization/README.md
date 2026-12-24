@@ -77,9 +77,6 @@ Baseline run before the learned-reason deep-minimization changes, on 2026-04-25:
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r18 | crypto | SAT | 17.364s |
-| feistel_b64_k52_r15 | crypto | SAT | 6.234s |
-| feistel_b64_k57_r16 | crypto | SAT | 9.063s |
 | random_v255_s4 | 3-SAT | UNSAT | 13.021s |
 | random_v260_s3 | 3-SAT | UNSAT | 12.401s |
 | random_v265_s2 | 3-SAT | UNSAT | 16.413s |
@@ -92,9 +89,6 @@ Final run after enabling learned-reason deep minimization, on 2026-04-25:
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r18 | crypto | SAT | 3.005s |
-| feistel_b64_k52_r15 | crypto | SAT | 2.119s |
-| feistel_b64_k57_r16 | crypto | SAT | 6.438s |
 | random_v255_s4 | 3-SAT | UNSAT | 10.298s |
 | random_v260_s3 | 3-SAT | UNSAT | 6.153s |
 | random_v265_s2 | 3-SAT | UNSAT | 12.865s |

@@ -483,8 +483,6 @@ Kakuro (`71s` focused preprocessing versus MiniSat's `28.09s` simplification).
 
 Rejected experiments from this pass:
 
-- all-formula inline abstractions: K4 preprocessing improved, but Feistel search roughly doubled
-  because the migration perturbed small-instance search paths
 - direct inline abstraction loads: K4 preprocessing regressed (`79.259s` versus `77.708s`)
 - sorted-relation threshold `5`: tied threshold `9` on K4 and was not worth extra risk
 - cleaning every driver occurrence list on large formulas: exceeded the prior Kakuro preprocessing

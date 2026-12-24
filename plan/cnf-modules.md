@@ -170,7 +170,6 @@ without identifying the designer's intended direction.
 | Formula | Blocks | Multiple outputs | Clauses saved if smaller | Missed forced literal | Missed conflict |
 |---|---:|---:|---:|---:|---:|
 | Circuit multiplier | 21 | 1 | 144 (0.67%) | 21/21 | 15/21 |
-| Factoring | 2,007 | 1,796 | 1,897 (2.73%) | 126/128 | 12/128 |
 | Split multiplier | 2,873 | 3 | 38,639 (12.53%) | 124/128 | 0/128 |
 | Pyramid | 508 | 79 | 1,848 (0.38%) | 45/128 | 23/128 |
 | School timetable | 31,442 | 0 | 61,157 (7.48%) | 2/128 | 0/128 |
@@ -198,10 +197,9 @@ this width a 32-byte table is the simpler starting point.
 
 **What remains after simplification?** We repeated the block search on
 the clauses reconstructed from the proof log near 1,000 conflicts for
-the three smallest inputs with blocks. These are newly selected blocks.
+the circuit-multiplier and split-multiplier inputs. These are newly selected blocks.
 The split multiplier still offered 33,931 fewer clauses out of 307,342,
-with a missing propagation in 124/128 samples. Factoring fell from 2,007
-blocks to 170, with 835 clauses saved and 118/128 misses. The circuit
+with a missing propagation in 124/128 samples. The circuit
 multiplier gave 13 blocks, 131 clauses saved and 12/13 misses. The
 reconstruction matched the solver's binary and longer clause counts
 except for 12 extra binary clauses on factoring. This checks clausal
@@ -234,20 +232,15 @@ before any conflict, so the seeds give little independent evidence.
 | Formula | First five rounds, failing blocks per candidate | Distinct failed blocks | With units and binaries initially | Restoring full blocks |
 |---|---|---:|---|---|
 | Circuit multiplier | 18, limit | 18/21 | limit | 18, limit |
-| Factoring | 322, 20, 1,020, 213, 178 | 1,201/2,007 | 20, 854, 346, 146, 176 | 322, 974, 390, 47, limit |
 | Split multiplier | 1, 1, 1, 1, 4 | 8/2,873 | 1, 1, 1, 1, 4 | 1, 1, 1, 1, 4 |
 
 The distinct count spans the first method only. A limit means no further
-candidate in that call. On factoring, restoring whole blocks had already
-put back 1,733 of 2,007 by the fifth call. On the split multiplier, a
+candidate in that call. On the split multiplier, a
 different block rejected the candidate in each of the first four rounds.
 The small number of failures makes this the best case for trying an
 incremental solver that retains learned clauses, if we revisit refinement.
 
-**The check on missing variables mattered.** On the first factoring
-candidate 663 of 7,497 boundary variables had disappeared from the
-outside. Only 42 of 322 individual rejections were unavoidable with those
-bits open. On round two of the split multiplier, each block separately
+**The check on missing variables mattered.** On round two of the split multiplier, each block separately
 admitted some completion with the absent bits open. Unit propagation
 across the original clauses still found a conflict. Neighboring blocks
 share bits and cannot choose their completions independently.

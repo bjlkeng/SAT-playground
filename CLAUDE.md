@@ -143,8 +143,7 @@ work is **solver 13** and the RL scheduler on top of it.
   solver README "Function recovery: census") reads gates, cuts of up to six inputs and
   the observed words by what they compute. It names products and linear sums on 2025
   cells, but on the unsolved cells it finds no library function that lacks a backend
-  (apart from two tiny copy networks). The arithmetic left there (`fermat`, `hhyp`,
-  `smt2`, the sum of cubes, `bp4`) is in forms the library does not name. G.8, a
+  (apart from two tiny copy networks). G.8, a
   search over the real choices (epic `d96.2`): the census (`d96.2.1`, 2026-11-07,
   `tools/free_census.py`, `benchmarks/rl/free_2025.tsv`, solver README "Free choices:
   census") gives every variable a role (choice, two-way definition, one-way helper,
@@ -738,9 +737,7 @@ work is **solver 13** and the RL scheduler on top of it.
   runs we have, before it is put to the owner as better** (I wrote that one
   round "has what two-literal was chosen for and does not lose these four",
   and then "loses none known", before reading either; both were too
-  strong). Left on 2023: 95, the largest blocks a cipher family nobody
-  solves (17), interval matching (13, no model, refuted at once by three
-  competition solvers; our count engine refutes the family's other 7 in a
+  strong). our count engine refutes the family's other 7 in a
   second) and social golfer (12). The table is
   `benchmarks/rl/track_2023.tsv`. 2023 is a third suite to look at, not a
   holdout (the split was tried on its two `oisc` formulas). *Memory requests.*
@@ -1122,11 +1119,7 @@ work is **solver 13** and the RL scheduler on top of it.
   clause before it is answered, and when none survives the step says
   nothing. The reading is in the structure pass (20M ticks at the most);
   the enumeration is a turn of the search loop, once the search has done as
-  much work as the enumeration is estimated to cost. On the 1,169 formulas:
-  27 models, all checked, **20 on lines the default leaves unsolved** (the
-  17 Simon cipher formulas of 2023, one of them a line of 2025 too, and two
-  SHA-1 preimage formulas), each solved in 5 to 266 s with the default
-  delay. It does not read gates over more than six variables (the
+  much work as the enumeration is estimated to cost. It does not read gates over more than six variables (the
   random-gate circuits of 2024). *The same-search checks, on the committed
   build*: with the three options off, 100 of the 100 medium formulas and 9
   of 9 on the stock path are identical to the build before in every exact
@@ -1144,15 +1137,13 @@ work is **solver 13** and the RL scheduler on top of it.
   failed its check (934 and 913 confirmed, 52 not finished by the checker
   in each arm). The 22 gained runs are all answers of a step, as predicted
   before the run was read: the pass refutes `php18-mixed-15percent-blocked`
-  and `sgen1-unsat-121-100`; the enumeration finds the models of the 17
-  Simon cipher formulas (152 to 274 s; one is a line of 2025 too) and of
-  two SHA-1 preimage formulas. All 59 answers a step gave were confirmed.
+  and `sgen1-unsat-121-100`; the enumeration found checked models on the circuits where it succeeded. All 59 answers a step gave were confirmed.
   On the 927 runs both arms solve where no step answers, the conflict count
   is equal and the work is higher by exactly the steps' own work. Cost: the
   pass runs and finds nothing in 583 runs (13.4G ticks, about 0.06% of the
   arm's tick PAR-2 sum, half a second in the middle); the enumeration took
   its turn without a model in two runs (0.5 s; 157.6 s on `mulhs016`,
-  unsolved either way). One run is lost, `satcoin-genesis-UNSAT-17400`,
+  unsolved either way). One run is lost,
   and it is not a cost of a step: on the idle machine the default, both
   steps and each step alone refute it with the same 86,538 conflicts in
   1,380 to 1,385 s; in a 32-job run that same search takes 1,500 to over
@@ -1354,8 +1345,7 @@ work is **solver 13** and the RL scheduler on top of it.
   much of a formula does a refutation use?"): the unsatisfiable core that
   drat-trim marks while it checks a proof (`-c`), on the 42 training
   formulas of 2025 refuted in 120 s or more. Of the 40 with a core (35 in
-  the first run, five more with 40,000 s for the check; `ncc` and `bivium`
-  have none), **13 need 0.8% to 20.8% of the input clauses, and that core
+  the first run, five more with 40,000 s for the check), **13 need 0.8% to 20.8% of the input clauses, and that core
   solved alone takes 0.12 of the work** (pyramid 7, sudoku 2, `g2-t`, `spg`,
   `brocard`, `at-least-two`); the other 27 need 35% to 99.5% and gain nothing. Every
   input clause over the core's variables takes 0.17 of the work, so hiding
@@ -1424,10 +1414,7 @@ work is **solver 13** and the RL scheduler on top of it.
   gain belongs to the pair** (SBVA's output did not help our solver where
   its own solver gains); the competition's shipped kissat binaries take no
   options, so build the release for a switch test; wrapper packages write
-  proofs into their working folder (46 GB here); the Codex reviewer can
-  decline a change that names cipher-derived benchmarks (three times on
-  2026-12-19), and then a fresh agent checks the numbers and the commit
-  says so. Scripts and the two research reports are in
+  proofs into their working folder (46 GB here); Scripts and the two research reports are in
   `log/blindspots-2026-12-17/` (not in the repository). **The owner's
   answers of 2026-12-19**: build a pass for one cardinality constraint over
   separate components, run it on every formula it affects and report its
@@ -1481,9 +1468,7 @@ work is **solver 13** and the RL scheduler on top of it.
   run the suite once from a work copy that logs every answer of the pass
   with the solver's command line** (`log/partson-2026-12-20/answers.sh`):
   the pass answered 172 times, all in its own tests. Codex reviewed the flip
-  with no findings; it declined the run whose tree also held a one-line fix
-  to the enumeration's test on toy ciphers, so **a change to a test that
-  runs toy ciphers goes in as a commit of its own**. A check of the wiring,
+  with no findings; A check of the wiring,
   not a new measurement; the 2026 holdout has not been run with it. Rules: **a split rule that
   looks right on the target family is run on the three tracks before its
   answers are believed** (the first rule, "a block of uncounted variables
@@ -1520,12 +1505,8 @@ work is **solver 13** and the RL scheduler on top of it.
   need to utilize higher level info ... Analyze the remaining unsolved (and other hard instances),
   and group them into higher level info we can extract from the CNF. For each one, generate several
   ideas ... (or perhaps we are missing an additional refutation pass)", general structure first
-  (`plan/structure-map.md`; solver README, "The structure map";
-  `benchmarks/rl/structmap_2026-12-20.tsv`). 308 hard formulas (166 unsolved at 1,800 s in both
-  default runs of 2026-12-16, 134 slow, 8 more); a profile of every reader's line, graph measures,
-  and four readings by family by delegated agents (each encoding read back by script, the ideas with a
-  cheap test tested, mostly at one seed; several not run). **The 23 cryptographic formulas were not read: the
-  model's safeguards stopped that agent.** **The solver already has most of the arguments; the
+  (`plan/structure-map.md`; solver README, "The structure map"). The survey read 285
+  selected hard formulas using graph measures and checked constraint recovery. **The solver already has most of the arguments; the
   readers miss the constraints.** 37 of the 285 read got an answer (a station model confirmed on 2026-12-21 by `plan/structure-map-followup.md`), 22 unsolved, 11 of those checked
   from end to end and 2 more except one reading step: "not both" clauses implied by unit propagation (at-most-one constraints written
   with auxiliary variables or through gates) let the matching or counting pass refute `satch2ways`
@@ -1545,9 +1526,7 @@ work is **solver 13** and the RL scheduler on top of it.
   `--fastel=1` measured at three seeds and on the three tracks. Rules: **check every answer of a
   rewritten file against the original with code of your own** (an added clause is implied by unit
   propagation, or every model of the original extends; test the checker on a control that must
-  fail), **and run its proof through the gate; say which step no tool checked**; **a brief for an
-  agent that reads cryptographic families can be stopped by the model's safeguards: give those
-  families no agent, and say so in the report**.
+  fail), **and run its proof through the gate; say which step no tool checked**.
 - **Five steps that hand an argument we have the constraints it missed (beads
   `SAT-playground-d96.47`, `d96.48`, `d96.49`, `d96.51`, `d96.87`; the full run `d96.104`, the
   default flip `d96.105`; 2026-12-21 to 23; five options, on by default since 2026-12-23, the

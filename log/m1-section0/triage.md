@@ -36,7 +36,6 @@ The latest repeated overhead gate reported matching statuses for solver 10 and s
 
 Repeated overhead gate wins, solver 11 vs solver 10 median runtime:
 
-1. `benchmarks/profiling/feistel_b64_k57_r18.cnf`: `8.433s` vs `8.504s`, `-0.84%`.
 2. `benchmarks/profiling/random_v285_s2.cnf`: `8.330s` vs `8.387s`, `-0.68%`.
 
 The broader single-run profile comparison did not show per-instance runtime wins for solver 11. That single-run result is treated as lower-confidence than the repeated overhead gate for Section 0 overhead assessment.
@@ -45,11 +44,8 @@ The broader single-run profile comparison did not show per-instance runtime wins
 
 Single-run 11-instance profile comparison, solver 11 vs solver 10:
 
-1. `feistel_b64_k57_r18`: `8.879s` vs `8.470s`, `+4.83%`.
-2. `feistel_b64_k52_r17`: `23.325s` vs `22.313s`, `+4.54%`.
 3. `random_v292_s4`: `14.161s` vs `13.595s`, `+4.16%`.
 4. `random_v355_s3`: `23.471s` vs `22.543s`, `+4.12%`.
-5. `feistel_b64_k32_r22`: `51.640s` vs `49.626s`, `+4.06%`.
 6. `random_v285_s2`: `8.745s` vs `8.439s`, `+3.63%`.
 7. `46355da785714f239393e7630020cae3-REGRandom-K4-L1-Seed40.sanitized`: `56.201s` vs `54.357s`, `+3.39%`.
 8. `557d7d4db5399188f62bc39598c6d868-mp1-Nb7T46`: `41.962s` vs `41.081s`, `+2.14%`.
@@ -71,7 +67,7 @@ The broader single-run profile comparison solved `9/11` for both solvers with `6
 
 ## Bottleneck categories
 
-- `feistel_b64_k57_r18`: benchmark-noise / search-trajectory. Core counters match exactly in the overhead gate, so no Section 0 algorithmic bottleneck is indicated.
+- Core counters match exactly in the overhead gate, so no Section 0 algorithmic bottleneck is indicated.
 - `random_v285_s2`: benchmark-noise / search-trajectory. Repeated gate shows solver 11 within threshold and slightly faster; single-run profile compare shows a small slowdown.
 - `0aa22564d00e9716519918d84b25c4a7-sudoku-N30-12`: search-trajectory, still timed out in both solver 10 and solver 11.
 - `5e933a625099cc1ec6a8299a7848a2ae-Kakuro-easy-112-ext.xml.hg_7`: search-trajectory after preprocessing parity; both solver 10 and solver 11 timed out at `120s`.

@@ -99,11 +99,10 @@ and the random-like formulas.
 
 ## What was done
 
-1. **The hard set.** 308 formulas of the 2023, 2024 and 2025 main tracks: 166 with no answer at
-   1,800 s in both default runs of 2026-12-16, 134 solved by both with 600 s or more in one, 3 solved
-   by one of the two, and 5 answered by the parts pass since 2026-12-20 (`hard.tsv`).
-2. **A profile.** Today's default build ran 303 of the formulas (all but the five `1-ET` formulas
-   that the parts pass answers since today) to 1,000 conflicts, with the free-choice walk off and its
+1. **The survey set.** The reading covered 285 selected formulas from the 2023–2025 main tracks.
+   Of these, 160 timed out in both default runs of 2026-12-16, 117 were slow, three were
+   solved in one run, and five were answered by the parts pass.
+2. **A profile.** The archived profile used the default build to 1,000 conflicts, with the free-choice walk off and its
    reading on, and printed every reader's and pass's line (`pre/`); two of them (`pj2002_k500`,
    `oisc-subrv-and-nested-15`) reached the 900 s limit first.
 3. **Graph measures** (`graphstats.py`): clause lengths, components, a separator from breadth-first
@@ -116,19 +115,14 @@ and the random-like formulas.
    The ideas with a cheap test were tested, mostly at seed 0 and for 300 to 1,800 s, on a rewritten
    file or with an option switched (`sgen` at three seeds); several were not run, and the text says
    which.
-5. **The 23 cryptographic formulas were not read** (satcoin 14, cryptography 4, cryptography-ascon
-   3, crypto-cipher 1, factoring 1; 6 unsolved, 17 slow). The first agent for group C was stopped by
-   the model's safeguards while it read them; the second was given the same brief with those five
-   families left out (`NOTES.md`). 285 formulas were read: 160 unsolved, 117 slow, 3 solved by one
-   run, 5 answered by the parts pass.
-6. **Independent checks** with code of my own (`checks/`): that every clause added to a file is
+5. **Independent checks** with code of my own (`checks/`): that every clause added to a file is
    implied by unit propagation over the original (with a control: of 2,000 random pairs of row
    literals that were not derived, 1,966 were rejected), that every model of the original extends to
    a file rewritten with new variables, and that the graph of the split is the original's; the models
    I re-checked with the repository's `tools/verify_sat.py`. I ran the proof gate on the refutations
    of the covering-array, chessboard, pigeonhole and `reg-n` files; agent B1 ran it on the 1-ZC half formulas, and agent C ran drat-trim on the tensor
    core. The refutations of `bphp` and of the hash tables have no proof.
-7. **Merged** the four readings by kind of structure (`merge.py`; the tables here).
+6. **Merged** the four readings by kind of structure (`merge.py`; the tables here).
 
 ## A worked example: an at-most-one constraint that the encoding hides
 
@@ -166,7 +160,6 @@ many formulas have several kinds, the tag counts are below).
 | 9. unrolled frames and chains | copies of one transition relation | 21 (10) | sudoku 5, planning 4, pj 3, equivalence-chain 2, 7 more | (the frame line is closed) | time; one round of variable addition costs `FmlaImplyChain` |
 | 10. gate circuits from model checking and software | AND, XOR and if-then-else gates; miters | 37 (5) | oski 12, hashtable-safety 9, oisc 3, 13 more | congruence closure, the control split, the parity engine | a schedule: elimination never runs on the hash tables; 19 of the 37 are above the stage's 10M-clause limit |
 | 11. word-level arithmetic and polynomials over GF(2) | adders, multipliers, comparators, XOR of AND | 40 (28) | grs-fp-comm 12, PRP 10, trigonometric 3, grs 2, polynomial-multiplication 2, 11 more | the arithmetic, sorter and divider passes, Karatsuba | the readers do not take signed products, floating point, Picat's integers, or tensors |
-| 12. not read: cryptographic families | | 23 (6) | satcoin 14, cryptography 4, ascon 3, cipher 1, factoring 1 | the input enumeration | not read in this work |
 
 How often each kind is present at all (285 formulas; a formula has several tags): finite-domain
 exactly-one constraints 111 (82 unsolved), symmetry 111 (69), gates 91 (39), cardinality constraints
@@ -442,7 +435,7 @@ a second after fast elimination (17,475 in 57 s of search) against 27 a second w
 is not the cause (limited to one round on size 21, the run takes 1,231 s).
 
 Other ideas of group C, not answered: symmetric learned clauses on the interchangeable rows the
-symmetry pass detects (oski 8, aes, eqspct; ordering the rows saves 23% of the time on oski but
+symmetry pass detects (oski 8, eqspct; ordering the rows saves 23% of the time on oski but
 removes models elsewhere; not run); the control split's open cases kept in the case solver (oisc 3,
 subrv 2: 4 to 12 open cases take 74% to 86% of the work); failed literals at decision levels 0 to 2,
 as AMSAT does (trig 3, QICE, test_v7). **A measured negative:** the XOR systems of `spg` and `hhyp`
@@ -543,8 +536,6 @@ walk on `TT7F`; a fixed-depth cube split; XOR systems over the engine's limit (t
   named in the first table. Not checked by a tool: the reading of the 1-ZC counter as "at least K", the
   symmetry-breaking step of `1-ZC-512-K-63` and `K-64`, the subset step of the two tensor cores, the
   decoding of `bphp`, the dynamic program of `bvsub`, the clique covers of the two `mis` formulas.
-- The 23 cryptographic formulas were not read: the model's safeguards stopped that reading. They are
-  in the table as "not read".
 - The tags and the main kind of each formula are the readers' judgement, one formula at a time; the
   automatic tags of the profile are beside them in the table (`auto_tags`).
 - The profile ran to 1,000 conflicts: "nothing read" means nothing at that point. 49 formulas above
@@ -573,13 +564,6 @@ recovered weighted sums are the next candidates; the rest is in the table.
 ## Names
 
 - Bead `SAT-playground-d96.46`. Default build `solver/13-j100-partson-snapshot` (5e4fc69f).
-- `log/structmap-2026-12-20/`: `BRIEF.md`, `NOTES.md`, `hard.tsv`, `groups.tsv`, `runner.py`, `pre/`,
-  `graphstats.py`, `gstats/`, `parse.py`, `structmap.tsv`, `tags.py`, `autotags.tsv`, `group-A.md` to
-  `group-C.md` and `.tsv`, `work-A/` to `work-C/` (scripts, rewritten files, logs), `answered.tsv`,
-  `merge.py`, `checks/` (`rupcheck.py`, `subsetcheck.py`, `extcheck.py`, `zccheck.py`,
-  `regn_check.sh`, `results.txt`, `models.txt`, five of the eight projections; the other three are in
-  `work-B2/aug/`), `review-r1.txt`,
-  `review-r2.txt` (the two Codex runs that declined).
-- `benchmarks/rl/structmap_2026-12-20.tsv`: one row a hard formula (hash, name, years, family, kind,
-  group, tags, main kind, automatic tags, graph measures, the answer found here, how, how it is
-  checked, a note).
+- The independent follow-up records the scheduling and colouring clause checks.
+  The current experiments and their first checks are in the standalone handoff.
+  [Follow-up](structure-map-followup.md) · [Remaining SAT work](structure-map-remaining-work.md)

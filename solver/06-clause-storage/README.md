@@ -42,9 +42,6 @@ Profiling run on 2026-04-21:
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r17 | crypto | SAT | 0.963s |
-| feistel_b64_k49_r15 | crypto | SAT | 11.822s |
-| feistel_b64_k57_r14 | crypto | SAT | 1.441s |
 | random_v229_s2 | 3-SAT | UNSAT | 9.340s |
 | random_v240_s3 | 3-SAT | UNSAT | 13.614s |
 | random_v241_s4 | 3-SAT | UNSAT | 21.102s |

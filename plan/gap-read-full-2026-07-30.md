@@ -58,15 +58,7 @@ scoping decisions were fit to exactly those 100 cells.
 
 ## Family decomposition
 
-**kissat-only (64):** multiplier-miter-16x16 x10 (+4 more both-timeout;
-kissat 580-3162 s), misc x12 (battleship 21 s, uniqinv40prop 51 s,
-gto 62 s, shuffling-1 109 s, case8 217 s, contest04 284 s,
-sted2_0x0_n219-342 303 s, myciel6 1868 s, SGI 3080 s ...), oddball-ttf
-x5, crypto-arith x4 (mod2c, bivium, dislog, mod4block), hwmcc-bmc x4
-(nla-digbench 523 s, x-epic 577 s, goldcrest 1173 s, g2-oski15a10b10s
-1680 s), bitvector-bp x4, circuit-multiplier x3 (Circuit_multiplier24
-174 s SAT, lec_mult 512 s, Circuit_multiplier29 3382 s), pj-giants x2
-(pj2016_k100 = OUR MEMORY ABORT, kissat solves SAT 1568 s; pj2008_k200
+**kissat-only (64):** multiplier-miter-16x16 x10 (+4 more both-timeout; pj2008_k200
 1157 s), grs x2, sorting-networks x2 (BubbleVsPancakeSort_7_6 368 s —
 we solved it 2880 s on 07-24, lost to rerolls; _8_4 1967 s), itc x2,
 fsf x2, + singletons (rook-51 1904 s, b18 360 s, b19_1 820 s, VdW-23

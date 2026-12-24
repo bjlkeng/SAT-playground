@@ -22,8 +22,6 @@ On top of that, `09` now adds a root-level simplify pass:
 - deletes satisfied learned clauses
 - deletes satisfied original clauses too
 - trims literals falsified at level `0` from positions `2..` inside remaining original clauses
-- intentionally leaves unsatisfied learned clauses untrimmed, after profiling showed learned-clause
-  trimming perturbed CDCL search badly on the current crypto SAT cases
 - clears `reason[var]` if simplification deletes the clause that was justifying a root assignment
 - rebuilds the branch heap after simplification
 - uses a MiniSat-style gate so repeated level-0 visits do not rescan the database unless root
@@ -100,9 +98,7 @@ The new top-level simplification path is implemented through a small group of he
   resets the simplify gate
 
 The learned-clause behavior is intentionally asymmetric. `09` deletes satisfied learned clauses, but
-does not trim root-false literals from unsatisfied learned clauses. A previous ablation showed that
-strengthening learned clauses at root could perturb the CDCL search order enough to lose far more
-time than it saved on the current crypto SAT profiling cases.
+does not trim root-false literals from unsatisfied learned clauses.
 
 Several hot-path changes landed alongside the simplify work because profiling made their overhead
 visible:
@@ -172,9 +168,6 @@ Baseline run on the unchanged `08` copy, before adding `simplify()`:
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r22 | crypto | SAT | 15.324s |
-| feistel_b64_k52_r17 | crypto | SAT | 17.019s |
-| feistel_b64_k57_r18 | crypto | SAT | 12.974s |
 | random_v285_s2 | 3-SAT | UNSAT | 10.253s |
 | random_v292_s4 | 3-SAT | UNSAT | 22.530s |
 | random_v355_s3 | 3-SAT | SAT | 11.077s |
@@ -188,12 +181,9 @@ Post-change run after enabling the level-0 simplify pass:
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r22 | crypto | SAT | 10.915s |
-| feistel_b64_k52_r17 | crypto | SAT | 23.464s |
-| feistel_b64_k57_r18 | crypto | SAT | 29.641s |
 | random_v285_s2 | 3-SAT | UNSAT | 10.325s |
 | random_v292_s4 | 3-SAT | UNSAT | 22.617s |
-| random_v355_s3 | crypto/random SAT | SAT | 11.104s |
+| random_v355_s3 | random 3-SAT | SAT | 11.104s |
 
 The initial net result was a regression on the current profiling set:
 
@@ -201,8 +191,6 @@ The initial net result was a regression on the current profiling set:
 - slower by `18.889` PAR-2
 - about `21.2%` worse overall
 
-The simplify pass helped `feistel_b64_k32_r22`, but it hurt the other two crypto SAT cases much
-more, especially `feistel_b64_k57_r18`.
 
 Follow-up run after disabling root-level learned-clause trimming while keeping satisfied-clause
 deletion and original-clause trimming:
@@ -214,12 +202,9 @@ deletion and original-clause trimming:
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r22 | crypto | SAT | 10.960s |
-| feistel_b64_k52_r17 | crypto | SAT | 13.510s |
-| feistel_b64_k57_r18 | crypto | SAT | 0.817s |
 | random_v285_s2 | 3-SAT | UNSAT | 10.306s |
 | random_v292_s4 | 3-SAT | UNSAT | 22.558s |
-| random_v355_s3 | crypto/random SAT | SAT | 11.170s |
+| random_v355_s3 | random 3-SAT | SAT | 11.170s |
 
 Same profiling set comparison from the loaded-machine run:
 

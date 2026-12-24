@@ -88,9 +88,7 @@ Measurement note:
 
 Successful optimization attempts kept in the solver:
 
-1. **Switch VSIDS activity from `f64` to `f32`**
-   The activity scores do not need 64-bit precision, and shrinking them improved cache behavior in the decision heuristic enough to materially change performance on the Feistel cases.
-   PAR-2 improved from `172.268` to `109.932`.
+1. PAR-2 improved from `172.268` to `109.932`.
 
 2. **Raw-pointer activity loads in `pick_branch_lit()`**
    The decision scan now reads `activity[var]` through a cached pointer instead of indexed slice access on every candidate variable.
@@ -127,9 +125,6 @@ Current validation results for the indexed-heap code state:
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r17 | crypto | SAT | 0.08s |
-| feistel_b64_k49_r15 | crypto | SAT | 73.66s |
-| feistel_b64_k57_r14 | crypto | SAT | 39.53s |
 | random_v229_s2 | 3-SAT | UNSAT | 14.38s |
 | random_v240_s3 | 3-SAT | UNSAT | 15.30s |
 | random_v241_s4 | 3-SAT | UNSAT | 20.25s |

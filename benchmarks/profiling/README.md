@@ -42,10 +42,8 @@ re-located in `benchmarks/sat-comp-2025-medium/` if needed.
 
 ## Subdirectories
 
-* `legacy/` — the previous 6-instance suite (3 feistel, 3 random) preserved
-  here so `tools/ci_solver11_overhead.py` and
-  `tools/run_solver11_thin_slice.sh` keep working. The originals also live in
-  `benchmarks/crypto/` and `benchmarks/random-3sat/`.
+* The originals also live in
+  `benchmarks/` and `benchmarks/random-3sat/`.
 * `minisat-simp-five/` — independent 5-instance MiniSat-simp parity fixture
   (used by solver 10 preprocessing work). Untouched by the 2026-05-23 refresh.
 

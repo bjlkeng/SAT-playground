@@ -20,15 +20,11 @@ All optimizations below are purely code-level (compiler flags, data representati
 - **RAM:** 64 GB DDR4
 - **OS:** Ubuntu 22.04, Linux 6.8.0-107-generic
 - **Rust:** 1.94.1 (2026-03-25)
-- **Benchmark suite:** 6 profiling instances (3 crypto Feistel, 3 random 3-SAT), 120s timeout, PAR-2 scoring
 
 ### Baseline (original code, `cargo build --release` defaults)
 
 | Instance | Type | Vars | Clauses | Result | Time |
 |----------|------|------|---------|--------|------|
-| feistel_b64_k32_r8 | crypto | 1120 | 3968 | SAT | 15.61s |
-| feistel_b64_k32_r10 | crypto | 1376 | 4928 | TIMEOUT | >120s |
-| feistel_b64_k32_r12 | crypto | 1632 | 5888 | TIMEOUT | >120s |
 | random_v110_s1 | 3-SAT | 110 | 469 | UNSAT | 6.86s |
 | random_v130_s3 | 3-SAT | 130 | 555 | SAT | 53.83s |
 | random_v140_s1 | 3-SAT | 140 | 597 | TIMEOUT | >120s |
@@ -51,7 +47,6 @@ Also set `RUSTFLAGS="-C target-cpu=native"` in `build.sh`.
 
 | Instance | Result | Time |
 |----------|--------|------|
-| feistel_b64_k32_r8 | SAT | 15.35s |
 | random_v110_s1 | UNSAT | 6.86s |
 | random_v130_s3 | SAT | 52.48s |
 
@@ -87,7 +82,6 @@ fn clause_state(&self, clause: &[i32]) -> ClauseState {
 
 | Instance | Result | Time |
 |----------|--------|------|
-| feistel_b64_k32_r8 | SAT | 4.41s |
 | random_v110_s1 | UNSAT | 1.88s |
 | random_v130_s3 | SAT | 14.55s |
 | random_v140_s1 | UNSAT | 31.46s |
@@ -116,9 +110,6 @@ Changed clause storage from `Vec<Vec<i32>>` to `Vec<Box<[i32]>>`. Saves 8 bytes 
 
 | Instance | Type | Vars | Clauses | Result | Time |
 |----------|------|------|---------|--------|------|
-| feistel_b64_k32_r8 | crypto | 1120 | 3968 | SAT | 5.39s |
-| feistel_b64_k32_r10 | crypto | 1376 | 4928 | TIMEOUT | >120s |
-| feistel_b64_k32_r12 | crypto | 1632 | 5888 | TIMEOUT | >120s |
 | random_v110_s1 | 3-SAT | 110 | 469 | UNSAT | 2.10s |
 | random_v130_s3 | 3-SAT | 130 | 555 | SAT | 16.23s |
 | random_v140_s1 | 3-SAT | 140 | 597 | UNSAT | 35.31s |
@@ -131,7 +122,6 @@ Changed clause storage from `Vec<Vec<i32>>` to `Vec<Box<[i32]>>`. Saves 8 bytes 
 |--------|----------|-----------|-------------|
 | PAR-2 | 796.29 | 539.03 | 32.3% better |
 | Solved | 3/6 | 4/6 | +1 instance |
-| feistel_b64_k32_r8 | 15.61s | 5.39s | 2.9x faster |
 | random_v110_s1 | 6.86s | 2.10s | 3.3x faster |
 | random_v130_s3 | 53.83s | 16.23s | 3.3x faster |
 | random_v140_s1 | TIMEOUT | 35.31s | newly solved |

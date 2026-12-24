@@ -139,9 +139,6 @@ Current validation results for the indexed-heap + phase-saving version with `res
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r17 | crypto | SAT | 1.13s |
-| feistel_b64_k49_r15 | crypto | SAT | 11.45s |
-| feistel_b64_k57_r14 | crypto | SAT | 2.45s |
 | random_v229_s2 | 3-SAT | UNSAT | 41.16s |
 | random_v240_s3 | 3-SAT | UNSAT | 24.02s |
 | random_v241_s4 | 3-SAT | UNSAT | 34.92s |

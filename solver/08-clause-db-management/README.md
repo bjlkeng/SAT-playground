@@ -80,8 +80,6 @@ This `08` step extends the clause-db-management substrate into a safe first redu
 - added a regression test that proves deleted learned clauses are removed from the live
   learned-clause list immediately
 - added a regression test that proves analyzed learned reason clauses get their activity bumped
-- tuned the learned-budget growth interval from `100` conflicts to `50` after profiling showed the
-  default reducer was still too aggressive for the crypto SAT cases
 - replaced the split `Vec<ClauseRef>` plus `Vec<i32>` storage with a true MiniSat-style packed
   word arena
 - stored learned-clause activity inline in the arena as the clause's extra word instead of in a
@@ -111,9 +109,6 @@ Baseline run before any clause-db-management changes:
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r18 | crypto | SAT | 2.986s |
-| feistel_b64_k52_r15 | crypto | SAT | 2.132s |
-| feistel_b64_k57_r16 | crypto | SAT | 6.462s |
 | random_v255_s4 | 3-SAT | UNSAT | 10.368s |
 | random_v260_s3 | 3-SAT | UNSAT | 6.270s |
 | random_v265_s2 | 3-SAT | UNSAT | 13.279s |
@@ -131,9 +126,6 @@ Post-refactor run after adding delete bits and GC fixup infrastructure:
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r18 | crypto | SAT | 3.001s |
-| feistel_b64_k52_r15 | crypto | SAT | 2.148s |
-| feistel_b64_k57_r16 | crypto | SAT | 6.530s |
 | random_v255_s4 | 3-SAT | UNSAT | 10.551s |
 | random_v260_s3 | 3-SAT | UNSAT | 6.321s |
 | random_v265_s2 | 3-SAT | UNSAT | 13.269s |
@@ -150,9 +142,6 @@ Post-proof-streaming run after replacing in-memory proof storage with the 16 MiB
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r18 | crypto | SAT | 2.991s |
-| feistel_b64_k52_r15 | crypto | SAT | 2.139s |
-| feistel_b64_k57_r16 | crypto | SAT | 6.594s |
 | random_v255_s4 | 3-SAT | UNSAT | 10.484s |
 | random_v260_s3 | 3-SAT | UNSAT | 6.266s |
 | random_v265_s2 | 3-SAT | UNSAT | 13.310s |
@@ -172,9 +161,6 @@ Post-integer-formatting micro-optimization run after replacing `write!` with dir
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r18 | crypto | SAT | 3.016s |
-| feistel_b64_k52_r15 | crypto | SAT | 2.128s |
-| feistel_b64_k57_r16 | crypto | SAT | 6.556s |
 | random_v255_s4 | 3-SAT | UNSAT | 10.558s |
 | random_v260_s3 | 3-SAT | UNSAT | 6.284s |
 | random_v265_s2 | 3-SAT | UNSAT | 13.121s |
@@ -192,9 +178,6 @@ Post-live-deletion/GC-plumbing run with automatic reduction disabled by default:
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r18 | crypto | SAT | 3.015s |
-| feistel_b64_k52_r15 | crypto | SAT | 2.174s |
-| feistel_b64_k57_r16 | crypto | SAT | 6.687s |
 | random_v255_s4 | 3-SAT | UNSAT | 10.829s |
 | random_v260_s3 | 3-SAT | UNSAT | 6.363s |
 | random_v265_s2 | 3-SAT | UNSAT | 13.891s |
@@ -213,9 +196,6 @@ First MiniSat-style automatic-reduction run after enabling learned-clause cleanu
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r18 | crypto | SAT | 2.404s |
-| feistel_b64_k52_r15 | crypto | SAT | 18.074s |
-| feistel_b64_k57_r16 | crypto | SAT | 9.646s |
 | random_v255_s4 | 3-SAT | UNSAT | 8.298s |
 | random_v260_s3 | 3-SAT | UNSAT | 5.215s |
 | random_v265_s2 | 3-SAT | UNSAT | 9.320s |
@@ -234,9 +214,6 @@ O(1) locked-clause checks, and internal counters:
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r18 | crypto | SAT | 2.350s |
-| feistel_b64_k52_r15 | crypto | SAT | 17.734s |
-| feistel_b64_k57_r16 | crypto | SAT | 9.327s |
 | random_v255_s4 | 3-SAT | UNSAT | 8.242s |
 | random_v260_s3 | 3-SAT | UNSAT | 5.150s |
 | random_v265_s2 | 3-SAT | UNSAT | 9.194s |
@@ -256,17 +233,12 @@ learned clause on the analyzed reason chain:
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r18 | crypto | SAT | 2.105s |
-| feistel_b64_k52_r15 | crypto | SAT | 11.173s |
-| feistel_b64_k57_r16 | crypto | SAT | 3.852s |
 | random_v255_s4 | 3-SAT | UNSAT | 5.275s |
 | random_v260_s3 | 3-SAT | UNSAT | 4.325s |
 | random_v265_s2 | 3-SAT | UNSAT | 5.866s |
 
 This is a large improvement over the earlier automatic-reduction runs (`52.957` and `51.997`) and
-also beats the recorded `07` profile baseline (`40.878`). The main improvement came from making
-the reducer's clause-activity signal much closer to MiniSat's, so clause deletion no longer blows
-up the SAT crypto search while still keeping the UNSAT random gains from database reduction.
+also beats the recorded `07` profile baseline (`40.878`).
 
 Post-budget-growth-tuning run after reducing the learned-budget adjust interval from `100` to `50`
 conflicts:
@@ -278,17 +250,12 @@ conflicts:
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r18 | crypto | SAT | 0.722s |
-| feistel_b64_k52_r15 | crypto | SAT | 1.673s |
-| feistel_b64_k57_r16 | crypto | SAT | 1.829s |
 | random_v255_s4 | 3-SAT | UNSAT | 6.686s |
 | random_v260_s3 | 3-SAT | UNSAT | 4.301s |
 | random_v265_s2 | 3-SAT | UNSAT | 7.201s |
 
 This is the first optimization-step keeper under the "must improve by more than 5%" rule. It beats
-the prior committed default (`32.596`) by `10.184` PAR-2, about `31.2%` faster overall. The win
-comes from letting the learned-clause budget relax sooner, which preserves the strong SAT crypto
-behavior without giving back too much on the UNSAT random side.
+the prior committed default (`32.596`) by `10.184` PAR-2, about `31.2%` faster overall.
 
 Post-MiniSat-arena refactor run after replacing the split clause storage with a single packed word
 arena:
@@ -301,9 +268,6 @@ arena:
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r18 | crypto | SAT | 0.665s |
-| feistel_b64_k52_r15 | crypto | SAT | 1.603s |
-| feistel_b64_k57_r16 | crypto | SAT | 1.773s |
 | random_v255_s4 | 3-SAT | UNSAT | 6.482s |
 | random_v260_s3 | 3-SAT | UNSAT | 4.245s |
 | random_v265_s2 | 3-SAT | UNSAT | 7.235s |

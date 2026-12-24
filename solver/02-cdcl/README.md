@@ -83,11 +83,7 @@ Completed checks for this iteration:
 
 ## Code-Level Optimization Log
 
-The profiling suite was refreshed before optimization so the Feistel instances were no longer trivial:
 
-- `feistel_b64_k32_r12`
-- `feistel_b64_k32_r14`
-- `feistel_b64_k32_r16`
 - `random_v110_s1`
 - `random_v130_s3`
 - `random_v140_s1`
@@ -167,9 +163,6 @@ Results:
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r12 | crypto | SAT | 3.879s |
-| feistel_b64_k32_r14 | crypto | SAT | 49.055s |
-| feistel_b64_k32_r16 | crypto | TIMEOUT | 120.000s |
 | random_v110_s1 | 3-SAT | UNSAT | 2.922s |
 | random_v130_s3 | 3-SAT | SAT | 21.302s |
 | random_v140_s1 | 3-SAT | UNSAT | 47.636s |

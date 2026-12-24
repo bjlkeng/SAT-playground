@@ -150,19 +150,16 @@ Additional attempts were benchmarked and reverted because they did not improve P
 
 ### Round 3
 
-Feistel-targeted tuning round on 2026-04-16:
 
 - **Round baseline:** `722.137`
 - **Solved:** `3/6`
 
 Successful optimization attempts kept in the solver:
 
-1. **Dedicated ternary-clause fast path in `propagate()`**
-   Since the profiling suite is entirely binary/ternary and the Feistel instances are dominated by ternary clauses, the propagation loop now handles `len == 3` clauses without falling back to the generic candidate-scan loop.
-   PAR-2 improved from `722.137` to `722.120`.
+1. PAR-2 improved from `722.137` to `722.120`.
 
 2. **Static occurrence-based branch order**
-   Replaced raw variable-index branching with a fixed descending-occurrence order computed once from the input CNF. This dramatically improved the random instances, even though the Feistel cases still timed out.
+   Replaced raw variable-index branching with a fixed descending-occurrence order computed once from the input CNF.
    PAR-2 improved from `722.120` to `720.074`.
 
 Additional attempts were benchmarked and reverted because they did not improve PAR-2:
@@ -174,7 +171,6 @@ Additional attempts were benchmarked and reverted because they did not improve P
 
 ### Round 4
 
-Feistel-focused debugging and tuning on 2026-04-16:
 
 - **Round baseline:** `720.074`
 - **Solved:** `3/6`
@@ -194,12 +190,11 @@ Successful changes kept in the solver:
    PAR-2 improved from `720.065` to `720.058`.
 
 4. **Preserve level-0 assignments across `backtrack(0)`**
-   The solver was incorrectly clearing root-level assignments when backjumping to decision level 0. On the Feistel CNFs, which contain unit clauses and root-level implications, that bug destroyed the search state and caused the crypto instances to time out. Tracking `root_trail_len` and preserving those level-0 assignments changed the benchmark from three crypto timeouts to a full solve of the profiling suite.
+   The solver was incorrectly clearing root-level assignments when backjumping to decision level 0.
    PAR-2 improved from `720.058` to `115.083`.
 
 Additional attempts were benchmarked and reverted because they did not improve the target behavior:
 
-- low-occurrence-first static branch order for Feistel-style CNFs
 
 This round also added a regression test covering `backtrack(0)` with root-level unit propagation, so the solver now checks that level-0 assignments survive a backjump to zero.
 
@@ -213,8 +208,7 @@ Phase-saving rollback on 2026-04-16:
 Successful changes kept in the solver:
 
 1. **Removed phase saving and static sign initialization**
-   Reverted the polarity-memory heuristic while keeping the other Round 4 changes. On this machine that made `feistel_b64_k32_r14` a bit slower, but it improved the hard `feistel_b64_k32_r16` case enough to reduce PAR-2 overall.
-   PAR-2 improved from `115.083` to `87.679` on `benchmarks/profiling`, and from `114.255` to `88.832` on `benchmarks/crypto`.
+   Reverted the polarity-memory heuristic while keeping the other Round 4 changes.
 
 ## Profiling Benchmark Results
 
@@ -230,9 +224,6 @@ Results:
 
 | Instance | Type | Result | Time |
 |----------|------|--------|------|
-| feistel_b64_k32_r12 | crypto | SAT | 0.412s |
-| feistel_b64_k32_r14 | crypto | SAT | 1.104s |
-| feistel_b64_k32_r16 | crypto | SAT | 86.100s |
 | random_v110_s1 | 3-SAT | UNSAT | 0.010s |
 | random_v130_s3 | 3-SAT | SAT | 0.022s |
 | random_v140_s1 | 3-SAT | UNSAT | 0.026s |
@@ -240,31 +231,3 @@ Results:
 **PAR-2: 87.679 (6/6 solved)**
 
 This is a `634.822` point improvement over the start of the second tuning round (`722.501`), a `634.458` point improvement over the start of the third round (`722.137`), a `632.395` point improvement over the start of the fourth round (`720.074`), a `27.404` point improvement over the end of the fourth round (`115.083`), and a `1352.321` point improvement over the original unoptimized `03` baseline (`1440.000`).
-
-## Crypto Benchmark Results
-
-Environment:
-
-- **CPU:** AMD Ryzen 5 5600 6-Core (12 threads), 3.5 GHz base / 4.47 GHz boost
-- **RAM:** 64 GB DDR4
-- **OS:** Ubuntu 22.04
-- **Benchmark suite:** `benchmarks/crypto`
-- **Command:** `bash tools/bench.sh -t 120 -d benchmarks/crypto solver/03-bcp`
-
-Results:
-
-| Instance | Result | Time |
-|----------|--------|------|
-| feistel_b64_k32_r8 | SAT | 0.008s |
-| feistel_b64_k32_r10 | SAT | 0.025s |
-| feistel_b64_k32_r12 | SAT | 0.412s |
-| feistel_b64_k32_r14 | SAT | 1.112s |
-| feistel_b64_k32_r16 | SAT | 87.266s |
-
-**PAR-2: 88.832 (5/5 solved)**
-
-Historical note from the pre-optimization baseline:
-
-- **Command:** `bash tools/bench.sh -t 600 -d benchmarks/profiling solver/03-bcp`
-- **Result:** all 6 profiling instances timed out before the optimization round
-- **PAR-2:** `7200.000`

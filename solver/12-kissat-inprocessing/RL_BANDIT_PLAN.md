@@ -92,8 +92,7 @@ last 3 LBDs (+ pairwise products) predicting next-LBD; restart when prediction i
 (SC2021): UCB over {uniform, linear, Luby, geometric} restart policies, reward
 `Δconflicts/avgLBD`, **discounted counts α=0.95** for non-stationarity. Kissat-Adaptive-Restart
 (SC2022): UCB between kissat's two restart modes. RL-Reset (Li et al. 2024): restart-vs-reset
-2-arm; **Thompson sampling consistently beat UCB**; huge family-specific win (Satcoin 500/500 vs
-13), modest comp-wide.
+2-arm; **Thompson sampling consistently beat UCB**;
 
 **Rephasing.** Kissat-MAB-rephasing (SC2022): 4-arm UCB over {best, inverted, original, walk}
 replacing the fixed cycle; reward = Kissat_MAB-style metrics per rephase period. Successors
@@ -120,8 +119,6 @@ concentrates in the first ~10 decisions.
   windows, or periodic resets — vanilla lifetime UCB over-commits.
 - Init-only signals get overwritten by solver dynamics (Eriksson 2026 negative result) — inject
   into persistent state, not just initial order.
-- Learned policies often produce family-lottery wins (RL-Reset/Satcoin, Nejati/crypto) — exactly
-  what this repo's multi-seed aggregate gate and no-overfit-guards rule exist to catch.
 - Deployed winners are deterministic given a seed (UCB argmax; DynamicSAT fixes seeds); Thompson
   must be driven by the solver's seeded PRNG.
 - **No published offline-RL/decision-transformer-from-CDCL-trace work exists** — Phase 2's
@@ -422,7 +419,7 @@ without exploration floors (§8, step 3), so uniform logs are the only *training
 ### 7.3 Instance pool — **train/test hygiene**
 
 - **Training pool:** ~100-150 instances sampled from `benchmarks/sat-comp-2025-medium` (plus
-  generator families `benchmarks/random-3sat/`, `benchmarks/crypto/` for diversity), filtered to
+  generator families `benchmarks/random-3sat/`, `benchmarks/` for diversity), filtered to
   "default solves in 30-600 s" **plus** ~25% unsolved-at-600 s headroom instances. **Explicitly
   exclude all 20 profile20 instances and anything sharing a family/provenance row with them**
   (check `benchmarks/profile20/selection.csv`). Record the pool manifest in

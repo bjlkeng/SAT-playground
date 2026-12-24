@@ -113,8 +113,6 @@ Comparison:
 - PAR-2 delta: `+588.084s`;
 - median paired speedup: `0.9223`;
 - largest wins: `random_v292_s4 -10.116s`, `REGRandom-K4-L1-Seed40 -7.848s`;
-- largest regressions: `random_v355_s3 +237.975s`, `sudoku-N30-12 +24.672s`,
-  `Kakuro-easy-112 +22.071s`, Timetable `+10.154s`, `feistel_b64_k57_r18 +9.398s`.
 
 Conclusion: the default-off path remains safe by the default-profile check, but the explicit
 feature mode is not promotable. Follow-up bead `SAT-playground-5b2.2.42` tracks investigation or

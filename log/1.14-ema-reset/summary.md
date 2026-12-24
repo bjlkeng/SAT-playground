@@ -124,9 +124,6 @@ Repeat run:
 Repeat-run delta versus baseline:
 
 ```text
-feistel_b64_k32_r22: +0.104s
-feistel_b64_k52_r17: -0.019s
-feistel_b64_k57_r18: -0.010s
 sudoku-N30-12: +5.231s
 SC25_Timetable: -0.028s
 REGRandom-K4-L1-Seed40: -0.102s

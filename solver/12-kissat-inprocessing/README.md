@@ -34,12 +34,9 @@ MiniSat `SimpSolver` design described in
 > 3,126-3,477 s, global mode only — needs the root-sweep head start).
 > Tier-2 on the armed gate: conflicts −3.76% over 288 both-solved,
 > oski15 family −30-50%, bv_ILA −63%, VexRiscv −54%, sted2 −63%, TT495
-> gained (kissat times out there).**
-> **Why not default: every scope tried (global / armed / yield-latched)
-> forfeits more banked capability than it gains — global loses the walk
-> bank wholesale (screen: dislog, rbsat, Circuit24, TT496); armed still
+> gained (kissat times out there).** armed still
 > loses Circuit24 (its fsweep finds only 58 equivs), BvP_7_6 (8),
-> sqrt169 (51), m29, dislog, traffic_kkb. The per-cell sign is
+> sqrt169 (51), m29, traffic_kkb. The per-cell sign is
 > deterministic with NO clean runtime discriminator — measured:
 > per-round yield misses uniqinv40 (375/round < 1000), cumulative
 > equivs order WRONGLY (uniqinv40 641 < Circuit24 1,162 at 2.5M conf),
@@ -48,12 +45,7 @@ MiniSat `SimpSolver` design described in
 > trail-reuse / S21 restart-parity / S27 escalation.**
 > **Soundness find (fixed in tree; applies to ANY future mid-search
 > formula editor): the inline-binary-tag contract.** Tagged binary
-> watchers are trusted blindly by propagation; a clause rewritten in
-> place under a live tagged watcher false-propagates, and the chrono
-> assignment-level computation (max over antecedent levels, reading a
-> stale unassigned var's level-0) minted a PERMANENT poisoned root
-> value → false UNSAT on dislog (caught before any commit reached a
-> gate). Diagnosed with a NEW method now banked as env-gated tooling:
+> watchers are trusted blindly by propagation; Diagnosed with a NEW method now banked as env-gated tooling:
 > reference-model auditing (`SAT_DEBUG_MODEL_FILE` — every recorded
 > proof clause checked against a known-good model, panic + backtrace at
 > the first false derivation), proof-clause backtrace hook
@@ -161,8 +153,7 @@ MiniSat `SimpSolver` design described in
 > ncc_21015 (2,714 s) and grs-32-128 (3,606 s) standalone FIRST-EVER
 > and cfi-rigid-t2 (2,893 s) in-gate: 3-arm gate
 > `log/abtest-call-vs-cnod-vs-base-2026-08-22-12-20-56` read call
-> 286 / cnod 285 / base 291 (+2/−7 and +1/−7; VexRiscv fat-margin,
-> dislog, sqrt-mitern169, TT496 among the losses; 64/284 both-solved
+> 286 / cnod 285 / base 291 (+2/−7 and +1/−7; 64/284 both-solved
 > cells conflict-differ). Law: complete-round escalation ships only
 > inside narrow structural bands (the S26 shape). Flywheel knobs
 > (`SAT_UNARMED_FLYWHEEL_VIVIFY`, `_MAX_BINFRAC`) in tree,
@@ -284,12 +275,7 @@ MiniSat `SimpSolver` design described in
 > promotion_gate=PASS, zero correctness failures. Trade note: the
 > solved +2/-1 (valves-gates +, bp4_BC012_IXA +, MVRoundRobin_n14 -)
 > are ALL out-of-band identical-trajectory wall coins (MVRR baseline
-> margin 64 s, documented flipper family); the mechanism wins are the
-> PvS tier-2 conflict drop and the banked miter capability, which
-> flips in-gate on quieter deals exactly as dislog did.** m29/bwo_bit29
-> did not convert under THIS deal's 32-way contention (2,648-2,987 s
-> standalone vs 3,600 wall) — they are the band's standing upside.
-> latch (`SAT_RESTART_DIVE=on` by default).** A restart-cadence audit vs
+> margin 64 s, documented flipper family); A restart-cadence audit vs
 > kissat 4.0.4 on oddball_19_4 (kissat 63 s, we timed out — 57x gap)
 > found our focused glucose-EMA restarts fire every ~460 conflicts where
 > kissat fires every ~30 (floor 50+log vs ~1, margin 1.20 vs 1.10,
@@ -329,15 +315,9 @@ MiniSat `SimpSolver` design described in
 > flip-literal candidate pruning + in-round repr streaming), and the
 > aggressive inprocess cadence. Non-arming formulas pay nothing — the check
 > is a post-round comparison, and rbsat/MVRR fingerprints are digit-exact
-> under the default. **Capability: dislog_a14_x14_n24 (kissat-only,
-> discrete-log) is cascade-solved — arming yield 111,962 equivalences
-> (8256 permille), SAT at 1680/2398/2481 s across three runs, in-gate in
-> BOTH full A/B deals.** HCP-446-105 additionally solves STANDALONE (SAT
+> under the default. HCP-446-105 additionally solves STANDALONE (SAT
 > 2676-2730 s, model verified against all 247,657 clauses; formula
-> collapsed 51%) but is wall-borderline under 32-way in-gate contention.
-> Promotion trade (A/B `log/abtest-cand-vs-base-2026-08-13-07-58-47`,
-> judged per "Judging Trades" with written justification): gained dislog +
-> bp4_BC012 return; the raw 292 v 293 deficit is carried entirely by THREE
+> collapsed 51%) but is wall-borderline under 32-way in-gate contention. the raw 292 v 293 deficit is carried entirely by THREE
 > PROVEN-NON-ARMING cells (sqrt-mitern169 probe = 7 equivs v the 1000
 > floor; oddball_19_4 and reconf10 zero ARMED lines — byte-identical
 > trajectories, pure contention coins, all documented flippers; N=3
@@ -1055,8 +1035,6 @@ Kakuro (`71s` focused preprocessing versus MiniSat's `28.09s` simplification).
 
 Rejected experiments from this pass:
 
-- all-formula inline abstractions: K4 preprocessing improved, but Feistel search roughly doubled
-  because the migration perturbed small-instance search paths
 - direct inline abstraction loads: K4 preprocessing regressed (`79.259s` versus `77.708s`)
 - sorted-relation threshold `5`: tied threshold `9` on K4 and was not worth extra risk
 - cleaning every driver occurrence list on large formulas: exceeded the prior Kakuro preprocessing

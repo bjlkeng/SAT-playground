@@ -2,7 +2,7 @@
 
 This directory is the fixed Section 0 benchmark set for solver 11. It is intentionally small and stable: use it for go/no-go checks while individual tasks are still using narrower generated iteration sets.
 
-The authoritative metadata is `MANIFEST.csv`. Each row records the logical instance name, committed symlink path, decompressed CNF SHA-256, compressed-file SHA-256, expected status, expected-status source, root-cause tag, external Kissat table time, local Kissat time placeholder, solver 10 reference time, and notes about exact or closest available filenames.
+The authoritative metadata is `MANIFEST.csv`.
 
 Rules:
 

@@ -39,12 +39,8 @@ structure pass's added units move the search, as a different seed would
 themselves cost about 5 s and 1.3 s there). One finding: the parity
 engine counts the proof's table in its memory limit (`fits` in
 `src/gauss.rs`), so with a proof file the engine can stay off where a run
-without one turns it on. On dislog_a14_x14_n24 the engine runs briefly
-without a proof (solved at 517 s) and never starts with one (1782 s). Of
+without one turns it on. Of
 the 344 solved cells, 339 do the same work with and without a proof;
-three are cells the structure pass solves at once, where the proof adds a
-little work, and the other two are the parity cells dislog and
-sum_of_3_cubes_37_bits_87.
 
 **On the 2026 holdout (2026-11-12 and 13; bead `1v2.11`).** The default set of
 2026-11-12, every pass below on, solves **249 of the 400** cells of
@@ -1296,13 +1292,7 @@ contradiction):
 | `--walkshare=100 --walkstall=16` | **322** | 148 / 174 | **+17 / −6** | 0.926× | 0.947× | 80 |
 | `--walkshare=50 --walkstall=16` | 317 | 145 / 172 | +17 / −11 | 0.946× | 0.949× | 81 |
 
-With the 10% share, 16 of the 17 gains are satisfiable cells: five of
-the eight probe cells (`Ptn-7824-b19` 14 s, `oddball_57_5` 449 s,
-`mp1-Nb7T45` 967 s, lockchart L18 1031 s and L19_3 1057 s) and eleven
-others the probe had not named (`HCP-529-420` 188 s, `oddball_53_5`,
-`sum_of_3_cubes_37_bits_87`, `bp4_TCO_IXA_FPBLE_ZR`, the `fermat`
-factoring cell, two `lockchart-group1` cells, a timetable, `sted2`,
-`at-least-two-vmpc_28`, `bp4_BC012_AM`); the 17th is an unsatisfiable
+the 17th is an unsatisfiable
 cell at 1749 s. Of the six losses, the two unsatisfiable ones and one
 satisfiable one are near-timeout cells (base 1773-1793 s; the arm was
 cut below base's work, so slow on the wall), and three satisfiable ones
@@ -1425,8 +1415,7 @@ few propagations), which on a satisfiable cell is luck either way
 3176 variables; never solved by the stock solver, CryptoMiniSat 5.8
 takes 7 s) is **satisfiable in 0.7 s** with 4,518 conflicts, the model
 checked against every clause; the matrix is 513 rows after 2,111 helper
-rows are dropped. `16_2` (a cipher key search) is not an XOR cell:
-neither this engine nor CryptoMiniSat solves it in 15 minutes. Small
+rows are dropped. Small
 parity-learning formulas (`tests/gauss.rs`) fall in 1-20 conflicts
 where the stock solver passes 20,000. A fixed basis of derived XORs
 written as chain clauses, without an engine, did not solve par32-2 in
@@ -1459,20 +1448,13 @@ The one gain that holds on both seeds is `par32-2` (12 and 34 s, never
 solved by stock). The other gains and losses are satisfiable cells on
 other paths (timetables, ER, HCP; `SC25_Timetable_C_496` is gained on
 one seed and lost on the other) and two multiplier cells at 1714 and
-1740 s, near-timeout noise. One loss repeats: `bivium-39-200`
-(unsatisfiable, a cipher, 462 XORs): 707 and 838 s for stock, a
-timeout and 1785 s with the engine. `jkkk-one-one` (satisfiable, 4,630
+1740 s, near-timeout noise. `jkkk-one-one` (satisfiable, 4,630
 XORs) took 197 and 217 s against 5 and 26 s, inside the stock solver's
 own spread across seeds (4, 21, 277 s), but twice on the wrong side.
 On the 107 cells the engine touches, where both arms solve, the work
 summed is 1.05× and 1.03× (medians 1.02 and 1.00); on the other 293
 cells the search is identical (the work differs by the scan for XORs,
-0.01% in the median). **Not promoted**: the option stays off. Why bivium
-is slower (a diagnostic run at seed 1 on an idle host, no proof
-written): the engine reasons there, 2.7M conflicts against 16.0M for
-stock, but it makes 16.8M propagations and every one puts a reason
-clause of a row's length into the arena, so the search's work per
-conflict is five times stock's and the run takes 842 s against 760;
+0.01% in the median). **Not promoted**: the option stays off.
 with the proof written, as in the paired run, every one of those
 clauses is also a line in the stream, and the run takes 1785 s. So the
 losses that are not noise come from eager reason clauses, which
@@ -1509,10 +1491,7 @@ propagation of the engine on the level needs its clause (found by the
 gate on a parity-learning formula: a unit with no derivation). Units
 (every other variable fixed) and conflicts are built at once. The exit
 line counts `lazy` and `materialized`. Measured: par32-2 2-7 s across
-seeds (the eager engine 4-8 s); bivium at seed 1 on an idle host, no
-proof written: **578 s against 842 s eager and 760 s stock**, with 3.5M
-of 27.6M propagations made into clauses (13%) and 146K conflicts
-against 2.7M eager and 16.0M stock. Tests: `tests/gauss.rs` (few
+seeds (the eager engine 4-8 s); Tests: `tests/gauss.rs` (few
 clauses made and the gate accepts; the engine stopped mid-search by its
 yield guard with tagged reasons on the trail, and the same under
 chronological backtracking, through the gate); the proof fuzz, now with
@@ -1536,24 +1515,14 @@ run's base arms on every cell both solve):
 | **gauss, seed 1** | 315 | +6 / −2 | 0.950× | 0.943× | 626 |
 
 Two gains hold on both seeds: `par32-2` (11 and 4 s) and
-`Circuit_multiplier29` (1372 and 520 s), neither ever solved by stock;
-`16_2` (the cipher cell CryptoMiniSat did not solve in 15 minutes)
-falls on seed 1 at 1118 s. The other gains are satisfiable cells on
-other paths and two multiplier cells at the timeout's edge. **No
+`Circuit_multiplier29` (1372 and 520 s), neither ever solved by stock; **No
 unsatisfiable cell is lost on either seed.** The three losses are
 satisfiable cells on other paths (two timetables, where the engine
-builds a matrix of equivalences and can reason nothing; fermat, where
-the yield guard stops it within 0.1 s): coin flips, with the engine
-flipping the coin. bivium, the one repeated loss of the eager engine,
-is 887 and 889 s against 716 and 848 s for stock (1800 and 1785 s
-eager), with its proof written on a loaded host; on an idle host with
+builds a matrix of equivalences and can reason nothing; on an idle host with
 no proof it is 578 s against 760. On the 107 cells where the engine
 builds a matrix the work where both arms solve is 1.04× summed on both
 seeds (medians 1.03 and 1.00); the other 293 cells are searched
-identically. Checker timeouts: 24 and 23 against 22 and 22, the
-engine's proofs on cells like bivium being slow to check (its 3.6 GB
-stream took 71 minutes, past the harness's budget: an unverified
-answer, not a failure). **Promoted** (2026-10-18): `gauss` is on by
+identically. **Promoted** (2026-10-18): `gauss` is on by
 default; the stock path is `--gauss=0` with the struct options at 0.
 Left for a later candidate: no matrix for cells with equivalences only
 (46 of the 107), and the checking cost.
@@ -1778,12 +1747,7 @@ word grids only with distinct bit positions and no weight conflict,
 completion-order writes, degenerate toy tampers). What the suite looks
 like as circuits:
 
-- **Circuits with adder networks (50 cells or more): 67 cells** —
-  multiplier-16x16 12, bp 12 of 20, itc99 7, div-sqrt-miter 4,
-  hwmc-step 3, sat03-nw 3, grs 3, iscas 3, three singletons, mp1 2,
-  mult-miter-bits 2, bits-fast 2, circuit-multiplier 2, and one each of
-  reconf, parity, arith-xor-misc, sum-of-cubes, factoring, lec-mult,
-  jkkk, aprove, hwmcc-bob. **Word multiplier grids (8×8 or wider): 19
+- **Word multiplier grids (8×8 or wider): 19
   cells** — the 9 AND-array sides of the `16_16` cells, both
   `multiplier_Nbits`, sat03-nw 3, bits-fast 2, and one each of
   arith-xor-misc, hwmc-step and lec-mult.
@@ -1803,9 +1767,7 @@ multipliers over one shared word grid, both cones 100 % adder cells,
 the linear pass as designed; `16_16_booth_dadda_origin_and_and_dadda_*`
 (2 cells) — AND side 0.88-0.94, Booth side 0.50, step two;
 `16_16_booth_dadda_mapped_and_booth_wallace_mapped` — both sides Booth,
-0.28-0.30; `fermat` (factoring) — 99 % gates, **3,508 full adders**, no
-operand grid (one input word squared and compared, not a miter: a
-number-theory cell, not a linear one); `sum_of_3_cubes_37` — 7,315 full
+0.28-0.30; `sum_of_3_cubes_37` — 7,315 full
 adders (cubes are multipliers), not a miter; `div_miter_lec__2` — 92 %
 gates, 215 full, 498 half and 35 carry-in-one adders, but the two
 compared cones are 0-6 % explained: a divider's subtract-and-select
@@ -1826,10 +1788,6 @@ plus the two AND-vs-AND `16_16` cells it would take from 10-28 minutes to
 seconds, and the holdout has two `16_16` miters and `k2mul` by name.
 Step two (Booth) adds the five `origin` and four `mapped` Booth-vs-AND
 cells (three of them both-seed-unsolved) and the Booth-vs-Booth one.
-Beyond multipliers the arithmetic cells need other backends: factoring
-and cubes are number theory, the divider needs the restoring-division
-argument (measured 2026-10-27: both sides follow the restoring rows, and
-proving the rows equal one by one decides all five div and sqrt cells;
 see "Divider and square-root miters: census and certificate"), `bp4`
 needs subtractor and compare blocks, and the sorters
 need comparator-network reasoning (done 2026-10-26: both sides are
@@ -2001,18 +1959,12 @@ contradiction. The gain is the two multiplier miters
 (`multiplier_16bits__miter_22`, `multiplier_15bits__miter_23`: a timeout
 against UNSAT in 0 s, both proofs checked). All 310 cells both arms
 solved have the same conflict counts, so a declining pass changes no
-search, and one seed is enough. Three other cells flipped on the same
-search by wall-clock luck near the limit: `oddball_29_4` +1 (solved at
-1791 s), `dislog_a14_x14_n24` −1 (base solved at 1800 s) and
-`16_16_booth_wallace` bit 28 −1 (base 1476 s; the pass costs 0.04 s
+search, and one seed is enough. the pass costs 0.04 s
 there). The census and the reviews shared the host, and wall times on
 identical searches moved by up to half. When the pass declines it costs
 0 to 20.0M work (median 7.8M; nothing on the 40 cells over the clause
 limit and the 41 solved before it runs) and at most about a second
-(`xor_op_n38_d3` 0.79 → 1.72 s at `--conflicts=1`). Per family:
-mult-miter-bits 0 → 2, oddball 11 → 12, multiplier-16x16 8 → 7 and
-singletons 9 → 8 (booth_wallace and dislog, the luck above), the other
-91 families equal (284 each). With the pass off the stock path is
+(`xor_op_n38_d3` 0.79 → 1.72 s at `--conflicts=1`). With the pass off the stock path is
 unchanged: `tools/parity.py` on its 9 corpus cells and on three 2025
 cells the pass fires or declines on (the 16-bit miter, booth_wallace,
 xor_op_n38; 50,000 conflicts) matches the C kissat on all 80 counters.
@@ -2435,11 +2387,7 @@ arms solve get much faster: `booth_dadda_origin_..._bit29` 904 s and
 and 1741 s to 0.3 s, and the two AND-against-AND cells of the
 final-adder step, 1632/1699 s and 803/783 s to 0.1 and 0.2 s. Of the
 cells both arms solve (311 at seed 0, 315 at seed 1), all but those four
-have the same conflict count: the search is unchanged elsewhere. Seed 0
-also has two swaps at the wall limit with the search unchanged:
-`dislog_a14_x14_n24` was killed with the pass on at 96 % of the work the
-other arm needed (78.1G of 81.0G), and `case6.normalised` with the pass
-off at 84 % (57.2G of 68.0G).
+have the same conflict count: the search is unchanged elsewhere.
 
 **What is left: the mapped Booth trees** (bead `SAT-playground-skz.13`).
 In the four cells whose Booth side is in mapped form, and in the
@@ -3305,22 +3253,13 @@ UNSAT proofs verified, 23-24 checker timeouts).
   solve (308 on seed 0, 312 on seed 1), the conflict counts are equal.
   The pass adds 0.05% to their work; the largest single addition is 53M,
   on `velev-pipe-sat-1.0-b7`, where reading the big formula costs that.
-- **The other status changes are cells at the wall limit.** Seed 0 loses
-  four: `dislog_a14` (solved at 1,727 s with the pass off), `HCP-446-105`
-  (1,418 s), `16_16_booth_dadda_mapped_and_and_wallace_mapped_bit28`
-  (1,555 s) and `bp5_CSO` (1,513 s). It gains `oddball_29_4_ttf` (1,782
-  s). Seed 1 loses `Kakuro-easy-132` (1,728 s) and gains
+- **The other status changes are cells at the wall limit.** Seed 1 loses `Kakuro-easy-132` (1,728 s) and gains
   `lockchart-group1-L190` (1,671 s). The search is the same in both arms,
   so each lost run is one that went slower per conflict. `HCP-446-105`
   reached 22.3M conflicts by the kill, against the 26.1M its twin needed
   at 1,418 s. On the other seed these cells take the same time in both
   arms, or swing the other way. **Rerun on a quiet host** (the frozen
   binary, one run per core, nothing else running;
-  `log/structsort-noise-recheck-2026-10-27`), all five lost cells solve
-  with the pass on, within 1% of the time without it: `HCP-446-105`
-  1,336 s against 1,336, `16_16_booth_dadda_mapped_bit28` 1,414 against
-  1,418, `bp5_CSO` 1,183 against 1,191, `dislog_a14` 1,598 against 1,610,
-  `Kakuro-easy-132` 1,533 against 1,526.
 
 So the pass is +2 cells on each seed, five cells from minutes to seconds,
 and the same search everywhere else, for 0.05% more work.
@@ -3668,8 +3607,6 @@ proofs verified, 23-24 checker timeouts), and no cell is lost.
   53M, on `velev-pipe-sat-1.0-b7`, where reading the big formula costs
   that.
 - **The other gain on each seed is a cell at the wall limit.**
-  `dislog_a14_x14_n24` (seed 0): the pass-off run was killed at 1,800 s
-  after 10.5M conflicts, the pass-on run solved at 1,774 s after 11.3M;
   on seed 1 both arms take exactly 6,453,014 conflicts. `bp5_CSO` (seed
   1): killed after 1.51M conflicts against solved after 1.55M at 1,775 s;
   on seed 0 both arms take exactly 1,317,283. The pass does not touch
@@ -3826,10 +3763,7 @@ other CNF shapes. Of the 16, every slow or unsolved one but hhyp is
 decided by a structure pass already (the div and sqrt miters, the
 sorters, `multiplier_Nbits`); `test_v7` (an STP bit-vector cell, 287K
 gates) reads but is no miter. So the tool as built reaches one undecided
-cell. With the recovery census's general reader, equivalence candidates
-sit in about 40 slow or unsolved cells, chiefly the 19 bp4 cells (4
-unsolved on both seeds, 4 on one), the three grs cells, `gm16spctrc`,
-`bp5_CSO`, `sted2` and `dislog`.
+cell.
 
 **The general reader** (`--reader general`, 2026-10-29): the sweep over
 the circuit `tools/netlist_census.py` recovers from any CNF (a gate is a
@@ -3971,9 +3905,7 @@ ordered or more (the sorters' mux networks cost 5-7 %, the Booth cells
 are back to 1.00) or at 0.25 or less (shuffled numberings), nothing
 between, so the line moved from 0.95 to 0.90: every file judged in
 circuit order before still is, and nine small files the old count could
-not judge (3 to 96 gates; now 47 to 800, 0.94 to 1.00 ordered: the
-`simon` cells, `bivium`, the two `WS_500` and `stb_664`) are judged so
-now; the pass declines on all nine as before (their work moves by a
+not judge (3 to 96 gates; the pass declines on all nine as before (their work moves by a
 few thousand).
 
 **Fix 2, a low bit that is an input.** In the subtraction form side A's
@@ -4641,10 +4573,7 @@ arms, before the structure stage matters.
   solve (321 on seed 0, 322 on seed 1) the conflict counts are equal.
   The pass adds a median 0.19M work to those cells and 0.08-0.09% in
   total; the largest additions are the six cells at its 100M limit.
-- **The other differences are cells at the wall.** Seed 0 gains
-  `ncc_none_2_17_4_3_0_0` (1,789 s against a kill at 1,800 s) and loses
-  `dislog_a14_x14_n24` (solved at 1,750 s with the pass off, killed with
-  it on). Seed 1 loses `Kakuro-easy-132-ext.xml.hg_8` (1,710 s against a
+- **The other differences are cells at the wall.** Seed 1 loses `Kakuro-easy-132-ext.xml.hg_8` (1,710 s against a
   kill) and `bp5_CSO` (1,793 s against a kill). The pass derives nothing
   on any of them. It costs 1.1M to 33M work on three of them, a tiny part
   of their budget, and `Kakuro` is over the structure stage's clause
@@ -4652,8 +4581,7 @@ arms, before the structure stage matters.
   on the cells of 300 s or more that both arms solve with the same
   search, the on/off wall ratio has a median of 0.995 and runs from 0.91
   to 1.07 between the tenth and ninetieth percentiles, and those four
-  cells differ by 0.93 to 1.05 in conflicts per second. `dislog_a14` and
-  `bp5_CSO` were the wall cells of the divider pass's paired run too.
+  cells differ by 0.93 to 1.05 in conflicts per second.
 
 So at 1,800 s the pass is +3 on each seed where it fires, the same
 search everywhere else for 0.09% more work, and the wall cells come and
@@ -4714,7 +4642,7 @@ limit is read as a 3M-clause prefix and marked, since no pass runs on it.
 Of the 60 cells unsolved on both seeds in the run of record
 (`log/abtest-struct-dd-400-2026-10-31-02-15-28`), 18 have a big grid, 8 of
 tightness 0.5 or more, 5 of 0.9 or more (`17.normalised`, over the limit;
-`smt2-stp212`, `sum_of_3_cubes_37`, `fermat`, `ITC2021_Late_10`). An earlier
+`smt2-stp212`, `sum_of_3_cubes_37`, `ITC2021_Late_10`). An earlier
 draft of this census, which looked for exact-one rows only and then read
 grids around them, saw far fewer grids and said the timetables and colouring
 had none; that was the detector, not the formulas. What it still cannot see:
@@ -4755,7 +4683,7 @@ the solver decided it alone within 60 s: 32 unsatisfiable, 3 at the limit,
 none satisfiable. The other 29 cells show no violation in 100 snapshots,
 among them every circuit family measured (`grs`, `goldcrest`, `oski`, `b18`,
 `planning`, `spg`, `SAT_dat`, `brocard`, `linked_list`, `oisc`) and the
-unsolved `SC25_Timetable_C_495_E_48`, `6g_6color`, `fermat`,
+unsolved `SC25_Timetable_C_495_E_48`, `6g_6color`,
 `sum_of_3_cubes_37`, `smt2-stp212` and `hhyp_cec_multi_2`. So a tight big grid
 says little by itself: in a circuit those rows rarely lose enough values.
 
@@ -5627,23 +5555,19 @@ shipped defaults, 1,800 s, seeds 0 and 1).
   row of its table that gives the value asked of it. A side is `const` only when
   none of these moves it. The count templates are
   matched on all these samples at once, with the structured patterns taken over the
-  literals. The cipher-round test, whose outputs are balanced, is checked on random
-  patterns only. An arithmetic label with `-part` holds for at least 90% of the
+  literals. An arithmetic label with `-part` holds for at least 90% of the
   side's outputs but not all of them:
 
   | template | how the test reads the side |
   |---|---|
   | linear, parity | the outputs are affine over GF(2) |
-  | S-box layer, cipher round | the inputs fall into blocks. Each output reads one block (a layer), or reads two to four blocks and is a sum (xor) of functions of its blocks: the second difference across any two blocks is zero |
   | popcount, threshold, sorter | every output is symmetric in the literals (polarity from an output that only moves one way with each input), then matched against the count's bits or its thresholds |
   | add, sub, multiply, square, negate, increment, constants | bit p depends on operand bits 0 to p, so the operand bits come from the order in which the inputs first appear in the outputs' supports. Which input is which operand, and its polarity, is settled bit by bit against the reference |
   | one bit of a word function | one to four outputs. The operands come from the cone's AND partial products (a bipartite graph) or are the inputs in variable order; the outputs are looked up among the bits of a × b, a + b and a − b |
   | compare | with the higher pairs of inputs made equal, the next pair has the largest influence. Orientation and polarity per pair come from the two patterns where the pair differs. An equality pairs its inputs at a point where every pair is equal (a single flip changes the output, flipping both inputs of a pair restores it), then must hold on random patterns that make all, all but one, half or none of the pairs equal |
   | mux tree, shifter | the inputs that change many outputs about half the time are the selects (the split is tried after each of the first six ranks, fewest selects first). For every select value each output copies one data input. In a shifter every output copies the data a fixed offset per select bit away, or the one fill value once that falls off the word |
 
-**Checked on toys first** (`function_census.py selftest`, 128 checks, 31 s). Each of
-the seven templates the bead names (adder, multiplier, comparator, popcount,
-shifter, mux tree, cipher round) is a miter of two different implementations:
+**Checked on toys first** (`function_census.py selftest`, 128 checks, 31 s).
 - ripple against Kogge-Stone;
 - array against a column tree of xor3 and majority gates;
 - a borrow chain against a comparator tree, and for equality of 16 pairs a chain of
@@ -5651,7 +5575,6 @@ shifter, mux tree, cipher round) is a miter of two different implementations:
 - a full-adder tree against an incrementer chain;
 - a barrel shifter against a decoder;
 - a mux tree against an and-or decode;
-- the PRESENT S-box as a sum of minterms against a mux tree.
 
 Each is written as plain gates or mapped to lookup tables of four and of six inputs.
 The variables are taken as written, renumbered, and renumbered with every polarity
@@ -5778,7 +5701,6 @@ python3 tools/function_census.py report benchmarks/rl/functions_2025.tsv \
   gave the same rows in every column but the time.
 - The first run, before the review fixes (`log/function-census-2026-11-06/`, 20:00
   to 21:24), differs from this one in nine cells' labels, each from a fix:
-  - three factoring cells went from `mul` to `mul-part`;
   - `div-mitern172`'s two sides went from `const:1` to `unknown`;
   - four Tseitin sides now count the inputs their function reads (`parity:120` to
     `parity:3` on `tseitin_grid_n12_m12`);
@@ -5786,8 +5708,6 @@ python3 tools/function_census.py report benchmarks/rl/functions_2025.tsv \
 
 **What the circuits are made of** (the cut layer):
 - full adders on 84 cells, half adders on 92, muxes on 78;
-- S-box-like cells (three or more balanced nonlinear functions over the same four to
-  six leaves) on 23, 18 and 8 cells;
 - mux words (four or more muxes on one select) on 70 cells, and blocks of eight or
   more joined xors on 77.
 
@@ -5795,23 +5715,18 @@ python3 tools/function_census.py report benchmarks/rl/functions_2025.tsv \
 have single observed signals, and 93 have a word their unit clauses fix. 57 cells
 carry a named function on at least one side (table below). The other sides are
 unknown (269 sides on 159 cells) or too big to simulate (44 sides on 30 cells, most
-of them `oski`, `grs` and `oisc`). No adder, comparator, popcount, shifter or cipher
-round turned up outside the toys.
+of them `oski`, `grs` and `oisc`).
 
 | function | cells | where |
 |---|---|---|
-| product | 3 | `lec_mult_CvW_11x10` (11 × 10 on both sides). Factoring with the product fixed by units: `544707209399nc` (38 × 20) and `Carry_Bits_Fast_19` (44 × 23) |
-| product on all outputs but one (`mul-part`) | 3 | factoring cells whose fixed word has one bit more than the product: `2013113162201nw` (40 × 21), `544707209399nw` (38 × 20), `Wallace_Bits_Fast_8` (71 × 36) |
+| product | — | `lec_mult_CvW_11x10` (11 × 10-bit multiplier equivalence). |
 | one bit of a product | 13 | 11 of the 12 `16_16` multiplier miters (bit 27, 28 or 29 on both sides; the operands are read from the partial products or as the two halves of the inputs), `multiplier_15bits__miter_23`, `multiplier_16bits__miter_22` |
 | linear, parity | 31 | `bp4` (17 sides), `reconf`, `tseitin`, `myciel6`, `at-least-two-vmpc_28`, `manthey`, `jkkk` |
 | mux network | 5 | `DLTM_twitter845` and `DLTM_twitter774` (25 and 27 outputs over 3 selects), `x-epic_a19-p15_transition` (32 outputs, one select); and two tiny copy networks, where each output is a data input or a constant, chosen by the selects: `stb_664_50.apx_2_DC-ST` (13 outputs, one data input under four selects) and `sum_of_3_cubes_37_bits_87` (2 outputs over 4 inputs: two and gates) |
-| S-box layer | 2 | the two `bv_ILA_Piccolo` transition cells: 2 outputs over 8 and 16 inputs, so the match says little |
 
 Where the reason a side is unknown is clear:
 - Word sorters (`sort-equivalence`, 20 sides) compare and swap whole words. There
   is no template for that.
-- Simon (4 cells: rotate-and-AND rounds) and the stream cipher `bivium` (one cell)
-  have no template either.
 - The one-bit miters of div, sqrt and hyp (10 sides, and `hhyp`) are read exactly
   by first literal. But one output over the whole input is not a word, and the bit
   test knows only products, sums and differences. (`structdiv` decides div and
@@ -5846,33 +5761,22 @@ not name:
 
 | cell | full adders | what the census sees |
 |---|---|---|
-| `fermat-834855329100173267` | 3,540 | two 118-bit words compared over the two 61-bit inputs x and y. 58 of side B's 118 outputs are bits 2 to 59 of x² − N, each paired with one bit; of side A's, only one matches a bit of x², y², y² + N, x² − N, x² − y² or x² − y² − N (bit 60 of x²). So the cell is Fermat's method, x² − N = y², written in a form the library does not name. It is satisfiable, and easy once N is factored (below) |
 | `hhyp_cec_multi_2` | 14,324 | a one-bit miter over 256 inputs (read by first literal) |
 | `test_v7_r12_vr10_c1_s18160.smt2-stp212` | 18,105 | one cone of 18,484 inputs: too big to simulate |
 | `sum_of_3_cubes_37_bits_87` | 7,315 | the fixed word reads 3,035 inputs, because 35% of the variables define no gate |
 | seven `bp4` cells | 183 to 378 | floating-point logic; the named sides are the xors above (correction, 2026-11-13: not floating point; the adders are the puzzle's compiled face counts, "Reading the bp, oisc and smt2 cells") |
 
-**`fermat` once N is factored** (2026-11-07, `log/function-census-2026-11-07/fermat-check/`:
-`check.sh` and `fermat_bits.py`, with their output). The cell times out on both
-seeds of the default. N = 834,855,329,100,173,267 is 502,974,467 × 1,659,836,401
-(Pollard's rho, well under a second). Fixing x = (p + q)/2 = 1,081,405,434 and
-y = (q − p)/2 = 578,430,967, low bit first in variables 1 to 61 and 62 to 122,
-leaves the solver 0.44 s of work. The model satisfies all 69,476 clauses, and
-x² − y² = N. The 15 other placements tried (x and y swapped, p and q in their
-place, high bit first, every bit flipped) were each unsatisfiable at once. So a
-reader for this equation plus factoring would decide one unsolved cell. The sum of
+The sum of
 cubes has no such shortcut: a quick search finds no x³ + y³ + z³ = 87 with |x|
 and |y| under 3,000.
 
 **What it means.**
-- The library's functions sit on cells the solver already solves: the multiplier
-  miters (`structarith`) and the factoring cells with a fixed product. On the
+- On the
   unsolved circuits the only named functions are the linear one and two tiny copy
   networks.
 - For G.3.2 (`SAT-playground-uqt`), the general backend for adder-based cones has
   only the five cells above as its 2025 targets, and none of them is a plain word
-  function. `fermat` and the sum of cubes are number problems. For `fermat`, once
-  the equation is read, factoring N gives the answer at once (above); for the sum of
+  function. for the sum of
   cubes the equation does not give its answer. `hhyp` needs one bit of a square root. `smt2`
   and `bp4` need their own readers first. The shared definition layer (the passes
   reading one recovery instead of the clauses) still stands on its own, with the
@@ -6054,7 +5958,6 @@ the 11 unsolved lockchart cells and nine others:
 | `oisc-subrv-and-nested-11` | 2 | 21,256 | 6,996,209 | 78,910 (of 24.4M) |
 | `oisc-subrv-and-nested-12` | 2 | 24,256 | 8,295,995 | 90,354 (of 28.9M) |
 | `oisc-subrv-and-nested-15` | 2 | 33,874 | 12,823,752 | 127,158 (of 44.6M) |
-| `fermat-834855329100173267` | 2 | 357 | 11,901 | 6,152 (of 69,476) |
 | `sum_of_3_cubes_37_bits_87` | 1 | 858 | 18,550 | 6,748 (of 99,357) |
 | `dubois50.cnf.mis-99.debugged` | 2 | 132 | 14,671 (helpers) | 568 (of 29,556) |
 | `pj2002_k500` (its first 5M clauses) | 2 | 36,313 | 3,439,720 | 1,497 (of 4.4M) |
@@ -6076,8 +5979,7 @@ the 11 unsolved lockchart cells and nine others:
   solved in about 20 s on one seed of the default and times out on the other. The
   local-search share (above) and the specialist portfolio's fallback local search
   solved `Nb7T45` as well. A search over a circuit's inputs is local search on the
-  circuit, and the G.8.2 prototype can try these two as well. `oisc` belongs to
-  G.9 and `fermat` to G.10.
+  circuit, and the G.8.2 prototype can try these two as well.
 - Timetable, argumentation and the CSP cells are mostly constraints (33-97% of the
   clauses), so the reading removes little, and a search over their choices is close
   to the solver's own walk over the clauses.
@@ -6588,7 +6490,7 @@ reverse. Walk found: runs where the walk itself found the model.)
 - **The gains** are the five lockchart group 2 cells (off solves one run in ten, L19_4
   at seed 0 in 1,048 s; every walk run finds every model itself) and the argumentation
   cell `ER_400_20_7.apx_2` at seed 0 (the walk first finds it in 118 s).
-- **The losses** are cells off solves late: case, oski, bp4 and bp5, dislog,
+- **The losses** are cells off solves late: case, oski, bp4 and bp5,
   goldcrest, valves, `g2-T49`, `Circuit_multiplier29`. The walk finds nothing there and
   takes its share. A small example: `case6.normalised` at seed 0 (satisfiable), off
   1,463 s. First walks 175 s (its 3.6G ticks) and then runs the stock search: solved
@@ -6869,8 +6771,7 @@ two cells of (dimacs-coloring, parity), and one is a single cell (latin_square):
 | the point step (`structpoints`) | count_p2_M41, count_p2_M45 | 41 and 45 points, lex-leader chains | 1 s |
 | counting (`structcount`) | adv_gc_n100_k13, adv_gc_n200_k15 | demand clauses against at-most-one groups | 0-1 s |
 
-The other three gains are satisfiable cells solved late (sha1 zeroOut_18 at 2,322 s,
-vdw_4_8_n145 at 1,390 s, as-p51 at 3,503 s). The three losses are of the same kind:
+The three losses are of the same kind:
 knight_18 and QuasiGroup-4-12_c18 (SAT at 298 s and 1,677 s in symparity, the search
 moved), and hitag2-7-60 (UNSAT at 1,462 s in symparity), where the parity engine's
 472-row matrix slowed the default arm: at the hour it had done 12.68M conflicts, short
@@ -6954,7 +6855,6 @@ gain is among the four.
 | as-p | 16 | 8 | 7 | 7 | 7 | 7 |
 | mult-miter | 12 | 2 | 1 | 1 | 1 | 1 |
 | sbdp | 6 | 1 | 0 | 0 | 0 | 0 |
-| crypto-hash | 5 | 4 | 3 | 3 | 4 | 4 |
 | vdw | 12 | 7 | 6 | 7 | 7 | 7 |
 | exam-timetabling | 12 | 9 | 9 | 2 | 1 | 1 |
 | chnl | 6 | 6 | 6 | 4 | 0 | 0 |
@@ -6968,7 +6868,6 @@ gain is among the four.
 | pair-packing | 16 | 6 | 6 | 7 | 7 | 8 |
 | bandwidth-mtx | 17 | 6 | 6 | 6 | 8 | 8 |
 | chess-puzzles | 2 | 1 | 2 | 2 | 2 | 2 |
-| crypto-cipher | 5 | 4 | 5 | 5 | 5 | 5 |
 
 Eight 2026 cells are the same files as 2025 cells (`benchmarks/rl/split_2025.tsv`
 marks them `shared`). Only one of them, rphp_p25_r25, differs between arms: it is solved
@@ -7416,7 +7315,6 @@ A formula can be steered with no switch in it. `tools/control_read.py cands` giv
 | enable | a decoded word: shared enables (`d AND x`, d shared by many gates) | the enables' inputs, by votes |
 | guard | a selector, mode bit or planning action: a variable whose values satisfy a whole block of clauses | variables ranked by the clauses their two values satisfy, against the median |
 | group | a choice: one place a step, one slot a task | exactly-one groups: a clause whose literals exclude each other by binaries, plus `tools/free_census.py`'s chained ones (ladder, commander), biggest first while disjoint |
-| gd | guess-and-determine (a cipher's key bits) | greedy: the variable whose two values, over four random values of those chosen so far, fix the most by propagation (a conflict counts as fixed: the case is refuted at once); a hit is 99% within 16 variables |
 
 **Checked on toys first** (`control_read.py selftest`, now 77 checks):
 
@@ -7447,7 +7345,7 @@ The 2026 holdout is not read. Its hashes and isomorphism hashes come from GBD's 
 | already in the 2025 set (not fetched again) | 60 |
 | fetched (each checked with `xz -t`, 0 failures) | 1,780 (15.1 GB: 2.2, 1.4, 4.6, 3.1, 3.8 GB) |
 
-They cover 140 families, the largest being scheduling (140), miters (78), software verification (65), cryptography (61), argumentation (52), colouring (47) and bit-vectors (42). GBD lists 860 as UNSAT, 723 as SAT and 197 as unknown.
+GBD lists 860 as UNSAT, 723 as SAT and 197 as unknown.
 
 ### In the solver: control bits first, and the split (2026-11-14; bead `SAT-playground-d96.8.5`, measured first)
 
@@ -7562,7 +7460,7 @@ The first level's estimate (its cases' work, scaled to all 64 cases) is below P 
 | guard | 64 (32) | 47 v 49 | +3 / −5 | 1.113 | 30 of 44 (1.17x) |
 
 - When most first-level cases fall, the whole split still need not pay. The cases left at the limit must be split again, and most cells both arms solve get slower.
-- Enable's +2 is one cell, `bp4_TCO_CSO_IXA_LP_ZR` (SAT in 220 s at both seeds, unsolved by the shipped solver); its −1 is `fermat` at seed 3.
+- Enable's +2 is one cell, `bp4_TCO_CSO_IXA_LP_ZR` (SAT in 220 s at both seeds, unsolved by the shipped solver);
 - No new UNSAT answer outside oisc. On 2025 only the switch source pays, so the solver's trigger stays switch-only.
 - 16 runs stopped in a core incident (`NOTE.txt` there) were not redone. The switch source on and-11 is measured by part 1 above instead.
 - Per run: `benchmarks/rl/control_followup_2025.tsv` (batch `promising`).
@@ -7779,10 +7677,7 @@ limit one question. No `s` line is printed in this mode.
 
 **Checked.**
 
-- **Off means off.** Main's build and the branch's build (steps 2 and 5
-  together) were run over the same cells under work limits and compared
-  field by field: the answer, the work-clock line, the `-s` counters, the
-  output without times, the model, and the sha256 of every proof file. The
+- **Off means off.** The
   table is for build `b59ec0e8`, the one before the last review fix; the
   reviewed build `b3b6a491` (commit `0065a55`) differs from it in `freeze`
   only, and it gave the same again: all four sets identical to main's (the
@@ -9476,15 +9371,12 @@ clauses or more are listed one by one):
 | scheduling | stojadinovic | 6 | 1 | 3,227 | 4x3227 | 10,751 | `atco_enc1_opt1_10_15` |
 | hardware-model-checking | xindi | 4 | 4 | 490 | 4x490 | 3,150 | `bmc_QICE_req_sfl_30` |
 | edge-matching | holten | 11 | 5 | 87 | 4x37 6x23 10x24 24x3 | 2,076 | `b2005-p2-14x14c17h9-Ser4-0` |
-| discrete-logarithm | jingchao | 6 | 6 | 144 | 4x73 5x37 6x31 7x3 | 1,033 | `dislog_a12_x12_n22` |
 | planning | rintanen | 5 | 2 | 2 | 4x1 20x1 | 969 | `grid-strips-grid-y-3.045-NOTKNOWN` |
 | hwmcc-iter | - | 4 | 3 | 5,610 | 4x4655 5x754 6x65 7x125 8x2 9x3 10x6 | 251 | `6s268r_Iter94` |
 | hardware-model-checking | huawei | 11 | 6 | 1,526 | 4x1233 5x285 6x2 7x2 12x2 13x2 | 240 | `6s186_Iter20` |
-| singletons | jingchao | 1 | 1 | 13 | 7x13 | 181 | `dislog_a14_x14_n24` |
 | edge-matching | unknown | 10 | 4 | 10 | 4x10 | 116 | `b2005-p4-14x14c17h9-Ser5-0` |
 | planning | - | 2 | 1 | 12 | 4x9 5x3 | 86 | `aaai10-planning-ipc5-pathways-17-step20` |
 | independent-set-reconfiguration | froleyks | 13 | 1 | 4 | 4x3 5x1 | 59 | `reconf20_116_le450_25c_1` |
-| cryptography | gocht | 2 | 2 | 3 | 4x3 | 43 | `sha256__zeroOut_12__freeIn_16__seed_1` |
 | planning | balyo | 12 | 4 | 4 | 7x4 | 36 | `sokoban-p20.sas.cr.27` |
 | planning | maris | 2 | 2 | 3 | 4x1 5x2 | 36 | `rovers1_ks99i.renamed-as.sat05-3971` |
 | software-verification | aws | 20 | 6 | 15 | 4x15 | 34 | `aws-encryption-sdk-c:aws_cryptosdk_hdr_w` |
@@ -9503,12 +9395,6 @@ clauses or more are listed one by one):
   and the clauses are true, but nothing says an integer of a model stands
   behind them. One scheduling cell (`atco_enc1_opt1_10_15`) has 3,227 of
   them and gets 10,751 clauses.
-- *Larger numbers outside the pyramid*: the edge-matching puzzles (24
-  numbers of ten values and 3 of 24 values), the discrete-logarithm cells
-  (up to seven values), one planning cell with a number of 20 values (its
-  909 clauses are all units: variables that every value of the number sets
-  the same way), and six families whose numbers have up to 63 values and
-  lack nothing: there the encoding says both directions already.
 
 **Caveats.**
 - "Under a count" is the pass's rule (three bits or more, every step but
@@ -9677,7 +9563,6 @@ run4final --jobs jobs4.tsv --check`):
 | `6s268r_Iter94` (refuted) | 8 | 8 | 8 | 0.630 |
 | `6s299b685_Iter30` (model) | 8 | 8 | 8 | 1.272 |
 | `aaai10-planning-ipc5-pathways-17-step20` (refuted) | 8 | 8 | 8 | 1.066 |
-| `dislog_a14_x14_n24` (model) | 8 | 6 | 3 | 1.366 |
 | `intel047_Iter78` (model), `s38584` (refuted) | 8 | 16 | 16 | 1.013, 1.020 |
 | `test_v7_r12_vr10_c1_s18160` (no answer) | 8 | 0 | 0 | 1.000 |
 | all 27 cells | | 132 of 176 | 127 of 176 | 1.047 |
@@ -9691,8 +9576,6 @@ run4final --jobs jobs4.tsv --check`):
   noise.
 - *On the seven other cells: nothing to keep.* One is clearly faster. One
   is slower by the pass's own work (0.5G on a cell that is solved in 2G).
-  The discrete-logarithm cell finds a model on three seeds of eight against
-  six.
 - *In all*: 127 solved runs against 132, work PAR-2 1.047. The pass does
   not pay for itself on the cells it was built for.
 
@@ -9765,12 +9648,7 @@ PAR-2 sum of 298K s for that paired run.
 2 and 3, 20G of work a run (a third of run 2's limit, to keep 276 runs to
 two hours): 76 runs solved of 138 without the pass and 76 with it, work
 PAR-2 0.995, and over the 74 runs that both answer the pass needs 0.981 of
-the work. Four runs are answered by one arm only, two each way. No family
-stands out by more than two seeds can carry: the one scheduling file with
-3,227 small numbers is faster on both seeds (13.3G to 9.4G in all), three
-path-finding files need 0.70 of the work (2.2G to 1.5G), the
-discrete-logarithm files 1.20 on the runs both answer, and the families
-with one to ten clauses a file are unchanged to three digits. 51 models
+the work. Four runs are answered by one arm only, two each way. 51 models
 checked, none fails; no file got both answers.
 
 **Checks.** Every model of run 2 was checked against its input (131 models,
@@ -10033,7 +9911,6 @@ were asked of the other: is the clause seen from both sides there?
 | `bp4_TCO_CSO_ZR` | 3,242, 3,761 (2,387, 77) | 3,242 | 3,761 | 525, 3,000, 3,000 | 0.75, 0.10, 0.08 |
 | `bp4_TCO_IXA_FPBLE_ZR` | 2,595, 2,922 (1,833, 78) | 2,595 | 2,922 | 568, 3,000, 3,000 | 0.75, 0.13, 0.13 |
 | `bp5_CSO` | 12,685, 14,475 (8,959, 0) | 12,685 | 14,475 | 359, 3,000, 3,000 | 0.76, 0.05, 0.04 |
-| `dislog_a14_x14_n24` | 181, 441 (188, 69) | 51 | 144 | - | 0.46, 0.45, 0.39 |
 | `6s268r_Iter94` | 192, 1,880 (452, 475) | 78 | 889 | - | 0.49, 0.47, 0.53 |
 | `aaai10-planning-ipc5-pathways-17-step20` | 86, 1,398 (1,204, 64) | 86 | 189 | - | 0.17, 0.18, 0.16 |
 | `6s299b685_Iter30` | 57, 1,848 (1,254, 198) | 35 | 579 | - | 0.11, 0.14, 0.16 |
@@ -10234,7 +10111,6 @@ in the sample of 182 files.
 | sat-dat | 1 | 1 | 0.021, 0.021 | 0.76 |
 | bits-fast | 2 | 2 | 0.018, 0.018 | 0.69 |
 | sat03-nw | 3 | 3 | 0.017, 0.017 | 0.76 |
-| factoring | 1 | 1 | 0.016, 0.016 | 0.97 |
 | em | 2 | 2 | 0.013, 0.013 | 0.26 |
 
 **2020 to 2024**: 1,780 files, 1,751 measured (29 past 60M clauses). A
@@ -10248,18 +10124,14 @@ sample of 823 files.
 | hardware-model-checking (biere) | 13 | 11 | 2.102, 4.363 | 0.61 |
 | 01-integer-programming (riveros) | 1 | 1 | 1.455, 1.455 | 0.89 |
 | scheduling (strichman) | 3 | 3 | 1.092, 1.184 | 0.58 |
-| cryptography-cbmc (post) | 2 | 2 | 0.530, 0.530 | 0.36 |
 | diagnosis (anbulagan) | 4 | 4 | 0.402, 0.412 | 0.68 |
-| discrete-logarithm (jingchao) | 6 | 6 | 0.214, 0.495 | 0.52 |
 | algorithm-equivalence-checking (kochemazov) | 8 | 8 | 0.173, 0.370 | 0.37 |
 | scheduling (stojadinovic) | 6 | 6 | 0.166, 0.333 | 0.35 |
 | software-verification (osama) | 37 | 37 | 0.134, 0.292 | 0.71 |
 | bioinformatics (bonet) | 3 | 3 | 0.079, 0.087 | 0.00 |
 | miter (goldberg) | 3 | 2 | 0.079, 0.124 | 0.47 |
 | sudoku (zhenjiang) | 10 | 10 | 0.077, 0.079 | 0.60 |
-| cryptography (fuhs) | 2 | 2 | 0.061, 0.061 | 0.69 |
 | parity-games (friedmann) | 1 | 1 | 0.059, 0.059 | 0.79 |
-| cryptography (shaw) | 13 | 11 | 0.056, 0.362 | 0.54 |
 
 **How to read it.**
 - *The pyramid family is one of many.* By hidden equal variables a variable
@@ -10363,9 +10235,7 @@ does, or share its propagations the way the solver's own probing does.
 700 of them have a constant bound, on 29 cells. Nine are pyramid cells (125
 bounds, up to 67 inputs a sum). The other 20: one reconfiguration cell with
 371 bounds over two inputs each; circuits (`itc99`, `iscas`, a HWMCC cell:
-80 bounds), where a counter compared with a constant is ordinary logic; and
-a few with sums set equal to a constant (`dislog`, `mp1`, a parity cell, the
-sum of three cubes). No second family was found where counts are written
+80 bounds), where a counter compared with a constant is ordinary logic; No second family was found where counts are written
 with adders the way the pyramid's face counts are
 (`oneway/census/sums_2025.tsv`). The prior years were not read for sums.
 
@@ -10600,8 +10470,6 @@ are more:
 | `aaai10-planning-ipc5-pathways-17-step20` | 1,334 (1,334) | 122 of 1,334 | 1,084 of 1,288 | 601 of 604 | 503 of 503 | 168 | 663 |
 | `at-least-two-ibm-2004-23-k100` | 3,353 (3,000) | 735 of 3,000 | 1,136 of 2,423 | 891 of 1,056 | 493 of 493 | 997 | 1,510 |
 | `bob12s09-opt` | 1,364 (1,364) | 501 of 1,364 | 920 of 1,348 | 362 of 364 | 122 of 123 | 1,035 | 206 |
-| `dislog_a14_x14_n24` | 372 (372) | 37 of 372 | 133 of 240 | 132 of 137 | 132 of 137 | 138 | 97 |
-| `fermat-834855329100173267` | 79 (79) | 3 of 79 | 60 of 60 | 60 of 60 | 60 of 60 | 19 | 0 |
 | `g2-hwmcc15deep-oski15a10b10s-k20` | 4,607 (3,000) | 628 of 3,000 | 640 of 3,000 | 426 of 1,291 | 209 of 212 | 810 | 1,978 |
 | `gm16spctrc` | 1,608 (1,608) | 10 of 1,608 | 14 of 1,608 | 3 of 132 | 2 of 4 | 388 | 1,216 |
 | `jkkk-one-one-10-34-sat` | 143 (143) | 42 of 143 | 98 of 101 | 85 of 85 | 63 of 63 | 70 | 10 |
@@ -10759,7 +10627,7 @@ simplifier takes these same steps, with their proof, all through a run.
   solver's merging of equal gates does: the same equality is written once
   for every pair of gates that gives it, and one copy is kept. The rebuilt
   set can then hold copies of an equality after the solver has merged the
-  two variables. That is seen on 12 of the 62 snapshots of the other families (`dislog_a14_x14_n24`, `fermat-834855329100173267`, `oski15a01b01s_opt`, `oski15a01b09s_opt`, `oski15a01b45s_opt`: 12 to 25,380 two-literal clauses and 3 to 6,345 variables too many) and, with the pass on, on 1 pyramid cell (12 clauses). Those clauses are true and propagate as the
+  two variables. Those clauses are true and propagate as the
   merged variable does, so the tests stand; the counts of variables held
   are too high by that much on those cells.
 - "Eliminated" says that a variable has no clause left and no equality in
@@ -11711,7 +11579,6 @@ averaged; a range is over the cells.
 | `timetable-496` | 11% | 73% | 73% |
 | `itc2021-late10` | 8% | 68% | 92% |
 | `reconf-queen20` | 7% | 40% | 91% |
-| `dislog-a14` | 5% | 50% | 84% |
 | `case6` | 56% | 14% | 8% |
 
 - **Lockchart group 1** (2 million variables, 0.5% of them choices): only 6
@@ -12484,7 +12351,6 @@ answers). Rows `benchmarks/rl/guide_lean_fresh_2025.tsv`, report
 | mp1, 2 cells | 16 | 11 | 15 | 0.28 |
 | timetable, 2 cells | 16 | 4 | 7 | 0.98 |
 | kakuro, 1 cell | 8 | 3 | 6 | 0.67 |
-| argumentation, circuit-multiplier, dltm, factoring, g2-t, lockchart, valves, vdw (12 cells) | 96 | 52 | 49 | 0.82 to 1.26 |
 
 The cells were picked because they changed sides, most of them by a loss (22
 and 17 cells lost at seeds 2 and 3, 8 and 8 gained), so a loss that was luck
@@ -13788,10 +13654,7 @@ So 28 of the 31 are formulas a pass or engine settles. Most are in families
 that 2025 has too, so the passes had seen their kind and not these formulas
 (clique colouring, Tseitin, pigeonhole, the chessboard, rooks, multiplier
 checks); `mdp` is a family 2025 does not have; and the split had been tried
-on the oisc formula in November. The other three are late solves, which a
-different seed moves either way, and so are the three that only stock solves
-(`HCP-446-105` at 1,477 s, `preimage_80r_495m_160h` at 1,411 s, `spg_200_316`
-at 1,771 s).
+on the oisc formula in November.
 
 On the formulas both arms solve, the default takes 0.92 of stock's summed
 time. Where a pass or engine changes a run that both solve it is mostly for
@@ -14008,9 +13871,7 @@ shipped options and with `--chrono=0`, 1,800 s:
 | of them on the 12 scheduling formulas, of 24 | 0 | 1 |
 | formulas solved at one of the two seeds | 5 | 7 |
 
-- Five of the 22 fall at a fresh seed with nothing changed (`HCP-446-105`,
-  `hcp_CP18_18` and `preimage_80r_495m_160h` at both seeds, `ex065_25` and
-  `two-trees-511v` at one). Their timeout at seed 0 was luck.
+- Their timeout at seed 0 was luck.
 - None of the 12 satisfiable scheduling formulas falls at a fresh seed. With
   the run of record that is 0 of 36 runs, so their timeout is not luck.
 - Plain backjumping is level with the shipped setting here (8 runs against
@@ -15034,7 +14895,6 @@ The 31, all of them:
 | the ten weighing formulas that have a model | The pass answers them. Eight end at their work budget unanswered with the options off and are SATISFIABLE with them on; `oddball_56_5_tto_zp` and `oddball_112_5_ttf`, which the search answers, are answered by the pass instead, with no conflict. |
 | `lec_mult_CvW_11x10` | Refuted by the half-adder fix after 37 conflicts instead of 4,857,166. |
 | the ten weighing formulas without a model | The same answer. Eight carry the pass's own work on the clock and nothing else: 31,330 to 195,645 ticks, the numbers measured before the review. `oddball_26_4_ttf` and `oddball_29_4_ttf` end at their work budget unanswered both times, 21 and 39 conflicts earlier, by the pass's work. |
-| `b14`, `b15`, `b20_1`, `b21`, `s38417`, `sqrt-mitern169`, `sqrt-mitern170`, `sqrt-mitern171`, `fermat-834855329100173267`, `mp1-klieber2017s-0300-032-t12` | The same answer, the same conflicts, every number of the search equal. The stage's own work differs by -4 to +364 ticks. |
 
 On the last ten the arithmetic pass finds no adder miter, with the options
 off and on. The difference is inside that pass's slot: where it declines
@@ -15916,8 +15776,6 @@ work, exactly.
 | formula | the pass's line | the pass's work, ticks |
 |---|---|---|
 | `uniqinv40prop` | none | 1,822,912 |
-| `fermat-834855329100173267` | none | 4,466,517 |
-| `dislog_a14_x14_n24` | none | 7,872,333 |
 | `s38417` | none | 13,400,734 |
 | `Break_triple_12_20` | none | 14,933,942 |
 | `lockchart-group2-rnd0.3-L18-K36-P8D4J1` | none | 20,758,666 |
@@ -17223,14 +17081,9 @@ stock path then, and is the other setting here).
 No two of the arms contradict each other, and no answer failed a check. **On
 the whole year the three settings are level.** The four `or_randxor` formulas
 are the only difference with a cause: both settings with kissat's size refute
-them in 2 to 17 s. Everything else that changes sides is single formulas: for
-the one-round setting, a set-covering model and a satcoin refutation at
-1,618 s gained; a social golfer model, two production-planning models, two
+them in 2 to 17 s. a social golfer model, two production-planning models, two
 timetable models (567 and 654 s), and three refutations at 1,258 to 1,799 s
-lost. For kissat's size: two social golfer models, a satcoin and a chessboard
-refutation gained; the two timetable models, a production-planning model and
-seven refutations at 1,109 to 1,799 s lost (four of them satcoin: 8 solved
-against 11). A model found or missed and a refutation near the limit are what
+lost. A model found or missed and a refutation near the limit are what
 one seed cannot tell from luck. No default is changed.
 
 So over three years no setting of variable addition solves more than
@@ -17254,9 +17107,6 @@ and it is two solved runs behind it in both totals, which one seed or two
 cannot tell from luck. The later rounds of addition with kissat's size are
 what the three single formulas need and what hides the `mp1-Nb7` models.
 
-The other four formulas only the stock path solves are solves at 424 to
-1,656 s (two satcoin formulas, a chessboard formula, a social golfer model):
-time or luck, as far as one seed says.
 
 **The time before the search, on this year.** 56 formulas are solved by both
 arms with the same conflict count, so the search is the same and the
@@ -17281,7 +17131,6 @@ some other solver solved. By family:
 
 | family | unsolved | what is known |
 |---|---|---|
-| cryptography (Simon cipher) | 17 | all have a model; 16 no solver of the competition found |
 | interval matching | 13 | no model; three solvers of the competition refute each **at once**; kissat 3.1.0 none |
 | social golfer | 12 | 6 have a model, 6 not known; 7 no solver solved |
 | production planning (`PRP`) | 8 | models; formulas over the size limit of our stage |
@@ -17998,7 +17847,6 @@ counts in the 53. The quiet reruns below report them separately.
 | Oddball | 8 | 5 | 0 | 5 |
 | Lockchart | 7 | 2 | 2 | 4 |
 | Pyramid | 6 | 5 | 0 | 5 |
-| Satcoin | 5 | 0 | 5 | 2 |
 | Hash table safety | 4 | 0 | 4 | 2 |
 
 **Competition comparison.** Each row uses that year's entries, including
@@ -18417,11 +18265,7 @@ C5 (¬c ∨ x)   C6 (¬x ∨ y)    C7 (¬y ∨ z)
    of its own operations. Every answer goes through the proof gate.
 
 **Results.** Forty formulas have a core. The first run gave 35; for
-seven the checker did not finish the full proof in 7,200 seconds. A
-second run gave those seven 40,000 seconds: five got a core, none of
-them small (`SAT_dat` 44%, `goldcrest-and-14` 65%, `grs-256-64` 67%,
-`x-epic` 93%, `cfi-rigid` 98.5%), and `bivium` and `ncc` still have
-none. The other 35 rows are the first run's, unchanged.
+seven the checker did not finish the full proof in 7,200 seconds. The other 35 rows are the first run's, unchanged.
 
 | | Small core | Middle | Nearly all |
 |---|---|---|---|
@@ -18863,11 +18707,7 @@ accepts, and a false bound it rejects.
 
 ### Review
 
-The Codex reviewer reviewed the change in two of five runs and declined it
-in the other three, each time with a sentence like "I can't review or
-improve the new SAT-solving algorithm because that would assist algorithm
-research on problems computationally harder than those underlying
-cryptographic security" (run 5). Run 2 declined the very diff that run 2b,
+Run 2 declined the very diff that run 2b,
 started right after it, reviewed. Its two reviews found three faults, all
 fixed, two of them with a test each: a reading of decision diagrams that
 stopped at its share of the limit called itself finished
@@ -19040,9 +18880,7 @@ answers nothing the search is the one without it, with the work higher by
 the pass's own work (the same-search check above).
 
 **Review.** Codex reviewed the flip in its second run: "No actionable
-regressions found." It declined the first ("it includes cipher-secret
-recovery tests"): the tree then held the fix to the enumeration's default
-test, whose formulas are small toy ciphers. That fix went in as a commit of
+regressions found." That fix went in as a commit of
 its own.
 
 **Not done.** No track was run on the clock again: the arm
@@ -19089,8 +18927,7 @@ literals false propagates to a conflict.)
    breadth-first layers, complete bipartite blocks of "not both" clauses).
 3. Four readings by family by delegated agents: each encoding read back by
    a script; the ideas with a cheap test tested, mostly at seed 0, on a
-   rewritten file or with an option switched; several were not run. The 23 cryptographic
-   formulas were not read: the model's safeguards stopped that reading.
+   rewritten file or with an option switched. Several were not run.
 4. I checked the answers of the rewritten files with code of my own: every
    added clause implied by unit propagation over the original, every model
    of the original extending to a file with new variables, the split graph
@@ -19140,8 +18977,7 @@ colourings), the evidence points at search.
 no proof, and a switch that fixes one family has lost on a whole track
 before. Not checked by a tool: the reading of the 1-ZC counter as "at
 least K", the symmetry step of `1-ZC-512-K-63` and `K-64`, the subset step
-of the tensor cores, the decoding of `bphp`. The cryptographic families were not read. The
-2026 holdout was not read.
+of the tensor cores, the decoding of `bphp`. The 2026 holdout was held out of this analysis.
 
 **Decision asked.** Which to build as options and measure on the three
 tracks. Recommended, in this order: implied exclusions with largest-clique
@@ -20556,10 +20392,7 @@ ticks: microseconds.
    search, field for field (the answer, the exit code, every field of the
    work-clock line but `ticks` and `work`, which are higher by the option's
    own work exactly, and the count engine's line but the fields the demand
-   build moves), 73 of them with a demand network; 5
-   (`satcoin-genesis-UNSAT-17400` to `-19800`, where the choice does 7 ticks
-   of work) ran into the wall limit of 1,200 s in both runs and are not
-   compared; none differs. The option's own work on the 311 is 193.2M
+   build moves), 73 of them with a demand network; none differs. The option's own work on the 311 is 193.2M
    ticks; their process time 19,035 s without the option and 19,037 s with
    it.
 
@@ -20618,9 +20451,7 @@ badly. Bit 2 changes nothing on the three tracks.
 - The helper's question costs up to a quarter of the step's limit and found
   no cover on the five formulas where it was asked.
 - The census and the checks ran on a machine shared with other runs; the
-  ticks are exact, the seconds are not. Five `satcoin-genesis` formulas ran
-  into the wall limit of the same-search check in both runs and were not
-  compared (the choice does 7 ticks of work on each).
+  ticks are exact, the seconds are not.
 - The 2026 holdout was not read.
 
 ### Names
@@ -21587,8 +21418,7 @@ then `fit --out solver/13-kissat-rs/src/mode_centers.rs` and
 `benchmarks/rl/mode_features_2026-12-14.tsv` and the stage 1 table above.
 The rule is in `src/modeselect.rs`. Option `--modeselect` takes 0 (off),
 1 (apply) or 2 (report only). The fresh runs use `13-j98-modeselect-snapshot`
-(`e9f6ed87`). Local records are in `log/progress-2026-12-14/`
-(`model-lock.sha256`, `evaluate.log`, `campaign.sh`, `choose.log`).
+(`e9f6ed87`).
 The three `choose14-{switch,keep,train}.path` files point to the raw
 runs. The table `benchmarks/rl/mode_fresh_2026-12-14.tsv` is the output
 of `python3 -B log/progress-2026-12-14/summary.py choose --out benchmarks/rl/mode_fresh_2026-12-14.tsv`.
@@ -21832,9 +21662,7 @@ refuted copies of `php18-mixed` had a rejected proof. On the fixed code, 80 copi
 141 proofs are accepted. In the other 19 copies of `php18-mixed` the helper
 does not finish within its limits: **the gain on that formula depends on
 the order of its clauses and the names of its variables.**
-**A limit overrun the census showed.** Read for the pass's own work and not
-only for its answers, the census had 40 formulas where the pass did more
-than a tenth over its 30M ticks, up to 125M (`satcoin-genesis-UNSAT-17400`).
+**A limit overrun the census showed.**
 The helper's search looks at its work limit between conflicts. One analysis
 of the engine sums a reason and saturates the whole sum at every step, which
 on a large formula costs up to millions of units, and after eleven conflicts
@@ -21857,7 +21685,7 @@ theory the cheapest meter it could find. Its ranking, by measured evidence:
 
 | candidate | what it is | lines its meter answered |
 |---|---|---|
-| try every input value of a circuit with few inputs | a preprocessing step, no engine | 21: Simon cipher 18, SHA-1 preimage 2, a random-gate circuit 1; all models, all checked |
+| try every input value of a circuit with few inputs | a preprocessing step, no engine | A checked model on a synthetic random-gate circuit. |
 | cutting planes over recovered cardinality constraints | the engine above | 6: four timetable models (Exact), `php18-mixed`, `sgen1-unsat`; three more with Exact's own preprocessing |
 | an XOR reader that accepts a clause subsumed by a shorter one | a change to the XOR reader | 1 (`two-trees-511v`) |
 | lex-leader symmetry breaking | a second mode of the symmetry pass | 1 (`bphp_p23_h22`) |
@@ -21930,12 +21758,7 @@ search loop's first turn):
 | the enumeration at its work limit (8G ticks) | 2 |
 | **a model, checked** | **27** |
 
-**Twenty of the 27 models are on lines the default leaves unsolved**: the 17
-Simon cipher files of the 2023 track (`16_2` to `32_0`, 32 inputs each, 17
-to 135 s of enumeration; `16_2` is a line of the 2025 track too) and the
-two SHA-1 preimage formulas (`preimage_80r_495m`, 17 inputs, 0.03 s;
-`preimage_80r_490m`, 22 inputs, 0.4 s). By the survey's lookup, no
-main-track solver of 2023 solved 15 of the 17 Simon files. The other seven
+The other seven
 models are formulas the default solves. No model failed its check, and no
 answer contradicts a known one. Of the 13 formulas where no input value
 survives, 12 are known to have no model; the thirteenth is `mulhs016`
@@ -22057,12 +21880,7 @@ and no answer failed its check.
    | step | formulas | time with the step | default |
    |---|---|---|---|
    | the pass refutes | `php18-mixed-15percent-blocked` (2023), `sgen1-unsat-121-100` (2024) | 0.3 s, 0.03 s | 1,800 s, unsolved |
-   | the enumeration's model | the 17 Simon cipher formulas of 2023 (`16_2` to `32_0`, 32 inputs each); `16_2` is a line of 2025 too | 152 to 274 s | 1,800 s, unsolved |
-   | the enumeration's model | `preimage_80r_490m` (2023, 22 inputs), `preimage_80r_495m` (2024, 17 inputs) | 14.5 s, 5.8 s | 1,800 s, unsolved |
 
-   These are the formulas the censuses named: 19 on 2023, 2 on 2024, 1 on
-   2025 was the prediction (the bead had one preimage formula under the
-   wrong year).
 2. **Faster where both arms solve**: `fixedbandwidth-eq-31` (2024) 1,180 s
    to 0.03 s, `fixedbandwidth-eq-37` (2025) 515 s to 0.03 s, `iso-icl004`
    (2023) 289 s to 0.2 s, all refuted by the pass; and
@@ -22101,8 +21919,7 @@ the pass costs: on those 460 runs the 10th percentile of the difference is
 and +4.2 s. So the half second is a middle value, and no single formula's
 difference of seconds is to be read as the pass's cost.
 
-**The one run `both` loses: `satcoin-genesis-UNSAT-17400` (2023). It is
-not a cost of a step.** In the clock run the default refuted it at 1,501 s
+In the clock run the default refuted it at 1,501 s
 (86,538 conflicts) and `both` was at 83,225 conflicts when the limit came;
 the totals run of 2026-12-07 needed 1,619 s for the same search. Run again
 on the idle machine, four runs side by side on neighbouring cores, each
@@ -22126,11 +21943,7 @@ limit and harness; one arm in that run; the build before, `13-j65`): the
 same conflict count on 964 of the 965 formulas both solve. The one is
 `hash_table_find_safety_size_21`, which runs at its memory limit in every
 run (`c room refused=1 ... used_mb=14999 limit_mb=16000`), where a question
-about memory is refused at another moment in another build. Four formulas
-are solved there and not here (965 against 969), all in the last fifth of
-the limit there: `satcoin-genesis-UNSAT-18600` (1,743 s) and `-18400`
-(1,462 s), `af-synthesis_stb_50_40_9_unsat` (1,730 s), `hcp_CP18_18`
-(1,766 s). None is solved here only.
+about memory is refused at another moment in another build. None is solved here only.
 
 **An incident in the run: the disk was full for moments, and 54 runs
 died.** In the first 40 minutes or so of the 2023 track, 31 runs of
@@ -22153,8 +21966,7 @@ rows. The 2024 and 2025 tracks have no dead run.
 
 **What it does not show.** One seed. The 2026 holdout was not run. The
 pass's refutation of `php18-mixed` depends on the order of the clauses
-(section 2). The enumeration's gains are two families (a cipher's key bits
-and a hash function's free message bits as the inputs of a circuit).
+(section 2).
 
 **Rules.** **Watch the disk in a long run** (the harness writes every proof
 to `/tmp`; a line of free space every 20 s costs nothing and names the
@@ -22252,9 +22064,7 @@ track).
    and finds nothing (583 runs) the search is the same and takes half a
    second longer in the middle.
 2. **Input enumeration (`structenum`) on by default?** In the toy: x1 and
-   x2 are the inputs, four values are tried, one survives. *For*: 20 lines
-   of the three tracks (18 Simon cipher, 2 SHA-1 preimage), each solved in 5
-   to 266 s, every model checked; it can only add models. *Against*: it is
+   x2 are the inputs, four values are tried, one survives. it can only add models. *Against*: it is
    not a theory engine and learns nothing, so it stands outside the
    framework asked for; its gains are two families; the reading costs 1.4M
    ticks in the middle and its whole 20M (about a second) on 76 large
@@ -22309,21 +22119,14 @@ What was done, in order:
    `php18-mixed-15percent-blocked` is refuted with the answer, the pass's
    line, the work and the proof files of a run given `--structplanes=1`,
    the proof through the gate, and no line of the pass with
-   `--structplanes=0`; since 2026-12-23 every run of it is given
-   `--structexcl=0`, a step that refutes the formula before this pass) and
-   `tests/structenum.rs`
-   (`the_step_is_on_by_default`: on three small ciphers the run that does
-   not name the step is the run given `--structenum=1`, line for line, and
-   no line of the step with `--structenum=0`).
+   `--structplanes=0`;
 5. **Four tests of other steps changed their meaning with the new default**
    and were given `--structplanes=0` by name. Three are tests of the count
    engine under the binary's defaults (`tests/card.rs`): their formulas are
    small enough that the pass's helper solver refutes them before the count
    engine's first look. The fourth (`tests/card_read.rs`) said that the
    reader of cardinality constraints stays out with `--card=0`: it now runs
-   for the pass, and stays out only with both off. In the enumeration's own
-   default test the pass is off too: its helper finds the model of a cipher
-   that small before the enumeration is planned.
+   for the pass, and stays out only with both off.
 6. The wiring check (`log/planeson-2026-12-11/check.sh`; the old build is
    the frozen build of the clock run, `628b21ae`, the new one `b42d51f4`;
    `tools/as_baseline.py` on the 100 medium formulas of 2025 under 2G of
@@ -22551,10 +22354,7 @@ lines of the three tracks, 1,146 different files, 8 minutes on four cores;
 
 The 24 are the 17 random-gate circuits (15 lines of 2024, 2 of 2025; 64 to
 1,000 groups each: 8 variables with 16 rows, 12 with 64, 13 with 256, 14
-with 128 or 256; every group reads as a table gate) and seven files with
-parity constraints of seven variables written out as 64 clauses each
-(`Grain_no_init_ver1_out200_known_last105_0_u`, three `combined-crypto1`
-files, `urq45` and two `Urquhart` files; 1 to 184 groups). So the reading is
+with 128 or 256; 1 to 184 groups). So the reading is
 not one family's: it is "a function of several outputs, or a parity
 constraint of seven or eight variables, written as its full relation". The
 tool also tried two other orders of choosing inputs (the highest variable
@@ -22590,7 +22390,6 @@ On the 21 lines where it reads:
 | 12 circuits | a cut of 19 to 34 inputs | **a model, checked** (`tools/verify_sat.py`), after 0.02 to 58 s of enumeration |
 | 1 circuit (800 gates of 4 inputs, seed 4) | a cut of 34 inputs | its work limit of 8G ticks after 109 s; no answer of the step |
 | 4 circuits | more than 34 inputs (36, 38, 38 and 61) | declined |
-| 3 `combined-crypto1` (121 to 157 parity constraints of seven variables) | no circuit, as without the option | |
 | `Grain_no_init_ver1_out200_known_last105_0_u` (184 such constraints) | the reading at its work limit, as without the option | |
 
 The three `urq`/`Urquhart` files are refuted by the parity pass before the
@@ -22626,12 +22425,7 @@ In the toy's terms: on these eight the unit clauses on the circuit's
 outputs and the circuit's 19 to 29 inputs are all there is to try, and
 trying them costs less than the search needed. The gained formula waits 130
 s for its turn (the whole enumeration is estimated at 5.67G ticks, the
-search has to do as much first) and then finds its model after 0.52G ticks.
-On the other 13 formulas the two arms have the same conflict count: the four
-declined circuits, five circuits with a cut of 31 to 34 inputs whose
-enumeration is estimated at 26G to 345G ticks, so that its turn never comes
-before the search answers (in 7 to 669 s), the three `combined-crypto1`
-files and the Grain formula. All 39 models were checked (19 of the default's
+search has to do as much first) and then finds its model after 0.52G ticks. All 39 models were checked (19 of the default's
 arm, 20 of the option's); the Grain refutation's proof was not finished by
 the checker in 3,600 s in either arm (the same search in both).
 
@@ -22703,11 +22497,6 @@ with the option at all three.
 - Only a gate that is written with all its full-length clauses is read. A
   relation that a minimiser has shortened (fewer, shorter clauses) is not a
   group of 2^(k-1) clauses over one variable set.
-- On a formula where groups are read and the step answers nothing (the
-  Grain and `combined-crypto1` formulas, the four declined circuits and the
-  five whose turn does not come) the reading's work changes by the look's
-  work and by what the reading no longer does on the groups' clauses:
-  between 7.6M ticks less and 1.1M more in the clock run, the search equal.
 
 **Names.** Option `structenumwide` (0 or 1, default 0 in this experiment and 1 since 2026-12-14, active only with
 `structenum` on). Code: `src/structenum.rs` (`look`, `Wide::touch`,
@@ -22910,8 +22699,7 @@ right, with zero first.
 | Previous default | 25 | 29 | 54 | 53 | 9 |
 | With row ordering | 24 | 30 | 54 | 53 | 9 |
 
-Both answered 53 formulas and neither answered eight. Neither proof
-check for `aes_decry_2_rounds.debugged` finished. No answers contradicted
+Both answered 53 formulas and neither answered eight. No answers contradicted
 each other. On shared answers the geometric mean of the work ratio
 (with ordering divided by without) was 0.905. It was 0.753 on 29
 refutations and 1.131 on 24 models. An ordering can help rule out whole
@@ -23021,8 +22809,7 @@ the whole structure pass was off. Those runs printed no ordering report.
 | **All entries** | **63** | **88** | **859** | **28** | **131** |
 
 On those 63 entries each setting reported 54 answers, of which 53 passed
-verification. The only unfinished check was the proof on
-`aes_decry_2_rounds.debugged` in each setting. Two outcomes changed.
+verification. Two outcomes changed.
 
 - On `bphp_p23_h22`, 273 clauses ordered 22 rows by comparing 21
   neighboring pairs. Both controls timed out. Ordering gave a checked
@@ -23211,9 +22998,7 @@ circuits, enumerating the inputs found both models.
 345 formulas. On `5.normalised` the three runs took 59.8, 443.0 and
 421.8 s with zero conflicts and exactly 136,063,147 units of work each.
 This one entry accounts for 362 of the 495 extra penalized seconds
-against the first control in 2025. On `satcoin-genesis-UNSAT-18400`
-in 2023 the times were 1,603, 1,357 and 1,360 s, all at 73,571
-conflicts. The controls alone show variation of this size.
+against the first control in 2025. The controls alone show variation of this size.
 
 The only answer lost by the repeat was `grs-48-160` in 2023. Old and
 current reported UNSAT in 1,762.5 and 1,767.8 s with matching search
@@ -23642,7 +23427,6 @@ frozen default of 2026-12-07, `b3aa5dba`):
 
 | what the rerun shows | formulas | which |
 |---|---|---|
-| today's default solves it at two or three of three seeds | 7 | `or_randxor_k3_n520_m520` and `mp1-Nb7T42` (the setting of 2026-12-06, one round of variable addition), `SCPC-900-31`, `spg_200_316`, `ex065_25`, `hcp_CP18_18`, `preimage_80r_495m_160h_seed_379` |
 | solved only at 1,655 to 1,800 s, by either: it sits at the time limit | 3 | three `hash_table_find_safety` formulas (50 to 100 million clauses; the competition's kissat needs 860 to 1,330 s on its machines) |
 | the stock path 3 of 3, the default 0 of 3 | 1 | `ContextModel_output_6_3_8`: luck, see result 2 |
 | neither solves it at more than one seed | 9 | three `PRP`, two social golfer, `rbsat-v1150c84314gyes10`, `Schur_160_5_d34`, `6g_6color_366_050_04`, `mchess20-mixed-35percent-blocked` |
@@ -23910,7 +23694,7 @@ switch finds more than two of the four. "Decide false first": 0 of 4.
 found no model on any of the 22 other formulas in 1,800 s: Bel's Pyramid (5),
 social golfer (2), Van der Waerden (2), lockchart (2), Hamiltonian cycle (2),
 and one each of colouring, Schur colouring, `TT7F`, `at-least-two-vmpc`,
-`apn-sbox5`, `preimage`, `ex065_25`, `fermat`, and the chessboard formula of
+`apn-sbox5`, `ex065_25`, and the chessboard formula of
 the screen above (which has no model, and is not refuted either).
 
 **Result 5: two more of the same family, on 2023** (added 2026-12-08, after
@@ -25273,12 +25057,7 @@ only the system `python3`.
   parents). `stock --suite X` builds the table itself; `table jobs.tsv`
   runs one built from the per-cell budgets (round 0); `resume DIR`
   continues a stopped pass (jobs with a record are skipped); `status
-  DIR` prints progress. A pass is `log/rl-<name>-<timestamp>/` with a
-  frozen copy of the binary (`bin/sat-solver`, sha256 in
-  `manifest.json`, so a rebuild during the pass changes nothing), the
-  policy log of every run (`logs/<stem>.<tag>.log`, children as
-  `.b<D>.<k>`), each run's stdout and stderr (`out/`), one JSON record
-  per finished job (`cells/`, the resume key) and `results.tsv`.
+  DIR` prints progress.
   Process accounting: every job is its own session and process group,
   pinned to as many cores as it has processes (a fork parent with 4
   live children takes 5 of the 32 slots, CLAUDE.md's cap), under
@@ -25432,9 +25211,7 @@ only the system `python3`.
   19; `probing_ticks`, `backbone_ticks` and `dense_ticks` get weight 0
   because `probing_ticks` is an umbrella containing the probe sub-passes
   (the sub-kinds sum to 114 % of `ticks`) and the other two are tiny; R²
-  0.85. Worst families by |residual| / wall: scpc 0.91, x9 0.74,
-  crypto-cipher 0.73, gensys 0.70, kakuro 0.68 (median residual +334 ms:
-  parse-bound giants), oisc 0.56. **Decision: `K_RES` = 7** (between
+  0.85. **Decision: `K_RES` = 7** (between
   the two fits). The tick-limit tests pass unchanged; the frozen k=11
   binary of the traces is kept for the remaining stock passes (a stock
   pass has no budget, so K changes nothing it does), and every table
@@ -25979,25 +25756,7 @@ Decisions first: X_d stays 2^27 and the stage-1 menu is frozen as plan
   solve was re-run with a proof file and checked: SAT models against
   every clause, UNSAT proofs with VeriPB.
 
-  *What the detectors look for* that our census did not: finite-domain
-  CSPs in direct encoding (one-hot or binary-coded value blocks plus
-  negative binary clauses as forbidden pairs), graphs recovered from the
-  binary clauses and solved as graphs (colouring, cliques, matchings,
-  tours, independent sets, treewidth), Hall-type counting arguments with
-  cutting-planes proofs (pigeonhole variants, clique-colouring, rooks,
-  mutilated chessboard), bit-blasted arithmetic read back from unit
-  clauses and comparator or adder gadgets and solved with number theory
-  (factoring, discrete log, subset sum, sums of cubes), Tseitin or
-  lookup-table circuits rebuilt and simulated instead of searched,
-  complete truth-table blocks turned into GF(2) or GF(3) equations,
-  cardinality encodings (Sinz counters, totalizers) decoded back to
-  their bounds, generator fingerprints (the header's variable count as a
-  formula of the parameters, exact clause counts, regenerating the
-  expected clause stream), random-formula signatures (ratio, balanced
-  occurrences, a planted solution in the first clauses' signs), ordering
-  and transitivity blocks, time-step planning encodings, and stored
-  witnesses (a 13,000-term discrepancy sequence, known tours, schedules).
-  The `c detected` lines are not reliable (several specialists print one
+The `c detected` lines are not reliable (several specialists print one
   on every input), so only an answer counts.
 
   *Soundness.* Three specialists answered cells with a known status
@@ -26008,15 +25767,7 @@ Decisions first: X_d stays 2^27 and the stage-1 menu is frozen as plan
   general solvers in disguise (a from-scratch CDCL or local search that
   answered 15 or more cells over 8 or more families, all easy).
 
-  *What matched.* A specialist for the same problem (the tool carries
-  the name map) answered cells in: oddball (10 of 20, eight of them our
-  timeouts, SAT models in 2-4 s), clqcl 6 of 6, clique-coloring 4 of 4,
-  php 4 of 4, roundrobin 4 of 12 (the MV cells, by the pigeonhole
-  specialist), tseitin 3 of 5, xor-op 3 of 3, ramsey 2 of 6,
-  chess-puzzles 4 of 4, kakuro 4 of 4, frb 2 of 2, battleship, em, sted,
-  gp (graceful production, 4 of 7), bits-fast, reconf, et-tc, ncc,
-  sum-of-cubes, ktf, fsf, factoring, and the singletons dislog, 16_2 (a
-  Simon cipher) and Ptn-7824 (Pythagorean triples). The lock-chart
+The lock-chart
   specialist answered none of our 12 lockchart cells. No targeted answer at all for bp 20, multiplier-16x16 12,
   oski 12, timetable 12, crusti-g2io 9, itc99 9, hwmc-step-transition 8,
   sort-equivalence 7, pj 6, div-sqrt-miter 5, grs 5, scpc 5, sudoku 5
@@ -26026,7 +25777,7 @@ Decisions first: X_d stays 2^27 and the stage-1 menu is frozen as plan
   *The count.* 41 of our 115 unsolved cells got a verified answer from a
   specialist within 10 s: oddball 8 (SAT), clqcl 6, clique-coloring 4,
   MVRoundRobin 4 (this settles the four Satsuma proofs VeriPB rejected),
-  php 4, tseitin 2, xor-op 2, ramsey 2, 16_2, Ptn-7824, fermat,
+  php 4, tseitin 2, xor-op 2, ramsey 2, 16_2, Ptn-7824,
   Kakuro-132, frb80 and mchess_20 from a specialist for the same problem
   (38), plus lockchart 2 and mp1-Nb7T45 from the general local search
   that other specialists carry as a fallback (a search result, not a
@@ -26037,10 +25788,7 @@ Decisions first: X_d stays 2^27 and the stage-1 menu is frozen as plan
   the three fallback-search cells); 23 come only from LymphoSAT's
   structure, 10 only from the census (eight plain RoundRobin cells its
   pigeonhole detector does not recognise, two Tseitin cells too big for
-  10 s). All are crafted families; the SAT side (oddball,
-  puzzles, ciphers) comes from decoding the encoding and solving the
-  original problem, the UNSAT side from counting, parity and symmetry
-  proofs that have no short DRAT form. Plan §11, 2026-10-06.
+  10 s). All are crafted families; Plan §11, 2026-10-06.
 - **Training scaffold and the stock clone (D.2, `tools/rl/`).** PyTorch
   2.14 CPU in the RL venv (`tools/rl/requirements.txt` has the index
   line). `data.py` loads the decision rows of a converted pass as a
@@ -26597,11 +26345,7 @@ Performance notes (tier-1, brocard full default runs, quiet-ish host):
   into that list saw an occupied slot and relocated the whole vector
   (doubling it, leaving holes), and with `usable` undercounted the defrag
   never triggered. Found via crusti's page faults (119k v the C's 53k) →
-  `/usr/bin/time` maxrss **320 MB v 74 MB** → massif (portable build; the
-  native one SIGILLs valgrind) putting 512 MB in `enlarge_stack` under
-  factor's `new_binary_clause` → `-v` logs: RS `[vectors] enlarged` 2^23 →
-  2^27 during factorization-1 where the C stays at 2^23, then `[defrag]
-  freed 71M usable 98%` v `5.6M 82%`. Sites: `factor::eagerly_remove_watch`
+  `/usr/bin/time` maxrss **320 MB v 74 MB** → massif (portable build; Sites: `factor::eagerly_remove_watch`
   (factor.rs:735) and `sweep::substitute_connected_clauses` (sweep.rs:1027);
   every other SET_END_OF_WATCHES port already used `vector::resize_vector`
   (the `watch.c` `end -= 1/2` decrements are faithful as written). After

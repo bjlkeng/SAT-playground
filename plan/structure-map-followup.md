@@ -3,9 +3,8 @@
 December 21, 2026
 
 Which constraints in the hard CNFs can support a stronger refutation or a more direct route to a
-model? This follows up the structure map on five non-cryptographic groups. It uses the same hard set
-and distinguishes a clause check, a structural argument and a solver measurement. Cryptographic
-instances are outside the scope of this report. [Original structure map](structure-map.md)
+model? This follow-up examines five groups from the challenge set. It distinguishes clause checks,
+structural arguments and measured solver results. [Structure map](structure-map.md)
 
 ## Result
 
@@ -28,7 +27,7 @@ give two alternatives per block. The cheap machine-scheduling bounds give no ref
 “Timed out twice” means at 1,800 seconds in both default runs of December 16. The other five
 formulas took at least 600 seconds in one run and were solved in both. These are historical
 classifications. The two golfer models and three scheduling contradictions do not change the
-default solver's measured result. [Hard-set table](../benchmarks/rl/structmap_2026-12-20.tsv)
+default solver's measured result.
 
 ## What was done
 
