@@ -8,12 +8,13 @@ from pathlib import Path
 
 from check import Board
 from encode import Game
+from direct import search
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from cnf_prop import Prop, satisfiable
 
 
-def three_moves(path, nv, nc, query):
+def solve_cnf(path, nv, nc, query):
     # Plain DPLL spends most of its time branching on inactive replies here.
     # Run the repo solver without the expensive structural preprocessing.
     binary = Path(__file__).resolve().parents[2]/'solver/13-kissat-rs/target/release/sat-solver'
@@ -56,11 +57,16 @@ def compare(path, rows, k, depth, openings=False, **options):
             counts[min(size, k)] += wins
             for first in [None] + (list(game.opening) if openings and valid else []):
                 query = assume if first is None else assume + [names['first', first]]
-                actual = (three_moves(path, nv, nc, query) if depth == 3 else
+                actual = (solve_cnf(path, nv, nc, query) if depth >= 3 else
                           satisfiable(solver, query) is not None)
                 expected = wins if first is None else board.wins(pos, depth, first=first)
                 assert actual == expected, (rows, k, depth, extra, first, actual, expected)
                 tests += 1
+    _, found = search(board, k, depth)
+    assert (found is not None) == any(counts)
+    if found is not None:
+        assert len(found) == next(i for i, num in enumerate(counts) if num)
+        assert board.valid(board.setup(found)) and board.wins(board.setup(found), depth)
     return tests, counts
 
 
@@ -127,6 +133,23 @@ def test_comb_defenses():
               f'extensions={extensions} passes={passes} elsewhere={other}')
 
 
+def test_deeper():
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp)/'test.cnf'
+        queries = 0
+        for rows, depth in [(['?O.', '.@.', 'X.?'], 4),
+                            (['.O?', 'X@O', '?..'], 5)]:
+            queries += compare(path, rows, 1, depth, compact=True, fixed_chain=True)[0]
+        print(queries, 'four- and five-move queries agree with direct play')
+
+    # The longer deadline buys one fewer setup stone at each step.
+    rows = (Path(__file__).with_name('boards')/'hook4.txt').read_text().splitlines()
+    for d in (3, 4, 5):
+        _, stones = search(Board(rows), 5, d)
+        assert stones is not None and len(stones) == 8-d
+
+
 if __name__ == '__main__':
     test_search()
     test_comb_defenses()
+    test_deeper()

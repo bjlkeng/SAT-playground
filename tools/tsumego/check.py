@@ -7,6 +7,9 @@ class Board:
     def __init__(self, rows):
         n = len(rows)
         self.diagram = ''.join(rows)
+        if (n < 2 or any(len(row) != n for row in rows) or self.diagram.count('@') != 1
+                or set(self.diagram) - set('XO@.?')):
+            raise ValueError('expected a square board using XO.?, with one @ target')
         self.target = self.diagram.index('@')
         self.neighbors = []
         for i in range(n*n):
@@ -53,21 +56,27 @@ class Board:
 
     def wins(self, pos, depth, ko=None, first=None):
         # Even if White always passes, each Black move fills at most one
-        # current liberty. Test the liberties first, then all other moves.
+        # current liberty. Try the liberties first.
         _, libs = self.group(pos, self.target)
         if len(libs) > depth:
             return False
-        options = list(libs) + [i for i, s in enumerate(pos) if s == '.' and i not in libs]
+        # With no move to spare, playing elsewhere loses to passes.
+        options = sorted(libs)
+        if len(libs) < depth:
+            options.extend(i for i, s in enumerate(pos) if s == '.' and i not in libs)
         for i in options if first is None else [first]:
             b = self.play(pos, ko, 'X', i)
             if b is None:
                 continue
             if b[self.target] != 'O':
                 return True
-            if depth == 1 or not self.wins(b, depth-1, b):
-                continue  # White can pass
-            for j, s in enumerate(b):
-                w = self.play(b, pos, 'O', j) if s == '.' else None
+            if depth == 1:
+                continue
+            # Try White extensions first, then a pass and all other replies.
+            replies = sorted(libs - {i}) + [None]
+            replies.extend(j for j, s in enumerate(b) if s == '.' and j not in libs)
+            for j in replies:
+                w = b if j is None else self.play(b, pos, 'O', j)
                 if w is not None and not self.wins(w, depth-1, b):
                     break
             else:
