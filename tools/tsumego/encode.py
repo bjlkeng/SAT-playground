@@ -82,8 +82,10 @@ class Circuit:
 
 
 class Game(Circuit):
-    def __init__(self, rows):
+    def __init__(self, rows, *, compact=False, fixed_chain=False, liberty_bound=False):
         super().__init__()
+        self.compact = compact
+        self.liberty_bound = liberty_bound
         self.n = n = len(rows)
         cells = ''.join(rows)
         if (n < 2 or any(len(row) != n for row in rows) or cells.count('@') != 1
@@ -100,6 +102,16 @@ class Game(Circuit):
                          for i, s in enumerate(cells)],
                         [T if s in 'O@' else F for s in cells])
         self.opening = {}
+        self.fixed = set()
+        if fixed_chain:
+            # A chain cannot lose only some of its stones.
+            self.fixed.add(self.target)
+            todo = [self.target]
+            while todo:
+                for j in self.adj[todo.pop()]:
+                    if cells[j] in 'O@' and j not in self.fixed:
+                        self.fixed.add(j)
+                        todo.append(j)
 
     def reach(self, stones, seeds):
         """Which stones connect to a stone with a true seed?
@@ -148,15 +160,56 @@ class Game(Circuit):
             ok = a(ok, o(different, -o(*move)))
         return placed, remaining, ok
 
-    def finish(self, b, w):
-        # The last move wins iff the target chain has one liberty. Taking
-        # the chain makes the move legal and cannot restore the prior board.
+    def target_boundary(self, b, w):
         seeds = [F] * len(w)
         seeds[self.target] = T
         group = self.reach(w, seeds)
-        liberties = [self.both(-b[i], -w[i], self.any(*(group[j] for j in nb)))
-                     for i, nb in enumerate(self.adj)]
-        return self.at_most(liberties, 1)
+        touches = [self.any(*(group[j] for j in nb)) for nb in self.adj]
+        libs = [self.both(-b[i], -w[i], touches[i]) for i in self.points]
+        return touches, libs
+
+    def finish(self, b, w):
+        # The last move wins iff the target chain has one liberty. Taking
+        # the chain makes the move legal and cannot restore the prior board.
+        return self.at_most(self.target_boundary(b, w)[1], 1)
+
+    def last_defense(self, b, w, prev, required):
+        """Test all White replies with one Black move left."""
+        a, o = self.both, self.any
+        touches, libs = self.target_boundary(b, w)
+        # White may pass. A surviving chain therefore has exactly one liberty.
+        self.constraints.append(o(-required, self.at_most(libs, 1)))
+
+        # Only a move at the sole captured stone can restore the previous
+        # board. Simulate that move and the extension, including simple ko.
+        taken = [a(old, -now) for old, now in zip(prev[0], w)]
+        single = self.at_most(taken, 1)
+        recapture = [a(single, x) for x in taken]
+        for reply in (libs, recapture):
+            if all(x == F for x in reply):
+                continue
+            nw, nb, legal = self.play(w, b, reply, prev)
+            self.constraints.append(o(-required, -legal, self.finish(nb, nw)))
+
+        # Every other defense must capture a chain touching the target.
+        # This gives the target another liberty, and is legal by capture.
+        # Each such Black chain thus needs either a liberty already tested
+        # above, or two distinct liberties. Two point indices differ in
+        # some bit. For each bit, test reachability to both values.
+        tested = [o(x, y) for x, y in zip(libs, recapture)]
+        empty = [a(-x, -y) for x, y in zip(b, w)]
+        safe = [F] * len(b)
+        for bit in range((len(b)-1).bit_length()):
+            reached = []
+            for value in (0, 1):
+                allowed = [empty[i] if ((i >> bit) & 1) == value else tested[i]
+                           for i in self.points]
+                seeds = [o(*(allowed[j] for j in nb)) for nb in self.adj]
+                reached.append(self.reach(b, seeds))
+            for i in self.points:
+                safe[i] = o(safe[i], a(reached[0][i], reached[1][i]))
+        self.constraints.extend(o(-required, -b[i], -touches[i], safe[i])
+                                for i in self.points)
 
     def attack(self, b, w, prev, remaining, required, root=False):
         if required == F:
@@ -165,6 +218,10 @@ class Game(Circuit):
         if remaining == 1:
             self.constraints.append(o(-required, self.finish(b, w)))
             return
+        if self.liberty_bound:
+            # Against passes each Black move fills at most one current liberty.
+            libs = self.target_boundary(b, w)[1]
+            self.constraints.append(o(-required, self.at_most(libs, remaining)))
         move = [F if T in (b[i], w[i]) else self.var() for i in self.points]
         if root:
             self.opening = {i: v for i, v in enumerate(move) if v != F}
@@ -175,6 +232,13 @@ class Game(Circuit):
         self.constraints.append(o(-required, a(valid, ok)))
         defend = a(required, ww[self.target])
         if defend == F:
+            return
+        # Only the continuation under 'defend' sees these constants. Capture
+        # and suicide above must still be tested on the unmodified board.
+        for i in self.fixed:
+            bb[i], ww[i] = F, T
+        if self.compact and remaining == 2:
+            self.last_defense(bb, ww, (w, b), defend)
             return
         self.attack(bb, ww, (bb, ww), remaining-1, defend)  # White passes
         for i in self.points:
@@ -206,6 +270,13 @@ if __name__ == '__main__':
     parser.add_argument('k', type=int)
     parser.add_argument('depth', type=int)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--compact', action='store_true',
+                        help='use chain liberties for the last White defense')
+    parser.add_argument('--fixed-chain', action='store_true',
+                        help='keep the original target chain on surviving branches')
+    parser.add_argument('--liberty-bound', action='store_true',
+                        help='bound target liberties by remaining Black moves')
     args = parser.parse_args()
-    game = Game(args.board.read_text().splitlines())
+    game = Game(args.board.read_text().splitlines(), compact=args.compact,
+                fixed_chain=args.fixed_chain, liberty_bound=args.liberty_bound)
     print(*game.generate(args.output, args.k, args.depth))

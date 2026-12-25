@@ -173,3 +173,184 @@ result alone gives no estimate of how often other shapes will qualify.
 - The test suite gave 1,028 matching outcomes. Review compared another
   400 fixed diagrams with direct search. Source and results are tracked
   under `tools/tsumego/`, experiment `SAT-playground-bi1`.
+
+## Can the same question use fewer clauses?
+
+The three-move question has the following quantifiers. A quantified Boolean
+formula (QBF) allows both existential and universal choices.
+
+```text
+∃ setup, Black 1   ∀ White 1   ∃ Black 2   ∀ White 2   ∃ Black 3
+```
+
+The setup uses **at most** K additional black stones. Black 1 is shared
+across all defenses. Black 2 can depend on White 1. Only legal replies
+matter, pass included. A capture at any earlier turn wins. This is at most
+five individual turns. We write ordinary DIMACS CNF by expanding the White
+choices and sharing Black's earlier choices. The last Black move is already
+implicit in the one-liberty test. No QBF solver is needed.
+
+### What can White do on the last defense?
+
+```text
+    A B C
+ 3  . . .
+ 2  . . .
+ 1  . @ X
+```
+
+1. Allow two Black moves and assert the opening variable for B2. White's
+   target at B1 has only A1 left. A pass loses. Extending at A1 also
+   loses because Black captures at A2.
+2. White can play C2 and capture C1. Now A1 and C1 are both liberties
+   of B1. Let `u` and `v` denote those liberties after this legal reply.
+   With the branch fixed, Black needs the clause `¬u ∨ ¬v`. Both are true.
+3. The formula with B2 fixed is UNSAT. We can detect this defense by
+   testing the liberties of the adjacent black chain at C1.
+
+Three independent options preserve the game. The default still generates
+the original CNF. To reproduce the smallest 8×8 formula in this experiment,
+run from the repository root with a fresh output path.
+
+```sh
+python3 tools/tsumego/encode.py --compact --fixed-chain \
+    tools/tsumego/boards/comb8.txt 28 3 /tmp/comb8-small.cnf
+```
+
+1. `--compact` replaces the final enumeration of White replies. If the
+   target survives, White can pass, so it must have exactly one liberty.
+   Simulate the extension there. Also simulate recapture at the location
+   of a single White stone taken on the preceding turn, the only move
+   that could restore the previous board. Both simulations check legality.
+   Any other defense must capture a black chain touching the target to
+   give it a second liberty. Such a capture is legal. Each adjacent black
+   chain therefore needs either a liberty already tested or at least two
+   distinct liberties. To test distinctness, look for a bit in the point
+   indices for which the chain can reach a liberty with bit zero and one
+   with bit one. A previously tested liberty counts for both values.
+2. `--fixed-chain` uses the original white chain as constants whenever
+   the branch requires the target to survive. A connected chain can only
+   be captured as a whole. Black's legality and capture tests still use
+   the actual position. Extensions of the chain can still vary.
+3. `--liberty-bound` limits the target's liberties before each Black
+   turn to the number of Black moves left. White can always pass, so
+   exceeding this limit loses. These clauses are logically redundant.
+
+### One-core comparison, 2026-12-25
+
+We generated four variants of each of the 18 original inputs. All 72
+MiniSat answers matched the pilot, 12 SAT and 6 UNSAT per variant. We also
+reran the original 8×8 CNF and tested the fixed chain alone on that board.
+[compact.tsv](compact.tsv) gives one row per run. The labels below name
+the variants in that file. These rows are for the 8×8 board with 28 setup
+stones and three Black moves. Every row was UNSAT.
+
+| Variant | Options in addition to the original | Clauses | MiniSat time | Conflicts | Propagations |
+| --- | --- | ---: | ---: | ---: | ---: |
+| paired | None | 19,393,797 | 118.31 s | 8,703 | 319,573,479 |
+| chain | Fixed chain | 3,538,160 | 14.16 s | 5,114 | 20,269,569 |
+| compact | Last defense | 5,715,956 | 45.24 s | 8,026 | 154,059,293 |
+| bound | Last defense and liberty bound | 5,774,211 | 40.97 s | 4,954 | 128,387,368 |
+| fixed | Last defense and fixed chain | 1,349,499 | 8.00 s | 6,355 | 29,440,926 |
+| fixedplus | All three | 1,370,960 | 11.38 s | 6,691 | 45,422,772 |
+
+The smallest encoding here has 413,393 variables and occupies 26,214,240
+bytes. Compared with the original it cut clauses by 93% and propagations
+by 91%, while conflicts fell by only 27%. Parsing and simplification
+together fell from 56.36 to 3.20 CPU seconds. Much of the cost came from
+representing the replies. The extra liberty bound helped on 7×7 with 22
+stones (3.41 to 2.48 seconds) and hurt on 8×8 (8.00 to 11.38 seconds).
+The slowest of the 18 runs with the last defense and fixed chain took
+8.00 seconds.
+
+The 8×8 board offers 48 setup points and 254,254,565,730,726 subsets of
+size at most 28. But 31 points are original liberties. If even one setup
+stone is omitted or placed elsewhere, at least four liberties remain. White can
+pass. Only **4,495** choices of three open liberties remain. Direct search
+checked them all in the pilot. At this tight budget and fixed depth D,
+the number of candidates is at most the number of D-element subsets of
+the original liberties. This is polynomial in board area for fixed D.
+
+We can merge positions after Black's opening too. Suppose three open
+liberties are A, B and C. Playing A leaves B and C open. A different
+setup leaving B, C and D, followed by D, reaches the very same board.
+The first move took no white stone, so simple ko cannot distinguish the
+two histories. The new test checks all 465 pairs of remaining liberties
+on 8×8. It tries White extensions first, then pass, then other legal moves.
+In 261 cases an extension refutes every Black continuation. The other 204
+require a move elsewhere. This direct check took 0.85 seconds in Python.
+It also refuted all 55 pairs on 5×5 and all 300 on 7×7.
+
+For harder construction problems, try a setup shared across several
+alternative attacks, with enough spare stones that one pass sequence
+does not determine the allowed setup points.
+
+### How large is the formula?
+
+For each local Main Track manifest, we read the clause count from the
+DIMACS header of every listed input. The percentile is the fraction of
+that year's 400 formulas with strictly fewer clauses. There were no ties
+at either size. An instance present in both years counts once each year.
+
+| Year | Median clauses | Smaller than 19,393,797 | Smaller than 1,349,499 |
+| --- | ---: | ---: | ---: |
+| 2025 | 259,340 | 366/400 (91.50%) | 290/400 (72.50%) |
+| 2026 | 126,739.5 | 383/400 (95.75%) | 305/400 (76.25%) |
+
+### Where solver 13 spends time
+
+Variable elimination removes a variable by resolving the clauses containing
+it. On the original 8×8 formula, MiniSat reported about
+2.43 million variables at conflict 100. Solver 13 still had 5.53 million
+active variables after 24,264 conflicts. Variable elimination cut that
+to 2.56 million. It finished 49 conflicts later. Its profile shows 180.12 CPU
+seconds searching and 166.05 simplifying, including 110.43 in probing
+(testing the consequences of tentative assignments). Most of its structural
+preprocessing was already disabled by the ten-million-clause limit.
+
+| 8×8 formula | Solver | Elapsed | Conflicts | Propagations |
+| --- | --- | ---: | ---: | ---: |
+| Original pilot | MiniSat | 85.43 s | 8,703 | 319,573,479 |
+| Original pilot | Solver 13 | 377.36 s | 24,313 | 1,886,533,008 |
+| Last defense and fixed chain | MiniSat | 8.00 s | 6,355 | 29,440,926 |
+| Last defense and fixed chain | Solver 13 | 83.46 s | 24,755 | 356,223,116 |
+
+The smaller formula is below that clause limit. Solver 13 derived 230
+unit clauses during structural preprocessing and reached the start of
+search at 28.75 CPU seconds. At that point it still had 407,185 active
+variables. MiniSat reported 147,319 variables early in search. The two
+solvers count work differently and only solver 13 logged proofs. These
+measurements suggest more work before and during search.
+
+We tested two explanations with solver 13, keeping the input fixed for
+each comparison.
+
+1. On the original CNF, enabling early variable elimination (`--fastel=1`)
+   left 2.99 million active variables before search. The solver timed
+   out after 440 seconds with 29,017 conflicts. The late drop in active
+   variables in the pilot did not predict a gain from this option.
+2. On the smaller CNF, disabling structural preprocessing
+   (`--structclauses=0`) brought the start of search forward from
+   28.75 to 2.36 CPU seconds. Wall time fell from 83.46 to 45.07
+   seconds. Conflicts fell from 24,755 to 17,362 and propagations from
+   356 million to 265 million. Both proofs passed independent checking.
+   This option changed the search too. It explains part of the gap on
+   this formula. With structural preprocessing disabled, solver 13 still
+   made about nine times as many propagations as MiniSat.
+
+### Reproducing the comparison
+
+Run `python3 tools/tsumego/test_tsumego.py` to compare the eight option
+combinations with direct play on the same 1,042 small queries each,
+then check the three larger boards by pairs. The small queries include
+fixed setups, fixed openings, simple ko and the C2 defense above.
+
+All timed solver runs here used one logical CPU (35), sequentially,
+with the same solver binaries and 16,000 MiB address space limit as the
+pilot. The machine was shared. The first MiniSat run on CPU 0 took
+85.43 seconds. The rerun on CPU 35 took 118.31 seconds with exactly the
+same conflicts and propagations. Use the times to judge large effects.
+Each configuration ran once. Wall times exclude generation and proof
+checking. The columns `old_clauses` and `old_s` give the pilot values.
+The local CNFs, profiles, proofs and the 800 header counts are in
+`log/tsumego-compact-2026-12-25/`. The experiment is `SAT-playground-9oh`.

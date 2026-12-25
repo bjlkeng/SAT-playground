@@ -26,9 +26,9 @@ def three_moves(path, nv, nc, query):
     return r.returncode == 10
 
 
-def compare(path, rows, k, depth, openings=False):
+def compare(path, rows, k, depth, openings=False, **options):
     board = Board(rows)
-    game = Game(rows)
+    game = Game(rows, **options)
     nv, nc = game.generate(path, k, depth)
     names, clauses = {}, []
     for line in path.read_text().splitlines():
@@ -64,12 +64,12 @@ def compare(path, rows, k, depth, openings=False):
     return tests, counts
 
 
-def test_search():
+def suite(**options):
     rng = random.Random(123)
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp)/'test.cnf'
         rows = ['.....', '.?X?.', '?.@.?', '.?X?.', '.....']
-        total, counts = compare(path, rows, 2, 2, True)
+        total, counts = compare(path, rows, 2, 2, True, **options)
         assert counts == [0, 0, 6]
         for d in (1, 2, 3):
             for _ in range(20):
@@ -77,9 +77,56 @@ def test_search():
                 for i, x in zip(rng.sample(range(9), 4), '@???'):
                     cells[i] = x
                 rows = [''.join(cells[j:j+3]) for j in (0, 3, 6)]
-                total += compare(path, rows, rng.randrange(4), d)[0]
-        print(total, 'CNF answers agree with exhaustive play')
+                total += compare(path, rows, rng.randrange(4), d, **options)[0]
+        # After Black B2, extending at A1 fails but White C2 captures C1.
+        # In the second position Black C1 captures B1, and White cannot
+        # immediately retake at B1 because it would restore the board.
+        for rows, first, win in [(['...', '...', '.@X'], 4, False),
+                                 (['...', '.X@', 'XO.'], 8, True)]:
+            board = Board(rows)
+            assert board.wins(board.setup([]), 2, first=first) == win
+            total += compare(path, rows, 0, 2, True, **options)[0]
+        print(options, total, 'CNF answers agree with exhaustive play')
+
+
+def test_search():
+    for compact, fixed, bound in itertools.product((False, True), repeat=3):
+        suite(compact=compact, fixed_chain=fixed, liberty_bound=bound)
+
+
+def test_comb_defenses():
+    # With K+3 liberties, all K setup stones and Black's first move
+    # must fill liberties or White can pass. Only two remain. No capture
+    # was possible, so White's first move cannot violate simple ko.
+    for n, k in ((5, 8), (7, 22), (8, 28)):
+        path = Path(__file__).with_name('boards')/f'comb{n}.txt'
+        board = Board(path.read_text().splitlines())
+        stones, libs = board.group(board.setup([]), board.target)
+        assert len(stones) == sum(c in 'O@' for c in board.diagram)
+        assert len(libs) == k + 3 and all(board.diagram[i] == '?' for i in libs)
+        extensions = passes = other = 0
+        for pair in itertools.combinations(sorted(libs), 2):
+            b = board.setup(libs - set(pair))
+            assert board.valid(b)
+            replies = [*pair, None] + [j for j, x in enumerate(b)
+                                      if x == '.' and j not in pair]
+            for j in replies:
+                w = b if j is None else board.play(b, None, 'O', j)
+                if w is None or board.wins(w, 2, b):
+                    continue
+                if j in pair:
+                    extensions += 1
+                elif j is None:
+                    passes += 1
+                else:
+                    other += 1
+                break
+            else:
+                raise AssertionError((n, pair, 'no White defense'))
+        print(f'{n}x{n} defenses by first success in order',
+              f'extensions={extensions} passes={passes} elsewhere={other}')
 
 
 if __name__ == '__main__':
     test_search()
+    test_comb_defenses()
