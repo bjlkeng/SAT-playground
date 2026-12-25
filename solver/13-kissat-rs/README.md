@@ -23156,12 +23156,108 @@ are byte for byte the files of 2026-12-23 that went through the gate
 ### The full run on the three tracks
 
 Started after the commit of the flip: the flip's frozen build in two arms side by side, the old
-values against no option, seed 0, 1,800 s, the three tracks, every answer through its check
-(unit `fourflip`, `log/fourflip-run-2026-12-24/fullrun.sh`). What it should show was written down
-before it started (`log/fourflip-run-2026-12-24/EXPECT.md`): about eight formulas gained, the
-three `Break_unsat` formulas, `Nb44T6`, `Nb54T6`, `ContextModel_output_6_4_6` and `8_4_8`, and
-`1-ZC-512-K-65`, whose proof the harness's checker is not likely to finish in its 3,600 s; and no
-loss with a cause. The result is written here when it has been read.
+values against no option, seed 0, 1,800 s, 24 jobs on cores 0 to 23, the three tracks, every
+answer through its check (unit `fourflip`, `log/fourflip-run-2026-12-24/fullrun.sh`; 2026-12-24
+16:19 to 2026-12-25 15:27 EST). What it should show was written down before it started
+(`log/fourflip-run-2026-12-24/EXPECT.md`): about eight formulas gained, the three `Break_unsat`
+formulas, `Nb44T6`, `Nb54T6`, `ContextModel_output_6_4_6` and `8_4_8`, and `1-ZC-512-K-65`, whose
+proof the harness's checker is not likely to finish in its 3,600 s; and no loss with a cause.
+
+**The result: the new default solves 1,017 of the 1,169 entries and the old one 1,014 (998 against
+995 of the 1,146 different formulas). The new default gains exactly the eight formulas named
+before the run. It loses five refutations that the old arm found between 1,544 and 1,739 s: on each,
+the new arm ran the same search and had not reached the end of it at the limit.** There is no
+contradiction between the arms and no answer that failed its check.
+
+| track | old (default of 2026-12-23) | new (default of 2026-12-24) | gained | lost |
+|---|---|---|---|---|
+| 2023 | 339 of 388 | 337 | 2 | 4 |
+| 2024 | 328 of 381 | 333 | 5 | 0 |
+| 2025 | 347 of 400 | 347 | 1 | 1 |
+| all | 1,014 of 1,169 | 1,017 | 8 | 5 |
+
+The wall PAR-2 sum is 778,705 s for the old arm and 760,174 s for the new one (0.976); the tick
+PAR-2 sum is 20.41T and 19.96T (0.978). The checker confirmed 962 answers of the old arm and 969 of
+the new one, and did not finish 52 and 48 (refutation proofs, and in both arms the model of
+`17.normalised`, which also needed its second try with 30,000 MiB).
+
+The eight gains, each by the step it was named for:
+
+| formula | track | step | new arm | check |
+|---|---|---|---|---|
+| `Break_unsat_14_23`, `_16_27`, `_18_31` | 2024 | relaxed rows | refuted in 2.1, 3.5 and 4.1 s | proofs confirmed |
+| `Nb44T6` | 2024 | tensor rank | refuted in 22.5 s | proof confirmed |
+| `Nb54T6` | 2025 | tensor rank | refuted in 23.0 s | proof confirmed |
+| `ContextModel_output_6_4_6`, `8_4_8` | 2023 | walk over relations | models in 3.8 and 24.3 s | models checked |
+| `1-ZC-512-K-65` | 2024 | parts pass: the exchanged literal, with the split bound's limit doubled | refuted in 1,013 s | not finished in the checker's 3,600 s; the flip writes byte for byte the proof files the gate accepted in 7,389 s on 2026-12-23 (the checks above) |
+
+Faster, as expected: `1-ZC-512-K-67` from 436 to 190 s; `ContextModel_output_6_5_6`, `7_3_9` and
+`6_3_8` from 153, 402 and 218 s to 8.4, 2.7 and 7.5 s; `Break_unsat_04_03` and `_06_07` from 0.16
+and 1.8 s to 0.04 and 0.25 s. `1-ZC-512-K-60` and `K-61` keep their models with the same conflict count;
+`K-63`, `K-64`, `K-116`, `K-117` and `ContextModel_output_8_4_9` and `8_4_10` stay unsolved in both
+arms.
+
+The five losses. Each is a refutation that the old arm found late in its run, and on each the new
+steps found nothing:
+
+| formula | track | old arm | new arm at the limit | the new steps there |
+|---|---|---|---|---|
+| `hash_table_find_safety_size_22` | 2023 | refuted at 1,739 s, 19,996 conflicts | 19,399 conflicts | no work: 69 million clauses, past every new step's clause limit |
+| `hash_table_find_safety_size_24` | 2023 | 1,584 s, 24,329 | 23,579 | no work |
+| `hash_table_find_safety_size_27` | 2023 | 1,576 s, 26,467 | 22,434 | no work |
+| `valves-gates-1-k617-unsat` | 2025 | 1,544 s, 2,280,259 | 2,130,117 | 4.8M ticks of reading (relaxed rows 2.8M, the walk over relations 2.0M in 144 ms), nothing found |
+| one more formula, of a family these notes leave out | 2023 | 1,698 s, 115,071 | 74,731 | 1.4M ticks of reading (relaxed rows 0.7M, the walk over relations 0.6M in 10 ms), nothing found |
+
+On the three hash tables the new steps do not start, and the stage's lines are the same in both
+arms. On the other two the lines are the same apart from the new steps' own lines and the work
+clock at the end of the stage (the control split's `pre=`), which is higher in the new arm by
+exactly the steps' own work, 4,845,128 and 1,351,802 ticks; the count engine's exit line differs
+only in its looks during the search, of which the new arm, at fewer conflicts, had made fewer. A
+step that finds nothing leaves the search as it was (the same search on 1,003 entries, below). So on
+all five the new arm ran the same search, and it did 5% to 30% fewer ticks a second. Three facts
+say that this is the machine and not the steps. (1) The same default run twice, the old arm here
+against the arm `new` of the full run of 2026-12-22 (the same values on another build), has the
+same conflict count on all 1,011 entries both solve, and 8 entries near the limit on different
+sides (2023: 4, 2024: 2, 2025: 2). Three of the five losses are among them, with no answer from
+that run either: `hash_table_find_safety_size_27` (26,461 conflicts, 6 short of the
+refutation), `valves-gates-1-k617-unsat` (2,218,207 of 2,280,259) and the fifth (88,047 of
+115,071). (2) `hash_table_find_safety_size_25` was refuted in both arms here with the same 19,332
+conflicts and the same work, in 1,542 and 1,693 s. (3) `hash_table_find_safety_size_27`, run again in both arms side by side on two
+neighbouring cores (24 and 25; the run's binary, memory limit and proof file), is refuted in both
+with 26,467 conflicts and 16,061,674,974 ticks of work, the old arm's work in the full run to the
+tick, in 1,435 s (old) and 1,424 s (new).
+
+The same search where the steps answer nothing: of the 1,009 entries both arms solve, a step
+answers 5 in the new arm (the faster ones above), and 1,004 have the same conflict count. On 1,003
+of those the work clock is higher by exactly the four steps' own work. The other one is
+`1-ZC-512-K-67`, which the parts pass refutes in both arms, with the exchanged literal in the new
+one: its work is 10.28G ticks lower, 5 ticks off the pass's own count (the two proofs differ).
+
+The cost where the steps answer nothing, each step's own work over the 1,169 entries (the new
+arm's tick PAR-2 sum is 19.96T):
+
+| step | entries where it works | total | middle of those | largest |
+|---|---|---|---|---|
+| relaxed rows | 863 | 0.29G (0.0015%) | 15K | 9.3M |
+| tensor rank | 130 | 0.03G (0.0001%) | 1K | 20.1M |
+| the exchanged literal, with the split bound's limit doubled | 8: six `1-ZC` formulas, `ContextModel_output_8_4_9` and `8_4_10` | 95.5G (0.48%) | two groups: 2.2M to 43M on the two golfer formulas and the two `1-ZC` formulas with a model, 22.5G to 27.9G on the four `1-ZC` formulas that stay unsolved (9 to 12 minutes each, as measured on 2026-12-23) | 27.9G |
+| walk over relations | 915 | 15.7G (0.08%) | 38K | 7.2G, its whole budget, on `ContextModel_output_8_4_9` and `8_4_10` |
+
+Where the search is the same, the new arm took 1.06% less time than the old one on 2023, 0.39%
+more on 2024 and 0.65% more on 2025; the middle formula took the same time.
+
+What it means: the four steps answer the formulas they were built for, and elsewhere they cost a
+few thousandths of a percent of the work, apart from the doubled limit on the `1-ZC` formulas and
+the walk's five minutes on the two golfer formulas that stay unsolved, both as decided. Beyond that,
+a run on the clock at one seed moves a handful of formulas near the limit from one side to the
+other with the same search.
+
+Files: `log/fourflip-run-2026-12-24/read/analyse.py` (`totals`, `checks`, `differ`, `same`, `cost`,
+`cross`, `expect`, `table`); the table `benchmarks/rl/fourflip_2026-12-25.tsv` (a row for each
+formula, arm and track: answer, seconds, conflicts, work, check, the step that answered and each
+step's own work); the run folders `log/abtest-fourflip-2023-2026-12-24-16-19-30`,
+`log/abtest-fourflip-2024-2026-12-25-00-01-02` and `log/abtest-fourflip-2025-2026-12-25-07-16-37`;
+the rerun `log/fourflip-run-2026-12-24/read/hashrerun/`. Bead `SAT-playground-d96.122`.
 
 ## Choosing between focused and stable search
 

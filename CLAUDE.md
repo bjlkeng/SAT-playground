@@ -1673,7 +1673,20 @@ work is **solver 13** and the RL scheduler on top of it.
   budget for their walk where one runs; `17.normalised` cannot be read under 16 GB), and none
   differs. Predicted from the runs of each option, at seed 0 and 1,800 s: 1,031 solved of 1,169
   against the default's 1,016 (weighing +8, break +3, tensor +2, golfer +2), 1,032 with `K-65`; not
-  a run. The 2026 holdout was not read.
+  a run. The 2026 holdout was not read. *The full run of the flip* (bead `d96.122`, 2026-12-24/25;
+  README, "Four steps of 2026-12-23/24 on by default", "The full run on the three tracks";
+  `benchmarks/rl/fourflip_2026-12-25.tsv`): the flip's frozen build j205, the old values against
+  none, seed 0, 1,800 s, 24 jobs: **1,017 of 1,169 against 1,014** (998 against 995 of the 1,146
+  different formulas), wall PAR-2 0.976, no contradiction, no failed check (969 and 962 answers
+  confirmed, 48 and 52 not finished by the checker). The eight gains are the eight named in writing
+  before the run (`K-65` refuted in 1,013 s, its proof not finished by the checker); the five
+  losses are refutations the old arm found at 1,544 to 1,739 s, each the same search that ran 5% to
+  30% slower in the new arm (three CBMC hash tables of 69 million clauses that no new step reads),
+  and the old arm against the same default in the run of 2026-12-22 differs the same way on 8
+  entries near the limit (three of the five losses among them, unanswered there too). Where the steps answer nothing their work is 0.0015% (relaxed rows),
+  0.0001% (tensor rank), 0.08% (the walk; 7.2G ticks on each of `ContextModel_output_8_4_9` and
+  `8_4_10`, which stay unsolved) and 0.48% (the exchange with the doubled split limit: 22.5G to 27.9G
+  ticks on each of the four `1-ZC` formulas that stay unsolved) of the arm's tick PAR-2 sum.
   Rules: **a pass built by one agent is checked by another with tampered copies of the real target
   formulas** (10,000 copies of four small `Break` files found the one fault of the reading: a cover
   of more sets than rows was stored as a bound of 0, and a budget of 0 looked equal to it; the pass's
