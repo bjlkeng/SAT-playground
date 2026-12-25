@@ -622,7 +622,7 @@ pub fn parse_inccnf(bytes: &[u8]) -> Result<Inccnf, String> {
 pub fn inccnf_options(solver: &mut Solver) {
     let mut turned_off: Vec<&str> = Vec::new();
     for name in [
-        "structsym", "structsymext", "structpoints", "structparity", "structcount", "structcsp", "structdd", "structnum", "structpair", "structmatch", "structexcl", "structweigh", "structtensor", "structrelax",
+        "structsym", "structsymext", "structpoints", "structparity", "structcount", "structcsp", "structdd", "structnum", "structpair", "structmatch", "structexcl", "structweigh", "structtensor", "structrelax", "structdouble",
         "structplanes", "structparts", "structenum", "structenumwide", "gausssubsumed", "cuts",
         "structarith", "structsort", "structdiv", "gauss", "card", "freewalk", "freeread", "ctlfirst", "ctlsplit",
         "rolecount", "guide", "roleread", "modeselect", "factortwin",

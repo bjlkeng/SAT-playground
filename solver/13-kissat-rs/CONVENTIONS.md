@@ -867,6 +867,96 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   default*: `--structrelax=0` goes into every stock option list and every
   helper solver's list, and the tests of other steps on small formulas are
   read again (the pass answers before the search).
+- **The double-counting pass (`src/structdouble.rs`; `structdouble`,
+  `structdoubleticks`, `structdoubleclauses`; off by default; bead
+  `SAT-playground-d96.123.1`; README, "The double-counting pass").** BINDING
+  for any edit of the pass and of its paths in `src/structure.rs`. (1) *Where
+  it runs.* Last in the stage, behind every other pass, the free-choice
+  reading and walk and the input enumeration's reading, so that no reader of
+  the stage sees its clauses; skipped where an earlier step refuted the
+  formula or built a model; off where the stage cannot write its proof file
+  (the proof on stdout, a file that cannot be made). Past `structclauses`, up
+  to its own `structdoubleclauses`, it runs alone on the buffer after the
+  free-choice reading, with the stage's two files of its own (`large_double`),
+  and the other passes stay off. Its clause limit holds on both paths. A work
+  limit of its own (`structdoubleticks`, counted from where the stage stands)
+  and a guard of its own (`room::pass`). It prints one line `c structdouble
+  status=...` on every path whenever the option is on (buffer overflow, no
+  room, no proof file, a model built, refuted before, its own limit). The
+  incremental test mode turns it off (`assume::inccnf_options`). **Where the
+  stage is on for this pass alone, a run in which the pass steps aside or
+  hands nothing has to be the run with the stage off**, and one reader of the
+  input is left then, the control split: the buffer becomes its copy at the
+  stage's end (`control::keep`), past the clause limit (`release_behind`, with
+  the pass's clauses first) and at the end of the branch without the stage's
+  proof file (`enabled_without_tensor_or_double`). **Past `structclauses` the
+  buffer goes to the solver piece by piece after the pass (`release_behind`)
+  whenever no reading follows**: held whole beside the solver's copy, a run
+  that lived under a limit without the pass died with it after the pass had
+  stepped aside for lack of memory (review round 1;
+  `past_the_stage_s_clause_limit_the_input_is_never_held_twice`).
+  (2) *What it may do to the run.* Two things and no other: for every wide
+  component with a free indicator and at most `MAX_TOTALIZER_INPUTS` parts,
+  hand over the clauses of the tool's `--write` (the indicators' definitions,
+  the totalizer in both directions, its two units), over fresh variables after
+  `derived.last_var`; and where the fixed indicators break the identity, the
+  empty clause. Both only after every line of the proof reached the file and
+  the counting run and the writing run agreed, all together or nothing. In
+  every other case nothing is derived and nothing is written, and the search
+  is the one without the pass with the work clock higher by the line's
+  `ticks=` exactly.
+  (3) *What its soundness rests on.* With a proof file: the stage's VeriPB
+  proof, every clause handed over derived line by line (exclusions `rup`,
+  at-most-one constraints `pol`, definitions `red`, the identity by sums,
+  totalizer outputs by `red` and clauses by `pol` and again by `rup`, units by
+  `pol`), checked by the gate. Without one, on the reading's own construction
+  alone: an exclusion is a path in the binary implication graph at the root,
+  so it follows from the clauses and the root units; step 7 checks every part
+  again to be a clique of exclusions; E is the literals in exactly one part of
+  each side. **A change to any of these is run with a proof file through the
+  gate on the toys and on the twenty weighing formulas (the stage's stream
+  through VeriPB) before a run without one is believed.**
+  `log/weighgeneral-2026-12-24/identity_toy_proof.py` is the reference for the
+  route; a new or changed line is checked there first.
+  (4) *Reading by meaning.* No choice depends on literal numbers, signs or the
+  order of clauses and literals: every set the method forms is defined by the
+  formula, and a class of candidates that cannot be told apart and conflict is
+  left out whole. The reading is the tool's (`tools/two-splits`, round 2) step
+  for step with the tool's defaults, and the dump hook
+  (`SAT_STRUCTDOUBLE_DUMP`) writes it in the tool's text form.
+  (5) *Work.* Two counts: the tool's units, counted exactly as the tool counts
+  them (`Prop::charge`) against the tool's limit, so that the limit cuts the
+  formulas the tool cuts; and the pass's `Clock`, which every piece of work is
+  paid on before it is done (also loading, the first pass, propagation and the
+  proof), at `UNITS_PER_TICK` (8) units a tick, a piece the limit does not
+  cover refused whole (`status=limit where=ticks`), the stop flag read every
+  `STEP` units. The proof's writing run is paid before its first line (`WRITE`
+  units a term); the counting run pays the same with a file and without one. A
+  limit sweep in the tests allows a cut at exactly `work=` ticks.
+  (6) *Memory.* Every table through `made`, `filled` or `grow`, which ask the
+  memory guard; a list that grows with what the pass finds through
+  `room::try_make_room`; the clauses for the search asked for (`HAND_CLAUSE` a
+  clause, `HAND_LITERAL` a literal) before the first line; a refusal ends
+  every loop at once and the pass with nothing handed over. Tests under real
+  address-space limits a megabyte apart, in the stage and past it, and under
+  limits the solver is told of (`a_table_that_finds_no_room_ends_the_pass`:
+  refusals at loading, probing, the splits and the selection).
+  (7) *Variables of its own.* The indicators, then the totalizer's outputs,
+  after `derived.last_var`; the model printed covers the input's variables
+  only.
+  (8) *After a change to what the reading takes*:
+  `log/double-2026-12-25/held/held.py` against the tool on the three tracks
+  (the same status on every formula both finish and the dumps byte for byte)
+  and `renamed/renamed.py` on the 33 formulas, before any timing run; a
+  difference is explained or fixed in both. *After a change to the hand-over
+  or the proof*: `tests/structdouble.rs` and the stage's stream of the twenty
+  weighing formulas through VeriPB.
+  (9) *If the pass is ever turned on by default*: `--structdouble=0` goes into
+  every stock option list and every helper solver's list, the tests of other
+  steps on small formulas are read again (the pass hands clauses before the
+  search on toys of rows and columns), and the large path's memory is measured
+  again with the reading on (there the buffer is held while the solver is
+  loaded, as before the pass).
 - **The cutting-planes engine (`src/cuts.rs`, `cuts`, off by default) and
   the cutting-planes pass (`src/structplanes.rs`, `structplanes`, on by
   default since 2026-12-11, and the stock option lists give

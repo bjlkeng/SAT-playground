@@ -149,15 +149,16 @@ thread_local! {
 }
 
 pub fn enabled(solver: &Solver) -> bool {
-    solver.options.structtensor != 0 || enabled_without_tensor(solver)
+    solver.options.structtensor != 0 || solver.options.structdouble != 0 || enabled_without_tensor_or_double(solver)
 }
 
 /// Whether the stage would be on with the tensor rank pass
-/// (src/structtensor.rs) off.  Where it would not, a run in which that pass
-/// steps aside has to be the run with the stage off: see the end of the
-/// branch without the stage's proof file in `run`, where the buffer then
-/// becomes the control split's copy of the input.
-fn enabled_without_tensor(solver: &Solver) -> bool {
+/// (src/structtensor.rs) and the double-counting pass (src/structdouble.rs)
+/// off.  Where it would not, a run in which those passes step aside has to
+/// be the run with the stage off: see the end of the branch without the
+/// stage's proof file in `run`, where the buffer then becomes the control
+/// split's copy of the input.
+fn enabled_without_tensor_or_double(solver: &Solver) -> bool {
     let o = &solver.options;
     o.card != 0 || o.cuts != 0 || o.structplanes != 0 || o.structparts != 0 || o.structenum != 0 || o.structsym != 0 || o.structpoints != 0 || o.structsymext != 0 || o.structparity != 0 || o.structcount != 0 || o.structcsp != 0 || o.gauss != 0 || o.structarith != 0 || o.structsort != 0 || o.structdiv != 0 || o.structdd != 0 || o.structnum != 0 || o.structpair != 0 || o.structmatch != 0 || o.structexcl != 0 || o.structrelax != 0 || o.structweigh != 0 || o.freeread != 0 || o.freewalk != 0 || crate::roles::wants_reading(solver)
 }
@@ -188,6 +189,10 @@ pub fn prepare(solver: &mut Solver) {
         if solver.options.structtensor != 0 {
             // and so has the tensor rank pass (src/structtensor.rs)
             limit = limit.max(solver.options.structtensorclauses as u64);
+        }
+        if solver.options.structdouble != 0 {
+            // and the double-counting pass (src/structdouble.rs)
+            limit = limit.max(solver.options.structdoubleclauses as u64);
         }
         solver.structure.buffer_limit = limit;
     }
@@ -284,12 +289,49 @@ fn hand_over(solver: &mut Solver, mut lits: Vec<i32>) {
 /// the estimate for a solver of a formula this size).  Without that room
 /// there is no split, as on the other paths.
 fn release(solver: &mut Solver, lits: Vec<i32>, split: bool) {
+    release_behind(solver, lits, &[], split)
+}
+
+/// `release` behind the clauses the double-counting pass
+/// (src/structdouble.rs) derived past `structclauses`: they go to the
+/// solver first, and the control split's copy, where there is one, has
+/// them first too, as `control::keep` makes it at the stage's end. The
+/// copy is the buffer itself, grown by those clauses in place, with room
+/// asked for a second copy of it (what growing it can take for a moment).
+fn release_behind(solver: &mut Solver, mut lits: Vec<i32>, derived: &[Vec<i32>], split: bool) {
+    for c in derived {
+        for &l in c {
+            crate::internal::add(solver, l);
+        }
+        crate::internal::add(solver, 0);
+    }
     if split && solver.options.ctlsplit != 0 {
+        let extra: usize = derived.iter().map(|c| c.len() + 1).sum();
+        let vars = derived_max_var(derived, solver.structure.max_var).max(0) as u64;
         if crate::control::over_limit(solver, solver.structure.clauses) {
             crate::control::drop_formula(solver);
-        } else if crate::room::helper(solver.structure.max_var.max(0) as u64, lits.len() as u64) {
+        } else if crate::room::helper(vars, (lits.len() + extra) as u64) {
             for &l in &lits {
                 crate::internal::add(solver, l);
+            }
+            if extra > 0 {
+                let n = lits.len();
+                if crate::room::ask(4 * (n + extra) as u64).is_err() || lits.try_reserve_exact(extra).is_err() {
+                    // no copy: the formula is in the solver, and there is
+                    // no split, as on the other paths without room
+                    crate::control::drop_formula(solver);
+                    solver.control.no_room = true;
+                    return;
+                }
+                lits.resize(n + extra, 0);
+                lits.copy_within(0..n, extra);
+                let mut i = 0;
+                for c in derived {
+                    lits[i..i + c.len()].copy_from_slice(c);
+                    i += c.len();
+                    lits[i] = 0;
+                    i += 1;
+                }
             }
             solver.control.formula = lits;
             return;
@@ -480,6 +522,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             if solver.options.structparts != 0 {
                 println!("c structparts status=no-room where=buffer");
             }
+            if solver.options.structdouble != 0 {
+                println!("c structdouble status=no-room where=buffer");
+            }
             if solver.options.freeread != 0 {
                 println!("c freeread status=no-room");
             }
@@ -508,6 +553,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             }
             if solver.options.structtensor != 0 {
                 println!("c structtensor status=overflow structtensorclauses={}", solver.options.structtensorclauses);
+            }
+            if solver.options.structdouble != 0 {
+                println!("c structdouble status=overflow structdoubleclauses={}", solver.options.structdoubleclauses);
             }
             if solver.options.freeread != 0 {
                 println!("c freeread status=overflow structclauses={} freereadclauses={}", solver.options.structclauses, solver.options.freereadclauses);
@@ -573,17 +621,28 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             return Ok(());
         }
         // the buffer may be here for those passes alone: the free-choice
-        // reading keeps its own conditions
+        // reading keeps its own conditions, and so does the double-counting
+        // pass (src/structdouble.rs), which runs here alone on the buffer
         let reading = reading_on(solver) && solver.structure.clauses <= solver.options.freereadclauses as u64;
-        if weighed || !reading {
+        let double = !weighed && solver.options.structdouble != 0 && solver.structure.clauses <= solver.options.structdoubleclauses as u64;
+        if !weighed && solver.options.structdouble != 0 && !double {
+            // (the buffer may be here for the free-choice reading)
+            println!("c structdouble status=overflow structdoubleclauses={}", solver.options.structdoubleclauses);
+        }
+        if weighed || (!reading && !double) {
             if weighed {
                 skip_reading(solver);
-            } else if reading_on(solver) {
-                if solver.options.freeread != 0 {
-                    println!("c freeread status=overflow structclauses={} freereadclauses={}", solver.options.structclauses, solver.options.freereadclauses);
+                if solver.options.structdouble != 0 {
+                    println!("c structdouble status=skipped where=model-built");
                 }
-                if solver.options.freewalk != 0 {
-                    crate::freewalk::unread(solver, "overflow");
+            } else {
+                if reading_on(solver) {
+                    if solver.options.freeread != 0 {
+                        println!("c freeread status=overflow structclauses={} freereadclauses={}", solver.options.structclauses, solver.options.freereadclauses);
+                    }
+                    if solver.options.freewalk != 0 {
+                        crate::freewalk::unread(solver, "overflow");
+                    }
                 }
             }
             // Not in kissat (src/room.rs): nothing of the stage reads the
@@ -595,7 +654,18 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             release(solver, lits, !weighed);
             return Ok(());
         }
-        if proof_path == Some("-") {
+        if !reading && reading_on(solver) {
+            // (the buffer is here for the double-counting pass)
+            if solver.options.freeread != 0 {
+                println!("c freeread status=overflow structclauses={} freereadclauses={}", solver.options.structclauses, solver.options.freereadclauses);
+            }
+            if solver.options.freewalk != 0 {
+                crate::freewalk::unread(solver, "overflow");
+            }
+        }
+        if !reading {
+            // no reading on this path
+        } else if proof_path == Some("-") {
             if solver.options.freeread != 0 {
                 println!("c freeread status=off (the structure pass cannot write its proof)");
             }
@@ -611,6 +681,10 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             }
             if solver.options.freewalk != 0 {
                 crate::freewalk::unread(solver, "no-room");
+            }
+            if double {
+                // (memory is short: the double-counting pass does not start either)
+                println!("c structdouble status=no-room where=stage");
             }
             hand_over(solver, lits);
             if solver.options.ctlsplit != 0 {
@@ -633,11 +707,32 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             drop(formula);
             drop(pass);
         }
+        // Not in kissat: the double-counting pass, last, alone on the buffer
+        // (bead SAT-playground-d96.123.1), with the stage's proof files
+        let derived: Vec<Vec<i32>> = if double { large_double(solver, &lits, proof_path, &sidecars) } else { Vec::new() };
         solver.structure.work = solver.statistics.ticks.saturating_sub(start);
+        if !reading {
+            // Not in kissat (src/room.rs): the buffer was here for the
+            // double-counting pass alone, and nothing of the stage reads it
+            // after the pass, so it goes to the solver piece by piece behind
+            // the pass's clauses, held whole only where it becomes the
+            // control split's copy: whether the pass handed clauses, found
+            // nothing or stepped aside for lack of memory, the buffer and the
+            // solver's copy of the formula are never both whole in memory
+            // (review round 1)
+            release_behind(solver, lits, &derived, true);
+            return Ok(());
+        }
+        for c in &derived {
+            for &l in c {
+                crate::internal::add(solver, l);
+            }
+            crate::internal::add(solver, 0);
+        }
         for &l in &lits {
             crate::internal::add(solver, l);
         }
-        crate::control::keep(solver, &[], &lits); // not in kissat; nothing with ctlsplit off
+        crate::control::keep(solver, &derived, &lits); // not in kissat; nothing with ctlsplit off
         keep_input(solver, lits);
         return Ok(());
     }
@@ -729,6 +824,10 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             // the parts pass (src/structparts.rs) too
             println!("c structparts status={}", if why_unread == "no-room" { "no-room where=stage" } else { "off where=no-proof-file" });
         }
+        if solver.options.structdouble != 0 {
+            // and the double-counting pass (src/structdouble.rs)
+            println!("c structdouble status={}", if why_unread == "no-room" { "no-room where=stage" } else { "off where=no-proof-file" });
+        }
         if weighed {
             skip_reading(solver);
         } else {
@@ -748,13 +847,14 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         // The formula goes to the solver as parsed, and nothing of the stage
         // reads the buffer after this. One reader can be left, the control
         // split (src/control.rs). Where the stage is on for the tensor rank
-        // pass alone, the run without that pass has the stage off, and its
-        // parse keeps the input for the split (`prepare`): so here, where
-        // the pass has stepped aside, the buffer becomes that copy
-        // (`release`). With another pass on, the run without the tensor pass
-        // ends here too, with no copy, and the buffer is given back as it
-        // goes; after a refutation there is nothing to split.
-        if !refuted && !enabled_without_tensor(solver) {
+        // pass or the double-counting pass alone (the latter does not run
+        // without the stage's proof file), the run without them has the
+        // stage off, and its parse keeps the input for the split
+        // (`prepare`): so here, where they have stepped aside, the buffer
+        // becomes that copy (`release`). With another pass on, the run
+        // without them ends here too, with no copy, and the buffer is given
+        // back as it goes; after a refutation there is nothing to split.
+        if !refuted && !enabled_without_tensor_or_double(solver) {
             release(solver, lits, true);
         } else {
             hand_over(solver, lits);
@@ -798,6 +898,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         }
         if solver.options.structparts != 0 {
             println!("c structparts status=skipped where=model-built");
+        }
+        if solver.options.structdouble != 0 {
+            println!("c structdouble status=skipped where=model-built");
         }
     }
     // The tensor rank pass (src/structtensor.rs) next, with a limit of its
@@ -1278,6 +1381,26 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             }
             crate::structenum::prepare(solver, &formula, &lits, own, wide);
         }
+        if solver.options.structdouble != 0 {
+            // the double-counting pass (src/structdouble.rs), last: one set
+            // of literals split two ways into at-most-one constraints, read
+            // from the input as parsed, and the identity "as many parts of
+            // one split have a true literal as of the other" handed to the
+            // search, or the empty clause where the parts fixed at the root
+            // break it. Where it finds nothing it derives nothing.
+            if derived.refuted {
+                println!("c structdouble status=skipped where=refuted-before");
+            } else if planes_model || solver.freewalk.model.is_some() {
+                println!("c structdouble status=skipped where=model-built");
+            } else if solver.structure.clauses > solver.options.structdoubleclauses as u64 {
+                // the pass's own clause limit, here as past structclauses
+                println!("c structdouble status=overflow structdoubleclauses={}", solver.options.structdoubleclauses);
+            } else if stop_ref.load(std::sync::atomic::Ordering::Relaxed) {
+                println!("c structdouble status={} where=start", if pass.short() { "no-room" } else { "stopped" });
+            } else {
+                double(solver, &lits, &mut derived, stop_ref);
+            }
+        }
         if pass.short() {
             // not in kissat (src/room.rs)
             derived.notes.push("memory ran short: the passes were told to stop".to_string());
@@ -1545,6 +1668,82 @@ fn skip_reading(solver: &mut Solver) {
     if solver.options.freewalk != 0 {
         crate::freewalk::unread(solver, "skipped");
     }
+}
+
+/// Not in kissat: the double-counting pass (src/structdouble.rs; bead
+/// SAT-playground-d96.123.1), with a limit of its own taken here and a guard
+/// of its own (src/room.rs): a "no" to one of its questions about memory
+/// ends this pass alone. It reads the input as parsed (`lits`); what it
+/// derives is in `derived`, every line of its proof in the stage's stream.
+fn double(solver: &mut Solver, lits: &[i32], derived: &mut Derived, stop_ref: &std::sync::atomic::AtomicBool) {
+    let own = cap((solver.options.structdoubleticks as u64).saturating_mul(1000), solver);
+    let guard = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
+    let vars = solver.structure.max_var;
+    let res = crate::structdouble::run(lits, vars, derived, own, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
+    drop(guard);
+    println!("{}", res.line());
+}
+
+/// The double-counting pass on a formula past `structclauses`, where it is
+/// the only pass of the stage: with the stage's proof files of its own (the
+/// sidecars were retired at the start of this path), finished here. Returns
+/// the clauses for the solver, to go in before the formula; none when the
+/// pass derived nothing or its proof could not be completed.
+fn large_double(solver: &mut Solver, lits: &[i32], proof_path: Option<&str>, sidecars: &Option<(String, String)>) -> Vec<Vec<i32>> {
+    if proof_path == Some("-") {
+        println!("c structdouble status=off where=no-proof-file");
+        return Vec::new();
+    }
+    if solver.freewalk.model.is_some() {
+        println!("c structdouble status=skipped where=model-built");
+        return Vec::new();
+    }
+    let mut proof: Option<Writer> = None;
+    if let Some((pbp, _)) = sidecars {
+        match Writer::create(pbp, solver.structure.clauses) {
+            Ok(w) => proof = Some(w),
+            Err(e) => {
+                crate::print::message(solver, format!("double-counting pass off: cannot write {}: {}", pbp, e));
+                println!("c structdouble status=off where=no-proof-file");
+                return Vec::new();
+            }
+        }
+    }
+    let mut derived = Derived { clauses: Vec::new(), proof, refuted: false, notes: Vec::new(), last_var: solver.structure.max_var };
+    let stop: *const std::sync::atomic::AtomicBool = &solver.termination.flagged;
+    // SAFETY: the flag outlives the pass and is only read through it
+    let stop_ref: &std::sync::atomic::AtomicBool = unsafe { &*stop };
+    if stop_ref.load(std::sync::atomic::Ordering::Relaxed) {
+        println!("c structdouble status=stopped where=start");
+    } else {
+        double(solver, lits, &mut derived, stop_ref);
+    }
+    // the proof must be complete before its clauses are used; a failed
+    // proof drops the derived clauses and the solver sees the input alone
+    if let Some((pbp, der)) = sidecars {
+        match derived.proof.take() {
+            Some(w) if !derived.clauses.is_empty() => {
+                let finished = if w.failed { Err("a proof step could not be written".to_string()) } else { w.finish().map_err(|e| e.to_string()) };
+                let written = finished.and_then(|_| write_derived(der, &derived.clauses, derived_max_var(&derived.clauses, solver.structure.max_var)).map_err(|e| e.to_string()));
+                match written {
+                    Ok(()) => println!("c structure proof {} derived {}", pbp, der),
+                    Err(e) => {
+                        crate::print::message(solver, format!("double-counting pass dropped: {}", e));
+                        derived.clauses.clear();
+                        let _ = std::fs::remove_file(pbp);
+                        let _ = std::fs::remove_file(der);
+                    }
+                }
+            }
+            Some(w) => {
+                drop(w);
+                let _ = std::fs::remove_file(pbp);
+                let _ = std::fs::remove_file(der);
+            }
+            None => {}
+        }
+    }
+    derived.clauses
 }
 
 /// A pass's budget: the tick count it may reach, `allowance` past the work

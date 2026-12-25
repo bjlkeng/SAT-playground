@@ -23259,6 +23259,529 @@ step's own work); the run folders `log/abtest-fourflip-2023-2026-12-24-16-19-30`
 `log/abtest-fourflip-2024-2026-12-25-00-01-02` and `log/abtest-fourflip-2025-2026-12-25-07-16-37`;
 the rerun `log/fourflip-run-2026-12-24/read/hashrerun/`. Bead `SAT-playground-d96.122`.
 
+## The double-counting pass (2026-12-24/25; beads `SAT-playground-d96.123`, `d96.123.1`; `--structdouble=1`, off by default)
+
+**Not in kissat. Option `structdouble` is off by default. Whether it goes on is the owner's call
+after the run on the three tracks (bead `SAT-playground-d96.123.2`).** The rules for the code are in
+`CONVENTIONS.md`, "The double-counting pass", and are binding.
+
+### The question
+
+The ten weighing formulas of 2025 that have a model (`oddball_51` to `_80_5_tto_zp` and
+`oddball_112_5_ttf`) are hard for the default: it finds a model in 8 of 30 runs (three seeds,
+1,800 s). The weighing-puzzle pass (`structweigh`, off) builds the models in 2 to 10 s, but it reads
+one generator's variable layout and declines a renamed copy of the file. The owner asked for "a
+different way to approach D1 that's more general" (2026-12-24), and then, on the measuring tool's
+second round: "Build into solver as a pass. Run 2023-2025 benchmark to understand full correctness
+and performance implication" (2026-12-25). This section has the result, the argument on a toy, the
+tool's two rounds, and then the pass and its checks. The run on the three tracks on the clock is
+the orchestrator's and is not in this section.
+
+### The result
+
+With the pass, the default finds a model of each of the ten weighing formulas at each of three
+seeds, in 30 to 417 s; without it, in 8 of the 30 runs. Every model was checked. On the other
+1,136 formulas of the three tracks the pass refutes nothing and hands clauses to 49. Where it
+hands nothing the search is the same as without it.
+
+| | without the pass | with `--structdouble=1` |
+|---|---|---|
+| models of the ten weighing formulas, seeds 0 to 2, 1,800 s | 8 of 30 | 30 of 30 |
+| the same, at seed 0 | 2 of 10 | 10 of 10 |
+| wall PAR-2 of those 30 runs, summed | 84,274 s | 3,323 s |
+| the ten weighing formulas without a model | refuted by the pairing pass | the same, with the same proof files |
+| formulas of the three tracks where it hands clauses | | 59: the 10 weighing and 49 others |
+| the 49 others at seed 0, to 100,000 conflicts | 13 solved | 10 solved (4 models gained, 7 lost) |
+| its time where it hands nothing (1,074 formulas) | | 4 ms in the middle, 41 s at the most |
+| the same search where it hands nothing, to 2,000 conflicts | | 1,087 of 1,087 (14 of them run again with more time) |
+
+One frozen build, `solver/13-j210-double-snapshot` (the code of this section). The weighing runs
+are check 6 below, the 49 others check 8, the cost check 4, and the same search check 5.
+
+### The argument, on a toy
+
+Take a set E of literals and two partitions of E into at-most-one constraints, A = {A_1..A_p} and
+B = {B_1..B_q}: every literal of E is in exactly one A-part and in exactly one B-part, and in every
+model at most one literal of a part is true. Then in every model the number of A-parts with a true
+literal equals the number of true literals of E, and so does the number of B-parts with a true
+literal. With an auxiliary variable a(G) defined as the disjunction of the literals of part G (the
+part's *indicator*), that is the cardinality constraint
+
+    a(A_1) + ... + a(A_p) = a(B_1) + ... + a(B_q),
+
+written as "exactly q of a(A_1)..a(A_p), not a(B_1)..not a(B_q)". This is double counting. It is
+also the pigeonhole argument, and resolution proofs of the pigeonhole principle grow exponentially
+with the number of holes (Haken, 1985), so clause learning does not derive it cheaply.
+
+The toy is 7 pigeons and 6 holes, a variable p(i,h) for "pigeon i sits in hole h" (42 variables),
+and 238 clauses: for every pigeon "it sits in a hole" (p(i,1) or .. or p(i,6)) and for every two
+holes "not both" (-p(i,h) or -p(i,g)), 7 + 105 clauses; for every hole and every two pigeons "not
+both" (-p(i,h) or -p(j,h)), 126 clauses. The pass, step by step (its line `c structdouble ...`):
+
+| step | what is done | on the toy |
+|---|---|---|
+| 0 | the clauses with six or more open literals are read | the 7 pigeon clauses |
+| 1 | x *excludes* y when not-y is reached from x in the binary implication graph at the root (an edge u to v for every two-literal clause (not-u or v)) | 231 pairs, every two literals of a row or of a column |
+| 2 | a clause read whose literals all exclude each other (a clique, at most two literals of the clause left out) | 7 cliques, the rows |
+| 5 | the parts are chosen: the cliques, then columns added from the literals that lie in one chosen part | 13 parts: 7 rows and 6 columns |
+| 6 | E is the literals in exactly two parts; a component with the two sides A and B | one component, 7 x 6, 42 literals |
+| 7 | every part checked again to be a clique; the indicators tested at the root | all 6 literals of a row false falsifies its clause: the 7 row indicators are true at the root |
+
+Steps 3 and 4 do nothing on the toy. Step 3 splits a clique in two where the literals left out of
+its clause tell the halves apart (in the weighing files "ball b is on the scale" splits into b's
+two ports), and step 4 drops a candidate part that is the union of two others. Step 5 also leaves
+out, whole, a class of candidate parts that cannot be told apart and conflict.
+
+The identity then says: 7 = the number of holes in use, which is at most 6. The formula has no
+model. The pass writes this refutation into the stage's VeriPB proof (417 lines: the 231 exclusions
+by `rup`, the 13 at-most-one constraints by `pol`, the 13 indicators by `red`, the identity, and
+one sum to 0 >= 1) and hands the empty clause over; the run ends with no conflict and the proof
+passes the gate. Its work is 5,280 ticks. With 5 pigeons in 6 holes and "not two holes for one
+pigeon" the same reading gives a 5 x 6 component whose 5 row indicators are true at the root, and
+the identity becomes "exactly 5 of the 6 hole indicators": the pass hands over 261 clauses over 50
+auxiliary variables (11 indicators and a totalizer of 39, below), and the search finds a model at
+once.
+
+In the weighing formulas a literal says "in weighing w, ball l lies on the left pan opposite ball
+r". Its A-part is the left port of l (l on the left pan, opposite some ball), its B-part the right
+port of r. The indicators say "ball b is on the left pan" and "ball b is on the right pan", and the
+identity says that both pans hold the same number of balls. The formula implies that only through
+the pairing, so unit propagation does not use it.
+
+### The measuring tool, round 1 (2026-12-24; `log/weighgeneral-2026-12-24/census/REPORT.md`)
+
+1. *The tool* (`tools/two-splits`, first version; it knows nothing about the generator). Exclusions
+   by unit propagation and failed literals to a fixpoint; clauses of 3 to 20,000 open literals read
+   as cliques with at most two literals left out; a clique split into two parts where it is the
+   union of two at-most-one constraints (the weighing files write "ball b is on the scale" as the
+   union of b's two ports); parts chosen, components formed and the indicators tested at the root
+   as in the table above. With `--write` the identity is written into the file as clauses.
+2. *First evidence* (`balance.py`, the constraint read from the layout): written into the file, it
+   lets the default find the model of `oddball_51_5_tto_zp` in 62 to 88 s at three seeds (no model
+   in 1,800 s without it) and of `oddball_112_5_ttf` in 31 to 33 s (456 to 915 s without it).
+3. *The census of the 1,146 formulas of 2023 to 2025*: found 111 (a wide component, that is one
+   whose parts hold three literals on average, with an indicator not fixed at the root), fixed 11,
+   narrow 356 (only parts of one or two literals), none 496, root-conflict 21, limit 151. The 20
+   weighing files are all found, each weighing read as its two ports. Cost 12,898 s.
+4. *A screen of 12 other formulas* (found, at least 50 literals in wide components, outside the
+   weighing family; j202 at seed 0, 900 s, original against the written file): one model gained
+   (`SC25_Timetable_C_495_E_48`) that did not hold at six more seeds (the original found it at 2 of
+   7 seeds, the written file at 1 of 7), two social-golfer models lost (the free-choice walk
+   declined on the written file), and nine with no answer in either arm. The written file also
+   changed what the stage reads: fewer symmetry matrices on five formulas, the walk on two, and the
+   parts pass read the written constraint on six. So a written file is not a clean test, and a pass
+   that hands the identity over after the stage has read the original would not have these side
+   effects.
+5. *Renamed copies* (variables renumbered, clauses and literals shuffled, half the signs exchanged):
+   18 of 28 copies of 14 formulas were read differently. The tool chose among candidates by literal
+   number.
+
+### The measuring tool, round 2 (2026-12-24/25; `log/weighgeneral-2026-12-24/round2/REPORT.md`)
+
+Each change measured before the next:
+
+1. Exclusions by the binary implication graph at the root in place of unit propagation: the same
+   reading on the 20 weighing files, 95 s against 1,251 s for the 20.
+2. Only clauses with six or more open literals are read (321 narrow readings go, and the four
+   `mchess` refutations of round 1, which the default refutes another way).
+3. One round of failed literals in place of a fixpoint (a literal whose search in the graph reaches
+   a literal and its negation is set false).
+4. No choice by literal number: where two candidate parts that cannot be told apart (the same size,
+   readers and colour-refinement key) conflict, the whole class is left out. Every set the method
+   forms is defined by the formula alone.
+5. An exact size test that passes over a clause that cannot give a clique without looking up a
+   pair, and a work limit counted in units that do not depend on the numbering: 100,000,000 units
+   plus 70 for every literal of the clauses read, at most 800,000,000.
+
+| | round 1 | round 2 |
+|---|---|---|
+| cost on the 1,146 formulas | 12,898 s | 1,387 s |
+| where nothing is found (none, narrow, limit) | 11,338 s, median 0.20 s | 1,316 s, median 0.00 s, 90th percentile 3.2 s |
+| renamed copies read differently | 18 of 28 | 0 of 60 |
+| the 20 weighing files read as their ports | 20 | 20 |
+| found / fixed / narrow / none / root-conflict / limit | 111 / 11 / 356 / 496 / 21 / 151 | 96 / 4 / 21 / 925 / 11 / 89 |
+
+With the identity written into the file, j202 found a model on all ten weighing files that have one
+at seed 0 (900 s): 30.6 to 151.2 s, 39,716 to 323,377 conflicts, every model checked against the
+original. What round 2 no longer reads (the `Break` and golfer readings that came from the
+generator's numbering, the timetables' extra components, 14 refutations) gained nothing in round 1's
+screen, and the default refutes all 14 another way.
+
+### What was built (bead `SAT-playground-d96.123.1`)
+
+1. **The reading is the tool's round 2, ported step for step with its defaults** (`src/structdouble.rs`;
+   the steps are in the module's header). The tool's source is committed as `tools/two-splits/`.
+   No choice depends on literal numbers, signs or the order of clauses and literals.
+2. **What it hands the search.** For every wide component with an indicator not fixed at the root
+   and at most 4,096 parts, exactly the clauses the tool's `--write` writes: a fresh variable a(G)
+   for every part, with (-a or the members) and (a or -m) for every member m, and a totalizer for
+   "exactly q of a(A_1)..a(A_p), -a(B_1)..-a(B_q)" in both directions with its two units. A
+   *totalizer* is a binary tree of auxiliary variables: a node over k inputs has variables
+   o(1)..o(k), and o(j) is true exactly when at least j of the inputs below the node are true; the
+   units say "at least q" and "not at least q + 1" at the root of the tree. Where the indicators
+   fixed at the root already break the identity, the empty clause. Where nothing is found, a limit
+   is reached, memory is short or the run is stopped, nothing at all: the search is then the one
+   without the pass, with the work clock higher by the pass's own work.
+3. **The proof.** Every clause handed over is derived in the stage's VeriPB proof and kept as a
+   line of the formula F' the stage states: each exclusion between two literals of a part by `rup`;
+   each at-most-one constraint by `pol` from those (the constraint over the first j literals times
+   j - 1, plus the j exclusions with the next literal, divided by j); each indicator's definition
+   by `red` with the indicator as the witness; "a(G) is at least the sum of its part" by `pol`; the
+   identity in both directions by sums; every totalizer output by two `red` lines (its definition
+   as "at least j of the inputs below") and every totalizer clause by `pol` from those, then once
+   more by `rup` as the clause handed over; the two units by `pol` from the identity. The
+   refutation adds the identity and the fixed indicators up to 0 >= 1. The proof is counted and paid
+   before its first line; a component whose proof does not fit the limit is refused whole.
+   `log/weighgeneral-2026-12-24/identity_toy_proof.py` is the checked toy of this route.
+4. **Where it runs.** Last in the stage: after every other pass, the free-choice reading and walk,
+   and the input enumeration's reading, so no reader of the stage sees its clauses. It is skipped
+   when an earlier step refuted the formula or built a model, and it needs the stage's proof file
+   (with the proof on stdout it is off). Nine of the ten target formulas have 19 to 47 million
+   clauses, past the stage's limit `structclauses` (10 million): there the other passes stay off as
+   before, and this pass runs alone on the buffer, after the free-choice reading, with the stage's
+   proof files of its own, up to its own limit `structdoubleclauses` (50 million). Afterwards,
+   where no reading follows (the free-choice reading off), the buffer goes to the solver piece by
+   piece and is held whole only where it becomes the control split's copy of the formula, so that
+   the run does not hold the buffer and the solver's copy both whole (review round 1). With the
+   free-choice reading on, as shipped, the buffer is kept whole for it while the solver is
+   loaded, as it was before the pass.
+5. **Work.** Two counts. The tool's units against the tool's limit (100M + 70 a literal read, at
+   most 800M), so that the same formulas are cut where the tool cuts them (`status=limit` with the
+   tool's step). And every piece of work, also what the tool does not count (loading, the first
+   pass over the clauses, the proof), paid before it is done on the pass's clock, which writes the
+   solver's work clock at 8 units a tick. Measured on a quiet core (24 formulas, the build before
+   the final constant): a unit of the reading took 5.8 ns in the middle (3.3 to 12 ns; 50 ns on one
+   formula whose implication graph does not fit in the cache), 7.3 ns on average with 30 processes
+   on the machine, and a term of the proof written 12 units (`WRITE`); a tick of the search costs
+   about 54 ns, so a tick of the pass costs about as much. The pass's own limit,
+   `structdoubleticks`, is 300,000,000 ticks: 1.5 times the most the pass reached on the 1,113
+   formulas it reads (200 million ticks, `oddball_80_5_tto_zp`), so that it cuts none of them and
+   the tool's limit is what ends a reading there.
+6. **Memory** through `src/room.rs`: every table whose size comes from the formula is asked for
+   before it is made, a list that grows with what the pass finds grows through
+   `room::try_make_room`, the clauses for the search are asked for (192 bytes a clause, 32 a
+   literal) before the first line of the proof, and a refusal ends the pass with nothing handed
+   over (`status=no-room where=` the step).
+7. **Fresh variables** are numbered above every variable the formula's clauses use and every
+   variable an earlier pass took (`Derived::last_var`). The model printed covers the input's
+   variables only, and every model in the tests is checked against the input. Of the steps after
+   the pass, three read the clauses the search gets and so see the fresh variables as variables of
+   the formula: the control split's copy of the formula (the handed clauses come first in it),
+   kissat's variable addition and `factortwin`. The cardinality engine (`card`) and the parity
+   engine do not: both are given constraints that the stage reads from the input before the pass,
+   and the parity engine's proof continues the stage's with variables of its own above
+   `Derived::last_var`. On `oddball_112_5_ttf` the cardinality engine builds the same 5 networks
+   with the pass as without it (check 6). The tests run the pass under the shipped defaults with all
+   of these on and check every answer.
+
+### Checks
+
+1. **Off.** With the option off the build is the build before (`solver/13-j205-fourflip-snapshot`,
+   commit `63532c1`) in every exact field (`tools/as_baseline.py`: the answer, the work-clock
+   line, the counters, the text, the model, and the proof files byte for byte): 100 of the 100
+   medium formulas under a work limit of 2G ticks (`--set default --limit-ticks 2000000000`), and
+   9 of 9 on the stock path (`--set stock`). One formula differs in its peak memory (271 MB
+   against 249 MB, with every exact field equal), which is run-to-run variation.
+2. **Held to the tool** (`log/double-2026-12-25/held/held.py`: the tool `round2/bin/two-splits2-final`
+   and the pass on the stock path with `--structdouble=1`, to the end of the stage, both writing the
+   reading in the same text form through `--dump` and `SAT_STRUCTDOUBLE_DUMP`). On all 1,113
+   formulas of the three tracks within `structdoubleclauses` (the other 33 are past it, and the pass
+   says `status=overflow`): the same status on all 1,113 (none 903, found 96, limit 78, narrow 21,
+   root-conflict 11, fixed 4), and the reading (every part of every component as a set of DIMACS
+   literals, the fixed indicators, the root literals) byte for byte the same on all 1,024 that write
+   one; neither writes one on the other 89 (the 78 limits and the 11 root conflicts). One printed
+   field differs, `vars`, on six formulas: the tool counts the header's variables, the pass the
+   largest variable the clauses use (the stage's own count).
+3. **Renamed copies** (`log/double-2026-12-25/renamed/renamed.py`, with its own renamer): two copies
+   each of the 20 weighing formulas and the 14 formulas of the tool's rename check (33 formulas, one
+   in both lists), at seed 9501 renumbered and shuffled, at seed 9502 with half the signs exchanged
+   too. 66 of 66 copies give the same reading once renamed back and the same answer. The tool's
+   units are the same on every copy; the pass's clock differs by up to 1.5%, since some of its scans
+   end at the first literal that settles them, and where that literal sits depends on the order.
+4. **The census** (`log/double-2026-12-25/same/census.py`, read from the runs of check 5: the
+   shipped defaults with `--structdouble=1`, seed 0, to 2,000 conflicts, 16,000 MiB, 900 s, on all
+   1,146 formulas of the three tracks). The pass's line, on the 1,133 runs that print it:
+
+   | status | formulas | what it means |
+   |---|---|---|
+   | none | 715 | no component found |
+   | skipped | 230 | an earlier step refuted the formula (186) or built a model (44) |
+   | limit | 72 | the tool's limit, in the probing (58), the exclusions (13) or the splits (1) |
+   | found | 59 | a wide component with a free indicator: clauses handed over |
+   | overflow | 32 | past `structdoubleclauses` (50 million clauses): no work |
+   | narrow | 21 | only parts of one or two literals |
+   | fixed | 3 | every indicator fixed at the root |
+   | root-conflict | 1 | unit propagation at the root fails; the search refutes the formula in both arms |
+
+   The other 13 runs print no line. 11 were stopped by the wall limit before the stage reached the
+   pass, in both arms (check 5). On `Nb54T6`, past `structclauses`, the tensor rank pass refutes the
+   formula first and this pass is not called. `17.normalised` dies while it is read under
+   16,000 MiB, as it does without the pass. Run again with more time (check 5), the eleven and
+   `17.normalised` print it too: three `skipped` (the swap walk builds a model first), two `none`,
+   six `limit`, and `overflow` on `17.normalised`. **The pass does some work on 871 formulas, hands
+   clauses on 59 and refutes none** (on the stock path it refutes one, `harder-fphp`; under the
+   defaults an earlier pass refutes it first). The 59 are the ten weighing formulas with a model and
+   49 others: school timetables of 2023 (18), timetables of 2025 (12), break scheduling (5), other
+   scheduling (3), ITC2021 (2), clique colouring (2), the anonymous pair formulas of 2025 (2), a
+   graceful graph, a parity game, a Hamiltonian cycle, and two formulas of a family named in counts
+   only. Where it hands clauses it hands 707 to 858,234 of them (45,578 in the middle) over at most
+   13,224 fresh variables (4,576 in the middle), with 2,307 to 2,881,150 lines of proof (130,130 in
+   the middle; the largest are the weighing formulas and the two ITC2021 formulas, 1.9 to 2.0
+   million lines). **Where it hands nothing** (1,074 formulas) it takes 4 ms in the middle, 1.1 s at
+   the 90th percentile, 7.6 s at the 99th, and 41 s at the most (`sokoban-p16.sas.ex.15`); over 1 s
+   on 113 formulas, over 10 s on 4. It takes 540 s summed, 374 s of it on the 87 formulas past
+   `structclauses` where it reads the buffer alone (3.3 s in the middle there; `bmc_QICE_snp_vld_30`
+   21.9 s, `string_compare_safety_cbmc_unwinding_900` 14.3 s, `hash_table_find_safety_size_19`
+   10.7 s, `PRP_100_500` 8.1 s). On the 32 formulas past `structdoubleclauses` it does no work. In
+   ticks: 119,499 in the middle, 197.6 million at the most. The whole run is longer by about the
+   pass's time: `sokoban-p16` by 42 s (the pass 41 s), `bmc_QICE_snp_vld_30` by 18 s (22 s) and
+   `string_compare_safety_cbmc_unwinding_900` by 15 s (14 s). The two arms ran at the same time on a
+   loaded machine. The default solves all three in 1,080 to 1,608 s. **On 14 formulas the pass's
+   clock charges too little**: 100 to 477 ns of wall time a tick (`valves-gates-1-k617` 9.5 s for
+   19.8 million ticks, `sokoban-p16` 41 s for 98 million) against 36 to 58 ns on the largest
+   formulas. There the probes walk a binary implication graph that does not fit in the cache, and
+   the tool's units count the visits, not the misses (bead `SAT-playground-d96.123.7`). These times
+   were taken with 30 other processes on the machine.
+5. **The same search where nothing is handed** (`log/double-2026-12-25/same/same.py`, the frozen
+   build `solver/13-j210-double-snapshot`): every formula of the three tracks twice under the
+   shipped defaults, with `--structdouble=1` and without, seed 0, to 2,000 conflicts, 16,000 MiB,
+   900 s. **On 1,073 of the 1,146 formulas the two runs are the same search**: the same answer,
+   every field of the work-clock line equal except `ticks` and `work`, which are higher by the
+   pass's `ticks=` exactly, and every other kept line equal (the stage's passes, the free-choice
+   reading and walks, the cardinality engine, the parity engine, `factortwin`, the memory guard,
+   and the control split, whose `pre=`, the work clock when the split began, is higher by the
+   pass's work where the split began). On the 118 formulas past `structclauses` with the same
+   search, this is also the check that no other pass starts with the option on: every pass of the
+   stage prints the
+   same `status=overflow` line in both runs. On 86 of them the pass reads the buffer alone, on 31 it
+   is past its own limit, and on `Nb54T6` the tensor rank pass refutes the formula first. **59 are
+   the formulas where it hands clauses** (check 8); on all 59 every line of the stage is the run's
+   without the pass. **None differs.** 14 were cut in both arms. 13 hit the wall limit: 11 still in
+   the stage (the swap walk on three social-golfer formulas, the free-choice walk on four large
+   lockcharts, the parts pass's split bound on four `1-ZC` formulas), `oisc-subrv-and-nested-15` in
+   the control split's cases after the stage, and `pj2002_k500` after 888 to 896 conflicts.
+   `17.normalised` dies while it is read under 16,000 MiB.
+   Run again (`log/double-2026-12-25/same/rerun-wall`, `rerun-mem`), the 13 with 3,600 s and
+   `17.normalised` with 30,000 MiB, as the harness gives it, all 14 are the same search:
+   `pj2002_k500` reaches 2,000 conflicts in about 1,150 s in both arms, and `17.normalised` is past
+   the pass's own limit, so the pass does no work. **So 1,087 of the 1,146 formulas are the same
+   search, 59 hand clauses, and none differs.** The pass's own work on the 1,073: none on 262
+   (skipped, past its clause limit), 118,123 ticks in the middle, 197.6 million at the most, 9.7
+   billion summed.
+6. **The ten weighing formulas.** *Before the target runs: the written file against the pass*
+   (`log/double-2026-12-25/written/run.py`, `compare.py`). For each of the ten with a model the
+   tool wrote the identity into a copy of the file, and the frozen build ran three arms to 2,000
+   conflicts at seed 0: the copy with the shipped defaults, the original with `--structdouble=1`,
+   and the original with no option. With the pass, every line of the stage is the plain run's on
+   all ten. Only three steps after the pass read the handed clauses: the control split's reading
+   of the formula; `factortwin`, which finds 267 to 500 candidates in them and builds no block;
+   and kissat's variable addition (on `oddball_112_5_ttf` 689M ticks of it against 13M; on the
+   nine large files it reaches its limit of 700M ticks in all three arms). The written copy changes
+   the free-choice reading and the reading of the walk over relations on all ten. On
+   `oddball_112_5_ttf`, where the stage runs, the lines of twelve passes of the stage differ too,
+   most of them only in their work; the parts pass reads the written identity as a cardinality
+   constraint ("at least 80 of these 160"), and the cardinality engine builds 7 networks of 43
+   cardinality constraints against 5 of 63. So round 2's times with the written file were not the
+   pass's times, as expected.
+   *The target runs* (`tools/feature_ablation.py`, `log/abtest-double10-2026-12-25-15-27-19`; what
+   was expected is in `log/double-2026-12-25/targets/EXPECT.md`, written before the runs): the
+   frozen build with no option (`off`) beside the same build with `--structdouble=1` (`on`),
+   started side by side, seeds 0, 1 and 2, 1,800 s, 16,000 MiB (no run needed the second try at
+   30,000 MiB):
+
+   | formula | clauses | off: models (seconds) | on: seconds at seeds 0, 1, 2 |
+   |---|---|---|---|
+   | `oddball_51_5_tto_zp` | 18.9 M | 0 of 3 | 85, 70, 67 |
+   | `oddball_52_5_tto_zp` | 19.6 M | 1 of 3 (481) | 57, 118, 69 |
+   | `oddball_53_5_tto_zp` | 20.4 M | 2 of 3 (559, 692) | 78, 84, 114 |
+   | `oddball_54_5_tto_zp` | 21.2 M | 0 of 3 | 92, 154, 82 |
+   | `oddball_56_5_tto_zp` | 22.8 M | 2 of 3 (1,037, 127) | 76, 98, 80 |
+   | `oddball_57_5_tto_zp` | 23.6 M | 0 of 3 | 98, 77, 82 |
+   | `oddball_67_5_tto_zp` | 32.6 M | 0 of 3 | 115, 97, 89 |
+   | `oddball_69_5_tto_zp` | 34.6 M | 0 of 3 | 107, 248, 169 |
+   | `oddball_80_5_tto_zp` | 46.6 M | 0 of 3 | 417, 126, 276 |
+   | `oddball_112_5_ttf` | 1.2 M | 3 of 3 (889, 853, 437) | 34, 33, 30 |
+   | all | | 8 of 30 | 30 of 30 |
+
+   With the option the search finds the model after 18,688 to 902,001 conflicts; without it the
+   runs that time out make 3.4 to 15.0 million. Wall PAR-2 (the sum over the 30 runs) 84,274 s
+   against 3,323 s; tick PAR-2 0.045 of the default's. Every model was checked twice, by the
+   harness (`tools/verify_sat.py`) and again from the printed lines by
+   `log/memory-2026-11-25/check_model.py` (38 of 38, each naming exactly the header's variables and
+   none above them). The pass's own part of a run: 3.4 to 8.4 s (`read_ms` + `hand_ms`; 105 to 200
+   million ticks on the large files, 86 million on `oddball_112_5_ttf`). Its line is the same at
+   the three seeds to within 6 ticks (the seed changes the order of the clauses kissat hands the
+   stage, and the pass's clock pays some scans to their first settling literal; check 3). The
+   stage's lines are those of the run without the pass in all 30 runs, apart from the stage's
+   summary on `oddball_112_5_ttf`, which counts the pass's 187,674 clauses and 10 units. The peak
+   memory is the same in both arms to within 1 MB (0.62 to 4.11 GB). This is what was expected: a
+   model in all 30 runs, most under 300 s (29 of 30), and about 8 of 30 without the pass.
+   *The stage's proof of the twenty* (`log/double-2026-12-25/stream/run.py`; the gate's VeriPB
+   stage, `tools/proof_gate.py` `check_stream`). A model is checked as a model, so the target runs
+   do not test the proof. Each of the twenty was run to the end of the stage with `--structdouble=1`
+   (`--conflicts=0 --preprocess=0 --luckyearly=0 --luckylate=0`): the ten with a model under the
+   shipped defaults, the ten without on the stock path, where no earlier pass refutes them and the
+   pass hands its clauses there too. Then the stage's VeriPB proof was checked against the formula:
+   **20 of 20 verified** (`s VERIFIED OUTPUT EQUISATISFIABLE` and `s VERIFIED NO CONCLUSION`, which
+   is what the gate expects of a stage that refutes nothing). The proofs hold 13,070 to 2,881,150
+   lines (0.6 to 129 MB). The checker needs much memory on the large ones. Under an address-space
+   limit of 16,384 MiB VeriPB failed an allocation on `oddball_54`, `_56` and `_57` (the only three
+   run at that limit). Under 30,000 MiB the nineteen other than `oddball_112_5_ttf` were checked:
+   seventeen verified, and `_69` and `_80` failed the same way. With 120,000 MiB both verified, in
+   222 and 416 s after the gate's 379 and 504 s of turning the formula into OPB. VeriPB's resident
+   peak was 16.1 GiB on `_54`, 27.8 GiB on `_69` and 36.8 GiB on `_80`. `oddball_112_5_ttf` verified
+   under 16,384 MiB in 1,576 s. The same check of the path past `structclauses`, forced on the small
+   `oddball_13_5_ttf` with `--structclauses=1000`, verified too. The gate reported each failed
+   allocation as "VeriPB rejected the structure proof or the extended formula". It keeps only
+   VeriPB's last line, and the failed allocation ends VeriPB with exit 134 and a line about
+   `RUST_BACKTRACE`, which it reads as a rejection (bead `SAT-playground-n7e`; rule 7).
+   The ten without a model (`oddball_13_5` to `_29_4_ttf`), the shipped defaults with the option
+   and without it, seed 0, a proof file each (`log/double-2026-12-25/nomodel/run.py`): the pairing
+   pass refutes all ten in the stage, with no conflict (each run ends in 1.1 to 6.1 s), the
+   double-counting pass prints
+   `status=skipped where=refuted-before`, and the two runs have the same answer, the same work to
+   the tick and the same proof files byte for byte (the DRAT proof, the stage's `.pbp` and
+   `.derived.cnf`). All ten proofs of the runs with the option pass the gate.
+7. **Proofs and tests** (`tests/structdouble.rs`, 17 tests, and 15 tests in the module): seven
+   pigeons in six holes refuted under renaming, in the stage and past `structclauses`, the proof
+   through the gate; every answer checked where the pass hands clauses (four toys with a model,
+   three without, under the stock path and the shipped defaults, two orders of each); tampered
+   proofs refused; the work limit swept a unit at a time; memory under real address-space limits a
+   megabyte apart and under limits the solver is told of; the control split with the pass; the
+   proof on stdout. The 32 tests pass in a release build and in a build with the solver's
+   assertions compiled in. The whole suite, one process a test (`suite_each.py`): 906 passed, 0
+   failed, 3 ignored; the smoke test 9 of 9.
+8. **Formulas outside the weighing family where it hands clauses** (the 49 of check 4; the frozen
+   build in the harness, `log/abtest-double-deep-2026-12-25-16-12-33`,
+   `log/double-2026-12-25/deep_read.py`; one row a formula in
+   `benchmarks/rl/structdouble_handed_2026-12-25.tsv`, without the two of the family named in counts
+   only). Both arms ran at seed 0 to 100,000 conflicts (900 s at the most, 16,000 MiB, no run needed
+   more), and every answer went through its check. This shows what the clauses do to the search. It
+   is not a run on the clock: that is the three-track run's (bead `SAT-playground-d96.123.2`).
+
+   | family | formulas | clauses handed | solved without the pass, with it | time a conflict, with against without (middle) |
+   |---|---|---|---|---|
+   | school timetables of 2023 | 18 | 42,072 to 49,084 | 4, 0 | 1.03 |
+   | timetables of 2025 | 12 | 17,530 to 63,644 | 2, 2 | 1.02 |
+   | break scheduling | 5 | 87,994 to 286,972 | 2, 1 | 1.45 (1.37 to 2.07) |
+   | other scheduling | 3 | 16,206 to 58,812 | 2, 2 | 1.08 |
+   | ITC2021 | 2 | 823,775 and 858,234 | 0, 2 | see below |
+   | clique colouring | 2 | 707 and 825 | 2, 2 | runs of 1 to 2 s |
+   | anonymous pairs of 2025 | 2 | 48,581 and 51,910 | 0, 0 | 1.01 and 1.03 |
+   | graceful graph, parity game, Hamiltonian cycle | 3 | 2,484 to 22,262 | 1, 1 | 0.99 to 1.37 |
+   | a family named in counts only | 2 | | 0, 0 | |
+   | all | 49 | 707 to 858,234 | 13, 10 | |
+
+   Solved without the pass 13 (10 models, 3 refutations), with it 10 (7 and 3). Every answer passed
+   its check, and the two arms never disagree. Both arms solve six: the two clique-colouring
+   formulas and `SC25_Timetable_C_495_E_43` are refuted with 0.51 to 1.00 of the conflicts, and the
+   parity game and the two other timetables get models with 0.64 to 1.80 of the conflicts. Four
+   models are found only with the pass: `Break_triple_12_20` (94,136 conflicts, 13 s),
+   `ITC2021_Early_9` (31,745, 20 s), `ITC2021_Middle_9` (18,255, 27 s) and
+   `SC25_Timetable_C_395_E_47` (35,234, 27 s). Seven are found only without it: `Break_12_30` and
+   `Break_12_50` (76,547 and 87,586 conflicts, 8 and 9 s), the 2023 school timetables
+   `C_473_E_49`, `C_474_E_50`, `C_478_E_50` and `C_480_E_50` (57,967 to 98,934 conflicts), and
+   `SC25_Timetable_C_481_E_49` (56,454). Every formula that changed sides is a model found by one arm
+   below the conflict limit. The other 32 reach 100,000 conflicts in both arms; there the run with
+   the pass takes 1.043 of the time and 1.016 of the work, summed. The clauses slow each conflict
+   where they are many: 1.4 to 2.1 times on break scheduling (88,000 to 287,000 clauses), and more on
+   the two ITC2021 formulas (824,000 and 858,000 clauses), where the runs with the pass take 20 and
+   27 s to their models and the runs without it 9 and 15 s to 100,000 conflicts. In the run on the
+   clock of today's default (the four-step flip, seed 0, 1,800 s;
+   `benchmarks/rl/fourflip_2026-12-25.tsv`) 41 of the 49 were solved, 38 models and 3 refutations:
+   38 of them within 530 s, and three in 908 to 1,750 s. The other 8 had no answer.
+   *What the three-track run should show on them*, written before it: no gain with a cause. A few
+   models change sides each way by a changed search, and the runs on ITC2021 and break scheduling
+   are slower by the cost of the clauses.
+
+### What it means
+
+1. **The identity is the argument these models were missing.** Read from the clauses alone, with
+   nothing known about the generator, the pass finds it on all twenty weighing files and on their
+   renamed copies. Given the identity as clauses, the search finds each model in 30 s to 7
+   minutes, where without it the search mostly finds none in 30 minutes. This is what the
+   weighing-puzzle pass does, by a reading that is not tied to one variable layout.
+2. **It is general in form, and so far useful on one family.** The reading finds a wide component
+   on 59 of the 1,146 formulas. On the 49 outside the weighing family the identity holds but is not
+   what the search lacks: no answer changes with a cause, and where the clauses are many they slow
+   each conflict (1.4 to 2.1 times on break scheduling, more on ITC2021).
+3. **Where it finds nothing it costs little**: 4 ms in the middle, over 10 s on four large formulas,
+   41 s at the most. On 14 formulas the work clock charges it too little (bead
+   `SAT-playground-d96.123.7`).
+4. **For a decision on the default, the run on the three tracks has to show two things.** The
+   expected gain at seed 0 is the eight weighing formulas that the default leaves unsolved there
+   (`oddball_51`, `_52`, `_53`, `_54`, `_57`, `_67`, `_69` and `_80`; in the four-step flip's run
+   on the clock today's default solved only `_56`, in 1,102 s, and `oddball_112_5_ttf`, in 878 s,
+   as the run without the pass did here), and those two sooner. The risk is the 49 others, on the
+   clock.
+
+### Caveats, and what was not done
+
+1. One seed (0) for the census, the same-search check and the run of the 49. The same-search check
+   goes to 2,000 conflicts and the run of the 49 to 100,000. The weighing runs have three seeds.
+2. Every model of the runs above was checked. Every proof of the stage was checked on the twenty
+   weighing files and the toys, and the gate confirmed the three refutations of check 8 whose proofs
+   contain handed clauses. On the two largest weighing proofs VeriPB needs more than 30,000 MiB of
+   address space. Should a refutation of a large formula carry the pass's clauses, its check may
+   fail on memory, and the gate reports that as a rejection (bead `SAT-playground-n7e`). Read
+   VeriPB's whole output before taking it as one.
+3. On the 14 formulas where the probes walk an implication graph that does not fit in the cache, a
+   work limit does not bound the pass's wall time (bead `SAT-playground-d96.123.7`).
+4. Only three steps after the pass read the handed clauses: the control split's copy of the formula,
+   `factortwin` and kissat's variable addition. The cardinality engine and the parity engine are
+   built from the input and do not see them.
+5. The peak memory past `structclauses` was compared only on the nine weighing formulas there
+   (equal to within 1 MB). The other formulas of 10 to 50 million clauses are bead
+   `SAT-playground-d96.123.8`, to measure before a default flip (CONVENTIONS, item 9).
+6. The twenty weighing files come from one generator. Round 1's screen of twelve other formulas
+   with the shape found no second family where the identity is the missing argument, and the run
+   of the 49 found none either.
+7. Not done here: the run on the three tracks on the clock (the orchestrator's, bead
+   `SAT-playground-d96.123.2`). The 2026 holdout was not read. Ideas measured with the tool and
+   not built are beads `SAT-playground-d96.123.3` (a cap on the exclusions read for a literal),
+   `d96.123.4` (unit propagation as the exclusion relation, for timetables) and `d96.123.5` (clauses
+   of three or more open literals). `d96.123.6` is a fault the review found in a path with the
+   proof on stdout, which the competition interface does not use.
+
+### Rules learned
+
+1. **Past `structclauses`, the buffer goes to the solver piece by piece once no reading follows.**
+   The first version held it whole while it loaded the solver, as the stage did before; under an
+   address-space limit at which the run without the pass lived, the pass stepped aside for lack of
+   memory and the run then died loading the formula (review round 1).
+2. **A pass's own clause limit is checked on every path into it**: the first version checked
+   `structdoubleclauses` only past `structclauses` (review round 1).
+3. **Where the stage runs for one pass alone, every exit of the stage in which the pass steps aside
+   must give the run with the stage off.** With the proof on stdout the stage dropped the control
+   split's copy of the formula. The pairing pass alone had the same fault. With the shipped
+   defaults and the proof on stdout the split still gets no copy, with the option and without it
+   alike: the stage is on there whatever this pass does (review round 1).
+4. **Compare two readings as sets.** The first check on renamed copies compared the two sides of a
+   component in the order printed, and that order comes from the numbering. Compared as unordered
+   pairs of sets of parts, 66 of 66 copies agree.
+5. **To measure the stage alone on large formulas, turn kissat's preprocessing and lucky phases
+   off** (`--preprocess=0 --luckyearly=0 --luckylate=0`). They run after the stage and do not change
+   its reading, and on the largest formulas they took minutes.
+6. **Measure a work constant on every kind of work it prices.** At first a written proof term cost
+   24 units. Measured against the reading, a unit of the hand-over then took 2.9 ns where a unit of
+   the reading took 5.8 ns, so the constant was halved to 12.
+7. **A checker that dies on memory reads as a rejection.** The gate keeps only the last line of
+   VeriPB's output. A failed allocation ends VeriPB with exit 134 and a line about `RUST_BACKTRACE`,
+   and the gate reports that as "VeriPB rejected the structure proof". Three of the weighing proofs
+   looked rejected under 16,384 MiB and two more under 30,000 MiB, and all of them verified with
+   more memory. Before reading a rejection of a large proof, run VeriPB by hand and read its whole
+   output (`log/double-2026-12-25/stream/debug.py`), then give it the memory it needs: 36.8 GiB
+   resident for the 2.9 million lines of `oddball_80_5_tto_zp` (bead `SAT-playground-n7e`).
+8. **A conflict limit turns a model into a coin flip.** All eleven formulas that changed sides in
+   the run of the 49 are models found by one arm at 18,000 to 99,000 conflicts. Read such a run for
+   what the clauses do to each conflict and to the work, and leave solved counts to the run on the
+   clock.
+
+Option names: `structdouble` (0), `structdoubleticks` (300,000 K), `structdoubleclauses`
+(50,000,000). Files: `src/structdouble.rs`, the stage's paths in `src/structure.rs`,
+`tests/structdouble.rs`, `tools/two-splits/` (the tool, round 2). Logs: `log/double-2026-12-25/`
+(not in the repository). Bead `SAT-playground-d96.123.1`.
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit

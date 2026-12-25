@@ -80,6 +80,7 @@ pub mod structparity;
 pub mod structproof;
 pub mod structsort;
 pub mod structdiv;
+pub mod structdouble; // not in kissat: the double-counting identity of two splits into at-most-one constraints
 pub mod structpoints;
 pub mod card;
 pub mod cardcover; // not in kissat: the demand check's caps chosen to make the bound smallest

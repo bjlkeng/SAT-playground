@@ -599,6 +599,25 @@ kissat_options! {
     // of the work, and every proof passes the gate
     (structdivassume, 1, 0, 1, "structure pass: the divider's pairs as questions to one solver"),
     (structdivticks, 50_000_000, 0, i32::MAX, "structure pass: divider work limit (K)"),
+    // Not in kissat (bead SAT-playground-d96.123.1; src/structdouble.rs):
+    // the double-counting pass. It reads one set of literals split two ways
+    // into at-most-one constraints (the reading of the measuring tool of
+    // log/weighgeneral-2026-12-24, round 2, ported step for step) and hands
+    // the search "as many parts of the first split have a true literal as
+    // parts of the second": a fresh variable for every part and a totalizer
+    // over them, every clause derived in the stage's VeriPB proof; where the
+    // parts fixed at the root break the identity, the empty clause. Off by
+    // default: the owner decides what goes on. structdoubleclauses is its
+    // own clause limit (nine of the ten weighing formulas with a model have
+    // 19 to 47 million clauses, past structclauses); past structclauses the
+    // pass runs alone on the buffer. structdoubleticks is its own work
+    // limit, counted from where the stage stands: 1.5 times the most the
+    // pass reached on the 1,113 formulas of 2023 to 2025 that it reads (200
+    // million ticks), so that it cuts none of them and the tool's own limit
+    // is what ends a reading there.
+    (structdouble, 0, 0, 1, "structure pass: the double-counting identity of two splits into at-most-one constraints"),
+    (structdoubleclauses, 50_000_000, 0, i32::MAX, "structure pass: double-counting clause limit"),
+    (structdoubleticks, 300_000, 0, i32::MAX, "structure pass: double-counting work limit (K)"),
     // the Karatsuba step behind the arithmetic pass (bead skz.28; see
     // structarithunfuse; on by default since 2026-12-04)
     // Not in kissat (bead SAT-playground-d96.31.6; src/structenum.rs): a
@@ -1404,7 +1423,9 @@ mod tests {
         // structrelax, structrelaxticks, structrelaxtight (2026-12-23, beads
         // d96.76, d96.77)
         // freewalkrelticks (2026-12-24, bead d96.121)
-        assert_eq!(OPTION_TABLE.len(), 158 + 152);
+        // structdouble, structdoubleclauses, structdoubleticks (2026-12-25,
+        // bead d96.123.1)
+        assert_eq!(OPTION_TABLE.len(), 158 + 155);
     }
 
     #[test]

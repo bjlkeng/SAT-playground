@@ -1,0 +1,11 @@
+[package]
+name = "two-splits2"
+version = "0.1.0"
+edition = "2021"
+description = "two-splits, round 2: the same reading made cheap where nothing is found and independent of the numbering (a standalone measurement tool, no solver code)"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+debug = false
