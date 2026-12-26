@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Generate the Go benchmarks one at a time and check their DIMACS hashes."""
+import argparse
+import csv
+import hashlib
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+if __package__:
+    from .encode import F, T, Game
+else:
+    from encode import F, T, Game
+
+HERE = Path(__file__).resolve().parent
+OPTIONS = {
+    'full': {},
+    'fixed': dict(compact=True, fixed_chain=True),
+    'tracked': dict(compact=True, track_chain=True),
+    'reachable': dict(compact=True, track_chain=True, reachable=True),
+}
+
+
+class Benchmark(Game):
+    def finish(self, b, w):
+        if self.compact:
+            return super().finish(b, w)
+        # Preserve the variable numbers of the original full expansion.
+        # It built each adjacency test immediately before its liberty test.
+        seeds = [F] * len(w)
+        seeds[self.target] = T
+        group = self.reach(w, seeds)
+        liberties = [self.both(-b[i], -w[i], self.any(*(group[j] for j in nb)))
+                     for i, nb in enumerate(self.adj)]
+        return self.at_most(liberties, 1)
+
+    def write(self, path, names, comments):
+        # Gate construction is complete. Release its lookup table before
+        # allocating the index used to number the variables in DIMACS.
+        self.memo.clear()
+        return super().write(path, names, comments)
+
+
+def verify(path, row):
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(block)
+    if digest.hexdigest() != row['sha256']:
+        raise ValueError(f'{path} differs from the benchmark manifest')
+
+
+def build(directory, row, check_only):
+    path = directory / row['file']
+    if path.exists() or check_only:
+        verify(path, row)
+        return
+    rows = (HERE / 'boards' / (row['board'] + '.txt')).read_text().splitlines()
+    with TemporaryDirectory(dir=directory) as tmp:
+        candidate = Path(tmp) / path.name
+        counts = Benchmark(rows, **OPTIONS[row['encoding']]).generate(
+            candidate, int(row['budget']), int(row['moves']))
+        if counts != (int(row['variables']), int(row['clauses'])):
+            raise ValueError(f'{path} has unexpected variable or clause counts')
+        verify(candidate, row)
+        path.hardlink_to(candidate)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('directory', type=Path)
+    parser.add_argument('--check-only', action='store_true',
+                        help='verify existing plain CNFs without generating missing files')
+    parser.add_argument('--only', metavar='FILE', action='append',
+                        help='select a filename from suite.tsv, repeatable')
+    args = parser.parse_args()
+    with (HERE / 'suite.tsv').open() as stream:
+        rows = list(csv.DictReader(stream, delimiter='\t'))
+    if args.only:
+        unknown = set(args.only) - {r['file'] for r in rows}
+        if unknown:
+            parser.error('unknown filenames ' + ', '.join(sorted(unknown)))
+        rows = [r for r in rows if r['file'] in args.only]
+    if not args.check_only:
+        args.directory.mkdir(parents=True, exist_ok=True)
+    for row in rows:
+        print(row['file'], flush=True)
+        build(args.directory, row, args.check_only)
+    print(f'Verified {len(rows)}' + (' CNF' if len(rows) == 1 else ' CNFs'))
+
+
+if __name__ == '__main__':
+    main()

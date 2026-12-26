@@ -21,6 +21,10 @@ last move. Two consecutive passes end play. Capturing the target ends the
 problem immediately. UNSAT means the deadline cannot be met. It says
 nothing about permanent life or the score.
 
+The [20-instance benchmark suite](suite.md) includes a reproducible
+generator, file hashes, checked answers and timings for both 7×7
+pilots on Kissat and solver 13.
+
 The experiments compare MiniSat with direct Go search at
 [four and five](depth.md), [six to eight](deep.md) and
 [nine to fifteen Black moves](large.md). On [more open boards](open.md),

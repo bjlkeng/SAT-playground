@@ -1,4 +1,5 @@
 """Compare DIMACS answers against direct Go search, including fixed setups."""
+import csv
 import itertools
 import random
 import subprocess
@@ -9,6 +10,7 @@ from pathlib import Path
 from check import Board
 from encode import Game
 from direct import cached_board, search
+from suite import HERE, OPTIONS, build
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from cnf_prop import Prop, satisfiable
@@ -225,6 +227,36 @@ def test_histories():
         print(total, 'queries with reachable histories agree with direct play')
 
 
+def test_suite():
+    with (HERE / 'suite.tsv').open() as stream:
+        rows = list(csv.DictReader(stream, delimiter='\t'))
+    assert len(rows) == len({r['file'] for r in rows}) == 20
+    assert len({r['sha256'] for r in rows}) == 20
+    for row in rows:
+        diagram = (HERE / 'boards' / (row['board'] + '.txt')).read_text()
+        Board(diagram.splitlines())
+        assert row['encoding'] in OPTIONS
+        assert 0 <= int(row['budget']) <= diagram.count('?')
+
+    # The original generator interleaved adjacency and liberty tests.
+    # A change in their order preserves counts but changes this digest.
+    toy = dict(file='tiny.cnf', board='block3', encoding='full',
+               moves=3, budget=1, variables=10248, clauses=33278,
+               sha256='e88e511b93a96b809535b3dd7291581d9394105f43479a4a13dbe83731158b49')
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        build(directory, toy, False)
+        build(directory, toy, True)
+        path = directory / toy['file']
+        path.write_bytes(b'changed')
+        try:
+            build(directory, toy, False)
+        except ValueError:
+            assert path.read_bytes() == b'changed'
+        else:
+            raise AssertionError('accepted a changed benchmark')
+
+
 if __name__ == '__main__':
     test_search()
     test_comb_defenses()
@@ -232,3 +264,4 @@ if __name__ == '__main__':
     test_extensions()
     test_deadlines()
     test_histories()
+    test_suite()
