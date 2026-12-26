@@ -1,5 +1,5 @@
 //! The double-counting pass (bead SAT-playground-d96.123.1,
-//! src/structdouble.rs, `--structdouble=1`, off by default): one set of
+//! src/structdouble.rs, `--structdouble`, on by default since 2026-12-26): one set of
 //! literals split two ways into at-most-one constraints ("parts"), read from
 //! the input, and the identity "as many parts of the first split have a true
 //! literal as parts of the second" handed to the search, as definitions of
@@ -215,8 +215,8 @@ struct Limits<'a> {
 
 /// Run the solver. `stock`: the structure passes and engines of the shipped
 /// defaults off (the pass alone in the stage). The pass is off unless
-/// `options` name it (it is off by default; the 0 is given by name, so that
-/// these tests mean the same if the default changes).
+/// `options` name it (it is on by default since 2026-12-26; the 0 is given
+/// by name, so that these tests mean what they meant when it was off).
 fn solve(cnf: &Path, options: &[&str], stock: bool, limits: Limits) -> Outcome {
     let named = options.iter().any(|o| o.starts_with("--structdouble="));
     let mut all: Vec<&str> = if named { Vec::new() } else { vec!["--structdouble=0"] };
@@ -399,16 +399,42 @@ fn seven_pigeons_in_six_holes_are_refuted_and_the_proof_passes_the_gate() {
 }
 
 #[test]
-fn the_option_is_off_by_default() {
+fn the_pass_is_on_by_default() {
+    // On by default since 2026-12-26 (bead SAT-playground-d96.123.10, the
+    // owner's "1. On by default"). With no option the binary's defaults run
+    // the pass, and the run is the run given --structdouble=1: the same
+    // answer and model, the same work-clock line, the same line of the pass
+    // but for its times, and the same proof. The stock list gives
+    // --structdouble=0, so on the stock path the pass is off.
     let fx = Fixture::new("double-default");
-    let (vars, clauses) = grid(7, 6, true);
-    let cnf = fx.path("toy.cnf");
-    write_cnf(&cnf, vars, &clauses);
-    for stock in [true, false] {
-        let a = run_binary(&cnf, &[], stock, plain());
-        let b = run_binary(&cnf, &["--structdouble=0"], stock, plain());
-        assert!(a.line().is_none() && b.line().is_none(), "{}: a line of the pass", place(stock));
-        assert_eq!((a.answer(), a.workclock()), (b.answer(), b.workclock()), "{}: no option against --structdouble=0", place(stock));
+    let mut cases = Vec::new();
+    let (v, c) = grid(5, 6, true);
+    cases.push(("5 rows that need one of 6 columns", v, c, true));
+    let (v, c) = grid(7, 6, true);
+    cases.push(("7 rows that need one of 6 columns", v, c, false));
+    let (v, c) = weighing_toy(6, 5);
+    cases.push(("five of six balls on the pans", v, c, true));
+    for (what, vars, clauses, model) in cases {
+        let cnf = fx.path("toy.cnf");
+        write_cnf(&cnf, vars, &clauses);
+        let (p, q) = (fx.path("plain.drat"), fx.path("named.drat"));
+        let a = run_binary(&cnf, &["--no-binary"], false, with_proof(&p));
+        let b = run_binary(&cnf, &["--structdouble=1", "--no-binary"], false, with_proof(&q));
+        assert!(a.line().is_some(), "{}: no line of the pass with no option", what);
+        assert_eq!(a.counts(), b.counts(), "{}: the pass's line, no option against --structdouble=1", what);
+        assert_eq!((a.code, a.answer(), a.workclock()), (b.code, b.answer(), b.workclock()), "{}: no option against --structdouble=1", what);
+        assert_eq!(fs::read(&p).unwrap(), fs::read(&q).unwrap(), "{}: the proof", what);
+        if model {
+            assert_model(&a, vars, &clauses, what);
+        } else {
+            assert_eq!((a.code, a.answer()), (20, "UNSATISFIABLE"), "{}", what);
+            assert_eq!(gate(&cnf, &p), "ok", "{}: the gate", what);
+        }
+        // the stock path: the pass is off, as if it were given the 0
+        let c = run_binary(&cnf, &[], true, plain());
+        let d = run_binary(&cnf, &["--structdouble=0"], true, plain());
+        assert!(c.line().is_none() && d.line().is_none(), "{}: a line of the pass on the stock path", what);
+        assert_eq!((c.answer(), c.workclock()), (d.answer(), d.workclock()), "{}: the stock path against --structdouble=0", what);
     }
 }
 

@@ -148,6 +148,7 @@ const HELPER: &[(&str, i32)] = &[
     ("structrelax", 0),
     ("structtensor", 0),
     ("structweigh", 0),
+    ("structdouble", 0),
     ("structarith", 0),
     ("structsort", 0),
     ("structdiv", 0),

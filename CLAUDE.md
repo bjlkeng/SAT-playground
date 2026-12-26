@@ -92,7 +92,7 @@ work is **solver 13** and the RL scheduler on top of it.
   (`structsym` and `structparity` are on by default since 2026-10-10,
   `structcount` since 2026-10-13, `gauss` since 2026-10-18, `structarith`
   since 2026-10-20, `structsort` since 2026-10-27, `structdiv` since
-  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11, wide gates `structenumwide` and subsumed XOR clauses `gausssubsumed` since 2026-12-14, the parts pass `structparts` since 2026-12-20, the five steps of 2026-12-21, `structexcl`, `factortwin`, `structpartscut`, `freewalkswap` and `carddemandcover`, since 2026-12-23, the four steps of 2026-12-24, `structrelax`, `structtensor`, `structpartsequiv` (with the split bound's limit `structpartscutticks` at 60,000,000K) and `freewalkrel` (with a budget of its own, `freewalkrelticks`), since 2026-12-24; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
+  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11, wide gates `structenumwide` and subsumed XOR clauses `gausssubsumed` since 2026-12-14, the parts pass `structparts` since 2026-12-20, the five steps of 2026-12-21, `structexcl`, `factortwin`, `structpartscut`, `freewalkswap` and `carddemandcover`, since 2026-12-23, the four steps of 2026-12-24, `structrelax`, `structtensor`, `structpartsequiv` (with the split bound's limit `structpartscutticks` at 60,000,000K) and `freewalkrel` (with a budget of its own, `freewalkrelticks`), since 2026-12-24, the double-counting pass `structdouble` since 2026-12-26; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
   engine"), as do the test helpers. **One kissat option has a default
   that is not kissat's: since 2026-12-06 `factoreffort` is 0 (kissat: 50),
   so variable addition runs in its first round only, on clauses of kissat's
@@ -105,8 +105,8 @@ work is **solver 13** and the RL scheduler on top of it.
   `--structenumwide=0 --gausssubsumed=0` since 2026-12-14,
   `--structparts=0` since 2026-12-20, `--structexcl=0 --factortwin=0
   --structpartscut=0 --freewalkswap=0 --carddemandcover=0` since
-  2026-12-23, and `--structrelax=0 --structtensor=0 --structpartsequiv=0
-  --freewalkrel=0` since 2026-12-24). Keep
+  2026-12-23, `--structrelax=0 --structtensor=0 --structpartsequiv=0
+  --freewalkrel=0` since 2026-12-24, and `--structdouble=0` since 2026-12-26). Keep
   those options in every stock list, including tests that turn one parent
   option back on. Search the tools for `--factorsize=5`.
 - **Netlist recovery (epic `SAT-playground-skz`, 2026-10-19)** — the next
@@ -1708,8 +1708,8 @@ work is **solver 13** and the RL scheduler on top of it.
   waits for hours without waking its parent: list the commands to avoid in every brief and look at
   the thread's activity view at each scheduled check.
 - **The double-counting pass (beads `SAT-playground-d96.123`, `d96.123.1`, the full run
-  `d96.123.2`; 2026-12-24 to 26; option `structdouble`, `src/structdouble.rs`, off by default,
-  the owner's call)** — the owner on the weighing-puzzle pass, which reads one generator's layout:
+  `d96.123.2`, the flip `d96.123.10`; 2026-12-24 to 26; option `structdouble`,
+  `src/structdouble.rs`, on by default since 2026-12-26, the owner's call)** — the owner on the weighing-puzzle pass, which reads one generator's layout:
   "find a different way to approach D1 that's more general", then "Build into solver as a pass. Run
   2023-2025 benchmark to understand full correctness and performance implication" (solver README,
   "The double-counting pass"; CONVENTIONS has its rules, binding). A set E of literals split two
@@ -1745,7 +1745,18 @@ work is **solver 13** and the RL scheduler on top of it.
   entry with another conflict count; **a check that compares a pass's line field by field has to
   leave out every work field by name** (one of mine called 20 of 20 renamed copies different, and
   every field that differed was a count of work: `units`, `read_units`, `visits`, `read_ms`,
-  `hand_ms`). The 2026 holdout was not read.
+  `hand_ms`). The 2026 holdout was not read. **The owner's answer of 2026-12-26: "1. On by
+  default".** *The flip* (bead `d96.123.10`; README, "On by default since 2026-12-26"):
+  `structdouble` 1 in `src/options.rs`; `--structdouble=0` in every stock option list and, next
+  to `structweigh`, in the helper solvers' lists. Under work limits, every exact field: the new
+  build given `--structdouble=0` against the build before, 100 of the 100 medium formulas
+  identical; the stock path 9 of 9; the full run's build given `--structdouble=1` against the new
+  build with no option, 96 of 100, and on the 59 formulas where the pass hands clauses, through
+  the harness, 51 of 60 rows reproduced. Every other row has the same search, and the pass's work
+  in them is 0 to 4 ticks apart, a near-limit model aside (`HCP-446-105`, solved at 1,728 s): **the pass's work count varies from run to
+  run**, because six maps of its reading are standard hash maps with a random seed (bead
+  `d96.123.11`). Rule: **run a pass twice on the same formula before calling a check of its work
+  exact**; a check that compares two builds cannot tell such jitter from a change.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

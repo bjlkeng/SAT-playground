@@ -606,16 +606,25 @@ kissat_options! {
     // the search "as many parts of the first split have a true literal as
     // parts of the second": a fresh variable for every part and a totalizer
     // over them, every clause derived in the stage's VeriPB proof; where the
-    // parts fixed at the root break the identity, the empty clause. Off by
-    // default: the owner decides what goes on. structdoubleclauses is its
-    // own clause limit (nine of the ten weighing formulas with a model have
-    // 19 to 47 million clauses, past structclauses); past structclauses the
+    // parts fixed at the root break the identity, the empty clause. On by
+    // default since 2026-12-26, the owner's call (bead
+    // SAT-playground-d96.123.10, "1. On by default") after the full run on
+    // the three tracks (bead d96.123.2, seed 0, 1,800 s): 1,032 of the
+    // 1,169 entries solved against 1,023, the gain the eight weighing
+    // formulas named before the run (over seeds 0 to 3 a model in 40 of 40
+    // runs, without the pass 13 of 40); where it hands nothing the same
+    // search on all 976 entries both arms solve, for 0.053% of the arm's
+    // tick PAR-2 sum; on the 50 other entries where it hands clauses
+    // another search, +2 -3. The stock path gives --structdouble=0, and so
+    // does every helper solver's list. structdoubleclauses is its own
+    // clause limit (nine of the ten weighing formulas with a model have 19
+    // to 47 million clauses, past structclauses); past structclauses the
     // pass runs alone on the buffer. structdoubleticks is its own work
     // limit, counted from where the stage stands: 1.5 times the most the
     // pass reached on the 1,113 formulas of 2023 to 2025 that it reads (200
     // million ticks), so that it cuts none of them and the tool's own limit
     // is what ends a reading there.
-    (structdouble, 0, 0, 1, "structure pass: the double-counting identity of two splits into at-most-one constraints"),
+    (structdouble, 1, 0, 1, "structure pass: the double-counting identity of two splits into at-most-one constraints"),
     (structdoubleclauses, 50_000_000, 0, i32::MAX, "structure pass: double-counting clause limit"),
     (structdoubleticks, 300_000, 0, i32::MAX, "structure pass: double-counting work limit (K)"),
     // the Karatsuba step behind the arithmetic pass (bead skz.28; see
@@ -1455,6 +1464,18 @@ mod tests {
         // ON (a)"): as built, with the limits that were measured
         let options = Options::default();
         assert_eq!((options.structtensor, options.structtensorclauses, options.structtensorticks), (1, 50_000_000, 5_000_000));
+    }
+
+    #[test]
+    fn the_double_counting_pass_is_on_by_default() {
+        // 2026-12-26, the owner's call (bead SAT-playground-d96.123.10, "1.
+        // On by default"): as built and measured, with the limits of the
+        // full run on the three tracks; the weighing-puzzle pass, whose
+        // models this pass reaches by a reading of the clauses alone, stays
+        // off
+        let options = Options::default();
+        assert_eq!((options.structdouble, options.structdoubleclauses, options.structdoubleticks), (1, 50_000_000, 300_000));
+        assert_eq!(options.structweigh, 0);
     }
 
     #[test]

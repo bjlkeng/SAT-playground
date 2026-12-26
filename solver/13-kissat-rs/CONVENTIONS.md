@@ -868,7 +868,8 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   helper solver's list, and the tests of other steps on small formulas are
   read again (the pass answers before the search).
 - **The double-counting pass (`src/structdouble.rs`; `structdouble`,
-  `structdoubleticks`, `structdoubleclauses`; off by default; bead
+  `structdoubleticks`, `structdoubleclauses`; on by default since 2026-12-26,
+  bead `SAT-playground-d96.123.10`; built in bead
   `SAT-playground-d96.123.1`; README, "The double-counting pass").** BINDING
   for any edit of the pass and of its paths in `src/structure.rs`. (1) *Where
   it runs.* Last in the stage, behind every other pass, the free-choice
@@ -951,12 +952,24 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   difference is explained or fixed in both. *After a change to the hand-over
   or the proof*: `tests/structdouble.rs` and the stage's stream of the twenty
   weighing formulas through VeriPB.
-  (9) *If the pass is ever turned on by default*: `--structdouble=0` goes into
-  every stock option list and every helper solver's list, the tests of other
-  steps on small formulas are read again (the pass hands clauses before the
-  search on toys of rows and columns), and the large path's memory is measured
-  again with the reading on (there the buffer is held while the solver is
-  loaded, as before the pass).
+  (9) *On by default since 2026-12-26.* `--structdouble=0` is in every stock
+  option list and `("structdouble", 0)` in every helper solver's list
+  (`control`, `structdiv`, `structarith`, `structsort`, `structplanes`,
+  `structparts`, `cardcover`, `structtensor`). The stage runs only on a
+  formula the parser reads (`structure::prepare` and `structure::run`, from
+  `application.rs`); a helper is fed through `internal::add` and never runs
+  it, so the 0 there changes nothing today and keeps those lists complete, as
+  for every pass of the stage. **A new stock list names it 0, and so does a
+  new helper solver.** The pass's own tests give the 0 by name unless a test
+  turns the pass on, and `the_pass_is_on_by_default` runs the binary with no
+  option. The tests of other steps on small formulas were read again with a
+  log of every refutation and every hand-over of the pass over the whole
+  suite (the pass hands clauses before the search on toys of rows and
+  columns); after a change to what the reading takes, read that log again
+  (`log/doubleon-2026-12-26/answers_read.py`). The large path's memory was
+  measured with the reading on in the full run (bead
+  `SAT-playground-d96.123.8`: the same peak in the middle, up to 610 MiB
+  more on formulas of 10 to 50 million clauses).
 - **The cutting-planes engine (`src/cuts.rs`, `cuts`, off by default) and
   the cutting-planes pass (`src/structplanes.rs`, `structplanes`, on by
   default since 2026-12-11, and the stock option lists give

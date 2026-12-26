@@ -222,6 +222,7 @@ pub const STOCK_PATH: &[&str] = &[
     "--structtensor=0",
     "--structpartsequiv=0",
     "--freewalkrel=0",
+    "--structdouble=0",
 ];
 
 pub fn run(cnf: &Path, options: &[&str], env: &[(&str, &str)]) -> Run {

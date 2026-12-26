@@ -359,9 +359,12 @@ the looking; "The pairing pass" below). Since 2026-12-11 the cutting-planes pass
 enumeration are on (`structplanes`, `structenum`, the owner's call after the run of the three tracks on the
 clock with both: 986 solved runs of 1,169 against 965, every gained run an answer of one of the two, and
 every other formula keeps its search and pays the looking; "Theory engines", "On by default since
-2026-12-11" below). The stock kissat path is `--structsym=0 --structparity=0
+2026-12-11" below). Since 2026-12-26 the double-counting pass is on (`structdouble`, the owner's call after
+its full run on the three tracks: 1,032 of 1,169 entries against 1,023, the gain the eight weighing formulas
+named before the run, and where it hands nothing the search is the same; "The double-counting pass", "On by
+default since 2026-12-26" below). The stock kissat path is `--structsym=0 --structparity=0
 --structcount=0 --structarith=0 --structsort=0 --structdiv=0
---structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, since 2026-12-06 `--factoreffort=50` and `--carddemand=0`, since 2026-12-07 `--structmatch=0`, since 2026-12-11 `--structplanes=0 --structenum=0`, since 2026-12-14 `--structenumwide=0 --gausssubsumed=0`, since 2026-12-20 `--structparts=0`, and since 2026-12-23 `--structexcl=0 --factortwin=0 --structpartscut=0 --freewalkswap=0 --carddemandcover=0`), which `tools/parity.py` passes unless
+--structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, since 2026-12-06 `--factoreffort=50` and `--carddemand=0`, since 2026-12-07 `--structmatch=0`, since 2026-12-11 `--structplanes=0 --structenum=0`, since 2026-12-14 `--structenumwide=0 --gausssubsumed=0`, since 2026-12-20 `--structparts=0`, and since 2026-12-23 `--structexcl=0 --factortwin=0 --structpartscut=0 --freewalkswap=0 --carddemandcover=0`, since 2026-12-24 `--structrelax=0 --structtensor=0 --structpartsequiv=0 --freewalkrel=0`, and since 2026-12-26 `--structdouble=0`), which `tools/parity.py` passes unless
 told `--structure`, and the test helpers' `run` too
 (`tests/common/mod.rs`, `STOCK_PATH`). A promoted configuration is
 exactly the measured one:
@@ -23259,11 +23262,11 @@ step's own work); the run folders `log/abtest-fourflip-2023-2026-12-24-16-19-30`
 `log/abtest-fourflip-2024-2026-12-25-00-01-02` and `log/abtest-fourflip-2025-2026-12-25-07-16-37`;
 the rerun `log/fourflip-run-2026-12-24/read/hashrerun/`. Bead `SAT-playground-d96.122`.
 
-## The double-counting pass (2026-12-24/25; beads `SAT-playground-d96.123`, `d96.123.1`; `--structdouble=1`, off by default)
+## The double-counting pass (2026-12-24 to 26; beads `SAT-playground-d96.123`, `d96.123.1`, `d96.123.10`; `structdouble`, on by default since 2026-12-26)
 
-**Not in kissat. Option `structdouble` is off by default. The run on the three tracks is done
-("The full run on the three tracks", below; bead `SAT-playground-d96.123.2`), and whether the pass
-goes on is the owner's call.** The rules for the code are in `CONVENTIONS.md`, "The double-counting
+**Not in kissat. Option `structdouble` is on by default since 2026-12-26, the owner's call ("1. On
+by default") after the run on the three tracks ("The full run on the three tracks" and "On by
+default since 2026-12-26", below; beads `SAT-playground-d96.123.2`, `d96.123.10`).** The rules for the code are in `CONVENTIONS.md`, "The double-counting
 pass", and are binding.
 
 ### The question
@@ -24043,11 +24046,92 @@ outcome, handed clauses, ticks and milliseconds, the peak memory, and whether th
     name.** One of mine called 20 of 20 renamed copies different, and every field that differed was
     a count of work it did not list (`units`, `read_units`, `visits`, `read_ms`, `hand_ms`).
 
-Option names: `structdouble` (0), `structdoubleticks` (300,000 K), `structdoubleclauses`
+Option names: `structdouble` (1 since 2026-12-26), `structdoubleticks` (300,000 K), `structdoubleclauses`
 (50,000,000). Files: `src/structdouble.rs`, the stage's paths in `src/structure.rs`,
 `tests/structdouble.rs`, `tools/two-splits/` (the tool, round 2). Logs: `log/double-2026-12-25/`
 and, for the full run, `log/double-run-2026-12-25/` (not in the repository); the full run's table
 `benchmarks/rl/structdouble_run_2026-12-26.tsv`. Beads `SAT-playground-d96.123.1`, `d96.123.2`.
+
+### On by default since 2026-12-26 (bead `SAT-playground-d96.123.10`)
+
+The owner's answer of 2026-12-26 to the decision after the full run: "1. On by default". The pass
+is on with no option given, with the limits of the full run (`structdoubleticks` 300,000K,
+`structdoubleclauses` 50,000,000). What follows is a check of the wiring, not a new measurement:
+the measurement is the full run above, and the new default has to be its arm `double`.
+
+What was done, in order:
+
+1. `structdouble` 1 in `src/options.rs`, with a test there that the default is 1 with its two
+   limits and that the weighing-puzzle pass stays 0.
+2. `--structdouble=0` was added to every stock option list, after `--freewalkrel=0`:
+   `tools/parity.py` (the list and its help text), the test helpers' `STOCK_PATH`, the eighteen
+   tools at the repository root that hold the list, and the one test list that means "everything
+   off" without `STOCK_PATH` (`tests/room_steps.rs`); `log/doubleon-2026-12-26/patch_lists.py`
+   made the edits. With every other pass off the stage would run for this pass alone.
+3. The helper solvers of the clique-cover step, the control split and the arithmetic, divider,
+   parts, cutting-planes, sorter and tensor passes name the pass 0, next to `structweigh`. The
+   stage runs only in the main run, on a formula it parsed itself, so this changes no run today;
+   it keeps the lists complete.
+4. The pass's own test of its default (`tests/structdouble.rs`, `the_pass_is_on_by_default` in
+   place of `the_option_is_off_by_default`): on three toys the run with no option is the run given
+   `--structdouble=1`, with the same lines of the pass, counters, answer, work-clock line and proof
+   files; on the stock path, with no option and with `--structdouble=0`, there is no line of the
+   pass.
+5. To find a test of another step that the pass now answers without saying so, the whole suite was
+   run once from a copy of the tree that logs every action of the pass (a refutation or clauses
+   handed) with the solver's command line (`log/doubleon-2026-12-26/suite-answers`,
+   `answers_read.py`). The pass acted 336 times: 311 times in its own tests and 25 times in five
+   tests of two other steps, the relaxed-rows pass (19, in three tests) and the weighing-puzzle
+   pass (6, in two tests). Each of the five was read. In each, both runs that are compared have the
+   pass on, or the test checks a model or an answer, so none changed its meaning and none needed a
+   change. In the weighing pass's test of a decline past `structclauses`, the arm with the shipped
+   defaults already kept the buffer for the free-choice reading, and its stock arms still test the
+   path of the buffer.
+6. The suite: 907 passed, 0 failed, 3 ignored (46 files, 561 processes); the smoke test 9 of 9;
+   the same binary before and after.
+7. The wiring check (`log/doubleon-2026-12-26/check.sh`; the old build is the frozen build of the
+   full run, `6232d928`, the new one `cc0f2d61`; `tools/as_baseline.py` on the 100 medium
+   formulas of 2025 under 2G of work, every exact field: answer, work-clock line, counters, model,
+   the sizes and hashes of the three proof files):
+
+   | comparison | formulas | identical | the others |
+   |---|---|---|---|
+   | old given `--structdouble=1` against new with no option | 100 | 96 | 4: the pass's work 0 to 4 ticks apart (1 to 34 units), the same search |
+   | new given `--structdouble=0` against old with no option | 100 | 100 | |
+   | new against old on the stock path | 9 | 9 | |
+
+   The four are `oddball_80_5_tto_zp` (one unit, the same ticks), two `reconf10` formulas (+1 and
+   +4 ticks) and `rbsat-v945c61409g3` (-1 tick). On all four the conflicts, decisions,
+   propagations and every kind of search work are equal, and the run's work differs by the pass's
+   difference exactly. On two of the four the pass hands nothing.
+8. The new build with no option on the 59 formulas (60 entries) where the pass handed clauses in
+   the full run, through the harness at 1,800 s with 16 jobs (`handed.py`, `handed.txt`): 51 of
+   the 60 rows are reproduced with the same answer, conflict count, work and line of the pass. On
+   7 (six weighing formulas and `ITC2021_Middle_9`) the pass's work differs by -4 to +2 ticks with
+   the same answer, conflict count and clauses handed, and the run's work differs by the pass's
+   difference exactly. And `HCP-446-105`, which is in 2024 and 2025, was solved at 1,728 s after
+   33,585,161 conflicts, where both of its entries in the full run, under 30 jobs, were cut at 31.8
+   and 31.9 million conflicts. Every answer is confirmed: 49 models checked, 3 proofs through the
+   gate, and 7 timeouts.
+
+**A finding of the check: the pass's work is not the same from one run to the next.** Three runs
+of the new build on `oddball_52_5_tto_zp` give 867,769,549, 867,769,561 and 867,769,555 units of
+the pass, and every difference is in the reading. Six maps of the reading are the standard
+library's hash maps, whose seed is drawn at random in every run. One of them is grown before an
+insert whose key may be in it already, so where it grows, and what the growth is charged, depends
+on the order in which another map is visited, and that order depends on the seed. What the pass
+hands does not depend on it: the splits are sorted before they are chosen, and the handed clauses
+and the search were the same in every comparison above. But the work clock of a run is not
+deterministic to the tick on any formula whose reading builds these maps, whether the pass hands
+anything there or not, and under a work budget a run can be cut a few ticks earlier or later. Bead
+`SAT-playground-d96.123.11`: a fixed hasher for the six maps, and a look for the same pattern in
+the other passes, many of which use these maps too.
+
+**What the new default changes for the other steps.** The pass runs last in the stage. On the 59
+formulas of the three tracks where it hands clauses, the search is another one (the full run
+above); on the ten weighing formulas without a model the pairing pass refutes the formula before
+the pass starts, with the same proof files as before. Where it hands nothing the search is the one
+without it, with the work higher by the pass's own work.
 
 ## Choosing between focused and stable search
 

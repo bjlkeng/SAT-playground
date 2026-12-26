@@ -972,6 +972,7 @@ fn new_sub() -> Box<crate::internal::Solver> {
         ("gausssubsumed", 0),
         ("structparts", 0),
         ("structweigh", 0),
+        ("structdouble", 0),
         ("structarith", 0),
         ("structsort", 0),
         ("structdiv", 0),
