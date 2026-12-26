@@ -82,7 +82,8 @@ class Circuit:
 
 
 class Game(Circuit):
-    def __init__(self, rows, *, compact=False, fixed_chain=False, liberty_bound=False):
+    def __init__(self, rows, *, compact=False, fixed_chain=False, liberty_bound=False,
+                 track_chain=False):
         super().__init__()
         self.compact = compact
         self.liberty_bound = liberty_bound
@@ -102,16 +103,19 @@ class Game(Circuit):
                          for i, s in enumerate(cells)],
                         [T if s in 'O@' else F for s in cells])
         self.opening = {}
-        self.fixed = set()
-        if fixed_chain:
-            # A chain cannot lose only some of its stones.
-            self.fixed.add(self.target)
-            todo = [self.target]
-            while todo:
-                for j in self.adj[todo.pop()]:
-                    if cells[j] in 'O@' and j not in self.fixed:
-                        self.fixed.add(j)
-                        todo.append(j)
+        self.track_chain = track_chain
+        self.fixed = self.known_chain(self.initial[1]) if fixed_chain else set()
+
+    def known_chain(self, w):
+        """White points joined to the target by stones known to be present."""
+        chain = {self.target}
+        todo = [self.target]
+        while todo:
+            for j in self.adj[todo.pop()]:
+                if w[j] == T and j not in chain:
+                    chain.add(j)
+                    todo.append(j)
+        return chain
 
     def reach(self, stones, seeds):
         """Which stones connect to a stone with a true seed?
@@ -235,7 +239,10 @@ class Game(Circuit):
             return
         # Only the continuation under 'defend' sees these constants. Capture
         # and suicide above must still be tested on the unmodified board.
-        for i in self.fixed:
+        # A surviving chain retains every connected extension. Use the
+        # position before this Black move, separately for each reply history.
+        chain = self.known_chain(w) if self.track_chain else self.fixed
+        for i in chain:
             bb[i], ww[i] = F, T
         if self.compact and remaining == 2:
             self.last_defense(bb, ww, (w, b), defend)
@@ -274,9 +281,12 @@ if __name__ == '__main__':
                         help='use chain liberties for the last White defense')
     parser.add_argument('--fixed-chain', action='store_true',
                         help='keep the original target chain on surviving branches')
+    parser.add_argument('--track-chain', action='store_true',
+                        help='keep the target chain including known White extensions')
     parser.add_argument('--liberty-bound', action='store_true',
                         help='bound target liberties by remaining Black moves')
     args = parser.parse_args()
     game = Game(args.board.read_text().splitlines(), compact=args.compact,
-                fixed_chain=args.fixed_chain, liberty_bound=args.liberty_bound)
+                fixed_chain=args.fixed_chain, liberty_bound=args.liberty_bound,
+                track_chain=args.track_chain)
     print(*game.generate(args.output, args.k, args.depth))

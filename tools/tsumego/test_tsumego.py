@@ -8,7 +8,7 @@ from pathlib import Path
 
 from check import Board
 from encode import Game
-from direct import search
+from direct import cached_board, search
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from cnf_prop import Prop, satisfiable
@@ -98,6 +98,8 @@ def suite(**options):
 def test_search():
     for compact, fixed, bound in itertools.product((False, True), repeat=3):
         suite(compact=compact, fixed_chain=fixed, liberty_bound=bound)
+    for compact, bound in itertools.product((False, True), repeat=2):
+        suite(compact=compact, track_chain=True, liberty_bound=bound)
 
 
 def test_comb_defenses():
@@ -149,7 +151,46 @@ def test_deeper():
         assert stones is not None and len(stones) == 8-d
 
 
+def test_extensions():
+    # A White stone that does not yet connect to the target can still die.
+    # Check both a disconnected stone and the effect of filling the gap.
+    rows = ['@.O', '...', '.??']
+    game = Game(rows, track_chain=True)
+    w = game.initial[1].copy()
+    assert game.known_chain(w) == {0}
+    w[1] = w[0]
+    assert game.known_chain(w) == {0, 1, 2}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp)/'test.cnf'
+        queries = 0
+        for d in (3, 4):
+            queries += compare(path, rows, 1, d, compact=True, track_chain=True)[0]
+        # The same position loses at six and wins at seven.
+        for d in (6, 7):
+            n, wins = compare(path, ['@O.', 'OO.', 'O..'], 0, d,
+                              compact=True, track_chain=True)
+            assert wins == [d-6]
+            queries += n
+        queries += compare(path, ['@?', 'O.'], 1, 8, compact=True, track_chain=True)[0]
+        print(queries, 'queries with tracked extensions agree with direct play')
+
+
+def test_deadlines():
+    # For each budget the first winning Black move count is exactly d.
+    for name, k, d in [('ledge4', 1, 6), ('reply4', 1, 7),
+                       ('block3', 2, 8), ('bay4', 3, 8)]:
+        rows = (Path(__file__).with_name('boards') / (name + '.txt')).read_text().splitlines()
+        board = cached_board(rows)
+        assert search(board, k, d-1)[1] is None
+        assert search(board, k, d)[1] is not None
+        if d == 8:
+            assert search(board, k-1, d)[1] is None
+
+
 if __name__ == '__main__':
     test_search()
     test_comb_defenses()
     test_deeper()
+    test_extensions()
+    test_deadlines()

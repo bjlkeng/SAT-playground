@@ -21,9 +21,10 @@ last move. Two consecutive passes end play. Capturing the target ends the
 problem immediately. UNSAT means the deadline cannot be met. It says
 nothing about permanent life or the score.
 
-For the experiments with four and five Black moves, see
-[Longer capture deadlines](depth.md). The [results](depth.tsv) include
-the time for direct Go search at each budget.
+The experiments cover [four and five Black moves](depth.md) and
+[six to eight Black moves](deep.md). Both compare MiniSat with direct Go
+search. For deep problems use `--compact --track-chain` to omit replies
+on points that must still belong to the target chain.
 
 ## Run from the repository root
 
@@ -43,7 +44,7 @@ against all legal replies. It searches for Black's continuations independently.
 Point numbers in the comments and checker output start at zero at the top left
 and run across each row. The test compares answers on small diagrams with
 exhaustive play. It uses the repository's Python DPLL solver for one and two
-Black moves, and solver 13 for three through five.
+Black moves, and solver 13 for three through eight.
 
 ## Worked example
 
