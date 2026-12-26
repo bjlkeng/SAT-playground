@@ -100,6 +100,8 @@ def test_search():
         suite(compact=compact, fixed_chain=fixed, liberty_bound=bound)
     for compact, bound in itertools.product((False, True), repeat=2):
         suite(compact=compact, track_chain=True, liberty_bound=bound)
+    suite(reachable=True)
+    suite(compact=True, track_chain=True, reachable=True)
 
 
 def test_comb_defenses():
@@ -187,6 +189,41 @@ def test_deadlines():
         if d == 8:
             assert search(board, k-1, d)[1] is None
 
+    # One extra setup stone saves a move in the six-point eye on step6.
+    # The same change saves five moves on pool7.
+    for name, deadlines in [('bend5', {0: 11, 1: 10, 2: 9}),
+                            ('step6', {1: 15, 2: 14, 3: 13, 4: 12}),
+                            ('pool7', {1: 14, 2: 9}), ('trail7', {1: 11}),
+                            ('knee6', {4: 12})]:
+        rows = (Path(__file__).with_name('boards') / (name + '.txt')).read_text().splitlines()
+        board = cached_board(rows)
+        for k, d in deadlines.items():
+            assert search(board, k, d-1)[1] is None
+            assert search(board, k, d)[1] is not None
+
+
+def test_histories():
+    # White C3 can capture all five black stones after Black B1.
+    # A1 then becomes a legal Black move even though it was fixed at setup.
+    rows = ['@OOO', 'O??O', '??OO', 'X?OO']
+    game = Game(rows, compact=True, track_chain=True, reachable=True)
+    assert len(game.points) == 7
+    history = game.histories
+    pos = history.board.setup([5, 8, 9])
+    first = history.advance([(pos, None)])
+    assert set(first) == {None, 6, 13}
+    assert any(p[12] == '.' and ko[12] == 'X' for p, ko in first[6])
+    assert any(b[12] == 'X' for b, _ in history.advance(first[6])[None])
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp)/'test.cnf'
+        total = 0
+        for rows, d in [(['?O.', '.@.', 'X.?'], 4), (['.O?', 'X@O', '?..'], 5),
+                        (['O@?', 'O.O', 'OO?'], 4), (['@O.', 'OO.', 'O.?'], 7)]:
+            total += compare(path, rows, 1, d, openings=True, compact=True,
+                             track_chain=True, reachable=True)[0]
+        print(total, 'queries with reachable histories agree with direct play')
+
 
 if __name__ == '__main__':
     test_search()
@@ -194,3 +231,4 @@ if __name__ == '__main__':
     test_deeper()
     test_extensions()
     test_deadlines()
+    test_histories()

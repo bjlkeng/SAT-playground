@@ -21,10 +21,13 @@ last move. Two consecutive passes end play. Capturing the target ends the
 problem immediately. UNSAT means the deadline cannot be met. It says
 nothing about permanent life or the score.
 
-The experiments cover [four and five Black moves](depth.md) and
-[six to eight Black moves](deep.md). Both compare MiniSat with direct Go
-search. For deep problems use `--compact --track-chain` to omit replies
-on points that must still belong to the target chain.
+The experiments compare MiniSat with direct Go search at
+[four and five](depth.md), [six to eight](deep.md) and
+[nine to fifteen Black moves](large.md). For deep problems use
+`--compact --track-chain` to omit replies on points that must still
+belong to the target chain. With few possible setups and empty points,
+add `--reachable` to expand only histories possible under legal play.
+It enumerates legal setups, so it can be expensive on open boards.
 
 ## Run from the repository root
 

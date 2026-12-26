@@ -1,7 +1,15 @@
 #!/usr/bin/env python3
 """Construct a Go setup from which Black can force a capture in bounded play."""
 import argparse
+from collections import defaultdict
+from functools import lru_cache
+from itertools import combinations
 from pathlib import Path
+
+if __package__:
+    from .check import Board
+else:
+    from check import Board
 
 T, F = 1, -1
 
@@ -81,9 +89,50 @@ class Circuit:
         return len(index), nc
 
 
+class Histories:
+    """Positions reachable after a given sequence of White replies.
+
+    Each state includes the previous position for simple ko. Keep all legal
+    Black moves, without testing which ones win within the deadline.
+    """
+
+    def __init__(self, rows):
+        self.board = Board(rows)
+        self.moves = lru_cache(maxsize=50_000)(self.replies)
+
+    def setups(self, points, k):
+        for size in range(k+1):
+            for extra in combinations(points, size):
+                pos = self.board.setup(extra)
+                if self.board.valid(pos):
+                    yield pos, None
+
+    def replies(self, pos, ko):
+        board = self.board
+        result = []
+        for i, cell in enumerate(pos):
+            if cell != '.':
+                continue
+            b = board.play(pos, ko, 'X', i)
+            if b is None or b[board.target] != 'O':
+                continue
+            result.append((None, (b, b)))  # White passes.
+            for j, stone in enumerate(b):
+                if stone == '.' and (w := board.play(b, pos, 'O', j)) is not None:
+                    result.append((j, (w, b)))
+        return result
+
+    def advance(self, states):
+        children = defaultdict(set)
+        for state in states:
+            for reply, after in self.moves(*state):
+                children[reply].add(after)
+        return children
+
+
 class Game(Circuit):
     def __init__(self, rows, *, compact=False, fixed_chain=False, liberty_bound=False,
-                 track_chain=False):
+                 track_chain=False, reachable=False):
         super().__init__()
         self.compact = compact
         self.liberty_bound = liberty_bound
@@ -103,8 +152,27 @@ class Game(Circuit):
                          for i, s in enumerate(cells)],
                         [T if s in 'O@' else F for s in cells])
         self.opening = {}
+        self.original = self.points
+        self.histories = Histories(rows) if reachable else None
+        if reachable:
+            self.contract_target()
         self.track_chain = track_chain
         self.fixed = self.known_chain(self.initial[1]) if fixed_chain else set()
+
+    def contract_target(self):
+        # The original target chain survives intact or play ends. Its single
+        # vertex touches every point that borders any stone of the chain.
+        chain = self.known_chain(self.initial[1])
+        self.original = [i for i in self.points if i not in chain or i == self.target]
+        index = {i: j for j, i in enumerate(self.original)}
+        self.target = index[self.target]
+        index.update(dict.fromkeys(chain, self.target))
+        self.points = range(len(self.original))
+        edges = [set() for _ in self.points]
+        for i, neighbors in enumerate(self.adj):
+            edges[index[i]].update(index[j] for j in neighbors if index[j] != index[i])
+        self.adj = [sorted(e) for e in edges]
+        self.initial = tuple([v[i] for i in self.original] for v in self.initial)
 
     def known_chain(self, w):
         """White points joined to the target by stones known to be present."""
@@ -215,7 +283,7 @@ class Game(Circuit):
         self.constraints.extend(o(-required, -b[i], -touches[i], safe[i])
                                 for i in self.points)
 
-    def attack(self, b, w, prev, remaining, required, root=False):
+    def attack(self, b, w, prev, remaining, required, root=False, states=None):
         if required == F:
             return
         a, o = self.both, self.any
@@ -228,7 +296,7 @@ class Game(Circuit):
             self.constraints.append(o(-required, self.at_most(libs, remaining)))
         move = [F if T in (b[i], w[i]) else self.var() for i in self.points]
         if root:
-            self.opening = {i: v for i, v in enumerate(move) if v != F}
+            self.opening = {self.original[i]: v for i, v in enumerate(move) if v != F}
         # Black never needs to pass. White could also pass, ending play.
         valid = a(o(*move), self.at_most(move, 1),
                   *(o(-x, a(-b[i], -w[i])) for i, x in enumerate(move)))
@@ -247,15 +315,25 @@ class Game(Circuit):
         if self.compact and remaining == 2:
             self.last_defense(bb, ww, (w, b), defend)
             return
-        self.attack(bb, ww, (bb, ww), remaining-1, defend)  # White passes
+        children = self.histories.advance(states) if self.histories else None
+        if children is not None and not children:
+            # Every legal Black move here captures the target, if any exists.
+            self.constraints.append(-defend)
+            return
+        passes = children[None] if children is not None else None
+        self.attack(bb, ww, (bb, ww), remaining-1, defend, states=passes)
         for i in self.points:
+            point = self.original[i]
+            if children is not None and point not in children:
+                continue
             guard = a(defend, -bb[i], -ww[i])
             if guard == F:
                 continue
             reply = [F] * len(b)
             reply[i] = T
             nw, nb, legal = self.play(ww, bb, reply, (w, b))
-            self.attack(nb, nw, (bb, ww), remaining-1, a(guard, legal))
+            self.attack(nb, nw, (bb, ww), remaining-1, a(guard, legal),
+                        states=children[point] if children is not None else None)
 
     def generate(self, path, k, depth):
         if depth < 1 or not 0 <= k <= len(self.setup):
@@ -265,7 +343,8 @@ class Game(Circuit):
             self.constraints.extend(self.any(-s, l) for s, l in
                                     zip(colour, self.live(colour, other)))
         self.constraints.append(self.at_most(self.setup.values(), k))
-        self.attack(b, w, None, depth, T, root=True)
+        states = self.histories.setups(self.setup, k) if self.histories else None
+        self.attack(b, w, None, depth, T, root=True, states=states)
         names = {v: f'setup {i}' for i, v in self.setup.items()}
         names.update({v: f'first {i}' for i, v in self.opening.items()})
         return self.write(path, names, [f'tsumego {k} {depth}', *self.rows])
@@ -283,10 +362,12 @@ if __name__ == '__main__':
                         help='keep the original target chain on surviving branches')
     parser.add_argument('--track-chain', action='store_true',
                         help='keep the target chain including known White extensions')
+    parser.add_argument('--reachable', action='store_true',
+                        help='contract the target and expand only reachable White histories')
     parser.add_argument('--liberty-bound', action='store_true',
                         help='bound target liberties by remaining Black moves')
     args = parser.parse_args()
     game = Game(args.board.read_text().splitlines(), compact=args.compact,
                 fixed_chain=args.fixed_chain, liberty_bound=args.liberty_bound,
-                track_chain=args.track_chain)
+                track_chain=args.track_chain, reachable=args.reachable)
     print(*game.generate(args.output, args.k, args.depth))
