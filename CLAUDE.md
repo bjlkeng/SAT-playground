@@ -1707,6 +1707,45 @@ work is **solver 13** and the RL scheduler on top of it.
   check then says nothing); a delegated thread whose command asks for approval (`git branch -f`)
   waits for hours without waking its parent: list the commands to avoid in every brief and look at
   the thread's activity view at each scheduled check.
+- **The double-counting pass (beads `SAT-playground-d96.123`, `d96.123.1`, the full run
+  `d96.123.2`; 2026-12-24 to 26; option `structdouble`, `src/structdouble.rs`, off by default,
+  the owner's call)** — the owner on the weighing-puzzle pass, which reads one generator's layout:
+  "find a different way to approach D1 that's more general", then "Build into solver as a pass. Run
+  2023-2025 benchmark to understand full correctness and performance implication" (solver README,
+  "The double-counting pass"; CONVENTIONS has its rules, binding). A set E of literals split two
+  ways into at-most-one constraints, rows A and columns B, has as many rows with a true literal as
+  columns with one. The pass reads such splits from the clauses alone (exclusions in the binary
+  implication graph at the root, cliques in clauses of six or more literals, no choice by numbering),
+  defines an indicator a(G) = OR(G) for every part and a totalizer for "the a(A) add up to the
+  a(B)", derives every clause in the stage's VeriPB proof, and hands them to the search; where the
+  indicators fixed at the root break the identity, it hands over the empty clause. It runs last in
+  the stage, and past `structclauses` alone on the buffer, up to 50 million clauses. *The full run*
+  (the frozen build j210, the default beside the default with `--structdouble=1`, seed 0, 1,800 s,
+  30 jobs; `benchmarks/rl/structdouble_run_2026-12-26.tsv`): **1,032 of 1,169 against 1,023**
+  (1,013 against 1,004 of the 1,146 different formulas), wall PAR-2 0.956, tick PAR-2 0.976, no
+  contradiction, no failed check (978 and 969 answers confirmed, 54 not finished by the checker in
+  each arm). The gain is the eight weighing formulas named before the run (models in 59 to 417 s;
+  over seeds 0 to 3 the default with the pass finds a model in 40 of 40 runs, without it in 13 of
+  40). On the 50 other entries where it hands clauses (school timetables, timetables, break
+  scheduling, ITC2021, and 13 entries of other families) the search is another one: +2 -3, the
+  school timetables mostly slower. Where it hands nothing the search is the same on all 976 entries both arms solve,
+  for 0.053% of the arm's tick PAR-2 sum (4 ms in the middle, 42.8 s at the most), and eight
+  entries near the limit
+  that changed sides (+5 -3) give, run again to the end in both arms, the same answer with the same
+  conflict count and the work higher by the pass's ticks exactly. Peak memory past
+  `structclauses` (bead `d96.123.8`): the same in the middle, up to 610 MiB more, on 97 entries
+  (96 formulas) of 10 to 50 million clauses, each measured once. Beside the run, 20,000 tampered grids in three arms gave the same
+  answers with every refutation through the gate. Rules: **a formula that is in two tracks is a
+  free repeat of one search** (`hcp_CP18_18` made the same 7,507,096 conflicts in 1,598 to 1,784 s
+  in three runs and was cut short of them in the fourth): read such pairs before calling a flip
+  near the limit a cause; **right at the memory guard's limit a rebuild alone can change the
+  search** (`hash_table_find_safety_size_21`: the guard stops the congruence step at the same
+  address space in both builds, and the build with the pass, 298 KB larger, had merged 7,080 fewer
+  variables), so compare a new build's default with the default of the run before and read every
+  entry with another conflict count; **a check that compares a pass's line field by field has to
+  leave out every work field by name** (one of mine called 20 of 20 renamed copies different, and
+  every field that differed was a count of work: `units`, `read_units`, `visits`, `read_ms`,
+  `hand_ms`). The 2026 holdout was not read.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode
