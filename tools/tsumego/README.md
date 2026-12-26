@@ -23,7 +23,9 @@ nothing about permanent life or the score.
 
 The experiments compare MiniSat with direct Go search at
 [four and five](depth.md), [six to eight](deep.md) and
-[nine to fifteen Black moves](large.md). For deep problems use
+[nine to fifteen Black moves](large.md). On [more open boards](open.md),
+two four-move problems took over 30 minutes each on MiniSat. Both have
+verified SAT models. For deep problems use
 `--compact --track-chain` to omit replies on points that must still
 belong to the target chain. With few possible setups and empty points,
 add `--reachable` to expand only histories possible under legal play.
