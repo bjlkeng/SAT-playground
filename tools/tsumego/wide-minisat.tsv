@@ -1,0 +1,5 @@
+file	result	limit_s	parse_cpu_s
+comb19-d3-k124.cnf	timeout	75	29.69
+comb19-d3-k125.cnf	timeout	75	29.77
+frame13-d4-k39.cnf	timeout	75	45.38
+step8-d5-k9.cnf	timeout	75	58.83

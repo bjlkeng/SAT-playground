@@ -110,9 +110,12 @@ def test_comb_defenses():
     # With K+3 liberties, all K setup stones and Black's first move
     # must fill liberties or White can pass. Only two remain. No capture
     # was possible, so White's first move cannot violate simple ko.
-    for n, k in ((5, 8), (7, 22), (8, 28)):
+    cases = [(5, 8), (7, 22), (8, 28)]
+    if '--comb19' in sys.argv:  # The 8,001 pairs take several minutes.
+        cases.append((19, 124))
+    for n, k in cases:
         path = Path(__file__).with_name('boards')/f'comb{n}.txt'
-        board = Board(path.read_text().splitlines())
+        board = cached_board(path.read_text().splitlines())
         stones, libs = board.group(board.setup([]), board.target)
         assert len(stones) == sum(c in 'O@' for c in board.diagram)
         assert len(libs) == k + 3 and all(board.diagram[i] == '?' for i in libs)
@@ -231,7 +234,12 @@ def test_suite():
     with (HERE / 'suite.tsv').open() as stream:
         rows = list(csv.DictReader(stream, delimiter='\t'))
     assert len(rows) == len({r['file'] for r in rows}) == 20
-    assert len({r['sha256'] for r in rows}) == 20
+    with (HERE / 'wide.tsv').open() as stream:
+        wide = list(csv.DictReader(stream, delimiter='\t'))
+    assert wide and all(r['encoding'] == 'tracked' for r in wide)
+    rows.extend(wide)
+    for key in ('file', 'sha256'):
+        assert len({r[key] for r in rows}) == len(rows)
     for row in rows:
         diagram = (HERE / 'boards' / (row['board'] + '.txt')).read_text()
         Board(diagram.splitlines())

@@ -70,10 +70,13 @@ def main():
     parser.add_argument('directory', type=Path)
     parser.add_argument('--check-only', action='store_true',
                         help='verify existing plain CNFs without generating missing files')
+    parser.add_argument('--wide', action='store_true',
+                        help='use the separate larger boards in wide.tsv')
     parser.add_argument('--only', metavar='FILE', action='append',
-                        help='select a filename from suite.tsv, repeatable')
+                        help='select a filename from the manifest, repeatable')
     args = parser.parse_args()
-    with (HERE / 'suite.tsv').open() as stream:
+    manifest = 'wide.tsv' if args.wide else 'suite.tsv'
+    with (HERE / manifest).open() as stream:
         rows = list(csv.DictReader(stream, delimiter='\t'))
     if args.only:
         unknown = set(args.only) - {r['file'] for r in rows}

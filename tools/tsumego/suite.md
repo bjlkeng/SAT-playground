@@ -2,7 +2,7 @@
 
 Can we keep the two positions that challenged MiniSat and still supply
 enough instances that our own solver can finish within an hour? On one
-logical CPU, solver 13 solved both pilots in under 14 minutes. Thirteen
+logical CPU, solver 13 solved both pilots in under 14 minutes. Nineteen
 of the twenty instances meet both local timing tests.
 
 1. Run Kissat 4.0.4 and solver 13 with their defaults on the two
@@ -14,9 +14,12 @@ of the twenty instances meet both local timing tests.
    budgets just below the minimum needed to win.
 3. Measure the new boards with MiniSat. Collect enough solver 13 times
    to test the Main Track requirement. Check every answer, including
-   those for which we have only a direct strategy and no solver 13 time.
+   those initially solved only by direct play.
 4. Regenerate every file from the diagrams. Compare against the timed
    inputs byte for byte and check the hashes again after compression.
+5. Run solver 13 on the six remaining inputs, one at a time with the
+   same binary as the pilots. Check each model and replay the game.
+   Keep all twenty files unchanged.
 
 ## The two pilots
 
@@ -73,8 +76,8 @@ All diagrams and formulas come from this project's Go experiments.
   comments still leaves 20 distinct CNFs.
 - MiniSat ran for over 60 seconds on 19 cases. One finished in 59.45
   seconds and is excluded from the qualifying count. Solver 13 finished
-  all 14 cases we timed. The other six have checked models. We leave
-  their time classification open.
+  all 20 in less than 15 minutes each. The [six later runs](wide.md)
+  took 247.6 to 895.6 seconds. All six returned SAT.
 - A timeout above 60 seconds establishes only the MiniSat lower bound.
   On large inputs it can expire during simplification. The results depend
   on hardware, load and solver versions. Some of the qualifying times
@@ -115,11 +118,14 @@ encodings share the rules in the [generator documentation](README.md).
 | reachable | Track extensions, contract the original chain and omit unreachable reply histories |
 
 [Suite timings](suite-times.tsv) include earlier measurements on the
-same files. A timeout row records the elapsed cutoff. A dash means no
-measurement. MiniSat 2.2.1-8build1 ran with defaults. The new MiniSat
+same files. A timeout row records the elapsed cutoff.
+MiniSat 2.2.1-8build1 ran with defaults. The new MiniSat
 screen used 75 seconds. Solver 13 used defaults, with proof logging on
 the UNSAT runs and the earlier 5×5 edge run. The two pilot comparisons
-used normal model output only. [Pilot measurements](pilots.tsv) include
+and the last six runs used normal model output only. For those six runs
+we set a 32,000,000,000-byte address space limit and a 5,000-second
+elapsed limit using the [2026 Main Track rules](https://satcompetition.github.io/2026/tracks.html)
+as a guide. [Pilot measurements](pilots.tsv) include
 the failed allocation and both CPU and elapsed seconds. Points are
 numbered from zero at the top left in row order. All new runs used CPU
 35 on a shared host. Generation, checking and packaging are separate
@@ -127,4 +133,5 @@ from the solve times.
 
 The local run directory is `log/tsumego-suite-2026-12-25/`. It includes
 the binary hashes, solver logs, checks, models and proofs. The Beads
-task is `SAT-playground-k53`.
+task is `SAT-playground-k53`. The last six runs are in
+`log/tsumego-wide-2026-12-26/` (`SAT-playground-cnz`).
