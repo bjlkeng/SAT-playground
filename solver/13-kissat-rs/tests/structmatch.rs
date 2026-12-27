@@ -15,6 +15,9 @@
 //! nothing else); the work limit cuts the pass at any point without harm;
 //! short of memory the pass steps aside; a proof that cannot be written is
 //! no refutation.
+//!
+//! The tight sets (`--structmatchtight`, bead SAT-playground-d96.52, off by
+//! default) have their own tests at the end of the file.
 
 mod common;
 
@@ -839,4 +842,528 @@ fn short_of_memory_the_pass_steps_aside() {
     let (vars, mut clauses) = twice(5, 5);
     clauses.push(vec![vars as i64 + 300_000, vars as i64 + 300_001]);
     sweep_limits(&fx, "high-fits", vars + 300_001, &clauses, "none", true);
+}
+
+// ---------------------------------------------------------------------------
+// the tight sets (option structmatchtight, bead SAT-playground-d96.52)
+// ---------------------------------------------------------------------------
+//
+// When the matching leaves no row out, the rows that no alternating path
+// from a free column reaches have exactly as many columns as rows: each of
+// them has exactly one true literal, and each of their columns its one true
+// literal in one of them. With the option the pass hands the search the
+// two-literal clauses "not both" of two literals of such a row in different
+// columns, and the units "not x" for a literal x of such a column in another
+// row, each with its lines in the stage's VeriPB file. What must hold: the
+// toys get exactly those clauses, the checker accepts every line, and the
+// clauses are true in every model (a refutation that uses them passes the
+// gate); with the option 0 the run is the run without it, byte for byte;
+// where it hands nothing the search is the one without it, the clock higher
+// by its own work; its work limit cuts it at any point; short of memory it
+// steps aside; a proof that cannot be written hands nothing.
+
+/// The gate's VeriPB stage alone (`proof_gate.check_stream`): every line of
+/// the stage's proof holds and states the formula it derived, whatever the
+/// answer (for a run that ended with a model, or stopped).
+fn stream(cnf: &Path, proof: &Path) -> String {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools");
+    let code = format!("import sys; sys.path.insert(0, {:?}); import proof_gate; print(proof_gate.check_stream({:?}, {:?}, 600))", root.display().to_string(), cnf.display().to_string(), proof.display().to_string());
+    let out = Command::new("python3").arg("-c").arg(code).output().expect("run proof_gate.check_stream");
+    String::from_utf8_lossy(&out.stdout).trim().to_string()
+}
+
+/// The clauses the stage handed the search (`<proof>.derived.cnf`), each
+/// with its literals in rising order.
+fn handed(proof: &Path) -> std::collections::BTreeSet<Vec<i64>> {
+    let text = fs::read_to_string(format!("{}.derived.cnf", proof.display())).unwrap_or_default();
+    text.lines()
+        .filter(|l| !l.is_empty() && !l.starts_with('p') && !l.starts_with('c'))
+        .map(|l| {
+            let mut c: Vec<i64> = l.split_whitespace().map(|t| t.parse::<i64>().unwrap()).filter(|&v| v != 0).collect();
+            c.sort_unstable();
+            c
+        })
+        .collect()
+}
+
+/// "Not both" of two literals of one row of an n by n seating, for every
+/// row and every two of its literals (variables numbered guest by guest).
+fn in_row_pairs(n: usize) -> std::collections::BTreeSet<Vec<i64>> {
+    let mut out = std::collections::BTreeSet::new();
+    for g in 0..n as i64 {
+        for a in 0..n as i64 {
+            for b in a + 1..n as i64 {
+                out.insert(vec![-(n as i64 * g + b + 1), -(n as i64 * g + a + 1)]);
+            }
+        }
+    }
+    out
+}
+
+/// Four guests on four chairs (variables 1 to 16), and a fifth guest (the
+/// clause 17 v 18 v 19) whose literal 17 is in chair 1's column, and whose
+/// literals 18 and 19 have partners 20 and 21 outside every row: the four
+/// guests are tight, the fifth has a chair to spare, and 17 is false in
+/// every model.
+fn with_a_unit() -> (usize, Vec<Vec<i64>>) {
+    let (_, mut clauses) = everyone_anywhere(4, 4);
+    clauses.push(vec![17, 18, 19]);
+    for x in [1, 5, 9, 13] {
+        clauses.push(vec![-17, -x]);
+    }
+    clauses.push(vec![-18, -20]);
+    clauses.push(vec![-19, -21]);
+    (21, clauses)
+}
+
+/// What a run said that does not depend on the clock: the answer, the
+/// model, the pass's line and the work-clock line.
+fn essentials(o: &Outcome) -> Vec<String> {
+    o.stdout.lines().filter(|l| l.starts_with("s ") || l.starts_with("v ") || l.starts_with("c structmatch ") || l.starts_with("c workclock ")).map(str::to_string).collect()
+}
+
+/// Whether the run said anything of the tight sets: the pass's fields or
+/// the stage's note. (The word alone is in the fixtures' folder names, which
+/// the solver prints with the proof file's path.)
+fn tight_said(o: &Outcome) -> bool {
+    o.stdout.lines().any(|l| (l.starts_with("c structmatch ") && l.contains(" tight=")) || l.contains(" tight sets "))
+}
+
+fn tight_options(mode: &str) -> Vec<String> {
+    vec!["--structmatch=1".to_string(), format!("--structmatchtight={}", mode)]
+}
+
+fn args(options: &[String]) -> Vec<&str> {
+    options.iter().map(String::as_str).collect()
+}
+
+fn fixture(name: &str) -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(name)
+}
+
+#[test]
+fn the_tight_sets_hand_their_clauses_with_lines_the_checker_accepts() {
+    let fx = Fixture::new("match-tight");
+    let (vars, clauses) = everyone_anywhere(4, 4);
+    let pairs = in_row_pairs(4);
+    for seed in 0..3u64 {
+        let dressed = if seed == 0 { clauses.clone() } else { shuffled(vars, &clauses, seed) };
+        let cnf = fx.path("four.cnf");
+        write_cnf(&cnf, vars, &dressed);
+        for mode in ["1", "2"] {
+            for stock in [true, false] {
+                let what = format!("four guests on four chairs, copy {}, mode {}, {}", seed, mode, if stock { "the pass alone" } else { "the shipped defaults" });
+                let proof = fx.path("four.drat");
+                let o = solve(&cnf, &args(&tight_options(mode)), stock, with_proof(&proof));
+                assert_model(&o, &dressed, &what);
+                eprintln!("{}: {:?}", what, o.line());
+                if stock {
+                    assert_eq!(
+                        (o.field("tight"), o.number("tight_sets"), o.number("tight_rows"), o.number("tight_pairs"), o.number("tight_units")),
+                        ("handed".to_string(), 1, 4, 24, 0),
+                        "{}: {:?}",
+                        what,
+                        o.line()
+                    );
+                    let got = handed(&proof);
+                    if seed == 0 {
+                        assert_eq!(got, pairs, "{}", what);
+                    } else {
+                        assert!(got.len() == 24 && got.iter().all(|c| c.len() == 2), "{}: {:?}", what, got);
+                    }
+                }
+                if o.field("tight") == "handed" {
+                    assert_eq!(stream(&cnf, &proof), "ok", "{}", what);
+                }
+            }
+        }
+    }
+    // the fifth guest: with every tight set, the 24 pairs and "not 17"; with
+    // no column to spare only, nothing (the fifth guest leaves one free)
+    let (vars, clauses) = with_a_unit();
+    let cnf = fx.path("unit.cnf");
+    write_cnf(&cnf, vars, &clauses);
+    let proof = fx.path("unit.drat");
+    let o = solve(&cnf, &args(&tight_options("2")), true, with_proof(&proof));
+    assert_model(&o, &clauses, "the fifth guest, mode 2");
+    assert_eq!((o.field("tight"), o.number("tight_pairs"), o.number("tight_units")), ("handed".to_string(), 24, 1), "{:?}", o.line());
+    let mut want = pairs.clone();
+    want.insert(vec![-17]);
+    assert_eq!(handed(&proof), want);
+    assert_eq!(stream(&cnf, &proof), "ok");
+    let o = solve(&cnf, &args(&tight_options("1")), true, with_proof(&proof));
+    assert_model(&o, &clauses, "the fifth guest, mode 1");
+    assert_eq!((o.field("tight"), o.number("tight_sets"), o.number("tight_pairs"), o.number("tight_units")), ("none".to_string(), 0, 0, 0), "{:?}", o.line());
+    assert!(handed(&proof).is_empty());
+}
+
+#[test]
+fn a_changed_line_of_the_tight_sets_fails_the_check() {
+    let fx = Fixture::new("match-tight-tamper");
+    let (vars, clauses) = with_a_unit();
+    let cnf = fx.path("unit.cnf");
+    write_cnf(&cnf, vars, &clauses);
+    let proof = fx.path("unit.drat");
+    let o = solve(&cnf, &args(&tight_options("2")), true, with_proof(&proof));
+    assert_eq!(o.field("tight"), "handed", "{:?}", o.line());
+    assert_eq!(stream(&cnf, &proof), "ok");
+    let pbp = format!("{}.pbp", proof.display());
+    let der = format!("{}.derived.cnf", proof.display());
+    let text = fs::read_to_string(&pbp).unwrap();
+    let dtext = fs::read_to_string(&der).unwrap();
+    let refused = |pbp_text: &str, der_text: &str, what: &str| {
+        fs::write(&pbp, pbp_text).unwrap();
+        fs::write(&der, der_text).unwrap();
+        let verdict = stream(&cnf, &proof);
+        assert!(verdict.starts_with("FAIL"), "{}: the checker said {}", what, verdict);
+        fs::write(&pbp, &text).unwrap();
+        fs::write(&der, &dtext).unwrap();
+    };
+    // a pair of two literals of different rows, in the proof and in the
+    // derived formula (1 and 6: guest 1 on chair 1 and guest 2 on chair 2)
+    let line = text.lines().find(|l| l.starts_with("rup 1 ~x2 1 ~x1 >= 1 : ~ ") || l.starts_with("rup 1 ~x1 1 ~x2 >= 1 : ~ ")).expect("the pair of 1 and 2");
+    let bad = line.replace("~x2", "~x6");
+    let dline = dtext.lines().find(|l| {
+        let mut w: Vec<&str> = l.split_whitespace().collect();
+        w.sort_unstable();
+        w == ["-1", "-2", "0"]
+    });
+    let dline = dline.expect("the pair in the derived formula");
+    refused(&text.replace(line, &bad), &dtext.replace(dline, "-1 -6 0"), "a pair of two rows");
+    // the unit with its sign turned
+    let unit = text.lines().find(|l| l.starts_with("rup 1 ~x17 >= 1 : ~ ")).expect("the unit");
+    refused(&text.replace(unit, &unit.replace("~x17", "x17")), &dtext.replace("-17 0", "17 0"), "17 in place of not 17");
+    // a sum of the proof's tree with a term left out
+    let pol = text.lines().filter(|l| l.starts_with("pol ") && l.ends_with(" + ;")).last().expect("a sum");
+    let mut words: Vec<&str> = pol.split_whitespace().collect();
+    words.remove(2);
+    words.remove(2);
+    refused(&text.replace(pol, &words.join(" ")), &dtext, "a sum with a term left out");
+}
+
+#[test]
+fn a_refutation_with_the_tight_sets_clauses_passes_the_gate() {
+    // four guests on four chairs, and a guest-free variable 17 that seats
+    // guest 1 on chairs 1 and 2 at once: the matching fits, and the pair
+    // "not both 1 and 2" contradicts that at once. The search then refutes
+    // the formula over the clauses it was handed, and the gate checks both
+    // halves of the proof.
+    let fx = Fixture::new("match-tight-unsat");
+    let (_, mut clauses) = everyone_anywhere(4, 4);
+    clauses.push(vec![17]);
+    clauses.push(vec![-17, 1]);
+    clauses.push(vec![-17, 2]);
+    let cnf = fx.path("both.cnf");
+    write_cnf(&cnf, 17, &clauses);
+    for mode in ["1", "2"] {
+        for stock in [true, false] {
+            let what = format!("mode {}, {}", mode, if stock { "the pass alone" } else { "the shipped defaults" });
+            let proof = fx.path("both.drat");
+            let o = solve(&cnf, &args(&tight_options(mode)), stock, with_proof(&proof));
+            assert_eq!((o.answer(), o.code), ("UNSATISFIABLE", 20), "{}: {:?}", what, o.line());
+            if stock {
+                assert_eq!((o.field("status"), o.field("tight"), o.number("tight_pairs")), ("none".to_string(), "handed".to_string(), 24), "{}: {:?}", what, o.line());
+                eprintln!("{}: {:?}", what, o.workclock());
+            }
+            assert_eq!(gate(&cnf, &proof), "ok", "{}", what);
+        }
+    }
+}
+
+#[test]
+fn the_two_formulas_of_the_bead_get_their_clauses() {
+    // sgen1-sat-180-100 (2024) and sgen3-n260-s62321009-sat (2023): 36 rows
+    // of five in 36 columns, twice, and 52 rows of five in 52 columns, twice,
+    // the second after the other choice of rows (the pass's own leaves
+    // columns free). 360 and 520 pairs a round, of which the second round's
+    // rows give 7 and 9 again: 713 and 1,031 clauses, each handed once. The
+    // stage alone, and its lines through the checker.
+    let fx = Fixture::new("match-tight-sgen");
+    for (name, mode, sets, rows, pairs, alt) in [
+        ("sgen1_sat_180_100.cnf", "1", 2, 72, 713, 0),
+        ("sgen1_sat_180_100.cnf", "2", 2, 72, 713, 0),
+        ("sgen3_n260_s62321009_sat.cnf", "1", 2, 104, 1031, 1),
+        ("sgen3_n260_s62321009_sat.cnf", "2", 2, 104, 1031, 1),
+    ] {
+        let what = format!("{}, mode {}", name, mode);
+        let cnf = fixture(name);
+        let proof = fx.path("sgen.drat");
+        let mut options = tight_options(mode);
+        options.push("--conflicts=0".to_string());
+        let started = std::time::Instant::now();
+        let o = solve(&cnf, &args(&options), true, with_proof(&proof));
+        let took = started.elapsed();
+        assert_eq!(o.code, 0, "{}: stopped before the first conflict", what);
+        assert_eq!(
+            (o.field("tight"), o.number("tight_sets"), o.number("tight_rows"), o.number("tight_pairs"), o.number("tight_units")),
+            ("handed".to_string(), sets, rows, pairs, 0),
+            "{}: {:?}",
+            what,
+            o.line()
+        );
+        assert!(o.number("tight_alt") >= alt, "{}: {:?}", what, o.line());
+        assert_eq!(handed(&proof).len() as u64, pairs, "{}", what);
+        assert_eq!(stream(&cnf, &proof), "ok", "{}", what);
+        assert!(took.as_secs() < 30, "{}: {:?}", what, took);
+    }
+}
+
+#[test]
+fn with_the_option_0_the_run_is_the_run_without_the_extension() {
+    let fx = Fixture::new("match-tight-off");
+    let mut cases: Vec<(String, usize, Vec<Vec<i64>>)> = Vec::new();
+    let (v, c) = everyone_anywhere(4, 4);
+    cases.push(("four on four".to_string(), v, c));
+    let (v, c) = with_a_unit();
+    cases.push(("the fifth guest".to_string(), v, c));
+    let (v, c) = ring(30, 30);
+    cases.push(("a ring of 30".to_string(), v, c));
+    let (v, c) = everyone_anywhere(6, 5);
+    cases.push(("six on five".to_string(), v, c));
+    for (what, vars, clauses) in &cases {
+        let cnf = fx.path("case.cnf");
+        write_cnf(&cnf, *vars, clauses);
+        for stock in [true, false] {
+            let (a, b) = (fx.path("a.drat"), fx.path("b.drat"));
+            let plain = solve(&cnf, &["--structmatch=1"], stock, with_proof(&a));
+            let zero = solve(&cnf, &["--structmatch=1", "--structmatchtight=0", "--structmatchtightrounds=9", "--structmatchtightticks=3"], stock, with_proof(&b));
+            let here = format!("{} (stock {})", what, stock);
+            assert_eq!(essentials(&plain), essentials(&zero), "{}", here);
+            assert!(essentials(&plain).len() >= 3, "{}: {:?}", here, essentials(&plain));
+            assert_eq!(plain.code, zero.code, "{}", here);
+            assert!(!tight_said(&plain) && !tight_said(&zero), "{}: {:?}", here, zero.line());
+            for tail in ["", ".pbp", ".derived.cnf"] {
+                let file = |p: &Path| fs::read(format!("{}{}", p.display(), tail)).ok();
+                assert_eq!(file(&a), file(&b), "{}: proof file {:?}", here, tail);
+            }
+        }
+    }
+}
+
+#[test]
+fn where_the_tight_sets_hand_nothing_the_search_is_the_same() {
+    // the fifth guest with no column to spare only; guests with chairs to
+    // spare; two variables a chair; random 3-SAT (no pair clause)
+    let fx = Fixture::new("match-tight-nothing");
+    let mut cases: Vec<(String, usize, Vec<Vec<i64>>, &str)> = Vec::new();
+    let (v, c) = with_a_unit();
+    cases.push(("the fifth guest".to_string(), v, c, "1"));
+    let (v, c) = everyone_anywhere(5, 7);
+    cases.push(("five on seven".to_string(), v, c, "2"));
+    let (v, c) = twice(4, 5);
+    cases.push(("two variables a chair".to_string(), v, c, "2"));
+    for (what, vars, clauses, mode) in &cases {
+        let cnf = fx.path("case.cnf");
+        write_cnf(&cnf, *vars, clauses);
+        for stock in [true, false] {
+            for proof in [None, Some(fx.path("case.drat"))] {
+                let here = format!("{} (stock {}, proof {})", what, stock, proof.is_some());
+                let limits = proof.as_deref().map_or(Limits::default(), with_proof);
+                let on = solve(&cnf, &args(&tight_options(mode)), stock, limits);
+                let off = solve(&cnf, &["--structmatch=1"], stock, limits);
+                if on.line().is_none() || on.field("tight").is_empty() {
+                    // (the shipped defaults: another pass answered first)
+                    assert!(!stock, "{}: {:?}", here, on.line());
+                    continue;
+                }
+                assert_eq!((on.field("tight"), on.number("tight_sets")), ("none".to_string(), 0), "{}: {:?}", here, on.line());
+                let own = on.number("tight_work");
+                assert!(own > 0, "{}: the work of the tight sets is counted", here);
+                assert_eq!(on.number("work"), off.number("work") + own, "{}", here);
+                assert_same_search(&on, &off, own, &here);
+                assert_model(&on, clauses, &here);
+            }
+        }
+    }
+    let random = fx.path("random.cnf");
+    common::random_3sat(200, 4.2, 11, &random);
+    for stock in [true, false] {
+        let on = solve(&random, &args(&tight_options("2")), stock, Limits::default());
+        let off = solve(&random, &["--structmatch=1"], stock, Limits::default());
+        assert_eq!(essentials(&on), essentials(&off), "random 3-SAT (stock {}): no pair clause, no matching, no tight sets", stock);
+        assert!(!tight_said(&on), "{:?}", on.line());
+    }
+}
+
+#[test]
+fn the_work_limit_cuts_the_tight_sets_at_any_point() {
+    // 30 guests on 30 chairs: one tight set, 13,050 pairs
+    let fx = Fixture::new("match-tight-sweep");
+    let (vars, clauses) = everyone_anywhere(30, 30);
+    let cnf = fx.path("sweep.cnf");
+    write_cnf(&cnf, vars, &clauses);
+    let proof = fx.path("sweep.drat");
+    let free = solve(&cnf, &args(&tight_options("1")), true, with_proof(&proof));
+    assert_eq!((free.field("tight"), free.number("tight_pairs")), ("handed".to_string(), 30 * 435), "{:?}", free.line());
+    let fields = free.line().unwrap();
+    let whole = free.number("tight_work");
+    let base = free.number("work") - whole;
+    assert!(whole >= 20_000, "a toy of {} ticks is too small for this sweep", whole);
+    let off = solve(&cnf, &["--structmatch=1"], true, with_proof(&proof));
+    // every limit from none to past the whole work, in the option's unit
+    // (1,000 ticks), counted from where the matching ended
+    let mut whole_from: Option<u64> = None;
+    for limit in 0..=whole / 1000 + 2 {
+        let mut options = tight_options("1");
+        options.push(format!("--structmatchtightticks={}", limit));
+        let o = solve(&cnf, &args(&options), true, with_proof(&proof));
+        let here = format!("a limit of {}K (the tight sets take {})", limit, whole);
+        let own = o.number("tight_work");
+        assert!(own <= limit * 1000, "{}: they ran to {}", here, own);
+        assert_eq!(o.number("work") - own, base, "{}: the pass's own steps", here);
+        match o.field("tight").as_str() {
+            "limit" => {
+                assert!(whole_from.is_none(), "{}: cut after a smaller limit sufficed", here);
+                // (a cut at exactly the whole work in ticks can be right: the
+                // limit counts whole ticks, the work its units)
+                assert!(limit * 1000 <= whole, "{}: cut with room for all of it", here);
+                assert!(!o.field("tight_where").is_empty(), "{}: where", here);
+                // the one set goes over whole or not at all: cut before it,
+                // nothing is handed and the search is the one without it;
+                // cut after it (in the next round's read), all of it is
+                let got = handed(&proof);
+                if got.is_empty() {
+                    assert_eq!(o.number("tight_sets"), 0, "{}", here);
+                    assert_same_search(&o, &off, own, &here);
+                } else {
+                    assert_eq!((o.number("tight_sets"), got.len() as u64), (1, 30 * 435), "{}", here);
+                    assert_eq!(stream(&cnf, &proof), "ok", "{}", here);
+                }
+            }
+            status => {
+                assert_eq!(status, "handed", "{}: {:?}", here, o.line());
+                let mut want = fields.clone();
+                want.insert("tight_work".to_string(), whole.to_string());
+                assert_eq!(o.line().unwrap(), want, "{}: every count of the whole run", here);
+                whole_from.get_or_insert(limit);
+            }
+        }
+    }
+    let first = whole_from.expect("never the whole result");
+    assert!(first * 1000 >= whole && (first - 1) * 1000 <= whole, "whole from {}K, the work is {}", first, whole);
+    // through the run's own limit (SAT_LIMIT_TICKS): a cut extension leaves a
+    // run that ends at that limit, with no answer or a model
+    let all = free.number("work");
+    let step = (whole / 37).max(1);
+    let mut ticks = base;
+    while ticks <= all + step {
+        let o = solve(&cnf, &args(&tight_options("1")), true, Limits { ticks: Some(ticks), proof: with_proof(&proof).proof, ..Limits::default() });
+        let here = format!("a tick limit of {} (the pass takes {})", ticks, all);
+        assert!(o.number("work") <= ticks, "{}: the pass ran to {}", here, o.number("work"));
+        if ticks > all {
+            assert_eq!(o.field("tight"), "handed", "{}: {:?}", here, o.line());
+        } else if o.field("tight") == "limit" {
+            let n = handed(&proof).len() as u64;
+            assert!(n == 0 || n == 30 * 435, "{}: {} clauses", here, n);
+            assert_eq!(o.number("tight_sets"), (n > 0) as u64, "{}", here);
+        }
+        assert!(matches!(o.code, 0 | 10), "{}: exit code {}", here, o.code);
+        if o.code == 10 {
+            assert_model(&o, &clauses, &here);
+        }
+        ticks += step;
+    }
+}
+
+#[test]
+fn a_proof_of_the_tight_sets_that_cannot_be_written_hands_nothing() {
+    // the run may write 20,000 bytes to a file; the lines of 30 guests on 30
+    // chairs are far more. The tight sets fail at their write, nothing is
+    // handed, the stage removes its files and the search has the say
+    let fx = Fixture::new("match-tight-full");
+    let (vars, clauses) = everyone_anywhere(30, 30);
+    let cnf = fx.path("toy.cnf");
+    write_cnf(&cnf, vars, &clauses);
+    let proof = fx.path("toy.drat");
+    let mut options = tight_options("1");
+    options.extend(["--conflicts=0".to_string(), "--preprocess=0".to_string()]);
+    let whole = solve(&cnf, &args(&options), true, with_proof(&proof));
+    assert_eq!(whole.field("tight"), "handed", "{:?}", whole.line());
+    assert!(fs::metadata(fx.path("toy.drat.pbp")).unwrap().len() > 100_000);
+    let limits = Limits { file_size: Some(20_000), proof: with_proof(&proof).proof, ..Limits::default() };
+    let o = solve(&cnf, &args(&options), true, limits);
+    assert_eq!((o.field("tight"), o.field("tight_where")), ("proof-failed".to_string(), "tight-proof".to_string()), "{:?}\n{}", o.line(), o.stderr);
+    // (the search may find a model before its first conflict)
+    assert!(matches!(o.code, 0 | 10), "exit code {}:\n{}\n{}", o.code, o.stdout, o.stderr);
+    if o.code == 10 {
+        assert_model(&o, &clauses, "after the failed write");
+    }
+    assert!(!fx.path("toy.drat.pbp").exists() && !fx.path("toy.drat.derived.cnf").exists(), "half a proof left behind");
+    for name in ["status", "rows", "columns", "matched", "tight_pairs", "tight_sets"] {
+        assert_eq!(o.field(name), if name.starts_with("tight") { "0".to_string() } else { whole.field(name) }, "{}", name);
+    }
+}
+
+#[test]
+fn short_of_memory_the_tight_sets_step_aside() {
+    if !no_limit_of_our_own() {
+        eprintln!("skipped: this process runs under an address-space limit");
+        return;
+    }
+    // 40 guests on 40 chairs: 31,200 pairs to hand, whose room (about 8 MB)
+    // is asked for before the first line is written. Under a real limit the
+    // stage's own question before its first pass (192 bytes a clause, 16 a
+    // literal and a quarter of the limit) covers that room, so the stage
+    // steps aside first, and from the first limit at which it runs the pass
+    // and the tight sets have their room (measured 2026-12-26: up to 25 MB
+    // the stage says no-room, from 26 MB the 31,200 clauses are handed). The
+    // tight sets' own refusals, one question after the other, are a unit
+    // test (`every_question_to_the_memory_guard_answered_no_ends_the_tight_sets`).
+    let fx = Fixture::new("match-tight-room");
+    let (vars, clauses) = everyone_anywhere(40, 40);
+    let cnf = fx.path("room.cnf");
+    write_cnf(&cnf, vars, &clauses);
+    let one = fx.path("one.cnf");
+    fs::write(&one, "p cnf 1 1\n1 0\n").unwrap();
+    let under = |bytes: u64| Limits { address_space: Some(bytes), ..Limits::default() };
+    let options = tight_options("1");
+    for stock in [true, false] {
+        let what = if stock { "the pass alone" } else { "the shipped defaults" };
+        let free = solve(&cnf, &args(&options), stock, Limits::default());
+        assert_eq!((free.field("tight").as_str(), free.code), ("handed", 10), "{}, no limit: {:?}", what, free.line());
+        let start = least_limit(&|bytes| solve(&one, &[], stock, under(bytes)), 10, "a formula of one clause");
+        let floor = least_limit(&|bytes| solve(&cnf, &["--structmatch=1"], stock, under(bytes)), 10, &format!("{}, the tight sets off", what));
+        let mut seen: BTreeMap<String, usize> = BTreeMap::new();
+        let (mut mb, mut quiet) = (start, 0);
+        while quiet < 3 {
+            assert!(mb < 4096, "{}: still short of room at 4 GB: {:?}", what, seen);
+            let o = solve(&cnf, &args(&options), stock, under(mb << 20));
+            let here = format!("{}, a real limit of {} MB (the run without the tight sets needs {})", what, mb, floor);
+            mb += 1;
+            if o.code != 10 {
+                let step = o.stdout.lines().rev().find_map(|l| l.strip_prefix("c room-failed step=")).and_then(|l| l.split_whitespace().next()).unwrap_or("no line");
+                assert!(
+                    o.code == -1 && o.stderr.contains("memory allocation of") && step == "none" && mb - 1 < floor + floor / 8 + 1,
+                    "{}: exit code {}, the allocator's step: {}; the pass's line {:?}; stderr:\n{}",
+                    here,
+                    o.code,
+                    step,
+                    o.line(),
+                    o.stderr
+                );
+                *seen.entry("died while no step ran".to_string()).or_default() += 1;
+                quiet = 0;
+                continue;
+            }
+            assert_model(&o, &clauses, &here);
+            let (status, tight) = (o.field("status"), o.field("tight"));
+            assert!(matches!(tight.as_str(), "handed" | "no-room" | "stopped" | ""), "{}: {:?}", here, o.line());
+            assert!(!tight.is_empty() || status != "none", "{}: {:?}", here, o.line());
+            let key = if tight == "handed" {
+                tight.clone()
+            } else if !tight.is_empty() {
+                format!("tight {} where={}", tight, o.field("tight_where"))
+            } else {
+                format!("pass {} where={}", status, o.field("where"))
+            };
+            *seen.entry(key).or_default() += 1;
+            let room = o.stdout.lines().any(|l| l.starts_with("c room") || l.contains("no-room") || l.contains("status=short-of-room"));
+            quiet = if tight == "handed" && !room { quiet + 1 } else { 0 };
+        }
+        eprintln!("{}: limits {} to {} MB, the run without the tight sets needs {} MB; outcomes {:?}", what, start, mb - 1, floor, seen);
+        // (the sweep went from a limit at which a step stepped aside to one
+        // at which everything was handed)
+        let short: usize = seen.iter().filter(|(k, _)| k.contains("no-room")).map(|(_, n)| n).sum();
+        assert!(seen.get("handed").copied().unwrap_or(0) > 0 && short > 0, "{}: both outcomes in the sweep: {:?}", what, seen);
+    }
 }

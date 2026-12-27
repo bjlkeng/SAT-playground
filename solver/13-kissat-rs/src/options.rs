@@ -701,6 +701,24 @@ kissat_options! {
     // from where the earlier passes stopped
     (structmatch, 1, 0, 1, "structure pass: one matching of rows to at-most-one groups"),
     (structmatchticks, 20_000, 0, i32::MAX, "structure pass: matching work limit (K)"),
+    // a tight Hall set in the matching pass (bead SAT-playground-d96.52,
+    // 2026-12-26, src/structmatch.rs `tight`): where the matching leaves no
+    // row out, the rows that no alternating path from a free column reaches
+    // lie in as many columns as there are of them, so each of those rows has
+    // exactly one true literal and each of those columns its one true
+    // literal in one of those rows. structmatchtight 1 hands the search the
+    // two-literal clauses inside the rows of a round with no free column
+    // ("not both of these two literals of one row"), 2 also those of every
+    // other tight set and the units of the columns' other literals; each
+    // with its VeriPB lines. After a round that handed clauses the next one
+    // reads the clauses that no round took as rows (structmatchtightrounds
+    // rounds at the most; a round that hands nothing ends them), and
+    // structmatchtightticks is the extension's own work limit, counted from
+    // where the pass's matching ended. Off by default: built and measured
+    // for the owner's call
+    (structmatchtight, 0, 0, 2, "structure pass: matching, clauses of tight sets (0 off, 1 exact rounds, 2 every tight set)"),
+    (structmatchtightrounds, 4, 1, 1000, "structure pass: matching, tight-set rounds at most"),
+    (structmatchtightticks, 20_000, 0, i32::MAX, "structure pass: matching, tight-set work limit (K)"),
     (structmore, 2_000_000, 0, i32::MAX, "structure pass work limit (K) after a find"),
     // the number pass (epic SAT-playground-d96.9, bead d96.9.4,
     // src/structnum.rs): numbers stored as sorted bits; a count over them
@@ -1444,7 +1462,9 @@ mod tests {
         // structdouble, structdoubleclauses, structdoubleticks (2026-12-25,
         // bead d96.123.1)
         // structdoublemiss (2026-12-26, bead d96.123.7)
-        assert_eq!(OPTION_TABLE.len(), 158 + 156);
+        // structmatchtight, structmatchtightrounds, structmatchtightticks
+        // (2026-12-26, bead d96.52)
+        assert_eq!(OPTION_TABLE.len(), 158 + 159);
     }
 
     #[test]
@@ -1567,6 +1587,9 @@ mod tests {
         // this pass alone
         let options = Options::default();
         assert_eq!((options.structmatch, options.structmatchticks), (1, 20_000));
+        // the tight sets of the matching (2026-12-26, bead d96.52): off, an
+        // experiment for the owner's call
+        assert_eq!((options.structmatchtight, options.structmatchtightrounds, options.structmatchtightticks), (0, 4, 20_000));
     }
 
     #[test]

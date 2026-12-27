@@ -1757,6 +1757,68 @@ work is **solver 13** and the RL scheduler on top of it.
   run**, because six maps of its reading are standard hash maps with a random seed (bead
   `d96.123.11`). Rule: **run a pass twice on the same formula before calling a check of its work
   exact**; a check that compares two builds cannot tell such jitter from a change.
+  Since 2026-12-26 the pass's maps use a fixed hasher, so its work is the same in every run (bead
+  `d96.123.11`; README, "The same work in every run"), and an option that charges the pass's clock
+  for cache misses is built and off (`structdoublemiss`, bead `d96.123.7`; README, "A model of the
+  cache for the pass's clock"): the pass's slow readings are mostly ended by the tool's own budget
+  first, and its whole time where it hands nothing is 0.053% of a run's tick PAR-2 sum.
+- **The tight sets of the matching pass (bead `SAT-playground-d96.52`, 2026-12-26/27; option
+  `structmatchtight`, in `src/structmatch.rs`, off by default)** — the owner's "do 96.52" of
+  2026-12-26 (solver README, "A tight Hall set in the matching pass"; CONVENTIONS has its rules,
+  binding). When the matching pass matches every row, a set T of rows whose literals lie in exactly
+  |T| columns (a tight Hall set) has, in every model, exactly one true literal in each of its rows
+  and in each of those columns. The pass then hands the search the pairs "not both" inside a row of
+  T and the units "not x" for a literal of those columns that lies in a row outside T, each derived
+  first in the stage's VeriPB proof, after a check made from the file alone. Option 1 takes a round
+  only when no column is free, option 2 every tight set; later rounds read the clauses left
+  (`structmatchtightrounds` 4), under a limit of its own (`structmatchtightticks`, 20,000K). Built by
+  a delegated agent (its login expired before the end), integrated on main, reviewed (Codex, clean in
+  one round) and checked by the orchestrator: the suite 940 of 940, an independent fuzz test (3,000
+  small formulas against all their models, 400 tampered copies of the targets, 668 of 668 proofs
+  accepted), option 0 the build before (100 of 100 medium formulas and 9 of 9 under work limits).
+  **Option 1** hands clauses on 29 of the 1,146 formulas of 2023 to 2025. On the clock at seeds 0
+  to 2 it finds the model of `sgen3-n260-s62321009-sat` at 3 of 3 seeds (58 to 120 s; the default
+  none in 1,800 s), takes `sgen1-sat-180-100` from 168 to 1,265 s to 0.8 to 2.0 s and
+  `battleship-13-13-unsat` from up to 2.3 s to 0.3 s, and leaves the search of the other 26 (one
+  family the documents do not name) as it was; where it hands nothing the search is the same with
+  the work higher by its own (0.0067% of the default's tick PAR-2 sum). It also takes the first
+  system of the three relativized pigeonhole formulas of 2022 as a tight set (90, 95 and 105 rows;
+  360,450 to 573,300 pairs), and they stay unsolved at 1,800 s (seed 0): the second step of their
+  argument is bead `d96.126`. **Option 2** hands clauses on 317 formulas over 40 families:
+  at seed 0 and 100,000 conflicts, on the first 178 of the 311 run in both arms, it answers 70 against 68, no loss, no contradiction (the rest follows); it stays off until a run on the clock at fresh seeds. **The owner's answer: pending.** Rules: **when another agent has files staged in the
+  main checkout, do not cherry-pick or merge there: integrate in a worktree of your own and copy the
+  files by explicit paths**; **a same-search check on a base with a known jitter names, for every
+  row that differs, the field that differs** (all 21 differing rows of the agent's build were the
+  double-counting pass's hash seed, and on the integrated build, which has the fixed seed, all 21
+  are the same search); **a run under a conflict limit is not a run on the clock: where formulas stay
+  unanswered at the limit in both arms, run them on the clock before reading a cost into them** (17
+  of option 1's 26 unnamed formulas were unanswered at 100,000 conflicts; on the clock all 78 runs
+  had the same search).
+- **What makes the hard 2021-2025 formulas hard (2026-12-26/27; `plan/hard-patterns-2021-2025.md`;
+  beads `d96.125` to `d96.133`; measured, no solver code)** — the owner: "queue up 2021/2022 SAT
+  competition benchmarks, do a pass on current default. With combined results 2021-2025, get GPT
+  Astra 6.3 to do an analysis of all hard and unsolved instances to find general patterns ...
+  Write them down a report and add beads. Come back with a shortlist of things to work on next."
+  *The two years* (frozen default `j211`, seed 0, 1,800 s; `log/sc2122-2026-12-26/`): **263 of 382
+  on 2021 and 302 of 381 files on 2022** (384 formulas; five share two files), no contradiction, no
+  failed check (2021: 240 answers confirmed, 23 refutations not finished by the checker; 2022: 274
+  and 28). On our suites the best single entrant of 2021 answered 240 within 1,800 s and 281 within
+  5,000 s (the virtual best 299 and 309); of 2022, 235 and 276 (285 and 305). My expectation for
+  2021 (290 to 320, from the margin over the winners on 2023 and 2024) was too high: **an
+  expectation for a new year comes from its own entrants on our suite at our limit
+  (`competition.py`), never from another year's margin**. *The analysis* (a delegated agent,
+  GPT-6.3 Astra at maximum effort, checked by the orchestrator): 1,850 distinct formulas, 224 hard
+  (an answer only after 600 s) and 326 unsolved; 54 of these 550 are of families the documents do
+  not name and are counted only. Fifteen properties are read from the clauses and from the runs'
+  counters, each with its reach. Two arguments from the input clauses, with premises checked by
+  script and no proof checked yet, contradict ten unsolved formulas that no entrant of their year
+  answered by 5,000 s: sums over cliques whose members all imply one clause cancel (`php12e12`,
+  `php14e14`), full columns force guards true and start a second matching short by one
+  (`rphp_p90_r90`, `_p95_r95`, `_p105_r105`), and the Mycielski colour bound
+  (`Mycielski-10-hints-5` to `9`; the default refutes `Mycielski-11-hints-1` to `4` in 886 to
+  1,037 s). 18 unsolved formulas had one entrant's answer within 120 s and seven or more within
+  1,800 s (17 are models by GBD's label): fresh seeds come first (bead `d96.128`). Neither year has
+  had a stock-path run (bead `d96.133`).
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

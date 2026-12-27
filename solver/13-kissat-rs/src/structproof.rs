@@ -59,6 +59,27 @@ fn clause_str(clause: &[i32]) -> String {
     s
 }
 
+/// Not in kissat: the line of `Writer::rup_hinted`.
+fn write_rup_hinted(out: &mut BufWriter<std::fs::File>, clause: &[i32], hints: &[u64]) -> std::io::Result<()> {
+    out.write_all(b"rup")?;
+    for &l in clause {
+        if l > 0 {
+            write!(out, " 1 x{}", l)?;
+        } else {
+            write!(out, " 1 ~x{}", l.unsigned_abs())?;
+        }
+    }
+    out.write_all(b" >= 1 :")?;
+    for &h in hints {
+        if h == 0 {
+            out.write_all(b" ~")?;
+        } else {
+            write!(out, " {}", h)?;
+        }
+    }
+    out.write_all(b" ;\n")
+}
+
 impl Writer {
     pub fn create(path: &str, input_clauses: u64) -> std::io::Result<Writer> {
         let file = std::fs::File::create(path)?;
@@ -157,6 +178,26 @@ impl Writer {
         }
         self.constraints += 1;
         self.steps += 1;
+        Ok(self.constraints)
+    }
+
+    /// Not in kissat. A `rup` line with hints, `rup C : h1 h2 ... ;`: the
+    /// checker propagates over the hinted constraints alone, in their
+    /// order, and a hint of 0 stands for `~`, the negation of C. For a
+    /// clause that one constraint of the proof implies by unit propagation
+    /// (the matching pass's tight sets, src/structmatch.rs). Written
+    /// straight into the file's buffer, with no line built first.
+    pub fn rup_hinted(&mut self, clause: &[i32], hints: &[u64]) -> std::io::Result<u64> {
+        if let Err(e) = write_rup_hinted(&mut self.out, clause, hints) {
+            self.failed = true;
+            return Err(e);
+        }
+        self.constraints += 1;
+        self.steps += 1;
+        self.written += 2 * clause.len() as u64 + 3 + hints.len() as u64;
+        if clause.is_empty() {
+            self.refuted = true;
+        }
         Ok(self.constraints)
     }
 

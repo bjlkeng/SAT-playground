@@ -719,6 +719,88 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   22 formulas with their proofs through the gate, the same search where it
   refutes nothing), then `census_report.py --first` against the census
   before the change.
+- **The tight sets of the matching pass (`src/structmatch.rs`, from `Tight`
+  to `emit`; options `structmatchtight`, 0 off, 1 rounds with no free
+  column, 2 every tight set, off by default, `structmatchtightrounds` 4 and
+  `structmatchtightticks` 20,000K; bead `SAT-playground-d96.52`; README, "A
+  tight Hall set in the matching pass").** A tight set is a set T of rows
+  whose literals lie in exactly |T| columns. (1) *Where it runs*: inside the
+  matching pass, after its matching, and only when that matching leaves no
+  row out, so a refutation of the pass is never changed or put off. With the
+  option 0 none of its code runs and nothing of it is printed: the build is
+  the build before. (2) *What it may do to the run*: hand the search
+  two-literal clauses (two literals of one row of T that lie in different
+  columns and have no pair clause in the file) and units (the negation of a
+  literal of a column of M(T), the columns matched to T, that lies in a row
+  outside T), each derived in the stage's VeriPB stream before it is handed.
+  Nothing else. Where it hands nothing the search is the one without it,
+  with `ticks` and `work` higher by `tight_work` exactly. (3) *What makes
+  the clauses right* is the check in `tight_set`, made from the file and the
+  list of rows alone: the rows of T are clauses of the file, none twice and
+  none with a literal twice, that share no literal; every literal of them is
+  in a column; together they lie in exactly |T| columns; and every two
+  literals of one of those columns are a pair clause of the file, read
+  again. The matching, the search from the free columns, the row choices
+  and the rounds only decide which T is tried: keep the check independent of
+  them, and a change to any of them can only change what is found. (4) *The
+  proof*: each column's at-most-one constraint as `write_proof` writes it;
+  E, their sum (a column of one literal is the axiom of its negation); the
+  sums R of the rows over a heap tree, bottom up; G(1) = E, G(v) = G(v/2) +
+  R of v's sibling, so that the G of a row's leaf is E plus every other row
+  of T ("at most one literal of this row", once the axioms of the literals
+  of (b) are added to E, which the set's first line does when it has both
+  kinds of clause); a two-literal clause is a `rup` line with that G as its
+  hint; a unit is a `rup` line with the hint U = R(1) + E. Count every line
+  and every term and pay for them before the first line is written
+  (`hand`), with a proof file or without one; delete the intermediate lines
+  afterwards, 1,024 to a line. The tree keeps the proof linear in |T|: a
+  line for each row that adds up every other row instead costs the square
+  of |T| terms a set. (5) *Work*: the pass's `Clock` goes on; the
+  extension's own limit is taken where the matching ends
+  (`Clock::limit_from_here`) and is capped by the run's own limit. The
+  alternative row choice (`alt_order`) first computes a bound on its own
+  work (for every literal the square of the candidates it is in, a heap
+  step each); when the bound passes what is left of the limit, the tight
+  sets end there at their limit, in a step of their own (`tight=limit
+  tight_where=tight-alt-bound`). That is the one gate that can cut past the
+  whole work (the bound is more than the work, and is known before it), and
+  the limit sweep test checks that no other gate does. (6) *Memory*: every
+  table through `ttable`, `ttable_of` and `tgrow`, the room for everything
+  the hand-over holds (192 bytes a clause, 32 a literal) asked in one piece
+  before the first proof line; a "no" ends the extension as `no-room` and
+  keeps the sets handed before. On small formulas the stage's own question
+  for its passes covers the extension's, so a sweep of real limits seldom
+  reaches it; the unit test that answers each question "no" in turn through
+  the test hook `may_ask` (the thread-local `TIGHT_NO_AT`) is the
+  extension's memory test, and every new question goes through that hook.
+  (7) *Rounds*: a round that hands clauses leaves its rows out of the rounds
+  after it; a later round reads the clauses left with the pass's own row
+  rule, and when that hands nothing, with the alternative choice (the
+  candidate that shares a literal with the fewest other candidates first).
+  A round that hands nothing with either choice ends the rounds: a later
+  round reads the whole formula again, and where nothing is found those
+  reads were most of the extension's cost. A later round's matching that
+  leaves a row out ends the extension as `short` (nothing is refuted there;
+  the formula then has no model, and the search is left to show it). A
+  clause handed in an earlier round, a pair one of whose literals a handed
+  unit makes false, and a unit handed before are not handed again (`Seen`;
+  sgen1 and sgen3 have 7 and 9 such repeats). (8) *Its fields* on the pass's
+  line, whenever the option is on: `tight` (`none`, `handed`, `short`, or
+  `limit`, `stopped`, `no-room`, `check-failed`, `proof-failed` with
+  `tight_where=` the step), `tight_rounds`, `tight_alt`, `tight_sets`,
+  `tight_rows`, `tight_pairs`, `tight_units`, `tight_lines`, `tight_work`
+  (part of `work`); and the stage's note "matching: N tight sets ..." when
+  something was handed. After any change: `cargo test --bin sat-solver
+  structmatch` (once without `--release` too), `cargo test --test
+  structmatch` (the toys with their proofs through VeriPB, sgen1 and sgen3
+  with their proofs, the limit sweeps, the memory hook, option 0 against
+  the run without it), the independent check
+  `log/tight-2026-12-26/fuzz/fuzz.py` (small structured formulas against
+  all their models, tampered copies of the targets through VeriPB), then on
+  a frozen build the same search where it hands nothing
+  (`log/tight-2026-12-26/same/same.py`, both modes, every formula of the
+  three tracks to 2,000 conflicts). If it is ever turned on by default,
+  `--structmatchtight=0` goes into every stock option list.
 - **The matching with implied "not both" clauses (`src/structexcl.rs`, the
   probing; `src/structmatch.rs` `excl_work`, the rest; option `structexcl`,
   on by default since 2026-12-23, with its own limit `structexclticks`; bead

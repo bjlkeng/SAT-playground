@@ -27418,6 +27418,260 @@ Names: frozen builds `solver/13-j64-match-snapshot` (old) and
 (`check.sh`, `check.txt`, `sample/`, `targets.txt`, `refuted26.txt`,
 `patch_lists.py`, `gates.sh`); bead `SAT-playground-d96.27`.
 
+## A tight Hall set in the matching pass (2026-12-26/27; bead `SAT-playground-d96.52`; `--structmatchtight`, off by default)
+
+**The question.** The matching pass (previous section) refutes a formula when its rows cannot all
+be matched to columns. Where they can, but with no column to spare, the same counting gives
+clauses that the formula does not state. On `sgen1-sat-180-100` (2024) those clauses, appended to
+the file, cut the time to a model from about 750 s to under 2 s, and on `sgen3-n260-s62321009-sat`
+(2023), which no default run had solved, they gave a model in 36 to 70 s, at 3 of 3 seeds (the
+bead's script). Can the pass derive the clauses itself, with a proof, at no cost where there is
+nothing to derive, and what do they do on the other formulas that have them?
+
+**Terms.**
+- A *row* is a clause every literal of which has a "not both" partner, a two-literal clause
+  (¬a ∨ ¬b). Rows share no literal.
+- A *column* is a set of row literals every two of which have such a clause: an at-most-one
+  constraint. Every row literal is in one column.
+- A *matching* gives each row a column of its own that holds one of its literals. A model gives
+  one: each row has a true literal, and no column holds two.
+- *Hall's theorem*: a matching that covers every row exists exactly when every set of rows touches
+  at least as many columns as it has rows. A *tight set* is a set T of rows whose literals lie in
+  exactly |T| columns, M(T). In a model each row of T has a true literal in M(T) and each column of
+  M(T) holds at most one, so each row of T has exactly one true literal, and each column of M(T)
+  holds exactly one, a literal of T. Two kinds of clause follow:
+  - (a) for two literals a and b of one row of T that lie in different columns, (¬a ∨ ¬b);
+  - (b) for a literal x of a column of M(T) that lies in a row outside T, the unit ¬x.
+- A *free column* is one the matching leaves unused. When every row is matched, the rows that no
+  alternating path from a free column reaches form the largest tight set (an alternating path goes
+  from a column to a row with a literal in it, then to that row's matched column, and so on).
+
+**The toy by hand.** Nine variables x1 to x9 in a 3 by 3 grid: three rows (x1 ∨ x2 ∨ x3),
+(x4 ∨ x5 ∨ x6), (x7 ∨ x8 ∨ x9), and three columns {x1, x4, x7}, {x2, x5, x8}, {x3, x6, x9}, each
+written as its three "not both" clauses: 12 clauses. The formula never says that a row has at most
+one true literal; that follows only from counting all three rows against all three columns.
+
+| step | what comes out |
+|---|---|
+| rows | the 3 clauses of three literals |
+| columns | 3, of 3 literals each |
+| the matching | every row matched; no column is free |
+| the tight set | T = all 3 rows, M(T) = all 3 columns |
+| (a) | (¬x1 ∨ ¬x2), (¬x1 ∨ ¬x3), (¬x2 ∨ ¬x3), and the same in the other two rows: 9 clauses |
+| (b) | no literal of a column of M(T) lies outside T: nothing |
+
+The solver, run on the 12 clauses with the option (1 or 2), hands the search exactly these 9
+clauses, and VeriPB accepts their proof. On this toy unit propagation finds the contradiction of
+two true literals in one row by itself: the other two rows lose two columns and run into the third.
+With 36 rows and 36 columns, as in `sgen1`, two true literals in one row leave 35 rows for 34
+columns. That is a pigeonhole formula, and resolution proofs of pigeonhole formulas are long, so
+clause learning cannot learn these clauses cheaply.
+
+A fourth row gives a unit. Add (x10 ∨ x11 ∨ x12), "not both" clauses of x10 with x1, x4 and x7 (so
+x10 joins the first column), and one partner each, x13 and x14, for x11 and x12, which lie in no
+row (each is a column of one literal). Now 4 rows have 5 columns, and one column is free. The search
+from the free columns reaches the fourth row only, so T is still the first three rows and M(T) the
+first three columns. x10 lies in M(T) and in a row outside T: (b) gives ¬x10. With option 2 the
+solver hands the 9 clauses and ¬x10; with option 1, which needs a round with no free column, it
+hands nothing.
+
+**The proof.** Every clause handed is derived first in the stage's VeriPB file (VeriPB is a checker
+of pseudo-Boolean proofs; the gate checks every line before the search's own proof is checked).
+Each column's at-most-one constraint is the sum of its pair clauses, halved and rounded up (`pol`
+lines, as the pass already writes them for its refutations); E is the sum of the columns of M(T).
+E plus every row of T but one, r, says that at most one literal of r is true, and each pair (a) of r
+is then a `rup` line (checked by unit propagation) on that sum. A sum for every row that adds up
+every other row would cost |T| squared terms; the sums are built over a binary tree of the rows
+instead (each node adds its sibling's rows to its parent's sum), which keeps the proof linear in
+|T|. For the units, E plus all the rows of T gives the sum of the negated literals of (b) at least
+their number. The lines and terms are counted and paid for on the pass's work clock before the
+first one is written, with a proof file or without one, and the intermediate lines are deleted.
+
+**What was built** (`src/structmatch.rs`, from `extend` on; option `structmatchtight`: 0 off, 1 or
+2). It runs inside the matching pass, after its matching, and only when that matching leaves no row
+out, so a refutation of the pass is never changed or put off. In order:
+1. *The largest tight set* of the pass's own rows and columns, by the alternating search from the
+   free columns. Option 1 takes it only when no column is free (T is every row); option 2 whenever
+   it is not empty.
+2. *The check*, made from the file and the list of rows alone, with no use of the matching or of the
+   search: the rows of T are clauses of the file that share no literal, their literals lie in
+   exactly |T| columns, and every two literals of one of those columns are a two-literal clause of
+   the file, read again. The clauses handed hold whenever this check passes, whatever chose T.
+3. *The clauses* (a) and (b), less a pair that the file already has.
+4. *The proof*, as above.
+5. *The hand-over*: the clauses join the stage's derived clauses, which the search starts with.
+6. *More rounds* (at most `structmatchtightrounds`, 4). After a round that handed clauses, its rows
+   are left out and the pass reads the remaining clauses again: rows, columns and a matching, by its
+   own rules. On `sgen1` the first round takes the 36 clauses "at least one" of one of the two
+   splits into groups as rows, all tight (360 pairs), and the second round the other split's 36
+   (360 more). A clause an earlier round handed is not handed again, nor a pair one of whose
+   literals a handed unit makes false (7 of the 720 on `sgen1`). A round that hands nothing ends the
+   rounds, and so does a later round whose matching leaves a row out (`short`: the formula then has
+   no model, and the search is left to show it).
+7. *Another choice of rows* when a round's own choice hands nothing: the candidate clause that
+   shares a literal with the fewest other candidates first. On `sgen3` the pass's own rule (the
+   shortest clause first) mixes the two splits, 29 rows on 50 columns with 21 free and no tight set;
+   the other choice takes one split whole, 52 rows on 52 columns, every row tight. Before it starts
+   it computes a bound on its own work, and when the bound passes what is left of the limit the
+   extension ends there (`tight=limit tight_where=tight-alt-bound`).
+8. *Limits*: 20 million ticks of its own (`structmatchtightticks`, 20,000K), counted from where the
+   matching ends, and the run's own limit. Every table is asked of the memory guard before it is
+   made; a "no" ends it as `no-room` and keeps what earlier rounds handed.
+
+The pass's line gains the fields `tight` (none, handed, short, limit, stopped, no-room,
+check-failed, proof-failed), `tight_where`, `tight_rounds`, `tight_alt`, `tight_sets`,
+`tight_rows`, `tight_pairs`, `tight_units`, `tight_lines` and `tight_work` (part of `work`).
+
+**The checks.** On the integrated build (`solver/13-j224-tight-snapshot`, the two commits of the
+delegated agent picked onto `main`), and on the agent's own final build (`j222`, on the `main` of
+2026-12-26) where the run says so:
+1. The tests (`tests/structmatch.rs`, 22 tests; also without `--release`): the 4 by 4 grid in three
+   renamed copies, alone in the stage and with the shipped options, and the grid with a fifth row
+   (24 clauses and a unit), every proof accepted by VeriPB; three tampered proofs rejected (a pair
+   of literals of two rows, the unit with its sign turned, a tree sum with a term left out); a
+   formula the handed clauses refute at once refuted, both halves of the proof through the gate;
+   `sgen1` and `sgen3` alone in the stage, 713 and 1,031 clauses, proofs through the gate; a sweep
+   of the work limit, a cut at every point a correct run; a "no" at each of the memory guard's
+   questions in turn; option 0 the run without the extension; a proof that cannot be written hands
+   nothing. The whole suite on the integrated build, one process a test: 940 passed, 0 failed, 3 ignored. The smoke test: 9 of 9.
+2. **An independent check by the orchestrator** (`log/tight-2026-12-26/fuzz/fuzz.py`). 3,000 small
+   random formulas of at most 20 variables built around rows and columns, with tampering (a pair
+   clause dropped, a literal repeated, a row repeated, a literal in two rows, rows outside, random
+   clauses, a tautology), and 400 tampered, renamed and partly sign-flipped copies of `sgen1` and
+   `sgen3` (a pair clause dropped, a row given a literal of another row, a row cut short, a clause
+   that shares a row literal, a pair's negation added). On the stock path with the matching pass
+   alone in the stage, the tight sets handed clauses in 688 small runs: all 4,213 clauses (184 of
+   them units) hold in every model of their formula, all 2^n assignments enumerated. Every run that
+   handed clauses under the shipped defaults (260 small) and every tampered copy that got clauses
+   (266) went through the gate's VeriPB stage, with 142 of the small stock-path runs: 668 of 668
+   accepted. No refutation of a formula with a model.
+3. **Option 0 is the build before**: `tools/as_baseline.py` on the 100 medium formulas at 2G of work
+   and on the stock set, the integrated build against `main`'s (`j223`): 100 of the 100 formulas and 9 of 9 identical in every exact field (answer, work clock, counters, output, model, proof and stage files).
+4. **Where the tight sets hand nothing, the search is the one without them**, with the work higher
+   by `tight_work` exactly. Every formula of the three tracks to 2,000 conflicts (`same/same.py`,
+   the agent's build `j222`, base options `--structdouble=1` and walk budgets of 100,000K so that
+   every formula reaches the search; option 2 on all 1,146 formulas, option 1 on the 828 where the
+   pass's matching leaves no row out):
+
+   | | same search | clauses handed | other | cut |
+   |---|---|---|---|---|
+   | option 2 | 816 | 317 | 12 | 1 |
+   | option 1 | 790 | 29 | 9 | 0 |
+
+   The "other" 21 rows are all the double-counting pass's work count, not the tight sets: on
+   `j222`'s base the pass's maps still had a random hash seed, and its work moved by 1 to 49 units
+   from run to run (bead `d96.123.11`, fixed on `main` since 2026-12-26). On each of them the
+   conflicts, decisions and propagations are equal, and the work differs by the tight sets' own
+   work plus the double-counting pass's few ticks. On the integrated build, which has the fixed
+   seed, the 18 formulas (21 entries of the two options) all have the same search, with the work
+   higher by the tight sets' own work exactly; and on 82 formulas (those 18, every eighth formula
+   where option 2 hands clauses, and all 29 of option 1), the 156 runs with an option on give the
+   same matching line, conflicts, decisions, propagations and exit as the agent's build. The one cut is `17.normalised`, which cannot be read
+   under 16 GB in either arm.
+
+**Measurement 1: the two formulas of the bead.** Both have the same layout. `sgen1-sat-180-100`
+has 180 variables whose positive literals fall into 36 groups of five; every group is an
+at-most-one constraint, written as 10 "not both" clauses (360 in all). Every literal is also in two
+clauses "at least one of these five", one of each of two other splits into 36 groups (72 clauses).
+A model has exactly 36 true literals, one in every group of each split. `sgen3-n260-s62321009-sat`
+is the same with 260 variables, 52 groups and the sign of each variable chosen at random. The pass
+takes one split's clauses as rows and the at-most-one groups as columns; every row is tight, and the
+clauses (a) say "at most one" of each clause "at least one". Seeds 0, 1 and 2, 1,800 s, every arm
+with `--structdouble=1` (today's default), the agent's build `j222`:
+
+| | `sgen1-sat-180-100` (2024) | `sgen3-n260-s62321009-sat` (2023) |
+|---|---|---|
+| default | a model at 3 of 3 seeds: 726, 175 and 1,345 s (11.1M, 3.5M and 18.4M conflicts) | no model at 3 seeds (22.7M to 23.4M conflicts in 1,800 s) |
+| option 1 | 3 of 3: 2.0, 1.2 and 0.7 s (50,908, 13,969 and 2,275 conflicts) | 3 of 3: 60, 104 and 111 s (1.51M, 2.45M and 2.54M conflicts) |
+| option 2 | the same searches as option 1, conflict for conflict | the same searches as option 1 |
+| handed | 713 two-literal clauses, 2 tight sets of 36 rows | 1,031 two-literal clauses, 2 tight sets of 52 rows, the first after the other row choice |
+| the extension's own work | 25,521 ticks | 40,385 ticks (option 1), 40,643 (option 2) |
+
+All 15 models were checked. With the same clauses appended to the file, the bead's script found the
+`sgen3` model in 36 to 70 s; handed by the pass they take 60 to 111 s at these seeds. In the file
+every reader of the stage sees them too; that difference was not measured. On the integrated build the 12 runs with an option make the same conflicts at every seed (sgen1 50,908, 13,969 and 2,275; sgen3 1,512,222, 2,445,316 and 2,537,126), every model checked.
+
+**Measurement 2: every formula where an option hands clauses**, seed 0, to 100,000 conflicts (1,800
+s at most), the default against the default with the option, every answer through the harness's
+checks (`log/tight-2026-12-26/m2.sh`, `m2read.py`). Under a conflict limit a model is a coin flip,
+so read the work to the answer and the formulas that change sides, not the solved count.
+
+- *Option 1*, 29 formulas: `sgen1`, `sgen3`, `battleship-13-13-unsat` and 26 formulas of a family
+  this project's documents do not name. The default answers 10 and option 1 answers 11: `sgen1`
+  gained (a model in 2.0 s and 50,908 conflicts, where the default ran out of conflicts), none lost.
+  On the 10 both answer, 9 make the same number of conflicts (the 9 unnamed formulas, solved before
+  the first conflict, at 1.008 of the work: the tight sets' own work), and `battleship-13-13-unsat`
+  is refuted in 974 conflicts against 8,935, at 0.79 of the work. `sgen3` needs more than 100,000
+  conflicts in both arms.
+- *Option 2*, 317 formulas (311 run; the files of 6 were not found by the run's lookup): when this was written 178 of the 311
+  had run in both arms. Both arms answer 68 of them; option 2 alone answers 2, `sgen1` (as option 1)
+  and `PRP_30_37` (a model at 30.8 s; under a conflict limit and one seed, a model of that family is
+  no evidence); the default alone answers none; no contradiction, and every answer checked. The rest
+  of the run follows in a later commit.
+
+**Measurement 3: option 1 on the clock.** Measurement 2 stops at 100,000 conflicts, and 17 of the
+26 formulas of the unnamed family were unanswered there in both arms, where the default finds their
+models in at most 282 s. So the 29 formulas where option 1 hands clauses were run again: seeds 0, 1
+and 2, 1,800 s, the integrated build, the default against the default with option 1, every answer
+through the harness's checks (`m3.sh`, `m3read.py`):
+
+| formulas | runs | default answers | option 1 answers | what changed |
+|---|---|---|---|---|
+| `sgen3-n260-s62321009-sat` | 3 | 0 (25.2M to 25.8M conflicts in 1,800 s) | 3: 58, 120 and 108 s | gained at every seed |
+| `sgen1-sat-180-100` | 3 | 3: 683, 168 and 1,265 s | 3: 2.0, 1.2 and 0.8 s | 140 to 1,600 times sooner |
+| `battleship-13-13-unsat` | 3 | 3: 0.5 to 2.3 s, 8,935 to 64,340 conflicts | 3: 0.3 s, 974 to 1,209 conflicts | refuted with 9 to 55 times fewer conflicts |
+| 26 formulas of the unnamed family | 78 | 78 | 78 | the same conflicts in all 78 runs; work 1.000 to 1.008 of the default's |
+
+No contradiction, and all 171 answers checked (165 models, 6 refutations). On the 26 formulas option
+1 hands 5 to 9 pairs each, and the search does not change.
+
+**Measurement 4: the cost where nothing is handed.** To 2,000 conflicts on the three tracks
+(the same-search run above), the tight sets' own work where they hand nothing is 0 on 377 of 816
+formulas with option 2 and nonzero on 437 (median 14,927 ticks, 90th percentile 3.8M, at most
+17.6M), 802M ticks in all; with option 1 nonzero on 716 of 790 (median 554,371 ticks, 90th
+percentile 4.9M, at most 16.4M), 1.27G in all. Option 1 costs more there because a round with free
+columns makes it try the other row choice. Against the default's tick PAR-2 sum on the three tracks
+(the full run of 2026-12-25/26, 1.90 × 10^13 ticks) that is 0.0042% and 0.0067%. On the clock, on
+the 12 formulas where option 2's work without a clause handed is largest (9.0M to 17.6M ticks),
+three repeats each with both arms side by side: −0.40 to +0.74 s, a median of +0.12 s.
+
+**What it means.** The tight sets are the matching pass's argument run the other way: where the
+count leaves no room, it fixes the structure of every model instead of refuting. Option 1 is
+narrow: 29 formulas of the three tracks get clauses. On the clock it gains `sgen3`, which no default
+run of ours had solved, at 3 of 3 seeds, takes `sgen1` from 3 to 21 minutes to one or two seconds and
+the battleship refutation from up to 2.3 s to 0.3 s, leaves the search of the 26 other formulas as it
+was, and costs 0.0067% of the default's tick PAR-2 sum where it finds nothing. Option 2 reaches far more: 317 formulas over 40 families get clauses, so it
+changes the search on all of them, and the run under a conflict limit cannot say whether that is a
+gain. It stays off until a run on the clock at fresh seeds says more.
+
+**Caveats.**
+- One seed for measurement 2, under a conflict limit; three seeds for measurements 1 and 3.
+- The census of 2026-12-26 named 33 formulas for option 1 and 340 for option 2; the final build
+  hands clauses on 29 and 317. The difference is the final build's rules: a round that hands
+  nothing ends the rounds, the other choice declines past its bound, and a clause already handed or
+  already in the file is not counted.
+- The tracks of 2021 and 2022 were not in the measurements. On one family of 2022 the option was
+  looked at: on the three relativized pigeonhole formulas (`rphp_p90_r90`, `rphp_p95_r95`,
+  `rphp_p105_r105`) option 1 takes the first system as one tight set (90, 95 and 105 rows on as many
+  columns; 360,450 to 573,300 pairs handed), and the three stay unsolved at seed 0 in 1,800 s
+  (`m5.sh`). Their contradiction needs a second step (bead `SAT-playground-d96.126`, from the report
+  `plan/hard-patterns-2021-2025.md`).
+- The 2026 holdout was not read.
+
+**The decision for the owner.** (1) Turn option 1 on by default (`structmatchtight` 1)? I recommend yes: it
+gains `sgen3` at 3 of 3 seeds, takes `sgen1` from minutes to seconds, loses nothing in 87 runs on the
+clock, and leaves every other search as it was. The flip would be the usual one: the 1 in
+`src/options.rs`, `--structmatchtight=0` in every stock option list and in the helper solvers' lists,
+the tests that run the binary's defaults read again (`cargo test --no-fail-fast`), and under work
+limits the build given the option against the new build with no option. (2) Option 2 stays off; a
+decision on it needs a run on the clock, at fresh seeds, on the 317 formulas where it hands
+clauses.
+
+Tools and logs: `log/tight-2026-12-26/` (the brief, the census `c0.tsv` to `c6.tsv`, `chain2.sh`
+and its outputs in `j222/`, `m2.sh`, `m2read.py`, `check224.sh` and `j224/`, `fuzz/`). Frozen
+builds: `solver/13-j222-tight-snapshot` (the agent's final build), `solver/13-j224-tight-snapshot`
+(integrated), `solver/13-j223-mainbase-snapshot` (the build before).
+
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
 **The question.** Our steps before the search cost time also where they find

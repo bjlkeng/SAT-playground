@@ -1151,15 +1151,26 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             // literals that exclude each other as columns, one matching.
             // Like the pairing pass it derives nothing unless it refutes,
             // every line of its proof is then in the stage's stream, it has
-            // a limit of its own taken here, and a guard of its own.
+            // a limit of its own taken here, and a guard of its own. With
+            // structmatchtight 1 or 2 (bead SAT-playground-d96.52, off by
+            // default) it also hands the search the clauses of tight sets
+            // when its matching leaves no row out, each with its lines in
+            // the stream; their limit is their own, counted from where the
+            // matching ends, and the run's own limit holds for them too.
             if derived.refuted {
                 println!("c structmatch status=skipped where=refuted-before");
             } else if stop_ref.load(std::sync::atomic::Ordering::Relaxed) {
                 println!("c structmatch status={} where=start", if pass.short() { "no-room" } else { "stopped" });
             } else {
                 let own = cap((solver.options.structmatchticks as u64).saturating_mul(1000), solver);
+                let tight = crate::structmatch::Tight {
+                    mode: solver.options.structmatchtight,
+                    rounds: solver.options.structmatchtightrounds.max(1) as u32,
+                    ticks: (solver.options.structmatchtightticks as u64).saturating_mul(1000),
+                    cap: cap(u64::MAX, solver),
+                };
                 let guard = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
-                crate::structmatch::run(&formula, &mut derived, own, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
+                crate::structmatch::run(&formula, &mut derived, own, tight, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
                 drop(guard);
             }
         }

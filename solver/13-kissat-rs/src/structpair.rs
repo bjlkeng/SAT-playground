@@ -257,6 +257,19 @@ impl<'a> Clock<'a> {
         }
     }
 
+    /// Not in kissat. A limit of its own for what is left of the pass: from
+    /// here on it may do `allowance` ticks of work more, and the solver's
+    /// clock may not pass `cap` (the run's own limit). The work done so far
+    /// stays done and counted; a pass that has ended stays ended. For the
+    /// matching pass's tight sets (src/structmatch.rs), whose limit is
+    /// counted from where its matching ended.
+    pub(crate) fn limit_from_here(&mut self, allowance: u64, cap: u64) {
+        let now = self.base.saturating_add(self.ticks_done());
+        let budget = now.saturating_add(allowance).min(cap);
+        self.room = budget.saturating_sub(self.base).saturating_mul(UNITS_PER_TICK).max(self.work);
+        self.next = if self.over.is_some() { 0 } else { self.work.saturating_add(STEP).min(self.room.saturating_add(1)) };
+    }
+
     /// The solver's clock shows all of the pass's work.
     pub(crate) fn publish(&mut self) {
         *self.ticks = self.base.saturating_add(self.ticks_done());
