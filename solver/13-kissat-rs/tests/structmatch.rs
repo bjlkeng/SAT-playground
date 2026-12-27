@@ -16,8 +16,9 @@
 //! short of memory the pass steps aside; a proof that cannot be written is
 //! no refutation.
 //!
-//! The tight sets (`--structmatchtight`, bead SAT-playground-d96.52, off by
-//! default) have their own tests at the end of the file.
+//! The tight sets (`--structmatchtight`, bead SAT-playground-d96.52; option 1
+//! on by default since 2026-12-27, bead d96.52.1) have their own tests at the
+//! end of the file.
 
 mod common;
 
@@ -175,14 +176,18 @@ struct Limits<'a> {
 /// pass to the same run without it). So is `--structexcl=0`: that step is on
 /// by default since 2026-12-23, comes right behind this pass and makes the
 /// same argument with implied pairs too, so it would refute these seatings in
-/// the runs that are meant to be without the pass. The later option wins.
-/// `the_pass_is_on_by_default` runs the binary with no option.
+/// the runs that are meant to be without the pass. So is `--structmatchtight=0`:
+/// the tight sets are on by default since 2026-12-27 (option 1), and a test that
+/// turns the pass on with `--structmatch=1` alone tests the pass without them, as
+/// it did before; the tests of the tight sets give the option by name. The later
+/// option wins. `the_pass_is_on_by_default` and `the_tight_sets_are_on_by_default`
+/// run the binary with no option.
 fn solve(cnf: &Path, options: &[&str], stock: bool, limits: Limits) -> Outcome {
     let mut cmd = Command::new(solver_bin());
     if stock {
         cmd.args(common::STOCK_PATH);
     } else {
-        cmd.args(["--structmatch=0", "--structexcl=0"]);
+        cmd.args(["--structmatch=0", "--structexcl=0", "--structmatchtight=0"]);
     }
     cmd.args(options).arg(cnf);
     if let Some(proof) = limits.proof {
@@ -422,7 +427,17 @@ fn the_pass_is_on_by_default() {
         } else {
             assert_eq!(a.field("status"), "none", "{}: {:?}", what, a.line());
             assert_model(&a, &clauses, &what);
-            assert_same_search(&a, &c, a.number("work"), &what);
+            // since 2026-12-27 the tight sets are on by default (option 1, bead
+            // SAT-playground-d96.52.1): these seatings fit with no chair to
+            // spare, so the plain run hands the search the pairs inside each
+            // guest's list; with the tight sets off, the search is the one with
+            // the pass off, the clock higher by the pass's own work
+            assert_eq!(a.field("tight"), "handed", "{}: {:?}", what, a.line());
+            let d = shipped(&cnf, &fx.path(&format!("{}.notight.drat", name)), &["--structmatchtight=0"]);
+            assert_eq!(d.field("status"), "none", "{}: {:?}", what, d.line());
+            assert_eq!(d.field("tight"), "", "{}: {:?}", what, d.line());
+            assert_model(&d, &clauses, &what);
+            assert_same_search(&d, &c, d.number("work"), &what);
         }
     }
 }
@@ -995,6 +1010,47 @@ fn the_tight_sets_hand_their_clauses_with_lines_the_checker_accepts() {
     assert_model(&o, &clauses, "the fifth guest, mode 1");
     assert_eq!((o.field("tight"), o.number("tight_sets"), o.number("tight_pairs"), o.number("tight_units")), ("none".to_string(), 0, 0, 0), "{:?}", o.line());
     assert!(handed(&proof).is_empty());
+}
+
+#[test]
+fn the_tight_sets_are_on_by_default() {
+    // (since 2026-12-27, the owner's call after the run on the clock; bead
+    // SAT-playground-d96.52.1)  With no option at all the rounds with no free
+    // column run (option 1): on seatings that fit with no chair to spare (two
+    // variables a chair) the run is the run given --structmatchtight=1, byte
+    // for byte (the answer, the model, the pass's line, the work clock and the
+    // proof files), it hands the pairs of two literals of one guest's list on
+    // two chairs, 4 C(n,2) a guest, and the checker accepts their lines; given
+    // --structmatchtight=0 the run says nothing of the tight sets
+    let fx = Fixture::new("match-tight-default");
+    for n in [4usize, 6] {
+        let what = format!("{} guests on {} chairs, two variables a chair, no option", n, n);
+        let (vars, clauses) = twice(n, n);
+        let cnf = fx.path(&format!("twice{}.cnf", n));
+        write_cnf(&cnf, vars, &clauses);
+        let (plain, given, zero) = (fx.path(&format!("twice{}.plain.drat", n)), fx.path(&format!("twice{}.given.drat", n)), fx.path(&format!("twice{}.zero.drat", n)));
+        let a = shipped(&cnf, &plain, &[]);
+        let b = shipped(&cnf, &given, &["--structmatchtight=1"]);
+        let c = shipped(&cnf, &zero, &["--structmatchtight=0"]);
+        assert_eq!(
+            (a.field("tight"), a.number("tight_sets"), a.number("tight_rows"), a.number("tight_pairs"), a.number("tight_units")),
+            ("handed".to_string(), 1, n as u64, (2 * n * n * (n - 1)) as u64, 0),
+            "{}: {:?}",
+            what,
+            a.line()
+        );
+        assert_model(&a, &clauses, &what);
+        assert_eq!(essentials(&a), essentials(&b), "{}", what);
+        assert_eq!(a.code, b.code, "{}", what);
+        for tail in ["", ".pbp", ".derived.cnf"] {
+            let file = |p: &Path| fs::read(format!("{}{}", p.display(), tail)).ok();
+            assert!(!tail.is_empty() || file(&plain).is_some(), "{}: no proof file", what);
+            assert_eq!(file(&plain), file(&given), "{}: proof file {:?}", what, tail);
+        }
+        assert_eq!(stream(&cnf, &plain), "ok", "{}", what);
+        assert!(!tight_said(&c), "{}: {:?}", what, c.line());
+        assert_model(&c, &clauses, &what);
+    }
 }
 
 #[test]

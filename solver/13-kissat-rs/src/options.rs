@@ -714,9 +714,17 @@ kissat_options! {
     // reads the clauses that no round took as rows (structmatchtightrounds
     // rounds at the most; a round that hands nothing ends them), and
     // structmatchtightticks is the extension's own work limit, counted from
-    // where the pass's matching ended. Off by default: built and measured
-    // for the owner's call
-    (structmatchtight, 0, 0, 2, "structure pass: matching, clauses of tight sets (0 off, 1 exact rounds, 2 every tight set)"),
+    // where the pass's matching ended. 1 by default since 2026-12-27, the
+    // owner's call (bead SAT-playground-d96.52.1, "Ok let's on by default")
+    // after the run on the clock (seeds 0 to 2, 1,800 s, the 29 formulas of
+    // the three tracks where it hands clauses): the model of
+    // sgen3-n260-s62321009-sat at 3 of 3 seeds (the default none),
+    // sgen1-sat-180-100 in 0.8 to 2.0 s for 168 to 1,265 s, the same search
+    // on the other 26 in 78 of 78 runs; where it hands nothing the same
+    // search with the work higher by its own, 0.0067% of the default's tick
+    // PAR-2 sum. 2 stays an experiment. Every stock option list gives
+    // --structmatchtight=0, and so does every helper solver's list
+    (structmatchtight, 1, 0, 2, "structure pass: matching, clauses of tight sets (0 off, 1 exact rounds, 2 every tight set)"),
     (structmatchtightrounds, 4, 1, 1000, "structure pass: matching, tight-set rounds at most"),
     (structmatchtightticks, 20_000, 0, i32::MAX, "structure pass: matching, tight-set work limit (K)"),
     (structmore, 2_000_000, 0, i32::MAX, "structure pass work limit (K) after a find"),
@@ -1587,9 +1595,11 @@ mod tests {
         // this pass alone
         let options = Options::default();
         assert_eq!((options.structmatch, options.structmatchticks), (1, 20_000));
-        // the tight sets of the matching (2026-12-26, bead d96.52): off, an
-        // experiment for the owner's call
-        assert_eq!((options.structmatchtight, options.structmatchtightrounds, options.structmatchtightticks), (0, 4, 20_000));
+        // the tight sets of the matching (2026-12-26, bead d96.52): the rounds
+        // with no free column since 2026-12-27, the owner's call (bead
+        // d96.52.1); the rounds and the limit are the ones that were measured.
+        // Every stock option list gives --structmatchtight=0
+        assert_eq!((options.structmatchtight, options.structmatchtightrounds, options.structmatchtightticks), (1, 4, 20_000));
     }
 
     #[test]

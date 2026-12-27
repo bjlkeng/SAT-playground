@@ -721,7 +721,8 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   before the change.
 - **The tight sets of the matching pass (`src/structmatch.rs`, from `Tight`
   to `emit`; options `structmatchtight`, 0 off, 1 rounds with no free
-  column, 2 every tight set, off by default, `structmatchtightrounds` 4 and
+  column, 2 every tight set; option 1 on by default since 2026-12-27, the
+  owner's call, bead `SAT-playground-d96.52.1`; `structmatchtightrounds` 4 and
   `structmatchtightticks` 20,000K; bead `SAT-playground-d96.52`; README, "A
   tight Hall set in the matching pass").** A tight set is a set T of rows
   whose literals lie in exactly |T| columns. (1) *Where it runs*: inside the
@@ -799,8 +800,11 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   all their models, tampered copies of the targets through VeriPB), then on
   a frozen build the same search where it hands nothing
   (`log/tight-2026-12-26/same/same.py`, both modes, every formula of the
-  three tracks to 2,000 conflicts). If it is ever turned on by default,
-  `--structmatchtight=0` goes into every stock option list.
+  three tracks to 2,000 conflicts). Since it is on by default (option 1,
+  2026-12-27), `--structmatchtight=0` is in every stock option list and in
+  the helper solvers' lists, and the pass's tests give the option by name
+  (their helper `solve` names `--structmatchtight=0`, and a test of the tight
+  sets names 1 or 2).
 - **The matching with implied "not both" clauses (`src/structexcl.rs`, the
   probing; `src/structmatch.rs` `excl_work`, the rest; option `structexcl`,
   on by default since 2026-12-23, with its own limit `structexclticks`; bead

@@ -92,7 +92,7 @@ work is **solver 13** and the RL scheduler on top of it.
   (`structsym` and `structparity` are on by default since 2026-10-10,
   `structcount` since 2026-10-13, `gauss` since 2026-10-18, `structarith`
   since 2026-10-20, `structsort` since 2026-10-27, `structdiv` since
-  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11, wide gates `structenumwide` and subsumed XOR clauses `gausssubsumed` since 2026-12-14, the parts pass `structparts` since 2026-12-20, the five steps of 2026-12-21, `structexcl`, `factortwin`, `structpartscut`, `freewalkswap` and `carddemandcover`, since 2026-12-23, the four steps of 2026-12-24, `structrelax`, `structtensor`, `structpartsequiv` (with the split bound's limit `structpartscutticks` at 60,000,000K) and `freewalkrel` (with a budget of its own, `freewalkrelticks`), since 2026-12-24, the double-counting pass `structdouble` since 2026-12-26; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
+  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11, wide gates `structenumwide` and subsumed XOR clauses `gausssubsumed` since 2026-12-14, the parts pass `structparts` since 2026-12-20, the five steps of 2026-12-21, `structexcl`, `factortwin`, `structpartscut`, `freewalkswap` and `carddemandcover`, since 2026-12-23, the four steps of 2026-12-24, `structrelax`, `structtensor`, `structpartsequiv` (with the split bound's limit `structpartscutticks` at 60,000,000K) and `freewalkrel` (with a budget of its own, `freewalkrelticks`), since 2026-12-24, the double-counting pass `structdouble` since 2026-12-26, the tight sets of the matching pass `structmatchtight` (option 1) since 2026-12-27; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
   engine"), as do the test helpers. **One kissat option has a default
   that is not kissat's: since 2026-12-06 `factoreffort` is 0 (kissat: 50),
   so variable addition runs in its first round only, on clauses of kissat's
@@ -106,7 +106,8 @@ work is **solver 13** and the RL scheduler on top of it.
   `--structparts=0` since 2026-12-20, `--structexcl=0 --factortwin=0
   --structpartscut=0 --freewalkswap=0 --carddemandcover=0` since
   2026-12-23, `--structrelax=0 --structtensor=0 --structpartsequiv=0
-  --freewalkrel=0` since 2026-12-24, and `--structdouble=0` since 2026-12-26). Keep
+  --freewalkrel=0` since 2026-12-24, `--structdouble=0` since 2026-12-26, and `--structmatchtight=0`
+  since 2026-12-27). Keep
   those options in every stock list, including tests that turn one parent
   option back on. Search the tools for `--factorsize=5`.
 - **Netlist recovery (epic `SAT-playground-skz`, 2026-10-19)** — the next
@@ -1763,7 +1764,8 @@ work is **solver 13** and the RL scheduler on top of it.
   cache for the pass's clock"): the pass's slow readings are mostly ended by the tool's own budget
   first, and its whole time where it hands nothing is 0.053% of a run's tick PAR-2 sum.
 - **The tight sets of the matching pass (bead `SAT-playground-d96.52`, 2026-12-26/27; option
-  `structmatchtight`, in `src/structmatch.rs`, off by default)** — the owner's "do 96.52" of
+  `structmatchtight`, in `src/structmatch.rs`; option 1 on by default since 2026-12-27, the owner's
+  call, option 2 off)** — the owner's "do 96.52" of
   2026-12-26 (solver README, "A tight Hall set in the matching pass"; CONVENTIONS has its rules,
   binding). When the matching pass matches every row, a set T of rows whose literals lie in exactly
   |T| columns (a tight Hall set) has, in every model, exactly one true literal in each of its rows
@@ -1785,7 +1787,11 @@ work is **solver 13** and the RL scheduler on top of it.
   system of the three relativized pigeonhole formulas of 2022 as a tight set (90, 95 and 105 rows;
   360,450 to 573,300 pairs), and they stay unsolved at 1,800 s (seed 0): the second step of their
   argument is bead `d96.126`. **Option 2** hands clauses on 317 formulas over 40 families:
-  at seed 0 and 100,000 conflicts, on the 311 of them run, it answers 121 against 118 (+4 -1: `sgen1`, `summle_X11112`, two `PRP` models gained and one lost), no contradiction, and on 108 of the 117 both answer the search is the same; it stays off until a run on the clock at fresh seeds. **The owner's answer: pending** (bead `d96.52.1`). Rules: **when another agent has files staged in the
+  at seed 0 and 100,000 conflicts, on the 311 of them run, it answers 121 against 118 (+4 -1: `sgen1`, `summle_X11112`, two `PRP` models gained and one lost), no contradiction, and on 108 of the 117 both answer the search is the same; it stays off until a run on the clock at fresh seeds. **The owner's answers of 2026-12-27: "1. Ok let's on by default"**
+  for option 1 (bead `d96.52.1`; README, "On by default since 2026-12-27"), and "2. Run an extensive
+  benchmark on 2022-2025 to see effect (can be smart on running it only on things it affects as long as it
+  has almost no impact for others)" for option 2 (bead `d96.52.2`: the formulas where option 2 hands what
+  option 1 does not, seeds 3 to 5 and more where a formula changes sides, `log/tight2-2026-12-27/`). Rules: **when another agent has files staged in the
   main checkout, do not cherry-pick or merge there: integrate in a worktree of your own and copy the
   files by explicit paths**; **a same-search check on a base with a known jitter names, for every
   row that differs, the field that differs** (all 21 differing rows of the agent's build were the

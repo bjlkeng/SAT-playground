@@ -362,9 +362,13 @@ every other formula keeps its search and pays the looking; "Theory engines", "On
 2026-12-11" below). Since 2026-12-26 the double-counting pass is on (`structdouble`, the owner's call after
 its full run on the three tracks: 1,032 of 1,169 entries against 1,023, the gain the eight weighing formulas
 named before the run, and where it hands nothing the search is the same; "The double-counting pass", "On by
-default since 2026-12-26" below). The stock kissat path is `--structsym=0 --structparity=0
+default since 2026-12-26" below). Since 2026-12-27 the tight sets of the matching pass are on, option 1
+(`structmatchtight` 1, the owner's call after its run on the clock: the model of `sgen3-n260-s62321009-sat`
+at 3 of 3 seeds where the default has none, `sgen1-sat-180-100` in seconds for minutes, and where it hands
+nothing the search is the same; "A tight Hall set in the matching pass", "On by default since 2026-12-27"
+below). The stock kissat path is `--structsym=0 --structparity=0
 --structcount=0 --structarith=0 --structsort=0 --structdiv=0
---structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, since 2026-12-06 `--factoreffort=50` and `--carddemand=0`, since 2026-12-07 `--structmatch=0`, since 2026-12-11 `--structplanes=0 --structenum=0`, since 2026-12-14 `--structenumwide=0 --gausssubsumed=0`, since 2026-12-20 `--structparts=0`, and since 2026-12-23 `--structexcl=0 --factortwin=0 --structpartscut=0 --freewalkswap=0 --carddemandcover=0`, since 2026-12-24 `--structrelax=0 --structtensor=0 --structpartsequiv=0 --freewalkrel=0`, and since 2026-12-26 `--structdouble=0`), which `tools/parity.py` passes unless
+--structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, since 2026-12-06 `--factoreffort=50` and `--carddemand=0`, since 2026-12-07 `--structmatch=0`, since 2026-12-11 `--structplanes=0 --structenum=0`, since 2026-12-14 `--structenumwide=0 --gausssubsumed=0`, since 2026-12-20 `--structparts=0`, and since 2026-12-23 `--structexcl=0 --factortwin=0 --structpartscut=0 --freewalkswap=0 --carddemandcover=0`, since 2026-12-24 `--structrelax=0 --structtensor=0 --structpartsequiv=0 --freewalkrel=0`, since 2026-12-26 `--structdouble=0`, and since 2026-12-27 `--structmatchtight=0`), which `tools/parity.py` passes unless
 told `--structure`, and the test helpers' `run` too
 (`tests/common/mod.rs`, `STOCK_PATH`). A promoted configuration is
 exactly the measured one:
@@ -27418,7 +27422,7 @@ Names: frozen builds `solver/13-j64-match-snapshot` (old) and
 (`check.sh`, `check.txt`, `sample/`, `targets.txt`, `refuted26.txt`,
 `patch_lists.py`, `gates.sh`); bead `SAT-playground-d96.27`.
 
-## A tight Hall set in the matching pass (2026-12-26/27; bead `SAT-playground-d96.52`; `--structmatchtight`, off by default)
+## A tight Hall set in the matching pass (2026-12-26/27; bead `SAT-playground-d96.52`; `--structmatchtight`, option 1 on by default since 2026-12-27)
 
 **The question.** The matching pass (previous section) refutes a formula when its rows cannot all
 be matched to columns. Where they can, but with no column to spare, the same counting gives
@@ -27676,6 +27680,68 @@ Tools and logs: `log/tight-2026-12-26/` (the brief, the census `c0.tsv` to `c6.t
 and its outputs in `j222/`, `m2.sh`, `m2read.py`, `check224.sh` and `j224/`, `fuzz/`). Frozen
 builds: `solver/13-j222-tight-snapshot` (the agent's final build), `solver/13-j224-tight-snapshot`
 (integrated), `solver/13-j223-mainbase-snapshot` (the build before).
+
+### On by default since 2026-12-27 (bead `SAT-playground-d96.52.1`)
+
+The owner's answer of 2026-12-27 to decision (1) above: "1. Ok let's on by default". Option 1 is on
+with no option given, with the limits of the measurements (`structmatchtightrounds` 4,
+`structmatchtightticks` 20,000K). Option 2 stays an experiment; its run on the clock on 2022 to 2025
+is bead `SAT-playground-d96.52.2`. What follows is a check of the wiring, not a new measurement: the
+measurement is measurement 3 above, and the new default has to be its arm `tight1`.
+
+What was done, in order:
+
+1. `structmatchtight` 1 in `src/options.rs`; its test there (`the_matching_pass_is_on_by_default`)
+   asserts 1 with the two limits.
+2. `--structmatchtight=0` was added to every stock option list, after `--structdouble=0`:
+   `tools/parity.py` (the list and its help text), the test helpers' `STOCK_PATH`, the one test list
+   that means "everything off" without `STOCK_PATH` (`tests/room_steps.rs`), and the eighteen tools
+   at the repository root that hold the list (`log/tighton-2026-12-27/patch_lists.py`; run a second
+   time it changes nothing).
+3. The helper solvers of the control split, the clique-cover step and the arithmetic, divider,
+   sorter, cutting-planes, parts and tensor passes name it 0, next to `structdouble`. The stage runs
+   only in the main run, so this changes no run today; it keeps the lists complete. The test mode
+   with assumptions (`--inccnf`) turns the matching pass off already.
+4. The pass's own tests (`tests/structmatch.rs`): the helper `solve` now names
+   `--structmatchtight=0`, so a test of the plain pass still means the pass without the extension,
+   and every test of the tight sets names its option. `the_pass_is_on_by_default` expects
+   `tight=handed` on its fitting toy and compares the run given `--structmatchtight=0` with the run
+   without the pass (the same search, the work higher by the pass's own). A new test,
+   `the_tight_sets_are_on_by_default`, checks on two toys (four and six guests on as many chairs, with
+   two variables for every guest and chair) that the run with no option is the run given 1: the pass's line, its
+   counters, the answer, the work-clock line and the proof files, the proof through VeriPB. Given 0,
+   the run says nothing of the tight sets.
+5. To find a test of another step that the step now acts in without saying so, the whole suite was
+   run once from a copy of the tree that logs every action of the step (clauses handed, or a later
+   round short) with the solver's command line (`solver/13-j226-tightlog-work`,
+   `log/tighton-2026-12-27/answers_read.py`). It acted 54 times: 41 times in its own tests and 13
+   times in four tests of three other steps (the pairing pass 7, in two tests; the point step 3; the
+   relaxed-rows pass 3). Each of the four was read. In each, both runs that are compared have the
+   step on, or the test checks an answer, a model or a proof through the gate (the five pigeons in
+   five holes beside R(3,4) of the point step's test are a tight set). None changed its meaning and
+   none needed a change.
+6. The suite: 941 passed, 0 failed, 3 ignored (46 files, 571 processes), in the tree and in the
+   logging copy; the smoke test 9 of 9; the same binary before and after.
+7. The wiring check (`log/tighton-2026-12-27/check.sh`; the old build is the integrated build of the
+   measurements, `solver/13-j224-tight-snapshot`, `d8065a72`, the new one
+   `solver/13-j225-tighton-snapshot`, `21c5ea8a`; `tools/as_baseline.py` on the 100 medium formulas
+   of 2025 under 2G of work, every exact field: answer, work-clock line, counters, model, the sizes
+   and hashes of the three proof files):
+
+   | comparison | formulas | identical |
+   |---|---|---|
+   | old given `--structmatchtight=1` against new with no option | 100 | 100 |
+   | new given `--structmatchtight=0` against old with no option | 100 | 100 |
+   | new against old on the stock path | 9 | 9 |
+
+8. The new build with no option on the 29 formulas where option 1 hands clauses, through the harness
+   at seeds 0 to 2 and 1,800 s (`check.sh` step 4, `repro.py`): 87 of the 87 rows of measurement 3's
+   arm `tight1` are reproduced, with the same answer, conflict count, work, line of the matching pass
+   and work-clock line, and every answer confirmed (84 models checked, 3 proofs through the gate).
+
+The tracks of 2021 and 2022 and the 2026 holdout were not run with the new default. Run 2 of bead
+`SAT-playground-d96.52.2` runs option 0 against the new default on the formulas of 2022 where option
+1 hands clauses.
 
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 

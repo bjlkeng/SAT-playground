@@ -223,6 +223,7 @@ pub const STOCK_PATH: &[&str] = &[
     "--structpartsequiv=0",
     "--freewalkrel=0",
     "--structdouble=0",
+    "--structmatchtight=0",
 ];
 
 pub fn run(cnf: &Path, options: &[&str], env: &[(&str, &str)]) -> Run {
