@@ -24199,6 +24199,149 @@ The rule this adds to the conventions: every map of the pass uses a fixed hasher
 use standard hash maps too. Whether their work counts move from run to run is bead
 `SAT-playground-d96.123.12` (not looked at).
 
+### A model of the cache for the pass's clock (bead `SAT-playground-d96.123.7`; `structdoublemiss`, off by default)
+
+**The question.** The pass's clock charges each piece of its reading by how many entries it looks
+at. On most formulas a tick of the pass then takes about as long as a tick of the search (36 to 58
+ns). On a few it takes 100 to 477 ns: `sokoban-p16.sas.ex.15` read for 41 s and was charged 98
+million ticks, about what 5 s of search costs. The question was whether the clock can charge what
+the reading costs in time, without a clock that reads the wall time (that would make the work of a
+run depend on the machine's load).
+
+**Where the time goes, on a toy.** Probing is a breadth-first search in the binary implication
+graph: from a literal, follow every two-literal clause to the literals it implies, and mark each
+one seen. Take the chain of implications 1 -> 2 -> 3 -> ... -> 8 (the clauses (-1 2), (-2 3), ...,
+(-7 8)). Probing from 1 looks at seven literals. The marks are a table by literal, and the memory
+holds it in lines of 64 bytes; say four marks a line, so literals 1 to 4 share a line and 5 to 8
+another:
+
+| numbering | literals looked at, in order | lines read | lines new to the cache |
+|---|---|---|---|
+| as written | 2, 3, 4, 5, 6, 7, 8 | 1, 1, 1, 2, 2, 2, 2 | 2 |
+| shuffled: 2 -> 900, 3 -> 37, 4 -> 512, ... | 900, 37, 512, 260, 71, 805, 333 | seven different lines | 7 |
+
+The pass charges seven units in both rows. A line that is not in the cache has to come from main
+memory, which takes 20 to 100 ns where a line in the cache takes about 1 ns. So the second
+numbering costs several times the time for the same units. The formulas where a tick cost the most
+are of that kind: shuffled numberings (`valves-gates-1-k617-unsat.shuffled`, `shuffling-2`), and
+unrolled circuits whose implication graph spans millions of variables (`bmc_QICE_snp_vld_30`,
+`string_compare_safety_cbmc_unwinding_900`, `sokoban-p16`).
+
+**What was measured first (no solver code; `log/charge-2026-12-26`).**
+
+1. A trace copy of the solver printed the units and the wall time of each step of the pass, on
+   the 388 formulas of 2023-2025 where the pass worked a million ticks or more in the full run
+   (`t?.tsv`). The slow formulas are slow in two steps, loading (the first passes over the
+   clauses) and probing.
+2. Two cheap predictors failed: the size of the formula, and the share of accesses that jump far
+   from the one before (most formulas jump far and are fast, because their tables fit in the
+   cache).
+3. The trace copy then counted the misses of a model of the cache: a direct-mapped cache (each
+   line of memory has one place in it, and a new line there drives the old one out) of 2^13, 2^15
+   and 2^17 lines of 64 bytes, over the tables loading and probing look at most (`s0.tsv`, 66
+   formulas: the slow ones, the formulas where the pass hands clauses, and 45 drawn at random).
+4. Time against units plus c units for each miss (`fit4.py`): with 2^15 lines and c = 8, a charged
+   unit of the whole pass takes 2.2 to 7.8 ns on every formula of the measurement where misses
+   make the cost, against 3.1 to 46 ns per unit before. Three formulas of another kind reach 12.8
+   ns (`ncc_none`, about 1 s each; their time is not in these two steps).
+
+**What was built.** An option, off by default: `structdoublemiss`, the units charged for a miss of
+the model (0: no model and no charge, the pass as before, step for step).
+
+1. The model is the one of step 3 with 2^15 lines. It goes by table and entry, never by memory
+   address, so a run counts the same misses every time. Loading shows it a clause's counts by
+   literal. Probing shows it the value of every literal of a list walked, the mark of every open
+   one, and the start and first line of the list of every literal reached.
+2. It keeps one set in 32 (8 KiB of tags) and counts a miss there as 32. Against the whole model
+   of the trace copy, on the 30 formulas with over 100,000 misses, the estimate is 0.87 to 1.10 of
+   the whole count (median 1.00).
+3. Each miss is paid before the access it stands for, like every other piece of the pass's work:
+   the model sees the access, the miss is paid, and only then is the access made. Loading pays a
+   clause's misses before it updates the clause's counts; probing pays entry by entry as it walks
+   a list, and for a literal reached before it reads the start of its list and before it prices
+   the list. A charge the limit does not cover ends the pass before that access. The misses are
+   paid on the pass's clock alone. The pass's other limit, the measuring tool's budget of 100
+   million units plus 70 for each literal read (at most 800 million), counts the tool's units as
+   before.
+4. Tests: the result and the tool's work are the same with the model as without it, and the clock
+   is higher by the misses' units exactly; the same misses in every run; the limit sweep with the
+   model on; the kept sets against the whole model on a long scattered sequence; and a formula
+   where the model makes the clock limit cut the pass sooner.
+
+**The review.** Codex reviewed the option in three rounds. The first version paid the misses after
+the clause or the generation of the search they belonged to, so near the limit a piece was done
+and its misses refused (round 1). The first fix walked each list twice, once for the model and once
+for the work, and that first walk read the value table before its misses were paid (round 2). The
+version described above pays entry by entry, and round 3 found nothing. It sees the value of every
+literal of a list where the first version saw only the open ones, so it counts somewhat more
+misses.
+
+**Why the misses are not counted against the tool's budget.** That would end the slow readings
+sooner wherever the budget ends them now (`bmc_QICE`, `valves-gates`, `shuffling-2`, `sudoku-N30`).
+But it would also cut a formula where the pass hands clauses: `oddball_112_5_ttf` reads 303
+million units of its 351 million budget, and its misses would add 124 million at c = 8.
+
+**How it was measured.** The pass alone (the stock path's options and `--structdouble=1`, to the
+start of the search, kissat's preprocessing and lucky phases off), the final build of the option,
+on 393 formulas of the three tracks: the 388 of step 1, the four below a million ticks where the
+pass hands clauses, and the random constraint problem of the determinism check. Each formula ran
+with `--structdoublemiss=0` and then `--structdoublemiss=8`, back to back on one core
+(`miss/measure2.sh`, `miss/read2.py`), while the 24 jobs of another run and six of another agent
+shared the machine. The first version was measured the same way before the review
+(`miss/measure.sh`, `miss/read.py`).
+
+**The result: the model makes the clock honest, changes nothing else, and shortens two formulas'
+readings.**
+
+| | without the model | with it (8 units a miss) |
+|---|---|---|
+| formulas with another result, proof or handed clauses | | 0 of 393 |
+| formulas whose reading the clock's limit ends, where another limit or the reading's end did without the model | | 4: `sokoban-p16` 41.6 s to 18.6 s, `string_compare_safety_cbmc_unwinding_900` 14.9 s to 12.8 s, `bmc_QICE_snp_vld_30` 23.4 s to 23.0 s, `hash_table_find_safety_size_19` 11.2 s to 11.9 s |
+| the pass's time on the 393 | 645.9 s | 672.8 s |
+| ns a charged unit on the 188 formulas where the pass runs 0.5 s or more: median, 90th percentile, most | 6.1, 12.1, 61.3 | 5.5, 9.1, 13.8 |
+| the pass's time with the model over without, the 263 formulas of 0.2 s or more that end alike: median, 10th and 90th percentile | | 1.053, 1.020, 1.212 |
+| the option at 0 against the first version at 0: the same line but for times, proof and derived clauses | 393 of 393 | |
+
+- *Where the time went.* Without the model the tool's budget ends `string_compare`, `bmc_QICE`
+  and `hash_table_find_safety_size_19`; with it the clock ends them, at about the same time (on
+  `bmc_QICE` one step earlier in the reading). The other slow readings are ended by the tool's
+  budget in both arms, which the misses do not count: `valves-gates` 9.6 s and 10.2 s,
+  `shuffling-2` 8.0 s and 8.3 s. With the model the charged units of `bmc_QICE`,
+  `string_compare`, `valves-gates` and `shuffling-2` cost 9.8, 5.3, 6.7 and 6.5 ns: the clock now
+  says what they cost, and the reading takes about as long.
+- *The model's own cost does not depend on the order of the runs.* Four formulas, the arm with the
+  model first, alternating, three runs an arm (`miss/order2.sh`): 1.18, 1.09, 1.04 and 1.24 times
+  the time without it (the first version: 1.20, 1.07, 1.04 and 1.31). On the last one,
+  `bp4_TCO_IXA_FPBLE_ZR`, the model adds 0.2 s to a reading of 0.8 s.
+- *The first version* gave the same answers on the 393, 3 readings ended by the clock (all but
+  `hash_table_find_safety_size_19`), and the same cost in the middle (1.053, 90th percentile
+  1.226).
+- *Off, it costs no work.* With the option at 0 every work field of the pass's line is the one of
+  the build without the option: on 13 formulas over the pass's five outcomes against that build
+  (`miss/equiv.sh`, the first version), and on all 393 against the first version at 0
+  (`miss/read2.py`). Its time: the final build against the build without the option (the fixed
+  hasher alone), five formulas, three rounds, the two builds on two cores swapped each round
+  (`miss/offcost2.sh`, `offcost2_jcc.sh`): user-space instructions 1.000 to 1.003, and the pass's
+  time 1.028 in the release build and 1.011 with both builds made with the jump switch (the first
+  version: 1.028 and 0.994). What is left is where the code landed (README, "A finding on the
+  side: the jump switch"), about 1% of a pass whose whole time where it hands nothing is 0.053%
+  of a run's tick PAR-2 sum.
+
+**What it means.** The pass's slow readings are not a fault of the clock: on most of them the
+tool's own budget ends the reading first, in units that do not see the cache. Bounding them would
+need the misses counted against that budget too, with the budget raised so that
+`oddball_112_5_ttf` keeps its clauses (about 427 million units with the misses against 351
+million). That is not built. Where the pass hands nothing, its reading takes 5 to 42 s on 38 of
+the 393 formulas: the default solves 32 of them in both arms of the full run (in 31 to 1,794 s),
+five `PRP` formulas in neither, and `valves-gates` only in the arm with the pass. The pass's whole
+time where it hands nothing is 0.053% of a run's tick PAR-2 sum (the full run above). One of the
+32 is near the limit: `string_compare_safety_cbmc_unwinding_900` was solved at 1,773 s without the
+pass and 1,794 s with it. `structdoublemiss` stays 0; turning it on is the owner's call.
+
+**Caveats.** The wall times are of runs on a shared machine, one run an arm except where
+alternated. The model was fitted on 66 formulas and checked on 393; the formulas of 2021 and 2022
+were not looked at.
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit

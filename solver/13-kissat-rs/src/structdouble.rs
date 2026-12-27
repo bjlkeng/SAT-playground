@@ -168,6 +168,64 @@ const NONE: u32 = u32::MAX;
 pub const UNITS_PER_TICK: u64 = 8;
 /// Work between two looks at the stop flag, in units.
 const STEP: u64 = 4096;
+
+/// The clock's model of the cache (bead SAT-playground-d96.123.7; option
+/// `structdoublemiss`: units for a miss of the model, 0 by default: no
+/// model and no charge). A unit of the reading takes 3 to 8 ns where the
+/// tables it looks at stay in the caches, and up to 66 ns where a literal's
+/// neighbours in the implication graph lie far apart in the tables (the
+/// shuffled numberings of valves-gates, shuffling-2 and sokoban, and the
+/// unrolled circuits of bmc_QICE and string_compare). A direct-mapped cache
+/// of 2^15 lines of 64 bytes over the tables loading and probing look at
+/// most explains the difference: with 8 units for a miss a charged unit of
+/// the whole pass takes 2.2 to 7.8 ns on every formula of the measurement
+/// where misses make the cost (and up to 12.8 ns on three of another kind,
+/// whose time is elsewhere), where it took 3.1 to 46 ns before (66 formulas,
+/// log/charge-2026-12-26: the plain trace t?.tsv, the full model s0.tsv,
+/// fit4.py). The model goes by table and entry, never by address, so a run
+/// counts the same misses every time. It keeps every 32nd set alone (8 KiB
+/// of tags), and a miss there stands for 32. The misses are paid on the
+/// clock alone: the tool's limit counts the tool's units as the tool does.
+/// They are paid before the accesses they stand for, as all of the pass's
+/// work is: the model sees an access first (a clause's counts by literal,
+/// a literal's value and mark in a list walked, the start and first line of
+/// a list), the miss is paid, and only then is the access made; a charge
+/// the limit does not cover ends the pass before it.
+const CACHE_BITS: u32 = 15;
+const CACHE_SAMPLE: u32 = 5;
+const CACHE_TAGS: usize = 1 << (CACHE_BITS - CACHE_SAMPLE);
+
+/// A direct-mapped cache of `1 << CACHE_BITS` lines, every
+/// `1 << CACHE_SAMPLE`-th set kept (above).
+struct Cache {
+    tags: [u64; CACHE_TAGS],
+    /// misses in the kept sets not paid yet
+    pending: u64,
+}
+
+impl Cache {
+    fn new() -> Cache {
+        Cache { tags: [u64::MAX; CACHE_TAGS], pending: 0 }
+    }
+
+    /// Entry `index` of table `table`, `1 << shift` entries to a line of 64
+    /// bytes. Tables are told apart by their number, which also places
+    /// their lines in the sets.
+    #[inline(always)]
+    fn touch(&mut self, table: u64, index: u64, shift: u32) {
+        let line = index >> shift;
+        let set = line.wrapping_add(table.wrapping_mul(0x5bd1_e995)) & ((1 << CACHE_BITS) - 1);
+        if set & ((1 << CACHE_SAMPLE) - 1) != 0 {
+            return;
+        }
+        let tag = (table << 40) | line;
+        let slot = &mut self.tags[(set >> CACHE_SAMPLE) as usize];
+        if *slot != tag {
+            *slot = tag;
+            self.pending += 1;
+        }
+    }
+}
 /// Units for a term of the proof written (a literal, an id or an operator,
 /// formatted and written). Measured with the units of the reading: at 24 a
 /// unit of the hand-over took 2.9 ns where a unit of the reading took 5.8
@@ -230,6 +288,10 @@ pub(crate) struct Clock<'a> {
     pub(crate) units: u64,
     next: u64,
     pub(crate) over: Option<Why>,
+    /// Units for a miss of the model of the cache (0: no model), and the
+    /// misses paid (in the kept sets).
+    pub(crate) miss: u64,
+    pub(crate) misses: u64,
     /// The step that runs, and the one the pass ended in.
     step: &'static str,
     pub(crate) at: &'static str,
@@ -247,7 +309,7 @@ impl<'a> Clock<'a> {
     pub(crate) fn new(ticks: &'a mut u64, stop: &'a AtomicBool, short: &'a dyn Fn() -> bool, budget: u64) -> Clock<'a> {
         let base = *ticks;
         let room = budget.saturating_sub(base).saturating_mul(UNITS_PER_TICK);
-        Clock { ticks, stop, short, base, room, units: 0, next: STEP.min(room.saturating_add(1)), over: None, step: "start", at: "", #[cfg(test)] trip_at: 0, #[cfg(test)] polls: 0, #[cfg(test)] trace: Vec::new() }
+        Clock { ticks, stop, short, base, room, units: 0, next: STEP.min(room.saturating_add(1)), over: None, miss: 0, misses: 0, step: "start", at: "", #[cfg(test)] trip_at: 0, #[cfg(test)] polls: 0, #[cfg(test)] trace: Vec::new() }
     }
 
     /// In tests: count the looks at the stop flag, and put it up at the
@@ -307,6 +369,20 @@ impl<'a> Clock<'a> {
         self.units = w;
         *self.ticks = self.base.saturating_add(w / UNITS_PER_TICK);
         self.next = w.saturating_add(STEP).min(self.room.saturating_add(1));
+        Ok(())
+    }
+
+    /// Pay for the misses the model counted since the last call, before the
+    /// accesses they stand for are made: a charge the limit does not cover
+    /// is refused whole, and the pass ends before that work.
+    #[inline]
+    fn pay_misses(&mut self, cache: &mut Cache) -> Result<(), End> {
+        let m = std::mem::take(&mut cache.pending);
+        if m == 0 {
+            return Ok(());
+        }
+        self.pay((m << CACHE_SAMPLE).saturating_mul(self.miss))?;
+        self.misses += m;
         Ok(())
     }
 
@@ -1040,6 +1116,9 @@ fn load<'c, 'a>(lits: &[i32], nv: usize, clock: &'c mut Clock<'a>, meter: Meter)
     let mut longest = 0usize;
     let mut too_large = false;
     let mut from = 0usize;
+    // the model of the cache (CACHE_BITS) sees the counts by literal
+    let model = clock.miss > 0;
+    let mut cache = Cache::new();
     for i in 0..lits.len() {
         if lits[i] != 0 {
             continue;
@@ -1062,6 +1141,12 @@ fn load<'c, 'a>(lits: &[i32], nv: usize, clock: &'c mut Clock<'a>, meter: Meter)
                 if tool_store + len + 1 >= STORE_LIMIT {
                     too_large = true;
                     break;
+                }
+                if model {
+                    for &x in cur.iter() {
+                        cache.touch(1, x as u64, 4);
+                    }
+                    clock.pay_misses(&mut cache)?;
                 }
                 tool_store += len + 1;
                 for &x in cur.iter() {
@@ -1286,6 +1371,8 @@ pub struct Res {
     /// the pass's units and its ticks
     pub units: u64,
     pub ticks: u64,
+    /// the misses of the model of the cache (with `structdoublemiss` only)
+    pub misses: Option<u64>,
     /// the step at which the solver's tick limit, the stop flag or a
     /// refusal of memory ended the pass (empty when it ran to its end)
     pub at: &'static str,
@@ -1397,6 +1484,7 @@ impl Res {
         add("proof_terms", w(self.proof_terms));
         add("units", Some(self.units.to_string()));
         add("ticks", Some(self.ticks.to_string()));
+        add("misses", w(self.misses));
         add("at", (!self.at.is_empty()).then(|| self.at.to_string()));
         add("read_units", w(self.read_units));
         add("read_ms", self.read_ms.map(|v| v.to_string()));
@@ -1536,11 +1624,33 @@ fn reduced_pairs(p: &mut Prop, first: bool, open: &mut Vec<Lit>) -> Result<Csr, 
     Ok(Csr { start, list })
 }
 
+/// One literal o of a list that probe_big::<true> walks: the model sees
+/// its value and, when it is open, its mark, each paid before it is read.
+#[inline(always)]
+fn walk_modelled(clock: &mut Clock, val: &[i8], cache: &mut Cache, seen: &mut Marks, out: &mut Table<Lit>, o: Lit) -> Result<(), End> {
+    cache.touch(3, o as u64, 6);
+    clock.pay_misses(cache)?;
+    if val[o as usize] == 0 {
+        cache.touch(2, o as u64, 4);
+        clock.pay_misses(cache)?;
+        // (out has room for every literal: it never grows)
+        if !seen.on(o) {
+            seen.set(o);
+            out.push(o);
+        }
+    }
+    Ok(())
+}
+
 /// Breadth-first search from x in the binary implication graph at the
 /// root, one generation at a time. The literals reached are left in `out`,
 /// x first. Returns (x reaches a literal and its negation, cost). The cost
 /// is paid as the literals are reached, before their lists are looked at.
-fn probe_big(p: &mut Prop, extra: &Csr, x: Lit, seen: &mut Marks, out: &mut Table<Lit>) -> Result<(bool, u64), End> {
+/// With `MODEL` the model of the cache sees the value of every literal in
+/// a list walked, the mark of every open one, and the start and first line
+/// of the list of every literal reached; each miss is paid on the clock
+/// before the access it stands for is made (not in the cost).
+fn probe_big<const MODEL: bool>(p: &mut Prop, extra: &Csr, x: Lit, seen: &mut Marks, out: &mut Table<Lit>, cache: &mut Cache) -> Result<(bool, u64), End> {
     out.clear();
     seen.next(p.clock)?;
     seen.set(x);
@@ -1554,19 +1664,40 @@ fn probe_big(p: &mut Prop, extra: &Csr, x: Lit, seen: &mut Marks, out: &mut Tabl
         let to = out.len();
         for i in from..to {
             let u = out[i];
-            // (out has room for every literal: it never grows)
-            p.adj(extra, u, |v| {
-                if !seen.on(v) {
-                    seen.set(v);
-                    out.push(v);
+            if MODEL {
+                // Prop::adj's walk, every access the model sees paid
+                // before it is made: the two-literal clauses, then the
+                // pairs read from longer clauses
+                let fl = (u ^ 1) as usize;
+                for k in p.bstart[fl] as usize..p.bstart[fl + 1] as usize {
+                    walk_modelled(p.clock, &p.val, cache, seen, out, p.blist[k])?;
                 }
-            });
+                for &o in extra.of(u) {
+                    walk_modelled(p.clock, &p.val, cache, seen, out, o)?;
+                }
+            } else {
+                // (out has room for every literal: it never grows)
+                p.adj(extra, u, |v| {
+                    if !seen.on(v) {
+                        seen.set(v);
+                        out.push(v);
+                    }
+                });
+            }
         }
         if out.len() == to {
             break;
         }
         for i in to..out.len() {
             let v = out[i];
+            if MODEL {
+                // the start of v's list, then its first line, each paid
+                // before it is read
+                cache.touch(4, (v ^ 1) as u64, 4);
+                p.clock.pay_misses(cache)?;
+                cache.touch(5, p.bstart[(v ^ 1) as usize] as u64, 4);
+                p.clock.pay_misses(cache)?;
+            }
             let c = p.adj_cost(extra, v);
             p.clock.pay(c)?;
             cost += c;
@@ -1579,6 +1710,7 @@ fn probe_big(p: &mut Prop, extra: &Csr, x: Lit, seen: &mut Marks, out: &mut Tabl
         }
         from = to;
     }
+    debug_assert!(cache.pending == 0);
     Ok((conflict, cost))
 }
 
@@ -1634,13 +1766,19 @@ fn exclusions(p: &mut Prop, res: &mut Res, failed_out: &mut Vec<Lit>, open: &mut
     let mut imp_start: Table<u32> = filled(p.clock, n + 1, 0u32)?;
     let mut failed: Table<Lit> = Table::new();
     p.clock.pay(n as u64)?;
+    let model = p.clock.miss > 0;
+    let mut cache = Cache::new();
     for x in 2..n {
         imp_start[x] = imp.len() as u32;
         if !mem[x] || p.val[x] != 0 {
             continue;
         }
         probes += 1;
-        let (conflict, cost) = probe_big(p, &extra, x as Lit, &mut seen, &mut out)?;
+        let (conflict, cost) = if model {
+            probe_big::<true>(p, &extra, x as Lit, &mut seen, &mut out, &mut cache)?
+        } else {
+            probe_big::<false>(p, &extra, x as Lit, &mut seen, &mut out, &mut cache)?
+        };
         max_probe = max_probe.max(cost);
         if p.charge_paid(cost) {
             res.limit("probing");
@@ -3684,9 +3822,12 @@ const DUMP: &str = "SAT_STRUCTDOUBLE_DUMP";
 /// The pass on the formula in `lits` (the stage's buffer) with `vars`
 /// variables, up to the tick count `budget`. Returns the counts; what it
 /// derived is in `derived`.
-pub fn run(lits: &[i32], vars: i32, derived: &mut Derived, budget: u64, ticks: &mut u64, stop: &AtomicBool, short: &dyn Fn() -> bool) -> Res {
+/// `miss`: units for a miss of the model of the cache (`structdoublemiss`;
+/// 0: no model).
+pub fn run(lits: &[i32], vars: i32, derived: &mut Derived, budget: u64, miss: u64, ticks: &mut u64, stop: &AtomicBool, short: &dyn Fn() -> bool) -> Res {
     let mut res = Res::default();
     let mut ck = Clock::new(ticks, stop, short, budget);
+    ck.miss = miss;
     let started = std::time::Instant::now(); // for the report alone
     let outcome = (|res: &mut Res| -> Result<(), End> {
         let found = read(lits, vars, &mut ck, res, TOOL);
@@ -3730,6 +3871,7 @@ pub fn run(lits: &[i32], vars: i32, derived: &mut Derived, budget: u64, ticks: &
     }
     res.units = ck.units;
     res.ticks = ck.units / UNITS_PER_TICK;
+    res.misses = (ck.miss > 0).then(|| ck.misses << CACHE_SAMPLE);
     res
 }
 
@@ -3777,12 +3919,17 @@ mod tests {
     /// The pass as the stage runs it, the solver's clock at 0 and its limit
     /// at `budget` ticks.
     fn pass(clauses: &[Vec<i32>], vars: i32, budget: u64, proof: Option<Writer>) -> (Res, Derived, u64) {
+        pass_with(clauses, vars, budget, 0, proof)
+    }
+
+    /// The same, `miss` units for a miss of the model of the cache.
+    fn pass_with(clauses: &[Vec<i32>], vars: i32, budget: u64, miss: u64, proof: Option<Writer>) -> (Res, Derived, u64) {
         let (lits, _) = buffer(clauses);
         let mut derived = nothing_derived(proof, vars);
         let stop = AtomicBool::new(false);
         let short = || false;
         let mut ticks = 0u64;
-        let res = run(&lits, vars, &mut derived, budget, &mut ticks, &stop, &short);
+        let res = run(&lits, vars, &mut derived, budget, miss, &mut ticks, &stop, &short);
         (res, derived, ticks)
     }
 
@@ -4018,14 +4165,113 @@ mod tests {
             }
         }
         cases.push(((n * d) as i32, rb));
-        for (k, (nv, cls)) in cases.iter().enumerate() {
-            let (first, d0, t0) = pass(cls, *nv, 1 << 40, None);
-            for _ in 0..4 {
-                let (again, d, t) = pass(cls, *nv, 1 << 40, None);
-                assert_eq!((again.units, again.read_units, t), (first.units, first.read_units, t0), "case {}", k);
-                assert_eq!(handed(&d), handed(&d0), "case {}", k);
+        for miss in [0u64, 8] {
+            for (k, (nv, cls)) in cases.iter().enumerate() {
+                let (first, d0, t0) = pass_with(cls, *nv, 1 << 40, miss, None);
+                for _ in 0..4 {
+                    let (again, d, t) = pass_with(cls, *nv, 1 << 40, miss, None);
+                    assert_eq!((again.units, again.read_units, again.misses, t), (first.units, first.read_units, first.misses, t0), "case {} miss {}", k, miss);
+                    assert_eq!(handed(&d), handed(&d0), "case {} miss {}", k, miss);
+                }
             }
         }
+    }
+
+    /// Formulas whose tables span many lines of the model of the cache: the
+    /// sweep's grid numbered from 1,000,000 up, and that grid with its
+    /// variables scattered over 2,000,000 numbers.
+    fn scattered_cases() -> Vec<(&'static str, i32, Vec<Vec<i32>>)> {
+        let mut cases = Vec::new();
+        let (nv, g) = grid(6, 8, true);
+        let far: Vec<Vec<i32>> = g.iter().map(|c| c.iter().map(|&l| l.signum() * (l.abs() + 1_000_000)).collect()).collect();
+        cases.push(("far", nv + 1_000_000, far));
+        let spread = |x: i32| (x as i64 * 40_009 % 2_000_003) as i32 + 1;
+        let scattered: Vec<Vec<i32>> = g.iter().map(|c| c.iter().map(|&l| l.signum() * spread(l.abs())).collect()).collect();
+        cases.push(("scattered", 2_000_004, scattered));
+        let (wv, w, _) = weighing_toy(8, 0);
+        let wide: Vec<Vec<i32>> = w.iter().map(|c| c.iter().map(|&l| l.signum() * spread(l.abs())).collect()).collect();
+        cases.push(("weighing scattered", 2_000_004 + wv, wide));
+        cases
+    }
+
+    #[test]
+    fn the_model_of_the_cache_charges_the_clock_alone() {
+        // the same result with the model as without it, the tool's work the
+        // same, and the clock higher by the misses' units exactly
+        let mut cases = scattered_cases();
+        cases.extend(sweep_cases());
+        let mut seen_misses = 0;
+        for (what, nv, cls) in cases {
+            let (r0, d0, t0) = pass_with(&cls, nv, u64::MAX, 0, None);
+            assert_eq!(r0.misses, None, "{}", what);
+            assert!(!r0.line().contains(" misses="), "{}", what);
+            let (r8, d8, t8) = pass_with(&cls, nv, u64::MAX, 8, None);
+            let m = r8.misses.unwrap();
+            assert!(r8.line().contains(&format!(" misses={} ", m)), "{}: {}", what, r8.line());
+            assert_eq!((r8.status, r8.outcome, r8.handed, r8.work, r8.budget), (r0.status, r0.outcome, r0.handed, r0.work, r0.budget), "{}", what);
+            assert_eq!(handed(&d8), handed(&d0), "{}", what);
+            assert_eq!(r8.units, r0.units + 8 * m, "{}", what);
+            assert_eq!((t0, t8), (r0.ticks, r8.ticks), "{}", what);
+            // a charge of 16 units a miss counts the same misses
+            let (r16, _, _) = pass_with(&cls, nv, u64::MAX, 16, None);
+            assert_eq!((r16.misses, r16.units), (Some(m), r0.units + 16 * m), "{}", what);
+            if m > 0 {
+                seen_misses += 1;
+            }
+        }
+        assert!(seen_misses >= 3, "only {} cases with misses", seen_misses);
+    }
+
+    #[test]
+    fn the_model_of_the_cache_makes_the_limit_cut_sooner() {
+        // where the misses are many, the limit that the whole pass fits in
+        // without the model cuts it with the model: the work counted is
+        // the time it takes
+        let mut cut = 0;
+        for (what, nv, cls) in scattered_cases() {
+            let (r0, _, _) = pass_with(&cls, nv, u64::MAX, 0, None);
+            let (r8, _, _) = pass_with(&cls, nv, u64::MAX, 8, None);
+            assert!(r8.misses.unwrap() > 0, "{}: no miss", what);
+            if r8.ticks > r0.ticks + 1 {
+                let (r, d, t) = pass_with(&cls, nv, r0.ticks + 1, 8, None);
+                assert_eq!((r.status, r.place, r.outcome), ("limit", "ticks", "nothing"), "{}: {}", what, r.line());
+                assert!(d.clauses.is_empty() && !d.refuted && d.last_var == nv, "{}", what);
+                assert!(t <= r0.ticks + 1, "{}", what);
+                cut += 1;
+            }
+        }
+        assert!(cut >= 2, "the model made the pass longer on {} cases only", cut);
+    }
+
+    #[test]
+    fn the_kept_sets_count_what_the_whole_model_counts() {
+        // every 32nd set of the model against every set (a model of the
+        // same size without the sampling), on a long run of scattered
+        // accesses: the estimate is within a tenth
+        let mut kept = Cache::new();
+        let mut whole: Vec<u64> = vec![u64::MAX; 1 << CACHE_BITS];
+        let mut whole_misses = 0u64;
+        let mut rng = Rng(0x2545_f491_4f6c_dd1d);
+        let mut kept_misses = 0u64;
+        for i in 0..2_000_000u64 {
+            // a mix of a local walk and far jumps over five tables
+            let table = 1 + (i % 5);
+            let index = if i % 3 == 0 { rng.below(4_000_000) as u64 } else { (i * 7) % 500_000 };
+            let shift = if table == 3 { 6 } else { 4 };
+            kept.touch(table, index, shift);
+            kept_misses += std::mem::take(&mut kept.pending);
+            let line = index >> shift;
+            let set = (line.wrapping_add(table.wrapping_mul(0x5bd1_e995)) & ((1 << CACHE_BITS) - 1)) as usize;
+            let tag = (table << 40) | line;
+            if whole[set] != tag {
+                whole[set] = tag;
+                whole_misses += 1;
+            }
+        }
+        let estimate = kept_misses << CACHE_SAMPLE;
+        assert!(whole_misses > 100_000, "{}", whole_misses);
+        let err = (estimate as f64 - whole_misses as f64).abs() / whole_misses as f64;
+        assert!(err < 0.1, "kept sets {} against {} for the whole model", estimate, whole_misses);
     }
 
     #[test]
@@ -4279,7 +4525,7 @@ mod tests {
         let stop = AtomicBool::new(false);
         let short = || false;
         let mut ticks = 0u64;
-        let res = run(&lits, nv, &mut derived, u64::MAX, &mut ticks, &stop, &short);
+        let res = run(&lits, nv, &mut derived, u64::MAX, 0, &mut ticks, &stop, &short);
         assert_eq!(res.outcome, "handed", "{}", res.line());
         let fresh: Vec<i32> = derived.clauses.iter().flatten().map(|l| l.abs()).filter(|&x| x > nv).collect();
         assert!(fresh.iter().all(|&x| x > 500), "a fresh variable at or below 500");
@@ -4317,6 +4563,16 @@ mod tests {
 
     #[test]
     fn the_solver_s_limit_cuts_the_pass_anywhere() {
+        sweep_the_limit(0);
+    }
+
+    #[test]
+    fn the_solver_s_limit_cuts_the_pass_anywhere_with_the_model_of_the_cache() {
+        sweep_the_limit(8);
+    }
+
+    fn sweep_the_limit(miss: u64) {
+        let pass = |cls: &[Vec<i32>], nv: i32, budget: u64, proof: Option<Writer>| pass_with(cls, nv, budget, miss, proof);
         for (what, nv, cls) in sweep_cases() {
             let (whole, wd, wt) = pass(&cls, nv, u64::MAX, None);
             assert_eq!(wt, whole.ticks, "{}", what);
@@ -4361,7 +4617,7 @@ mod tests {
         for (budget, cut) in [(5_000 + whole.ticks + 1, false), (5_000 + whole.ticks / 2, true), (5_000, true), (10, true)] {
             let mut derived = nothing_derived(None, nv);
             let mut ticks = 5_000u64;
-            let res = run(&lits, nv, &mut derived, budget, &mut ticks, &stop, &short);
+            let res = run(&lits, nv, &mut derived, budget, 0, &mut ticks, &stop, &short);
             assert_eq!(res.status == "limit", cut, "a clock at 5,000 and a stop at {}: {}", budget, res.line());
             assert_eq!(ticks, 5_000 + res.ticks);
             assert!(ticks <= budget.max(5_000));
@@ -4377,7 +4633,7 @@ mod tests {
                 let stop = AtomicBool::new(true);
                 let mut ticks = 0u64;
                 let short = move || memory;
-                let res = run(&lits, nv, &mut derived, u64::MAX, &mut ticks, &stop, &short);
+                let res = run(&lits, nv, &mut derived, u64::MAX, 0, &mut ticks, &stop, &short);
                 assert_eq!((res.status, res.outcome), (want, "nothing"), "{}", what);
                 assert!(!derived.refuted && derived.clauses.is_empty() && derived.last_var == nv);
                 assert!(res.units <= 2 * STEP, "{}: ended {} units after the flag went up", what, res.units);

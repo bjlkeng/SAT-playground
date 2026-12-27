@@ -1679,7 +1679,8 @@ fn double(solver: &mut Solver, lits: &[i32], derived: &mut Derived, stop_ref: &s
     let own = cap((solver.options.structdoubleticks as u64).saturating_mul(1000), solver);
     let guard = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
     let vars = solver.structure.max_var;
-    let res = crate::structdouble::run(lits, vars, derived, own, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
+    let miss = solver.options.structdoublemiss as u64;
+    let res = crate::structdouble::run(lits, vars, derived, own, miss, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
     drop(guard);
     println!("{}", res.line());
 }

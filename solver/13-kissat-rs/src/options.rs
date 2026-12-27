@@ -626,6 +626,15 @@ kissat_options! {
     // is what ends a reading there.
     (structdouble, 1, 0, 1, "structure pass: the double-counting identity of two splits into at-most-one constraints"),
     (structdoubleclauses, 50_000_000, 0, i32::MAX, "structure pass: double-counting clause limit"),
+    // Not in kissat (bead SAT-playground-d96.123.7): units the pass's clock
+    // charges for a miss of its model of the cache (a direct-mapped cache
+    // of 2^15 lines over the tables that loading and probing look at most,
+    // src/structdouble.rs, CACHE_BITS), on the clock alone. 0, the default:
+    // no model and no charge, the pass as before. With 8 a charged unit of
+    // the pass takes at most 13.8 ns on the 188 formulas where it ran half a
+    // second or more, where a unit took up to 61.3 ns without the model
+    // (log/charge-2026-12-26, miss/read2.py).
+    (structdoublemiss, 0, 0, 1_000_000, "structure pass: double-counting units a miss of its model of the cache (0: none)"),
     (structdoubleticks, 300_000, 0, i32::MAX, "structure pass: double-counting work limit (K)"),
     // the Karatsuba step behind the arithmetic pass (bead skz.28; see
     // structarithunfuse; on by default since 2026-12-04)
@@ -1434,7 +1443,8 @@ mod tests {
         // freewalkrelticks (2026-12-24, bead d96.121)
         // structdouble, structdoubleclauses, structdoubleticks (2026-12-25,
         // bead d96.123.1)
-        assert_eq!(OPTION_TABLE.len(), 158 + 155);
+        // structdoublemiss (2026-12-26, bead d96.123.7)
+        assert_eq!(OPTION_TABLE.len(), 158 + 156);
     }
 
     #[test]
@@ -1474,7 +1484,7 @@ mod tests {
         // models this pass reaches by a reading of the clauses alone, stays
         // off
         let options = Options::default();
-        assert_eq!((options.structdouble, options.structdoubleclauses, options.structdoubleticks), (1, 50_000_000, 300_000));
+        assert_eq!((options.structdouble, options.structdoubleclauses, options.structdoubleticks, options.structdoublemiss), (1, 50_000_000, 300_000, 0));
         assert_eq!(options.structweigh, 0);
     }
 

@@ -868,7 +868,8 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   helper solver's list, and the tests of other steps on small formulas are
   read again (the pass answers before the search).
 - **The double-counting pass (`src/structdouble.rs`; `structdouble`,
-  `structdoubleticks`, `structdoubleclauses`; on by default since 2026-12-26,
+  `structdoubleticks`, `structdoubleclauses`, `structdoublemiss` (off);
+  on by default since 2026-12-26,
   bead `SAT-playground-d96.123.10`; built in bead
   `SAT-playground-d96.123.1`; README, "The double-counting pass").** BINDING
   for any edit of the pass and of its paths in `src/structure.rs`. (1) *Where
@@ -940,6 +941,24 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   that order decides when another table grows, the work count moved by a few
   units (`the_same_formula_costs_the_same_in_every_run`). **A new map of the
   pass takes `Fixed`.**
+  With `structdoublemiss` above 0 (bead `SAT-playground-d96.123.7`, off by
+  default) the clock also pays the misses of a model of the cache (`Cache`, a
+  direct-mapped cache by table and entry, never by address, one set in 32
+  kept), on the clock alone: the tool's units and its budget never see them,
+  so the limit of the tool cuts the same formulas with the model and without
+  it. Each miss is paid before the access it stands for: the model sees the
+  access (a clause's counts by literal, the value and the mark of a literal
+  in a list walked, the start and first line of a reached literal's list),
+  the miss is paid, and only then is the access made, entry by entry
+  (`walk_modelled`); the index of a touch comes from a table the model does
+  not see or from an access already paid for. A charge the limit does not
+  cover ends the pass before that access (review rounds 1 and 2: paid after
+  a clause or a generation, and then a first walk that read the values
+  before paying for them). At 0 nothing is touched or paid, and probing runs
+  `probe_big::<false>`.
+  **A new table that loading or probing reads entry by entry gets a touch in
+  the model, or the fit is measured again** (`log/charge-2026-12-26`,
+  `fit4.py` and `miss/read.py`).
   (6) *Memory.* Every table through `made`, `filled` or `grow`, which ask the
   memory guard; a list that grows with what the pass finds through
   `room::try_make_room`; the clauses for the search asked for (`HAND_CLAUSE` a
