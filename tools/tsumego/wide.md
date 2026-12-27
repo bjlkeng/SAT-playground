@@ -143,8 +143,8 @@ the [separate manifest](wide.tsv) have full measured sizes.
 
 ## Reproduce
 
-Run from the repository root with one available CPU. Without `--wide`,
-the generator still uses the original twenty files. The four extra
+Run from the repository root with one available CPU. By default,
+the generator uses the original twenty files. The four extra
 files need about 14.4 GB uncompressed. The last command includes the
 exhaustive 19×19 defense check.
 

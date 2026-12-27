@@ -65,19 +65,40 @@ def build(directory, row, check_only):
         path.hardlink_to(candidate)
 
 
+def read_rows(filename):
+    with (HERE / filename).open() as stream:
+        return list(csv.DictReader(stream, delimiter='\t'))
+
+
+def selection(name):
+    if name != 'timeouts':
+        return read_rows(name + '.tsv')
+    # The wider timings also contain six completed runs from the first set.
+    rows = []
+    for group in ('wide', 'hard'):
+        timed_out = {r['file'] for r in read_rows(group + '-times.tsv')
+                     if r['result'] == 'timeout'}
+        rows.extend(r for r in read_rows(group + '.tsv') if r['file'] in timed_out)
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
     parser.add_argument('--check-only', action='store_true',
                         help='verify existing plain CNFs without generating missing files')
-    parser.add_argument('--wide', action='store_true',
-                        help='use the separate larger boards in wide.tsv')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--wide', dest='group', action='store_const', const='wide',
+                       help='use the separate larger boards in wide.tsv')
+    group.add_argument('--hard', dest='group', action='store_const', const='hard',
+                       help='use the ten additional hard cases in hard.tsv')
+    group.add_argument('--timeouts', dest='group', action='store_const', const='timeouts',
+                       help='select solver 13 timeouts from the wide and hard sets')
+    parser.set_defaults(group='suite')
     parser.add_argument('--only', metavar='FILE', action='append',
                         help='select a filename from the manifest, repeatable')
     args = parser.parse_args()
-    manifest = 'wide.tsv' if args.wide else 'suite.tsv'
-    with (HERE / manifest).open() as stream:
-        rows = list(csv.DictReader(stream, delimiter='\t'))
+    rows = selection(args.group)
     if args.only:
         unknown = set(args.only) - {r['file'] for r in rows}
         if unknown:

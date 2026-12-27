@@ -25,6 +25,9 @@ The [20-instance benchmark suite](suite.md) includes a reproducible
 generator, file hashes, checked answers and timings for both 7×7
 pilots on Kissat and solver 13. The [larger positions](wide.md) use a
 separate manifest. Two took 30 to 60 minutes on solver 13.
+[Ten more hard instances](hard.md) include six checked SAT cases and
+four solver 13 timeouts. Use `suite.py --hard` for those ten or `--timeouts`
+for the five timeouts across both later sets.
 
 The experiments compare MiniSat with direct Go search at
 [four and five](depth.md), [six to eight](deep.md) and

@@ -1,5 +1,4 @@
 """Compare DIMACS answers against direct Go search, including fixed setups."""
-import csv
 import itertools
 import random
 import subprocess
@@ -10,7 +9,7 @@ from pathlib import Path
 from check import Board
 from encode import Game
 from direct import cached_board, search
-from suite import HERE, OPTIONS, build
+from suite import HERE, OPTIONS, build, read_rows, selection
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from cnf_prop import Prop, satisfiable
@@ -106,40 +105,73 @@ def test_search():
     suite(compact=True, track_chain=True, reachable=True)
 
 
-def test_comb_defenses():
+def check_pairs(board, k, *, reuse=False):
     # With K+3 liberties, all K setup stones and Black's first move
     # must fill liberties or White can pass. Only two remain. No capture
     # was possible, so White's first move cannot violate simple ko.
+    stones, libs = board.group(board.setup([]), board.target)
+    assert 'X' not in board.diagram
+    assert len(stones) == sum(c in 'O@' for c in board.diagram)
+    assert len(libs) == k + 3 and all(board.diagram[i] == '?' for i in libs)
+    extensions = passes = other = 0
+    outside = [i for i, x in enumerate(board.setup([])) if x == '.' and i not in libs]
+    previous = []
+    for pair in itertools.combinations(sorted(libs), 2):
+        b = board.setup(libs - set(pair))
+        assert board.valid(b)
+        # A move away from the two liberties often works for many pairs.
+        # Only the order changes. Check the move again on the new position.
+        for j in [*previous, *pair, None, *outside]:
+            w = b if j is None else board.play(b, None, 'O', j)
+            if w is None or board.wins(w, 2, b):
+                continue
+            if j in pair:
+                extensions += 1
+            elif j is None:
+                passes += 1
+            else:
+                other += 1
+                if reuse and j in outside:
+                    outside.remove(j)
+                    previous.append(j)
+            break
+        else:
+            raise AssertionError((pair, 'no White defense'))
+    return extensions, passes, other
+
+
+def test_comb_defenses():
     cases = [(5, 8), (7, 22), (8, 28)]
     if '--comb19' in sys.argv:  # The 8,001 pairs take several minutes.
         cases.append((19, 124))
     for n, k in cases:
-        path = Path(__file__).with_name('boards')/f'comb{n}.txt'
+        path = HERE / 'boards' / f'comb{n}.txt'
         board = cached_board(path.read_text().splitlines())
-        stones, libs = board.group(board.setup([]), board.target)
-        assert len(stones) == sum(c in 'O@' for c in board.diagram)
-        assert len(libs) == k + 3 and all(board.diagram[i] == '?' for i in libs)
-        extensions = passes = other = 0
-        for pair in itertools.combinations(sorted(libs), 2):
-            b = board.setup(libs - set(pair))
-            assert board.valid(b)
-            replies = [*pair, None] + [j for j, x in enumerate(b)
-                                      if x == '.' and j not in pair]
-            for j in replies:
-                w = b if j is None else board.play(b, None, 'O', j)
-                if w is None or board.wins(w, 2, b):
-                    continue
-                if j in pair:
-                    extensions += 1
-                elif j is None:
-                    passes += 1
-                else:
-                    other += 1
-                break
-            else:
-                raise AssertionError((n, pair, 'no White defense'))
+        extensions, passes, other = check_pairs(board, k)
         print(f'{n}x{n} defenses by first success in order',
               f'extensions={extensions} passes={passes} elsewhere={other}')
+
+
+def check_hard_positions():
+    timings = {r['file']: r for r in read_rows('hard-times.tsv')}
+    for row in selection('hard'):
+        path = HERE / 'boards' / (row['board'] + '.txt')
+        board = cached_board(path.read_text().splitlines())
+        k, depth = int(row['budget']), int(row['moves'])
+        result = timings[row['file']]
+        if result['setup'] == '-':
+            assert result['result'] == 'timeout' and depth == 3
+            pairs = sum(check_pairs(board, k, reuse=True))
+            print(row['file'], 'White defends all', pairs, 'pairs')
+        else:
+            assert result['result'] == 'SAT'
+            stones = list(map(int, result['setup'].split(',')))
+            first = int(result['opening'])
+            assert len(set(stones)) == len(stones) <= k
+            assert all(0 <= i < len(board.diagram) for i in [*stones, first])
+            pos = board.setup(stones)
+            assert board.valid(pos) and board.wins(pos, depth, first=first)
+            print(row['file'], 'Black wins against every defense')
 
 
 def test_deeper():
@@ -231,13 +263,25 @@ def test_histories():
 
 
 def test_suite():
-    with (HERE / 'suite.tsv').open() as stream:
-        rows = list(csv.DictReader(stream, delimiter='\t'))
-    assert len(rows) == len({r['file'] for r in rows}) == 20
-    with (HERE / 'wide.tsv').open() as stream:
-        wide = list(csv.DictReader(stream, delimiter='\t'))
-    assert wide and all(r['encoding'] == 'tracked' for r in wide)
-    rows.extend(wide)
+    rows = selection('suite')
+    assert len(rows) == 20
+    wide = selection('wide')
+    hard = selection('hard')
+    assert len(wide) == 4 and len(hard) == 10
+    assert all(r['encoding'] == 'tracked' for r in wide + hard)
+    timings = read_rows('hard-times.tsv')
+    assert len(timings) == len(hard)
+    assert {r['file'] for r in timings} == {r['file'] for r in hard}
+    for r in timings:
+        assert r['result'] in ('SAT', 'timeout')
+        assert 1800 < float(r['elapsed_s'])
+        if r['result'] == 'timeout':
+            assert float(r['elapsed_s']) >= int(r['limit_s']) == 5000
+    wanted = {r['file'] for r in timings + read_rows('wide-times.tsv')
+              if r['result'] == 'timeout'}
+    assert len(wanted) == 5
+    assert {r['file'] for r in selection('timeouts')} == wanted
+    rows.extend(wide + hard)
     for key in ('file', 'sha256'):
         assert len({r[key] for r in rows}) == len(rows)
     for row in rows:
@@ -273,3 +317,5 @@ if __name__ == '__main__':
     test_deadlines()
     test_histories()
     test_suite()
+    if '--hard' in sys.argv:
+        check_hard_positions()
