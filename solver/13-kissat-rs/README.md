@@ -27603,11 +27603,15 @@ so read the work to the answer and the formulas that change sides, not the solve
   the first conflict, at 1.008 of the work: the tight sets' own work), and `battleship-13-13-unsat`
   is refuted in 974 conflicts against 8,935, at 0.79 of the work. `sgen3` needs more than 100,000
   conflicts in both arms.
-- *Option 2*, 317 formulas (311 run; the files of 6 were not found by the run's lookup): when this was written 178 of the 311
-  had run in both arms. Both arms answer 68 of them; option 2 alone answers 2, `sgen1` (as option 1)
-  and `PRP_30_37` (a model at 30.8 s; under a conflict limit and one seed, a model of that family is
-  no evidence); the default alone answers none; no contradiction, and every answer checked. The rest
-  of the run follows in a later commit.
+- *Option 2*, 317 formulas (311 run; the files of 6 were not found by the run's lookup): the default answers
+  118 and option 2 answers 121, no contradiction, every answer checked. Only with option 2: `sgen1`
+  (as option 1), `summle_X11112_steps6_I1-2-2-4-4-8-25-100` and the models of `PRP_30_37` and
+  `PRP_30_39`; only without it: a model of `PRP_30_35`. Under a conflict limit and at one seed, a
+  model coming or going is no evidence, least of all in a family whose models depend on the seed
+  (the `PRP` formulas in the stable-mode screen of 2026-12-07). Of the 117 formulas
+  both arms answer, 108 make the same number of conflicts, and the work is 1.004 of the default's
+  in the geometric mean (one formula a tenth or more better, `battleship-13-13-unsat`, and one a
+  tenth or more worse).
 
 **Measurement 3: option 1 on the clock.** Measurement 2 stops at 100,000 conflicts, and 17 of the
 26 formulas of the unnamed family were unanswered there in both arms, where the default finds their
@@ -27640,9 +27644,10 @@ count leaves no room, it fixes the structure of every model instead of refuting.
 narrow: 29 formulas of the three tracks get clauses. On the clock it gains `sgen3`, which no default
 run of ours had solved, at 3 of 3 seeds, takes `sgen1` from 3 to 21 minutes to one or two seconds and
 the battleship refutation from up to 2.3 s to 0.3 s, leaves the search of the 26 other formulas as it
-was, and costs 0.0067% of the default's tick PAR-2 sum where it finds nothing. Option 2 reaches far more: 317 formulas over 40 families get clauses, so it
-changes the search on all of them, and the run under a conflict limit cannot say whether that is a
-gain. It stays off until a run on the clock at fresh seeds says more.
+was, and costs 0.0067% of the default's tick PAR-2 sum where it finds nothing. Option 2 reaches far more: 317 formulas over 40 families get clauses. Under the
+conflict limit it is +4 -1, with three of those five models of one seed-sensitive family, and on
+108 of the 117 formulas both arms answer the search does not change. That cannot say whether it is
+a gain: it stays off until a run on the clock at fresh seeds says more.
 
 **Caveats.**
 - One seed for measurement 2, under a conflict limit; three seeds for measurements 1 and 3.

@@ -1785,7 +1785,7 @@ work is **solver 13** and the RL scheduler on top of it.
   system of the three relativized pigeonhole formulas of 2022 as a tight set (90, 95 and 105 rows;
   360,450 to 573,300 pairs), and they stay unsolved at 1,800 s (seed 0): the second step of their
   argument is bead `d96.126`. **Option 2** hands clauses on 317 formulas over 40 families:
-  at seed 0 and 100,000 conflicts, on the first 178 of the 311 run in both arms, it answers 70 against 68, no loss, no contradiction (the rest follows); it stays off until a run on the clock at fresh seeds. **The owner's answer: pending.** Rules: **when another agent has files staged in the
+  at seed 0 and 100,000 conflicts, on the 311 of them run, it answers 121 against 118 (+4 -1: `sgen1`, `summle_X11112`, two `PRP` models gained and one lost), no contradiction, and on 108 of the 117 both answer the search is the same; it stays off until a run on the clock at fresh seeds. **The owner's answer: pending** (bead `d96.52.1`). Rules: **when another agent has files staged in the
   main checkout, do not cherry-pick or merge there: integrate in a worktree of your own and copy the
   files by explicit paths**; **a same-search check on a base with a known jitter names, for every
   row that differs, the field that differs** (all 21 differing rows of the agent's build were the
