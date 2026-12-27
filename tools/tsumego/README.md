@@ -29,6 +29,9 @@ separate manifest. Two took 30 to 60 minutes on solver 13.
 four solver 13 timeouts. Use `suite.py --hard` for those ten or `--timeouts`
 for the five timeouts across both later sets.
 
+The [competition shortlist](shortlist.md) records the ten longest
+solver 13 runs that met both timing criteria across the three sets.
+
 The experiments compare MiniSat with direct Go search at
 [four and five](depth.md), [six to eight](deep.md) and
 [nine to fifteen Black moves](large.md). On [more open boards](open.md),
