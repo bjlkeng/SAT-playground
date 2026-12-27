@@ -27743,6 +27743,114 @@ The tracks of 2021 and 2022 and the 2026 holdout were not run with the new defau
 `SAT-playground-d96.52.2` runs option 0 against the new default on the formulas of 2022 where option
 1 hands clauses.
 
+## Two counting arguments checked by VeriPB (2026-12-27; beads `SAT-playground-d96.125`, `d96.126`; scripts, no solver code)
+
+**The question.** The report on the hard formulas of 2021 to 2025 (`plan/hard-patterns-2021-2025.md`)
+named two counting arguments that refute five formulas our default leaves unsolved at 1,800 s. No
+solver of the 2021 and 2022 competitions answered any of the five by 5,000 s. A script had checked
+the premises of both arguments against the input clauses; no proof checker had checked a derivation.
+Can a short cutting-planes proof of each be written from the input clauses alone, and do VeriPB and
+our proof gate accept it? (Cutting planes: derive linear inequalities over 0/1 variables by adding,
+multiplying by a positive integer, and dividing with rounding up.)
+
+**What was done, in order** (a delegated agent, GPT-6.3 Astra; then checked again by the orchestrator):
+
+1. A script (`proof.py`) reads a CNF and finds the argument's parts from the clauses, by sign and
+   shape: required rows (all-positive clauses), cliques (a two-literal clause "not both" for every
+   pair, so an at-most-one constraint), guards, and the four-literal clauses. It checks every premise
+   it uses, and writes no proof when one is missing. Clause i of the file is constraint i of the proof.
+2. It writes a VeriPB 3 proof with `pol` lines only (cutting-planes steps); after each one an `e` line
+   states the exact constraint it must give, so a wrong premise fails at its first use.
+3. VeriPB 3.0.2 checks each proof, then the gate (`tools/proof_gate.py`) on the original file.
+4. Controls: the 21 premises that the earlier census deleted (3 per php formula, 5 per rphp
+   formula). With the premise deleted the script refuses. With the clause weakened in place (one
+   fresh positive literal added, so no clause number moves) VeriPB rejects the unchanged proof at the
+   step that uses it. One renamed and shuffled copy of each formula is refuted again.
+5. The orchestrator ran the gate again on the five original files (ok on all five) and checked a
+   proof with one clause number changed (rejected).
+
+**The cancellation, on a toy of seven clauses.** Clauses: `(s ∨ t)`; `(¬s ∨ ¬b) (¬s ∨ a) (¬b ∨ a)`;
+`(¬t ∨ ¬a) (¬t ∨ b) (¬a ∨ b)`. Write 1 for true and `¬x = 1 − x`.
+
+| step | from | gives |
+|---|---|---|
+| 1 | `(s ∨ t)` | `s + t ≥ 1` |
+| 2 | `(¬s ∨ a) + (¬b ∨ a) + (¬s ∨ ¬b)` | `2a + 2¬s + 2¬b ≥ 3` |
+| 3 | divide by 2, round up | `a + ¬s + ¬b ≥ 2`, that is `s + b ≤ a` |
+| 4 | the same with `t, a, b` | `t + a ≤ b` |
+| 5 | add 3 and 4: `a` and `b` cancel | `s + t ≤ 0`; with step 1, `0 ≥ 1` |
+
+No literal propagates in this formula, and no clause learner sees step 3: it is a statement about a
+whole at-most-one constraint whose members all imply one clause. In general, for a clique G of m
+literals whose members all imply the clause R: the m implications plus m − 1 copies of G's
+at-most-one constraint, divided by m, give `ΣG ≤ ΣR`. In `php12e12` there are 12 such cliques of 12;
+added up, the 132 literals of the clauses R cancel against 132 of the 144 clique members, and what is
+left is the required row of 12 with a sum of at most 0. `php14e14` is the same with 14.
+
+**The activation, on a toy of eleven clauses.** Two pigeons, places A and B, one hole: rows
+`(x1A ∨ x1B) (x2A ∨ x2B)`; places `(¬x1A ∨ ¬x2A) (¬x1B ∨ ¬x2B)`; each member implies its place's
+guard, `(¬x1A ∨ gA) (¬x2A ∨ gA) (¬x1B ∨ gB) (¬x2B ∨ gB)`; each guard requires an output,
+`(¬gA ∨ yA) (¬gB ∨ yB)`; the hole `(¬gA ∨ ¬gB ∨ ¬yA ∨ ¬yB)`.
+
+| step | from | gives |
+|---|---|---|
+| 1 | the two rows | `x1A + x1B + x2A + x2B ≥ 2` |
+| 2 | step 1 plus place B's at-most-one | place A has `x1A + x2A ≥ 1`; likewise place B |
+| 3 | place A's members imply `gA`: add both, divide by 2 | the unit `gA`; likewise `gB` |
+| 4 | each unit and its guard's clause | `yA ≥ 1` and `yB ≥ 1` |
+| 5 | the hole's clause plus the two units | `¬yA + ¬yB ≥ 1` |
+| 6 | 4 and 5 | `0 ≥ 1` |
+
+The first system is a tight set (2 rows on 2 places; "A tight Hall set in the matching pass"
+above), so every place holds a true literal; that makes every guard true, and the guards turn the
+four-literal clauses into "not both" clauses of a second system with one place too few. In
+`rphp_p90_r90`: 90 rows on 90 places, 90 guard units, 356,445 pairs from four-literal clauses, and
+90 required outputs on 89 output places.
+
+**The result: VeriPB accepts all seven refutations and the gate accepts all five formulas.**
+
+| formula | lines | MB | written in | checked in | checker memory |
+|---|---:|---:|---:|---:|---:|
+| toy (cancellation) | 16 | 0.0004 | 0.001 s | 0.004 s | 8 MB |
+| `php12e12` (2021) | 276 | 0.019 | 0.006 s | 0.005 s | 11 MB |
+| `php14e14` (2021) | 376 | 0.029 | 0.009 s | 0.006 s | 11 MB |
+| toy (activation) | 35 | 0.0008 | 0.0005 s | 0.003 s | 9 MB |
+| `rphp_p90_r90` (2022) | 744,955 | 38.8 | 6.5 s | 1.8 s | 430 MB |
+| `rphp_p95_r95` (2022) | 875,165 | 46.2 | 7.5 s | 2.1 s | 502 MB |
+| `rphp_p105_r105` (2022) | 1,179,385 | 64.3 | 9.7 s | 2.9 s | 678 MB |
+
+"Written in" includes reading the compressed file. On the rphp formulas 96% of the proof is the
+pairs of step 5 (two lines each); checked apart, the part up to the pairs takes 1.5 to 2.4 s and
+the final bound 0.4 to 0.7 s.
+
+**What it means.** Both arguments are short in cutting planes and out of reach of our clause
+learning: the default made 23 to 48 million conflicts on the five without an answer. They bear on the
+first of the owner's two hypotheses about the unsolved formulas (a stronger theory is needed): here
+the theory is cardinality constraints read from the clauses, and the refutation is a sum of them.
+Compared with the tight-set step of the matching pass (on by default since 2026-12-27): on the rphp
+formulas that step finds the first system as one tight set and hands the 360,450 to 573,300 "not
+both" clauses inside its rows; the proof uses none of them. What it needs from the tight set is the
+other half of its consequence: one clause per place, "this place holds a true literal", which the
+step does not hand.
+
+**Caveats.**
+- These are proofs written by a script; the solver makes neither argument, and the five formulas
+  stay unsolved by it.
+- The census of 2026-12-26 that found the two shapes read only the hard and unsolved formulas of
+  2021 to 2025; how often each shape occurs elsewhere is not known.
+- The cancellation was found on two formulas of one family, the activation on three of another.
+- The five Mycielski formulas of the same report (a colour bound) are not checked.
+
+**The decision for the owner** (bead `SAT-playground-d96.134`): build them into the solver? The
+activation would extend the tight-set step: for a tight set, also hand one clause per place and the
+unit of a literal that every member of a place implies, then run the next round of the matching on
+the clauses those units shorten. The cancellation would be a reading of cliques whose members imply
+one clause. Both would sit in the matching pass's framework and do no work where the shape is not
+found. The first step of either is a census of the five tracks, with no solver code.
+
+Scripts and results: `log/item3-2026-12-27/` (`REPORT.md`, `proof.py`, `experiment.py`, `bound.py`,
+`audit.py`, `results.tsv`, `controls.tsv`; not in the repository).
+
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
 **The question.** Our steps before the search cost time also where they find

@@ -1824,7 +1824,16 @@ work is **solver 13** and the RL scheduler on top of it.
   (`Mycielski-10-hints-5` to `9`; the default refutes `Mycielski-11-hints-1` to `4` in 886 to
   1,037 s). 18 unsolved formulas had one entrant's answer within 120 s and seven or more within
   1,800 s (17 are models by GBD's label): fresh seeds come first (bead `d96.128`). Neither year has
-  had a stock-path run (bead `d96.133`).
+  had a stock-path run (bead `d96.133`). *The first two arguments checked* (2026-12-27; beads
+  `d96.125`, `d96.126`; the owner's "Ok do item 3 as per rec"; solver README, "Two counting
+  arguments checked by VeriPB"): refutations written by a script from the input clauses, cutting
+  planes only, pass VeriPB and the proof gate on all five formulas (276 and 376 lines on the two
+  php formulas, 0.7 to 1.2 million lines and 1.8 to 2.9 s of checking on the three rphp formulas),
+  and 21 controls with a damaged premise are rejected. The solver makes neither argument; whether
+  to build them (in the matching framework: hand one clause per column of a tight set and the
+  guard units it implies, then match again) is the owner's call (bead `d96.134`). On the rphp
+  formulas the proof uses none of the pairs the tight-set step hands. The Mycielski bound is not
+  checked.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode
