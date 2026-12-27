@@ -77,3 +77,8 @@ benchmarks/sat-comp-2024/*
 !benchmarks/sat-comp-2024/MANIFEST.txt
 # GBD metadata database (30 MB, downloaded by tools/fetch_prior_tracks.py)
 benchmarks/gbd/
+
+# Large Go benchmark release and the paper generated with it
+/output/go-tsumego-submission.zip
+/output/go-tsumego.sha256
+/output/pdf/go-tsumego.pdf
