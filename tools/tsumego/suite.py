@@ -71,6 +71,8 @@ def read_rows(filename):
 
 
 def selection(name):
+    if name == 'unsat':
+        return [r for r in read_rows('competition.tsv') if r['answer'] == 'UNSAT']
     if name != 'timeouts':
         return read_rows(name + '.tsv')
     # The wider timings also contain six completed runs from the first set.
@@ -94,6 +96,10 @@ def main():
                        help='use the ten additional hard cases in hard.tsv')
     group.add_argument('--timeouts', dest='group', action='store_const', const='timeouts',
                        help='select solver 13 timeouts from the wide and hard sets')
+    group.add_argument('--competition', dest='group', action='store_const', const='competition',
+                       help='use the balanced 20 in competition.tsv')
+    group.add_argument('--unsat', dest='group', action='store_const', const='unsat',
+                       help='use the ten proved UNSAT cases from the competition selection')
     parser.set_defaults(group='suite')
     parser.add_argument('--only', metavar='FILE', action='append',
                         help='select a filename from the manifest, repeatable')

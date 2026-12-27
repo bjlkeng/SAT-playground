@@ -262,6 +262,71 @@ def test_histories():
         print(total, 'queries with reachable histories agree with direct play')
 
 
+def test_core():
+    from check_core import extract
+
+    # The first, third and fourth clauses contradict each other. Variable
+    # 3 is renumbered once, even though it occurs in two separate ranges.
+    header = b'c example\np cnf 3 4\n'
+    first, skip, last = b'3 1 0\n', b'2 0\n', b'-3 0\n-1 0\n'
+    formula = header + first + skip + last
+    a, b, c, d = (len(header), len(header + first),
+                  len(header + first + skip), len(formula))
+    with tempfile.TemporaryDirectory() as tmp:
+        source, spans, core = (Path(tmp) / f for f in ('test.cnf', 'ranges', 'core.cnf'))
+        source.write_bytes(formula)
+        spans.write_text(f'{a} {b}\n{c} {d}\n')
+        assert extract(source, spans, core) == 3
+        assert core.read_text().split() == 'p cnf 2 3 1 2 0 -1 0 -2 0'.split()
+        # Dropping a literal, even just the minus sign, can create a false proof.
+        for invalid in ('', f'0 {b}', f'{c+1} {d}', f'{a} {b-1}',
+                        f'{a} {d+1}', f'{a} {b}\n{a} {b}'):
+            spans.write_text(invalid)
+            try:
+                extract(source, spans, core)
+            except ValueError:
+                continue
+            raise AssertionError(('accepted invalid ranges', invalid))
+
+
+def test_competition():
+    rows = selection('competition')
+    unsat = selection('unsat')
+    assert len(rows) == len({r['file'] for r in rows}) == 20
+    assert len(unsat) == 10 and all(r['answer'] == 'UNSAT' for r in unsat)
+    for row in unsat:
+        assert (HERE / 'cores' / Path(row['file']).with_suffix('.ranges')).is_file()
+    sat = [r for r in rows if r['answer'] == 'SAT']
+    assert len(sat) == 10
+    earlier = {r['file']: r for group in ('suite', 'wide', 'hard')
+               for r in selection(group)}
+    shortlist = (HERE / 'shortlist.md').read_text()
+    for row in sat:
+        assert row['file'] in earlier and row['file'] in shortlist
+    for row in rows:
+        if row['file'] in earlier:
+            assert row == dict(earlier[row['file']], answer=row['answer'])
+
+    times = read_rows('competition-times.tsv')
+    assert [r['file'] for r in times] == [r['file'] for r in rows]
+    assert sum(t['result'] != 'timeout' and float(t['elapsed_s']) <= 3600
+               for t in times) == 17
+    for row, t in zip(rows, times):
+        assert float(t['minisat_cutoff_s']) > 60
+        if row['answer'] == 'SAT':
+            assert t['result'] == 'SAT' and float(t['elapsed_s']) <= 3600
+        else:
+            assert t['result'] in ('UNSAT', 'timeout')
+            assert 0 < float(t['first_conflict_report_cpu_s']) < float(t['cpu_s']) - 1800
+            assert float(t['elapsed_s']) > 1800
+            assert float(t['minisat_elapsed_s']) >= float(t['minisat_cutoff_s'])
+            assert float(t['minisat_cpu_s']) > 60
+            assert 0 < int(t['core_clauses']) <= int(row['clauses'])
+            assert int(t['proof_bytes']) > 0
+            if t['result'] == 'timeout':
+                assert float(t['elapsed_s']) >= int(t['limit_s']) == 5000
+
+
 def test_suite():
     rows = selection('suite')
     assert len(rows) == 20
@@ -282,6 +347,8 @@ def test_suite():
     assert len(wanted) == 5
     assert {r['file'] for r in selection('timeouts')} == wanted
     rows.extend(wide + hard)
+    known = {r['file'] for r in rows}
+    rows.extend(r for r in selection('unsat') if r['file'] not in known)
     for key in ('file', 'sha256'):
         assert len({r[key] for r in rows}) == len(rows)
     for row in rows:
@@ -317,5 +384,7 @@ if __name__ == '__main__':
     test_deadlines()
     test_histories()
     test_suite()
+    test_competition()
+    test_core()
     if '--hard' in sys.argv:
         check_hard_positions()

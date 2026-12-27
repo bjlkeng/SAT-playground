@@ -31,6 +31,9 @@ for the five timeouts across both later sets.
 
 The [competition shortlist](shortlist.md) records the ten longest
 solver 13 runs that met both timing criteria across the three sets.
+The [balanced selection](unsat.md) pairs those ten SAT cases with ten
+proved UNSAT cases, including two solver 13 timeouts. Use
+`suite.py --competition` for all 20 or `--unsat` for the ten UNSAT files.
 
 The experiments compare MiniSat with direct Go search at
 [four and five](depth.md), [six to eight](deep.md) and

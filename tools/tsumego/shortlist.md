@@ -3,6 +3,8 @@
 On 2026-12-27, 26 of our 34 distinct CNFs met both local timing tests.
 These are the ten longest by solver 13 elapsed time. All ten have checked
 SAT models. Six took over 30 minutes.
+The [balanced selection](unsat.md) pairs these exact files with ten
+proved UNSAT instances.
 
 1. Use the [2026 benchmark rules](https://satcompetition.github.io/2026/benchmarks.html)
    for planning. Of 20 new instances, at least ten should take MiniSat

@@ -102,6 +102,10 @@ continuations, so it independently tests the setup and opening.
   seconds with about 6% of the proof read. We kept the proof locally
   and excluded this result from the ten.
 
+The [later UNSAT search](unsat.md) produced separate, checked proofs
+for that 7×7 and for the 17×17 timeout above. It kept the original
+timings and the original result of each full run.
+
 ## Limits
 
 We ran on logical CPU 35 of an Intel Xeon Gold 6154. Each solver 13
