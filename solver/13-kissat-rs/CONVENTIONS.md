@@ -933,7 +933,13 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   cover refused whole (`status=limit where=ticks`), the stop flag read every
   `STEP` units. The proof's writing run is paid before its first line (`WRITE`
   units a term); the counting run pays the same with a file and without one. A
-  limit sweep in the tests allows a cut at exactly `work=` ticks.
+  limit sweep in the tests allows a cut at exactly `work=` ticks. Every map of
+  the pass uses a fixed hasher (`Map`'s own, or `Fixed`, the standard hasher
+  with fixed keys; bead `SAT-playground-d96.123.11`): with the standard random
+  seed the order in which a map is visited changes from run to run, and where
+  that order decides when another table grows, the work count moved by a few
+  units (`the_same_formula_costs_the_same_in_every_run`). **A new map of the
+  pass takes `Fixed`.**
   (6) *Memory.* Every table through `made`, `filled` or `grow`, which ask the
   memory guard; a list that grows with what the pass finds through
   `room::try_make_room`; the clauses for the search asked for (`HAND_CLAUSE` a

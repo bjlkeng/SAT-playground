@@ -475,6 +475,14 @@ impl std::hash::Hasher for Pass {
 
 type Map = HashMap<u64, u32, std::hash::BuildHasherDefault<Pass>>;
 
+/// The hasher of the other maps of the reading (literals, pairs, sets): fixed
+/// keys, so that the order in which a map is visited, and with it where
+/// another map grows and what its growth is charged, is the same in every run.
+/// With the standard library's seed, drawn at random in every run, the pass's
+/// work differed by a few units from one run to the next (bead
+/// SAT-playground-d96.123.11).
+type Fixed = std::hash::BuildHasherDefault<std::collections::hash_map::DefaultHasher>;
+
 /// Sorted literal sets, each kept once, numbered in the order they came.
 struct Sets {
     arena: Table<u32>,
@@ -1963,8 +1971,8 @@ struct Taking {
     over: Table<u32>,
     over_stamp: Table<u32>,
     stamp: u32,
-    cnt: HashMap<Lit, (u32, u32)>,
-    pairs: HashMap<(u32, u32), u32>,
+    cnt: HashMap<Lit, (u32, u32), Fixed>,
+    pairs: HashMap<(u32, u32), u32, Fixed>,
 }
 
 /// One class of candidates that the order cannot tell apart: every one is
@@ -2188,9 +2196,9 @@ fn groups_and_components(p: &mut Prop, ex: &Csr, extra: &Csr, res: &mut Res, ope
     let mut in_k = Marks::new(p.clock, n)?;
     let mut hit = Marks::new(p.clock, n)?;
     let mut near = Marks::new(p.clock, n)?;
-    let mut votes: HashMap<Vec<Lit>, u64> = HashMap::new();
-    let mut hits: HashMap<Lit, Vec<Lit>> = HashMap::new();
-    let mut reach2: HashMap<Lit, Option<Vec<Lit>>> = HashMap::new();
+    let mut votes: HashMap<Vec<Lit>, u64, Fixed> = HashMap::default();
+    let mut hits: HashMap<Lit, Vec<Lit>, Fixed> = HashMap::default();
+    let mut reach2: HashMap<Lit, Option<Vec<Lit>>, Fixed> = HashMap::default();
     let mut d1: Table<Lit> = Table::new();
     let mut d2: Table<Lit> = Table::new();
     let mut kset: Table<Lit> = Table::new();
@@ -2479,7 +2487,7 @@ fn groups_and_components(p: &mut Prop, ex: &Csr, extra: &Csr, res: &mut Res, ope
             }
         }
     }
-    let mut sums: HashMap<u64, Vec<(u8, u32)>> = HashMap::new();
+    let mut sums: HashMap<u64, Vec<(u8, u32)>, Fixed> = HashMap::default();
     for &k in kids.iter() {
         let ks = cl.sets.get(k);
         p.clock.pay(ks.len() as u64 + 1)?;
@@ -2581,7 +2589,7 @@ fn groups_and_components(p: &mut Prop, ex: &Csr, extra: &Csr, res: &mut Res, ope
             .then(ckey[x as usize].cmp(&ckey[y as usize]))
             .then(gx.cmp(gy))
     });
-    let mut t = Taking { slot: filled(p.clock, n, [NONE, NONE])?, taken: Vec::new(), over: Table::new(), over_stamp: Table::new(), stamp: 0, cnt: HashMap::new(), pairs: HashMap::new() };
+    let mut t = Taking { slot: filled(p.clock, n, [NONE, NONE])?, taken: Vec::new(), over: Table::new(), over_stamp: Table::new(), stamp: 0, cnt: HashMap::default(), pairs: HashMap::default() };
     let (mut classes, mut tied, mut left_out) = (0usize, 0usize, 0usize);
     let mut class: Vec<&[Lit]> = Vec::new();
     let mut i = 0usize;
@@ -3971,6 +3979,54 @@ mod tests {
     }
 
     // -- the reading: the tool's own tests ---------------------------------
+
+    /// Bead SAT-playground-d96.123.11: the pass's work does not depend on
+    /// the run. With the standard library's hasher every map of a run draws
+    /// another seed, so runs in one process visit the maps in other orders.
+    #[test]
+    fn the_same_formula_costs_the_same_in_every_run() {
+        let mut cases = copy_cases();
+        for seed in 1..=4u64 {
+            let (nv, cls, _) = weighing_toy(6, 3);
+            cases.push((nv, renamed(nv, &cls, seed).0));
+        }
+        cases.push(grid(9, 9, true));
+        // a random constraint problem as the competition's rbsat formulas: 30
+        // variables of 20 values, each "one value at least" and "two values at
+        // most... not both", and 150 constraints of 120 forbidden pairs. With
+        // the standard library's hasher, runs in one process differ here by a
+        // few units (and four runs of the solver on such a file by up to 15)
+        let (n, d) = (30usize, 20usize);
+        let v = |i: usize, a: usize| (i * d + a + 1) as i32;
+        let mut rb: Vec<Vec<i32>> = Vec::new();
+        for i in 0..n {
+            rb.push((0..d).map(|a| v(i, a)).collect());
+            for a in 0..d {
+                for b in a + 1..d {
+                    rb.push(vec![-v(i, a), -v(i, b)]);
+                }
+            }
+        }
+        let mut rng = Rng(5u64.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1);
+        for _ in 0..150 {
+            let (i, j) = (rng.below(n), rng.below(n));
+            if i == j {
+                continue;
+            }
+            for _ in 0..120 {
+                rb.push(vec![-v(i, rng.below(d)), -v(j, rng.below(d))]);
+            }
+        }
+        cases.push(((n * d) as i32, rb));
+        for (k, (nv, cls)) in cases.iter().enumerate() {
+            let (first, d0, t0) = pass(cls, *nv, 1 << 40, None);
+            for _ in 0..4 {
+                let (again, d, t) = pass(cls, *nv, 1 << 40, None);
+                assert_eq!((again.units, again.read_units, t), (first.units, first.read_units, t0), "case {}", k);
+                assert_eq!(handed(&d), handed(&d0), "case {}", k);
+            }
+        }
+    }
 
     #[test]
     fn the_ports_of_a_weighing_toy() {

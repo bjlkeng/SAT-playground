@@ -24133,6 +24133,72 @@ above); on the ten weighing formulas without a model the pairing pass refutes th
 the pass starts, with the same proof files as before. Where it hands nothing the search is the one
 without it, with the work higher by the pass's own work.
 
+### The same work in every run (bead `SAT-playground-d96.123.11`)
+
+The check of the default flip found that the pass's work count changes from one run to the next by a
+few units (the finding of that check, above). The question was whether that can be fixed without
+changing anything the pass hands over.
+
+**The cause, on a toy.** Two maps of the reading work together: one map is visited in its own
+order, and each key visited is inserted into a second map. Before each insert the second map is
+grown if it is full, and the growth is paid on the clock, even when the key is already in it. Say
+the second map holds 3 keys and the keys come as a, b, a, c in one run:
+
+| insert | keys in the map before | full? | grown and paid |
+|---|---|---|---|
+| a | 0 | no | no |
+| b | 1 | no | no |
+| a (again) | 2 | no | no |
+| c | 2 | no | no |
+
+In another run the first map is visited in another order, a, b, c, a:
+
+| insert | keys in the map before | full? | grown and paid |
+|---|---|---|---|
+| a | 0 | no | no |
+| b | 1 | no | no |
+| c | 2 | no | no |
+| a (again) | 3 | yes | yes |
+
+Both runs end with the map {a, b, c}, so what the pass reads and hands over is the same. Only the
+work count differs. The order in which a standard Rust hash map is visited depends on a seed that
+is drawn at random in every run, so the work count varied from run to run.
+
+What was done:
+
+1. The six maps of the reading that used the standard random seed (`Taking.cnt`, `Taking.pairs`,
+   `votes`, `hits`, `reach2`, `sums`) now use a fixed hasher (`Fixed`: the standard hasher with
+   fixed keys). The pass's other map type, `Map`, had one already.
+2. A test runs the pass five times in one process on eleven formulas and asks for the same units,
+   the same ticks and the same clauses handed every time
+   (`the_same_formula_costs_the_same_in_every_run`): four renamed copies of a weighing toy, a
+   9 x 9 grid, the copies of the renaming tests, and a random constraint problem of the kind of
+   the competition's `rbsat` formulas (30 variables of 20 values, 150 constraints of 120 forbidden
+   pairs). On a build with the random seed the test fails on the random problem (801,318 units in
+   one run, 801,327 in another); with the fix it passes.
+3. On real formulas: three runs of the fixed build on `oddball_52_5_tto_zp` give 867,769,569 units
+   each time (the build before: 867,769,549, 867,769,561 and 867,769,555), with the same handed
+   clauses and the same VeriPB proof, byte for byte.
+4. The build before (the frozen flip build `j211`) against the fixed build, the shipped defaults,
+   seed 0, to 2,000 conflicts with a proof file, on the 59 formulas where the pass hands clauses
+   and on the three of the flip's check where its work differed
+   (`log/charge-2026-12-26/det/check11.py`):
+
+   | formulas | the same answer, search, printed lines and the three proof files | the pass's units |
+   |---|---|---|
+   | 62 | 62 | the same on 49; on 13 another number, -53 to +111 units (at most 14 ticks) |
+
+   "The same" means: the same exit code (60 ended at the conflict limit, 2 refuted before it),
+   every line the steps print equal except the pass's work fields and the per-second rate, the
+   work-clock line equal except ticks and work, both higher by the pass's tick difference exactly,
+   and the DRAT proof, the stage's VeriPB proof and the file of derived clauses the same in size
+   and hash. The 13 differences are the old build's: its units move from run to run, and the fixed
+   build's do not.
+
+The rule this adds to the conventions: every map of the pass uses a fixed hasher. The other passes
+use standard hash maps too. Whether their work counts move from run to run is bead
+`SAT-playground-d96.123.12` (not looked at).
+
 ## Choosing between focused and stable search
 
 Does a formula that benefits from a search mode at one seed still benefit
