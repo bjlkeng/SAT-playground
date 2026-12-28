@@ -160,7 +160,7 @@ pub fn enabled(solver: &Solver) -> bool {
 /// split's copy of the input.
 fn enabled_without_tensor_or_double(solver: &Solver) -> bool {
     let o = &solver.options;
-    o.card != 0 || o.cuts != 0 || o.structplanes != 0 || o.structparts != 0 || o.structenum != 0 || o.structsym != 0 || o.structpoints != 0 || o.structsymext != 0 || o.structparity != 0 || o.structcount != 0 || o.structcsp != 0 || o.gauss != 0 || o.structarith != 0 || o.structsort != 0 || o.structdiv != 0 || o.structdd != 0 || o.structnum != 0 || o.structpair != 0 || o.structmatch != 0 || o.structexcl != 0 || o.structrelax != 0 || o.structweigh != 0 || o.freeread != 0 || o.freewalk != 0 || crate::roles::wants_reading(solver)
+    o.card != 0 || o.cuts != 0 || o.structplanes != 0 || o.structparts != 0 || o.structenum != 0 || o.structsym != 0 || o.structpoints != 0 || o.structsymext != 0 || o.structparity != 0 || o.structcount != 0 || o.structcsp != 0 || o.gauss != 0 || o.structarith != 0 || o.structsort != 0 || o.structdiv != 0 || o.structdd != 0 || o.structnum != 0 || o.structpair != 0 || o.structmatch != 0 || o.structexcl != 0 || o.structcancel != 0 || o.structrelax != 0 || o.structweigh != 0 || o.freeread != 0 || o.freewalk != 0 || crate::roles::wants_reading(solver)
 }
 
 /// The free-choice reading runs (for its report, for the walk, or for the
@@ -516,6 +516,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             if solver.options.structexcl != 0 {
                 println!("c structexcl status=no-room where=buffer");
             }
+            if solver.options.structcancel != 0 {
+                println!("c structcancel status=no-room where=buffer");
+            }
             if solver.options.structrelax != 0 {
                 println!("c structrelax status=no-room where=buffer");
             }
@@ -541,6 +544,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             }
             if solver.options.structexcl != 0 {
                 println!("c structexcl status=overflow structclauses={}", solver.options.structclauses);
+            }
+            if solver.options.structcancel != 0 {
+                println!("c structcancel status=overflow structclauses={}", solver.options.structclauses);
             }
             if solver.options.structrelax != 0 {
                 println!("c structrelax status=overflow structclauses={}", solver.options.structclauses);
@@ -591,6 +597,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         if solver.options.structexcl != 0 {
             // and its step with the implied pairs (src/structexcl.rs)
             println!("c structexcl status=overflow structclauses={}", solver.options.structclauses);
+        }
+        if solver.options.structcancel != 0 {
+            println!("c structcancel status=overflow structclauses={}", solver.options.structclauses);
         }
         if solver.options.structrelax != 0 {
             // the pass for rows of relaxed constraints (src/structrelax.rs), a pass of the stage too
@@ -816,6 +825,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             // and its step with the implied pairs (src/structexcl.rs)
             println!("c structexcl status={}", if why_unread == "no-room" { "no-room where=stage" } else { "off where=no-proof-file" });
         }
+        if solver.options.structcancel != 0 {
+            println!("c structcancel status={}", if why_unread == "no-room" { "no-room where=stage" } else { "off where=no-proof-file" });
+        }
         if solver.options.structrelax != 0 {
             // the pass for rows of relaxed constraints (src/structrelax.rs) too
             println!("c structrelax status={}", if why_unread == "no-room" { "no-room where=stage" } else { "off where=no-proof-file" });
@@ -892,6 +904,9 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         }
         if solver.options.structexcl != 0 {
             println!("c structexcl status=skipped where=model-built");
+        }
+        if solver.options.structcancel != 0 {
+            println!("c structcancel status=skipped where=model-built");
         }
         if solver.options.structrelax != 0 {
             println!("c structrelax status=skipped where=model-built");
@@ -1196,6 +1211,20 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
                 let own = cap((solver.options.structexclticks as u64).saturating_mul(1000), solver);
                 let guard = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
                 crate::structmatch::excl_run(&formula, &mut derived, own, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
+                drop(guard);
+            }
+        }
+        if solver.options.structcancel != 0 {
+            // Cancel bounds from cliques of the input, with a separate
+            // work limit and memory guard after the implied exclusions.
+            if derived.refuted {
+                println!("c structcancel status=skipped where=refuted-before");
+            } else if stop_ref.load(std::sync::atomic::Ordering::Relaxed) {
+                println!("c structcancel status={} where=start", if pass.short() { "no-room" } else { "stopped" });
+            } else {
+                let own = cap((solver.options.structcancelticks as u64).saturating_mul(1000), solver);
+                let guard = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
+                crate::structcancel::run(&formula, &mut derived, own, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
                 drop(guard);
             }
         }

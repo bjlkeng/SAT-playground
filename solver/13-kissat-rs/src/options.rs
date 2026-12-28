@@ -567,6 +567,11 @@ kissat_options! {
     // --structarithunfuse=0 and --structkara=0 all the same, for the tests
     // that turn the pass back on alone
     (structarithunfuse, 1, 0, 1, "structure pass: arithmetic, take apart two half adders read as one full adder"),
+    // Not in kissat. An at-most-one constraint whose members all imply
+    // the same clause gives an upper bound on their sum. Try to refute
+    // the input by adding such bounds (src/structcancel.rs, d96.134).
+    (structcancel, 0, 0, 1, "structure pass: cancellation of sums over cliques"),
+    (structcancelticks, 20_000, 0, i32::MAX, "structure pass: cancellation work limit (K)"),
     (structclauses, 10_000_000, 0, i32::MAX, "structure pass clause limit"),
     (structcount, 1, 0, 1, "structure pass: pigeonhole counting"),
     (structcountticks, 20_000, 0, i32::MAX, "structure pass: counting work limit (K)"),
@@ -1493,7 +1498,8 @@ mod tests {
         // structmatchtight, structmatchtightrounds, structmatchtightticks
         // (2026-12-26, bead d96.52)
         // structmatchlift, structmatchliftticks (2026-12-28, bead d96.134)
-        assert_eq!(OPTION_TABLE.len(), 158 + 161);
+        // structcancel, structcancelticks (2026-12-28, bead d96.134)
+        assert_eq!(OPTION_TABLE.len(), 158 + 163);
     }
 
     #[test]
