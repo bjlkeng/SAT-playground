@@ -1168,6 +1168,10 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
                     rounds: solver.options.structmatchtightrounds.max(1) as u32,
                     ticks: (solver.options.structmatchtightticks as u64).saturating_mul(1000),
                     cap: cap(u64::MAX, solver),
+                    // their column clauses and units (bead d96.134, off by
+                    // default), with the limit of the shortened reads
+                    lift: solver.options.structmatchlift,
+                    lift_ticks: (solver.options.structmatchliftticks as u64).saturating_mul(1000),
                 };
                 let guard = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
                 crate::structmatch::run(&formula, &mut derived, own, tight, &mut solver.statistics.ticks, stop_ref, &|| guard.short());

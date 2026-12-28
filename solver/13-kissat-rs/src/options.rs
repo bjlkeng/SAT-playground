@@ -700,6 +700,26 @@ kissat_options! {
     // this pass alone). structmatchticks is its own work limit, counted
     // from where the earlier passes stopped
     (structmatch, 1, 0, 1, "structure pass: one matching of rows to at-most-one groups"),
+    // Not in kissat. The column clauses of a tight set and the units they
+    // imply (bead SAT-playground-d96.134, 2026-12-28, src/structmatch.rs
+    // `lift`): each column of a tight set holds a true literal of the set's
+    // rows in every model, so the clause of those literals holds (a column
+    // clause); a literal that each of them implies by a two-literal clause
+    // of the file is true (a unit), and so is a column's one literal of the
+    // set. Once such a unit was handed, a later round reads the formula
+    // shortened by unit propagation from every unit known, and a matching
+    // there that leaves a row out refutes the formula, every shortened
+    // clause it uses derived first in the VeriPB proof. structmatchlift 1
+    // hands the column clauses and the units, 2 the units alone; it acts
+    // only on the tight sets of structmatchtight 1 or 2. Off by default:
+    // measured first, the owner's call. structmatchliftticks is the step's
+    // own work limit: every piece of it on a tight set, and from the first
+    // read of the shortened formula on all of the tight sets' work, counted
+    // from where its first piece begins (60,000K: on rphp_p105_r105, the
+    // largest target, the step takes 17.6M ticks, and the tight sets' own
+    // 20,000K would not leave room for it beside their 15.3M)
+    (structmatchlift, 0, 0, 2, "structure pass: matching, tight sets: column clauses and their units (0 off, 1 hand both, 2 the units alone)"),
+    (structmatchliftticks, 60_000, 0, i32::MAX, "structure pass: matching, tight sets: work limit of the column clauses and their units (K)"),
     (structmatchticks, 20_000, 0, i32::MAX, "structure pass: matching work limit (K)"),
     // a tight Hall set in the matching pass (bead SAT-playground-d96.52,
     // 2026-12-26, src/structmatch.rs `tight`): where the matching leaves no
@@ -1472,7 +1492,8 @@ mod tests {
         // structdoublemiss (2026-12-26, bead d96.123.7)
         // structmatchtight, structmatchtightrounds, structmatchtightticks
         // (2026-12-26, bead d96.52)
-        assert_eq!(OPTION_TABLE.len(), 158 + 159);
+        // structmatchlift, structmatchliftticks (2026-12-28, bead d96.134)
+        assert_eq!(OPTION_TABLE.len(), 158 + 161);
     }
 
     #[test]
@@ -1600,6 +1621,8 @@ mod tests {
         // d96.52.1); the rounds and the limit are the ones that were measured.
         // Every stock option list gives --structmatchtight=0
         assert_eq!((options.structmatchtight, options.structmatchtightrounds, options.structmatchtightticks), (1, 4, 20_000));
+        // their column clauses and units (2026-12-28, bead d96.134): off
+        assert_eq!(options.structmatchlift, 0);
     }
 
     #[test]

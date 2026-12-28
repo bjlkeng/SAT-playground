@@ -270,6 +270,17 @@ impl<'a> Clock<'a> {
         self.next = if self.over.is_some() { 0 } else { self.work.saturating_add(STEP).min(self.room.saturating_add(1)) };
     }
 
+    /// Not in kissat. `limit_from_here` in units: from here on the pass may do
+    /// `n` units of work more, and the solver's clock may not pass `cap`. For
+    /// the step of option `structmatchlift` in the matching pass's tight sets
+    /// (src/structmatch.rs): its own work gets a room of its own, and the
+    /// tight sets get theirs back after it, moved on by what it did.
+    pub(crate) fn room_from_here(&mut self, n: u64, cap: u64) {
+        let most = cap.saturating_sub(self.base).saturating_mul(UNITS_PER_TICK);
+        self.room = self.work.saturating_add(n).min(most).max(self.work);
+        self.next = if self.over.is_some() { 0 } else { self.work.saturating_add(STEP).min(self.room.saturating_add(1)) };
+    }
+
     /// The solver's clock shows all of the pass's work.
     pub(crate) fn publish(&mut self) {
         *self.ticks = self.base.saturating_add(self.ticks_done());

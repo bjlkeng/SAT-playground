@@ -134,6 +134,23 @@ pub struct Res {
     pub tight_pairs: Option<u64>,
     pub tight_units: Option<u64>,
     pub tight_lines: Option<u64>,
+    /// The column clauses of the tight sets and their units (option
+    /// `structmatchlift`, bead d96.134); all None with the option off. The
+    /// column clauses handed (option 1), the units handed (a column's one
+    /// literal of the set, or a literal that each of a column's literals of
+    /// the set implies by a two-literal clause), the reads of the formula
+    /// shortened by the units known, the literals fixed and the clauses
+    /// shortened at the last of them, the witness of a refutation there (its
+    /// rows and columns), the lines of the step's own (part of
+    /// `tight_lines`), and its own work in ticks (part of `tight_work`).
+    pub lift_clauses: Option<u64>,
+    pub lift_units: Option<u64>,
+    pub lift_reads: Option<usize>,
+    pub lift_fixed: Option<usize>,
+    pub lift_shortened: Option<usize>,
+    pub lift_witness: Option<(usize, usize)>,
+    pub lift_lines: Option<u64>,
+    pub lift_work: Option<u64>,
     /// the extension's own work in ticks (part of `work`)
     pub tight_work: Option<u64>,
     /// the pass's own work in ticks: what it added to the solver's work clock
@@ -172,6 +189,15 @@ impl Res {
         add("tight_pairs", self.tight_pairs.map(|v| v.to_string()));
         add("tight_units", self.tight_units.map(|v| v.to_string()));
         add("tight_lines", self.tight_lines.map(|v| v.to_string()));
+        add("lift_clauses", self.lift_clauses.map(|v| v.to_string()));
+        add("lift_units", self.lift_units.map(|v| v.to_string()));
+        add("lift_reads", self.lift_reads.map(|v| v.to_string()));
+        add("lift_fixed", self.lift_fixed.map(|v| v.to_string()));
+        add("lift_shortened", self.lift_shortened.map(|v| v.to_string()));
+        add("lift_witness_rows", self.lift_witness.map(|v| v.0.to_string()));
+        add("lift_witness_columns", self.lift_witness.map(|v| v.1.to_string()));
+        add("lift_lines", self.lift_lines.map(|v| v.to_string()));
+        add("lift_work", self.lift_work.map(|v| v.to_string()));
         add("tight_work", self.tight_work.map(|v| v.to_string()));
         add("work", Some(self.work.to_string()));
         s
@@ -786,10 +812,39 @@ fn recheck(f: &Formula, wit: &Witness, clock: &mut Clock) -> Result<Option<bool>
     Ok(Some(true))
 }
 
+/// How a step's proof names clause i of the formula the step reads. On the
+/// file, clause i is constraint i + 1. On the formula that the tight sets'
+/// units shortened (option `structmatchlift`, `Short`), a clause the units
+/// took literals out of is the line that derived it as it is now, written
+/// before (`Short::write`); every other clause is the file's.
+#[derive(Clone, Copy)]
+struct Names<'a> {
+    /// By clause: units took literals out of it; it was asked for (a line
+    /// derives it); and that line.
+    short: Option<(&'a [bool], &'a [bool], &'a [u64])>,
+}
+
+impl Names<'_> {
+    /// The file's own numbers.
+    const FILE: Names<'static> = Names { short: None };
+
+    #[inline]
+    fn of(&self, i: usize) -> u64 {
+        match self.short {
+            Some((changed, asked, id)) if changed[i] => {
+                debug_assert!(asked[i], "clause {} was shortened, and no line derives it", i);
+                id[i]
+            }
+            _ => i as u64 + 1,
+        }
+    }
+}
+
 /// Step 6. Returns the lines written and the line number of the empty
 /// clause. `line` and `sum` are buffers with room for the longest line, and
 /// `rup` has room for a number for every failed literal and implied pair.
-fn write_proof(w: &mut Writer, wit: &Witness, line: &mut String, sum: &mut String, rup: &mut Table<u64>) -> std::io::Result<(u64, u64)> {
+/// `names` names the clauses of the formula the witness was read on.
+fn write_proof(w: &mut Writer, wit: &Witness, line: &mut String, sum: &mut String, rup: &mut Table<u64>, names: Names) -> std::io::Result<(u64, u64)> {
     use std::fmt::Write as _;
     let mut lines = 0u64;
     // first what unit propagation implies (option `structexcl` alone): "not
@@ -803,21 +858,23 @@ fn write_proof(w: &mut Writer, wit: &Witness, line: &mut String, sum: &mut Strin
         rup.push(w.rup(&[-dimacs(a), -dimacs(b)])?);
         lines += 1;
     }
-    // the constraint of a column's pair: a clause of the file (clause i is
-    // constraint i + 1) or the next of the lines just written
+    // the constraint of a column's pair: a clause of the formula (clause i
+    // of the file is constraint i + 1) or the next of the lines just written
     let mut next = wit.failed.len();
     let mut pair_id = |at: usize| -> u64 {
         if wit.ids[at] == IMPLIED {
             next += 1;
             rup[next - 1]
         } else {
-            wit.ids[at] as u64 + 1
+            names.of(wit.ids[at] as usize)
         }
     };
     sum.clear();
-    // the rows are clauses of the file: clause i is constraint i + 1
+    // the rows are clauses of the formula: clause i of the file is
+    // constraint i + 1
     for (k, &i) in wit.rows.iter().enumerate() {
-        let _ = if k == 0 { write!(sum, "{}", i as u64 + 1) } else { write!(sum, " {} +", i as u64 + 1) };
+        let id = names.of(i as usize);
+        let _ = if k == 0 { write!(sum, "{}", id) } else { write!(sum, " {} +", id) };
     }
     let mut at = 0usize;
     for c in 0..wit.first.len() - 1 {
@@ -959,7 +1016,7 @@ fn prove(derived: &mut Derived, wit: &Witness, clock: &mut Clock) -> Result<u64,
         if w.failed {
             return Err(clock.end(Why::Proof));
         }
-        match write_proof(w, wit, &mut line, &mut sum, &mut rup) {
+        match write_proof(w, wit, &mut line, &mut sum, &mut rup, Names::FILE) {
             Ok((n, empty)) => {
                 lines = n;
                 id = empty;
@@ -978,7 +1035,7 @@ fn prove(derived: &mut Derived, wit: &Witness, clock: &mut Clock) -> Result<u64,
 /// The pass as the stage calls it: `work`, and its line.
 pub fn run(f: &Formula, derived: &mut Derived, budget: u64, tight: Tight, ticks: &mut u64, stop: &AtomicBool, short: &dyn Fn() -> bool) {
     let res = work(f, derived, budget, &tight, ticks, stop, short);
-    if res.status != "refuted" {
+    if res.status != "refuted" && res.tight != Some("refuted") {
         // what the pass cost where it refuted nothing, for the reports
         derived.notes.push(format!("matching: nothing refuted ({}), work {}K", res.status, res.work / 1000));
     }
@@ -1045,18 +1102,25 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, tight: Tight, ticks:
 /// column, 2 every tight set) and `structmatchtightrounds`; `ticks`, the
 /// extension's own limit (`structmatchtightticks`), counted from where the
 /// matching ended; and `cap`, the value the solver's work clock may reach at
-/// the most (the run's own limit).
+/// the most (the run's own limit). `lift` is option `structmatchlift` (bead
+/// d96.134: 0 off, 1 the column clauses and their units, 2 the units alone),
+/// and `lift_ticks` the limit of the step's own work (`structmatchliftticks`):
+/// every piece of it on a tight set, and from the first read of the
+/// shortened formula on all of the tight sets' work, counted from where its
+/// first piece begins.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Tight {
     pub mode: i32,
     pub rounds: u32,
     pub ticks: u64,
     pub cap: u64,
+    pub lift: i32,
+    pub lift_ticks: u64,
 }
 
 impl Tight {
     /// The extension off: the pass as it was.
-    pub const OFF: Tight = Tight { mode: 0, rounds: 0, ticks: 0, cap: 0 };
+    pub const OFF: Tight = Tight { mode: 0, rounds: 0, ticks: 0, cap: 0, lift: 0, lift_ticks: 0 };
 }
 
 /// Units for a term of the tight sets' proof (a literal, an id or an
@@ -1199,8 +1263,39 @@ fn extend(f: &Formula, derived: &mut Derived, clock: &mut Clock, res: &mut Res, 
     let before = clock.ticks_done();
     clock.limit_from_here(tight.ticks, tight.cap);
     let mut run = Run::default();
-    let outcome = rounds(f, derived, clock, tight, net, of_col, &mut run);
+    // the column clauses and their units (option `structmatchlift`): what
+    // the rounds keep for them; nothing is made before a tight set is found
+    let mut lift = (tight.lift != 0).then(|| Lift::new(tight.lift, tight.lift_ticks, tight.cap));
+    let outcome = rounds(f, derived, clock, tight, net, of_col, &mut run, lift.as_mut());
     clock.publish();
+    if let Some(lift) = lift.as_mut() {
+        if let Some(since) = lift.since {
+            // from the first read of the shortened formula on, all of it
+            lift.work += clock.work - since;
+        }
+        res.lift_clauses = Some(lift.clauses);
+        res.lift_units = Some(lift.units);
+        res.lift_reads = Some(lift.reads);
+        res.lift_fixed = Some(lift.fixed);
+        res.lift_shortened = Some(lift.shortened);
+        res.lift_witness = lift.witness;
+        res.lift_lines = Some(lift.lines);
+        // in ticks, what the pass's work came to above what it would be
+        // without the step's units
+        res.lift_work = Some(clock.ticks_done() - clock.work.saturating_sub(lift.work) / crate::structpair::UNITS_PER_TICK);
+        if lift.units > 0 || lift.clauses > 0 {
+            derived.notes.push(format!(
+                "matching: the tight sets' column clauses, {} handed, and {} units; {} reads of the formula shortened by them{}",
+                lift.clauses,
+                lift.units,
+                lift.reads,
+                match lift.witness {
+                    Some((r, c)) => format!(", the last with {} fixed literals: {} rows on {} columns, refuted", lift.fixed, r, c),
+                    None => String::new(),
+                }
+            ));
+        }
+    }
     let ended = outcome.is_err();
     res.tight = Some(match outcome {
         Ok(status) => status,
@@ -1242,7 +1337,8 @@ enum Again {
     Read(Table<u32>, Option<Net>),
 }
 
-fn rounds(f: &Formula, derived: &mut Derived, clock: &mut Clock, tight: &Tight, net: Net, of_col: Table<u32>, run: &mut Run) -> Result<&'static str, End> {
+#[allow(clippy::too_many_arguments)]
+fn rounds(f: &Formula, derived: &mut Derived, clock: &mut Clock, tight: &Tight, net: Net, of_col: Table<u32>, run: &mut Run, mut lift: Option<&mut Lift>) -> Result<&'static str, End> {
     let exact = tight.mode == 1;
     clock.step("tight");
     // by clause: taken as a row by a round before, and left out of the later ones
@@ -1250,10 +1346,46 @@ fn rounds(f: &Formula, derived: &mut Derived, clock: &mut Clock, tight: &Tight, 
     let mut first = Some((net, of_col));
     let mut status = "none";
     let mut seen = Seen { pairs: Table::new(), units: Table::new() };
+    // (option `structmatchlift`) once the step handed a unit of its own,
+    // every later round reads the input as the units known shorten it, read
+    // again when a unit was handed since
+    let mut short: Option<Short> = None;
+    let mut made_with = 0usize;
     for _ in 0..tight.rounds {
         run.rounds += 1;
         // (the clauses handed are kept for the rounds after, if one follows)
         let later = run.rounds < tight.rounds as usize;
+        if first.is_none() {
+            if let Some(lift) = lift.as_deref_mut() {
+                if lift.units > 0 && lift.handed.len() > made_with {
+                    if lift.since.is_none() {
+                        // the reads of the shortened formula and all after
+                        // them are the step's, under what is left of its limit
+                        lift.since = Some(clock.work);
+                        clock.room_from_here(lift.left, lift.cap);
+                    }
+                    clock.step("lift-read");
+                    drop(short.take());
+                    let mut s = shorten(f, lift, clock)?;
+                    made_with = lift.handed.len();
+                    if s.conflict.is_some() {
+                        // the units known run into a conflict by unit
+                        // propagation over the input: refuted
+                        return refute_conflict(f, &mut s, derived, lift, run, clock);
+                    }
+                    short = Some(s);
+                } else if let Some(s) = short.as_mut() {
+                    // the same shortened formula: its lines of the round
+                    // before were deleted
+                    s.book.reset(clock)?;
+                }
+            }
+        }
+        // the formula the round reads, and what names its shortened clauses
+        let (g, mut book) = match short.as_mut() {
+            Some(s) => (&s.f, Some(&mut s.book)),
+            None => (f, None),
+        };
         // the pass's own choice: in the first round its own read and matching
         let (own, read) = match first.take() {
             Some((net, of_col)) => {
@@ -1264,13 +1396,18 @@ fn rounds(f: &Formula, derived: &mut Derived, clock: &mut Clock, tight: &Tight, 
             }
             None => {
                 clock.step("tight-read");
-                match read_again(f, &skip, None, clock)? {
+                match read_again(g, &skip, None, clock)? {
                     Again::Done | Again::Declined => return Ok(status),
                     Again::Read(own, None) => (own, None),
                     Again::Read(own, Some(net)) => {
-                        let (of_col, matched) = matching(f, &net, clock)?;
+                        let (of_col, matched) = matching(g, &net, clock)?;
                         if matched < net.rows.len() {
-                            return Ok("short");
+                            // on the formula as the file has it nothing is
+                            // refuted here; on the shortened one it is
+                            return match (book, lift) {
+                                (Some(book), Some(lift)) => refute(f, g, book, &net, &of_col, derived, lift, run, clock),
+                                _ => Ok("short"),
+                            };
                         }
                         (own, Some((net, of_col)))
                     }
@@ -1279,7 +1416,7 @@ fn rounds(f: &Formula, derived: &mut Derived, clock: &mut Clock, tight: &Tight, 
         };
         if let Some((net, of_col)) = read {
             clock.step("tight-set");
-            if let Some(ts) = attempt(f, derived, &net, &of_col, exact, &seen, clock, run)? {
+            if let Some(ts) = attempt(g, derived, &net, &of_col, exact, &seen, clock, run, lift.as_deref_mut(), book.as_deref_mut(), f)? {
                 status = "handed";
                 mark(&mut skip, &own, clock)?;
                 if later {
@@ -1290,14 +1427,17 @@ fn rounds(f: &Formula, derived: &mut Derived, clock: &mut Clock, tight: &Tight, 
         }
         // the alternative choice of rows, over the same clauses
         clock.step("tight-alt");
-        if let Again::Read(alt, Some(net)) = read_again(f, &skip, Some(&own), clock)? {
+        if let Again::Read(alt, Some(net)) = read_again(g, &skip, Some(&own), clock)? {
             run.alt += 1;
-            let (of_col, matched) = matching(f, &net, clock)?;
+            let (of_col, matched) = matching(g, &net, clock)?;
             if matched < net.rows.len() {
-                return Ok("short");
+                return match (book, lift) {
+                    (Some(book), Some(lift)) => refute(f, g, book, &net, &of_col, derived, lift, run, clock),
+                    _ => Ok("short"),
+                };
             }
             clock.step("tight-set");
-            if let Some(ts) = attempt(f, derived, &net, &of_col, exact, &seen, clock, run)? {
+            if let Some(ts) = attempt(g, derived, &net, &of_col, exact, &seen, clock, run, lift.as_deref_mut(), book.as_deref_mut(), f)? {
                 status = "handed";
                 mark(&mut skip, &alt, clock)?;
                 if later {
@@ -1575,15 +1715,18 @@ fn sift_down(heap: &mut [u32], pos: &mut [u32], key: &[u32], mut i: usize) {
 }
 
 /// One read of a round: its tight set, and what that gives handed over.
-/// Ok(true): something was handed.
-fn attempt(f: &Formula, derived: &mut Derived, net: &Net, of_col: &[u32], exact: bool, seen: &Seen, clock: &mut Clock, run: &mut Run) -> Result<Option<TightSet>, End> {
-    let Some(ts) = tight_set(f, net, of_col, exact, seen, clock)? else { return Ok(None) };
-    let (lines, pairs, units) = hand(derived, &ts, clock)?;
+/// Some: something was handed. `f` is the formula the round reads (the input,
+/// or with option `structmatchlift` the input shortened by the units known,
+/// whose clauses `book` derives), `file` the input.
+#[allow(clippy::too_many_arguments)]
+fn attempt(f: &Formula, derived: &mut Derived, net: &Net, of_col: &[u32], exact: bool, seen: &Seen, clock: &mut Clock, run: &mut Run, mut lift: Option<&mut Lift>, book: Option<&mut Book>, file: &Formula) -> Result<Option<TightSet>, End> {
+    let Some(ts) = tight_set(f, net, of_col, exact, seen, clock, lift.as_deref_mut(), file)? else { return Ok(None) };
+    let given = hand(derived, &ts, clock, lift, book, file, f)?;
     run.sets += 1;
     run.rows += ts.rows.len() as u64;
-    run.pairs += pairs;
-    run.units += units;
-    run.lines += lines;
+    run.pairs += given.pairs;
+    run.units += given.units;
+    run.lines += given.lines;
     Ok(Some(ts))
 }
 
@@ -1608,6 +1751,8 @@ struct TightSet {
     /// clause of the file, and not handed before: (the row's place in
     /// `rows`, one literal, the other).
     pairs: Table<(u32, u32, u32)>,
+    /// The column clauses and their units (option `structmatchlift`).
+    lift: Option<LiftSet>,
 }
 
 /// The tight set of a matching that leaves no row out: the rows that no
@@ -1617,7 +1762,11 @@ struct TightSet {
 /// columns as there are rows, and every two literals of one of those columns
 /// are a pair clause of the file. None: no such row; with `exact`, a free
 /// column; or nothing new to hand (`before`: what the rounds before handed).
-fn tight_set(f: &Formula, net: &Net, of_col: &[u32], exact: bool, before: &Seen, clock: &mut Clock) -> Result<Option<TightSet>, End> {
+/// With option `structmatchlift` (`lift`) the column clauses and their units
+/// too (`lift_find`), as the step's own work; `file` is the input, whose
+/// unit clauses are known.
+#[allow(clippy::too_many_arguments)]
+fn tight_set(f: &Formula, net: &Net, of_col: &[u32], exact: bool, before: &Seen, clock: &mut Clock, lift: Option<&mut Lift>, file: &Formula) -> Result<Option<TightSet>, End> {
     let nr = net.rows.len();
     let nc = net.columns;
     let nl = net.col_of.len();
@@ -1780,7 +1929,13 @@ fn tight_set(f: &Formula, net: &Net, of_col: &[u32], exact: bool, before: &Seen,
     drop(lits);
     drop(mem);
     drop(mstart);
-    drop(in_t);
+    // (the column clauses need the literals of T once more)
+    let in_t = if lift.is_some() {
+        Some(in_t)
+    } else {
+        drop(in_t);
+        None
+    };
     // (c) every two literals of a column are a pair clause of the file
     let mut wanted = 0u64;
     for c in 0..t {
@@ -1836,10 +1991,22 @@ fn tight_set(f: &Formula, net: &Net, of_col: &[u32], exact: bool, before: &Seen,
             }
         }
     }
-    if pairs.is_empty() && units.is_empty() {
+    // the column clauses and their units (option `structmatchlift`): the
+    // step's own work, under its own limit
+    let found = match (lift, in_t.as_ref()) {
+        (Some(lift), Some(in_t)) => {
+            let saved = lift.begin(clock);
+            clock.step("lift-find");
+            let r = lift_find(f, file, &rows, &members, &first, in_t, &units, &pairs, before, lift, clock);
+            lift.end(clock, saved);
+            r?
+        }
+        _ => None,
+    };
+    if pairs.is_empty() && units.is_empty() && found.is_none() {
         return Ok(None);
     }
-    Ok(Some(TightSet { rows, members, first, ids, outside, units, pairs }))
+    Ok(Some(TightSet { rows, members, first, ids, outside, units, pairs, lift: found }))
 }
 
 /// The tree over the rows of a tight set, as a heap of nodes: node 1 is the
@@ -1903,30 +2070,31 @@ impl Tree {
     }
 }
 
-/// The proof of a tight set's clauses into the stage's stream, and the
-/// clauses handed to the search. Counted, paid for and asked for in one
-/// piece before the first line, so that from then on only a failed write,
-/// or the stop flag in the hand-over, can end it; with a proof file or
-/// without one, the same work. Returns the lines written (deletions apart),
-/// and the two-literal clauses and the units handed.
-fn hand(derived: &mut Derived, ts: &TightSet, clock: &mut Clock) -> Result<(u64, u64, u64), End> {
-    clock.step("tight-proof");
+/// The lines of `emit` (or of `emit_lift`) and their terms, as `hand`
+/// counts them before the first line: the terms, the lines (deletions
+/// apart), the deletion lines, the lines that are deleted at the end, and the
+/// longest line in terms.
+#[derive(Default, Clone, Copy)]
+struct Counts {
+    terms: u64,
+    lines: u64,
+    dels: u64,
+    made: u64,
+    longest: usize,
+}
+
+/// What `emit` writes for `ts` with the tree `tree`: every column's "at most
+/// one", or with `chains` those of the columns it marks; with `today`
+/// (something of (a) or (b) to hand) E too.
+fn emit_counts(ts: &TightSet, tree: &Tree, chains: Option<&[bool]>, today: bool) -> Counts {
     let t = ts.rows.len();
-    // the pairs and the units handed, and the literals of (b) in the proof
-    let (np, nu, nx) = (ts.pairs.len(), ts.units.len(), ts.outside.len());
-    // (with something to hand a column of M(T) has two literals or more: a
-    // row with two literals in two columns of one literal each would leave
-    // the other rows of T fewer columns than rows, and a literal of (b)
-    // shares its column with one of T)
-    if !(0..t).any(|c| ts.first[c + 1] - ts.first[c] >= 2) {
-        return Err(clock.end(Why::Check));
-    }
-    let tree = Tree::new(ts, nu > 0, clock)?;
     let size = tree.size;
-    // the lines and their terms
-    clock.pay(2 * size as u64)?;
+    let (np, nu, nx) = (ts.pairs.len(), ts.units.len(), ts.outside.len());
     let (mut chain, mut terms, mut longest) = (0u64, 0u64, 8usize);
     for c in 0..t {
+        if chains.is_some_and(|ch| !ch[c]) {
+            continue;
+        }
         let k = (ts.first[c + 1] - ts.first[c]) as u64;
         if k >= 3 {
             // the lines of `write_proof`'s columns: t pairs, the line before,
@@ -1936,18 +2104,71 @@ fn hand(derived: &mut Derived, ts: &TightSet, clock: &mut Clock) -> Result<(u64,
             longest = longest.max(2 * k as usize + 5);
         }
     }
-    let e_line = (t >= 2) as u64;
+    let e_line = (today && t >= 2) as u64;
     let e2_line = (np > 0 && nx > 0) as u64;
-    terms = terms.saturating_add(2 * t as u64 + 2 * nx as u64 + 2);
-    longest = longest.max(2 * t + 2).max(2 * nx + 2);
+    if today {
+        terms = terms.saturating_add(2 * t as u64 + 2 * nx as u64 + 2);
+        longest = longest.max(2 * t + 2).max(2 * nx + 2);
+    }
     let r_lines = (1..size).filter(|&i| tree.r_line(i)).count() as u64;
     let u_line = (nu > 0) as u64;
     let g_lines = (2..2 * size).filter(|&v| tree.g_line(v)).count() as u64;
-    let made_n = chain + e_line + e2_line + r_lines + u_line + g_lines;
-    let dels = (made_n as usize).div_ceil(DELETE_LINE) as u64;
-    terms = terms.saturating_add(4 * (r_lines + u_line + g_lines) + 12 * np as u64 + 9 * nu as u64 + made_n + 3 * dels);
-    let lines = made_n + (np + nu) as u64;
-    clock.pay(WRITE.saturating_mul(terms).saturating_add(lines + dels))?;
+    let made = chain + e_line + e2_line + r_lines + u_line + g_lines;
+    let dels = (made as usize).div_ceil(DELETE_LINE) as u64;
+    terms = terms.saturating_add(4 * (r_lines + u_line + g_lines) + 12 * np as u64 + 9 * nu as u64 + made + 3 * dels);
+    Counts { terms, lines: made + (np + nu) as u64, dels, made, longest }
+}
+
+/// What `hand` handed: the lines written (deletions apart), and the
+/// two-literal clauses and the units of (a) and (b).
+struct Given {
+    lines: u64,
+    pairs: u64,
+    units: u64,
+}
+
+/// The proof of a tight set's clauses into the stage's stream, and the
+/// clauses handed to the search. Counted, paid for and asked for in one
+/// piece before the first line, so that from then on only a failed write,
+/// or the stop flag in the hand-over, can end it; with a proof file or
+/// without one, the same work. With option `structmatchlift` (`lift`) a set
+/// with column clauses or units of its own, or one read on the shortened
+/// formula (`book`, which derives its clauses), goes on in `hand_own`: what
+/// the tight sets pay with the step off is paid here, the rest there as the
+/// step's own work. `f` is the formula the round read, `file` the input.
+#[allow(clippy::too_many_arguments)]
+fn hand(derived: &mut Derived, ts: &TightSet, clock: &mut Clock, mut lift: Option<&mut Lift>, book: Option<&mut Book>, file: &Formula, f: &Formula) -> Result<Given, End> {
+    clock.step("tight-proof");
+    let t = ts.rows.len();
+    // the pairs and the units handed
+    let (np, nu) = (ts.pairs.len(), ts.units.len());
+    let today = np + nu > 0;
+    // (with something to hand a column of M(T) has two literals or more: a
+    // row with two literals in two columns of one literal each would leave
+    // the other rows of T fewer columns than rows, and a literal of (b)
+    // shares its column with one of T)
+    if today && !(0..t).any(|c| ts.first[c + 1] - ts.first[c] >= 2) {
+        return Err(clock.end(Why::Check));
+    }
+    let tree0 = if today { Some(Tree::new(ts, nu > 0, clock)?) } else { None };
+    // the lines and their terms
+    let mut p0 = Counts::default();
+    if let Some(tree) = tree0.as_ref() {
+        clock.pay(2 * tree.size as u64)?;
+        p0 = emit_counts(ts, tree, None, true);
+        clock.pay(WRITE.saturating_mul(p0.terms).saturating_add(p0.lines + p0.dels))?;
+    }
+    if let Some(lift) = lift.as_deref_mut() {
+        if ts.lift.is_some() || book.is_some() {
+            let saved = lift.begin(clock);
+            let r = hand_own(derived, ts, tree0, p0, clock, lift, book, file, f);
+            lift.end(clock, saved);
+            return r;
+        }
+    }
+    // (a set with nothing of the step's own has something of (a) or (b))
+    let Some(tree) = tree0 else { return Err(clock.end(Why::Check)) };
+    let size = tree.size;
     // the clauses for the search: their list here, the work of copying them
     // into the stage's list, and the room for everything that holds them
     // from then on, asked for in one piece before the first line is written
@@ -1959,21 +2180,29 @@ fn hand(derived: &mut Derived, ts: &TightSet, clock: &mut Clock) -> Result<(u64,
     if crate::room::ask(HAND_CLAUSE.saturating_mul((np + nu) as u64).saturating_add(HAND_LITERAL.saturating_mul((2 * np + nu) as u64))).is_err() {
         return Err(clock.end(Why::NoRoom));
     }
-    let mut ids = Ids { rid: ttable_of(clock, 2 * size, 0)?, gid: ttable_of(clock, 2 * size, 0)?, amo: ttable_of(clock, t, 0)?, made: ttable(clock, made_n as usize)? };
+    let mut ids = Ids { rid: ttable_of(clock, 2 * size, 0)?, gid: ttable_of(clock, 2 * size, 0)?, amo: ttable_of(clock, t, 0)?, made: ttable(clock, p0.made as usize)? };
     // (a token is a line number, a literal or an operator: 21 characters at the most)
-    let longest = 24 * (longest + 4);
+    let longest = 24 * (p0.longest + 4);
     let mut line = String::new();
     may_ask(clock)?;
     if crate::room::ask(longest as u64).is_err() || line.try_reserve_exact(longest).is_err() {
         return Err(clock.end(Why::NoRoom));
     }
+    // (option `structmatchlift`: the units of (b) are kept for the
+    // shortened reads of the rounds after)
+    if nu > 0 {
+        if let Some(lift) = lift.as_deref_mut() {
+            tgrow(clock, &mut lift.handed, nu)?;
+        }
+    }
     if derived.proof.as_ref().is_some_and(|w| w.failed) {
         return Err(clock.end(Why::Proof));
     }
-    let written = match emit(derived.proof.as_mut(), ts, &tree, &mut ids, &mut line, &mut kept_lits, &mut kept_ids) {
+    let mut w = derived.proof.as_mut();
+    let written = match emit(&mut w, ts, &tree, &mut ids, &mut line, &mut kept_lits, &mut kept_ids, Names::FILE, None, true).and_then(|n| delete_lines(&mut w, &ids.made).map(|_| n)) {
         Ok(n) => n,
         Err(_) => {
-            if let Some(w) = derived.proof.as_mut() {
+            if let Some(w) = w {
                 w.failed = true;
             }
             return Err(clock.end(Why::Proof));
@@ -1988,7 +2217,7 @@ fn hand(derived: &mut Derived, ts: &TightSet, clock: &mut Clock) -> Result<(u64,
     }
     // (what was paid for is what was written, and the clauses listed are
     // the clauses counted)
-    if written != lines || ids.made.len() as u64 != made_n || kept_ids.len() != np + nu || kept_lits.len() != nlits {
+    if written != p0.lines || ids.made.len() as u64 != p0.made || kept_ids.len() != np + nu || kept_lits.len() != nlits {
         if let Some(w) = derived.proof.as_mut() {
             w.failed = true;
         }
@@ -2000,7 +2229,173 @@ fn hand(derived: &mut Derived, ts: &TightSet, clock: &mut Clock) -> Result<(u64,
     if !derived.add_all(&kept_lits, &kept_ids, &mut || clock.poll().is_ok()) {
         return Err(if clock.over.is_some() { End } else { clock.end(Why::NoRoom) });
     }
-    Ok((written, np as u64, nu as u64))
+    if let Some(lift) = lift {
+        for (k, &x) in ts.units.iter().enumerate() {
+            lift.handed.push((x ^ 1, kept_ids[np + k]));
+        }
+    }
+    Ok(Given { lines: written, pairs: np as u64, units: nu as u64 })
+}
+
+/// `hand` for a set with column clauses or units of its own (option
+/// `structmatchlift`), or one read on the shortened formula (`book`, whose
+/// lines derive the clauses the others name, from the input, first):
+/// everything but what `hand` paid already (`tree0` and `p0`, the tight
+/// sets' own lines as with the step off), as the step's own work.
+#[allow(clippy::too_many_arguments)]
+fn hand_own(derived: &mut Derived, ts: &TightSet, tree0: Option<Tree>, p0: Counts, clock: &mut Clock, lift: &mut Lift, mut book: Option<&mut Book>, file: &Formula, f: &Formula) -> Result<Given, End> {
+    let t = ts.rows.len();
+    let (np, nu) = (ts.pairs.len(), ts.units.len());
+    let today = np + nu > 0;
+    let ls = ts.lift.as_ref();
+    // 1: on the shortened formula, every clause a line names, derived from
+    // the input first
+    let mut bplan = Plan::default();
+    if let Some(b) = book.as_deref_mut() {
+        clock.step("lift-derive");
+        let nh = ls.map_or(0, |l| l.hints.len());
+        clock.pay((ts.rows.len() + ts.ids.len() + nh) as u64 + 1)?;
+        for &i in ts.rows.iter() {
+            b.want(i as usize, clock)?;
+        }
+        for &i in ts.ids.iter() {
+            b.want(i as usize, clock)?;
+        }
+        if let Some(l) = ls {
+            for &i in l.hints.iter() {
+                b.want(i as usize, clock)?;
+            }
+        }
+        bplan = b.close(file, Some(f), lift, clock)?;
+    }
+    clock.step("lift-proof");
+    // 2: the tree over the columns, and over the rows with R(root) where a
+    // column's line needs it
+    let ct = match ls {
+        Some(l) => Some(ColTree::new(t, l, clock)?),
+        None => None,
+    };
+    let root = nu > 0 || (t >= 2 && ct.as_ref().is_some_and(|c| c.hneed[1]));
+    let tree = match tree0 {
+        Some(tr) if tr.need[1] == root => tr,
+        _ => Tree::new(ts, root, clock)?,
+    };
+    let size = tree.size;
+    // the columns whose "at most one" is written: every one for (a) and
+    // (b), else those whose A a column's line needs
+    let mut chains: Table<bool> = ttable_of(clock, t, today)?;
+    if !today {
+        if let (Some(ct), Some(l)) = (ct.as_ref(), ls) {
+            for c in 0..t {
+                chains[c] = ct.aneed[ct.size + c] && l.of(c).len() >= 2;
+            }
+        }
+    }
+    // 3: the lines and their terms, less what `hand` paid
+    clock.pay(2 * size as u64 + ct.as_ref().map_or(0, |c| 2 * c.size as u64) + t as u64)?;
+    let pe = emit_counts(ts, &tree, Some(&chains), today);
+    let pl = match (ct.as_ref(), ls) {
+        (Some(ct), Some(l)) => lift_counts(ts, l, ct),
+        _ => Counts::default(),
+    };
+    let made_l = pl.made + bplan.lines;
+    let dels_l = (made_l as usize).div_ceil(DELETE_LINE) as u64;
+    let terms = pe.terms.saturating_add(pl.terms).saturating_add(bplan.terms).saturating_add(made_l + 3 * dels_l);
+    let lines = pe.lines + pl.lines + bplan.lines;
+    let cost = WRITE.saturating_mul(terms).saturating_add(lines + pe.dels + dels_l);
+    let paid = WRITE.saturating_mul(p0.terms).saturating_add(p0.lines + p0.dels);
+    clock.pay(cost.saturating_sub(paid))?;
+    // 4: the clauses for the search, their room from then on, and the tables
+    let (nc, nlu) = ls.map_or((0, 0), |l| (l.clauses, l.units.len()));
+    let clits: usize = ls.map_or(0, |l| (0..t).filter(|&c| l.line[c] == 2).map(|c| l.of(c).len() + 1).sum());
+    let nlits = 3 * np + 2 * nu + clits + 2 * nlu;
+    let nkept = np + nu + nc + nlu;
+    let mut kept_lits: Table<i32> = ttable(clock, nlits)?;
+    let mut kept_ids: Table<u64> = ttable(clock, nkept)?;
+    clock.pay((nlits + nkept) as u64)?;
+    may_ask(clock)?;
+    let held = HAND_CLAUSE.saturating_mul(nkept as u64).saturating_add(HAND_LITERAL.saturating_mul((nlits - nkept) as u64));
+    if crate::room::ask(held).is_err() {
+        return Err(clock.end(Why::NoRoom));
+    }
+    let mut ids = Ids { rid: ttable_of(clock, 2 * size, 0)?, gid: ttable_of(clock, 2 * size, 0)?, amo: ttable_of(clock, t, 0)?, made: ttable(clock, pe.made as usize)? };
+    let nodes = ct.as_ref().map_or(0, |c| 2 * c.size);
+    let most = ls.map_or(0, |l| (0..t).map(|c| l.of(c).len()).max().unwrap_or(0));
+    let mut lt = LiftIds { a: ttable_of(clock, nodes, Term::None)?, h: ttable_of(clock, nodes, Term::None)?, leaf: ttable_of(clock, t, 0)?, made: ttable(clock, made_l as usize)?, hints: ttable(clock, most + 2)? };
+    tgrow(clock, &mut lift.handed, nu + nlu)?;
+    // (a token is a line number, a literal or an operator: 21 characters at the most)
+    let longest = 24 * (pe.longest.max(pl.longest).max(bplan.longest) + 4);
+    let mut line = String::new();
+    may_ask(clock)?;
+    if crate::room::ask(longest as u64).is_err() || line.try_reserve_exact(longest).is_err() {
+        return Err(clock.end(Why::NoRoom));
+    }
+    if derived.proof.as_ref().is_some_and(|w| w.failed) {
+        return Err(clock.end(Why::Proof));
+    }
+    // 5: the lines: the shortened clauses, the tight set's, the step's own,
+    // and the deletions
+    let mut w = derived.proof.as_mut();
+    let written = match write_own(&mut w, ts, &tree, &mut ids, &mut lt, ct.as_ref(), book, file, lift, &mut line, &mut kept_lits, &mut kept_ids, &chains, today) {
+        Ok(n) => n,
+        Err(_) => {
+            if let Some(w) = w {
+                w.failed = true;
+            }
+            return Err(clock.end(Why::Proof));
+        }
+    };
+    // (what was paid for is what was written, and the clauses listed are
+    // the clauses counted)
+    if written != lines || ids.made.len() as u64 != pe.made || lt.made.len() as u64 != made_l || kept_ids.len() != nkept || kept_lits.len() != nlits {
+        if let Some(w) = derived.proof.as_mut() {
+            w.failed = true;
+        }
+        return Err(clock.end(Why::Check));
+    }
+    // all together or not at all, as in `hand`
+    if !derived.add_all(&kept_lits, &kept_ids, &mut || clock.poll().is_ok()) {
+        return Err(if clock.over.is_some() { End } else { clock.end(Why::NoRoom) });
+    }
+    // the units handed, for the shortened reads of the rounds after
+    for (k, &x) in ts.units.iter().enumerate() {
+        lift.handed.push((x ^ 1, kept_ids[np + k]));
+    }
+    if let Some(l) = ls {
+        for (k, &(_, x, _)) in l.units.iter().enumerate() {
+            lift.handed.push((x, kept_ids[np + nu + nc + k]));
+        }
+    }
+    lift.clauses += nc as u64;
+    lift.units += nlu as u64;
+    lift.lines += written.saturating_sub(p0.lines);
+    Ok(Given { lines: written, pairs: np as u64, units: nu as u64 })
+}
+
+/// The lines of `hand_own`, in their order; returns them, deletions apart.
+#[allow(clippy::too_many_arguments)]
+fn write_own(w: &mut Option<&mut Writer>, ts: &TightSet, tree: &Tree, ids: &mut Ids, lt: &mut LiftIds, ct: Option<&ColTree>, book: Option<&mut Book>, file: &Formula, lift: &Lift, line: &mut String, lits: &mut Table<i32>, kept: &mut Table<u64>, chains: &[bool], today: bool) -> std::io::Result<u64> {
+    let mut n = 0u64;
+    // the clauses of the shortened formula the lines name, first
+    let names = match book {
+        Some(b) => {
+            n += b.write(w, file, lift, line, Some(&mut lt.made))?;
+            let b: &Book = b;
+            b.names()
+        }
+        None => Names::FILE,
+    };
+    n += emit(w, ts, tree, ids, line, lits, kept, names, Some(chains), today)?;
+    if let (Some(ct), Some(ls)) = (ct, ts.lift.as_ref()) {
+        n += emit_lift(w, ts, ls, ct, &ids.amo, ids.rid[1], names, lt, line, lits, kept)?;
+    }
+    delete_lines(w, &ids.made)?;
+    delete_lines(w, &lt.made)?;
+    // a line that only sits in the writer's buffer is not written yet
+    if let Some(w) = w.as_mut() {
+        w.flush()?;
+    }
+    Ok(n)
 }
 
 /// The proof's ids of a tight set: by node of the tree its R and its G, by
@@ -2020,10 +2415,24 @@ fn pol_line(w: &mut Option<&mut Writer>, line: &str) -> std::io::Result<u64> {
     }
 }
 
+/// The lines `made` deleted, `DELETE_LINE` ids to a line.
+fn delete_lines(w: &mut Option<&mut Writer>, made: &[u64]) -> std::io::Result<()> {
+    if let Some(w) = w.as_mut() {
+        for chunk in made.chunks(DELETE_LINE) {
+            w.delete(chunk)?;
+        }
+    }
+    Ok(())
+}
+
 /// The lines of `hand` (written when there is a proof file), and the
 /// clauses for the search with their ids (0 without a proof file). Returns
-/// the lines, deletions apart.
-fn emit(mut w: Option<&mut Writer>, ts: &TightSet, tree: &Tree, ids: &mut Ids, line: &mut String, lits: &mut Table<i32>, kept: &mut Table<u64>) -> std::io::Result<u64> {
+/// the lines, deletions apart (`delete_lines` writes those). `names` names
+/// the clauses of the formula the round read; with `chains`, only the
+/// columns it marks get their "at most one"; without `today` (nothing of
+/// (a) or (b) to hand) there is no E.
+#[allow(clippy::too_many_arguments)]
+fn emit(w: &mut Option<&mut Writer>, ts: &TightSet, tree: &Tree, ids: &mut Ids, line: &mut String, lits: &mut Table<i32>, kept: &mut Table<u64>, names: Names, chains: Option<&[bool]>, today: bool) -> std::io::Result<u64> {
     use std::fmt::Write as _;
     let t = ts.rows.len();
     let size = tree.size;
@@ -2037,18 +2446,22 @@ fn emit(mut w: Option<&mut Writer>, ts: &TightSet, tree: &Tree, ids: &mut Ids, l
         if m.len() == 1 {
             continue;
         }
-        // (clause i of the file is constraint i + 1)
-        let mut cur = ts.ids[at] as u64 + 1;
+        if chains.is_some_and(|ch| !ch[c]) {
+            at += m.len() * (m.len() - 1) / 2;
+            continue;
+        }
+        // (on the file, clause i is constraint i + 1)
+        let mut cur = names.of(ts.ids[at] as usize);
         at += 1;
         for k in 2..m.len() {
             line.clear();
             let _ = write!(line, "{} {} *", cur, k - 1);
             for _ in 0..k {
-                let _ = write!(line, " {} +", ts.ids[at] as u64 + 1);
+                let _ = write!(line, " {} +", names.of(ts.ids[at] as usize));
                 at += 1;
             }
             let _ = write!(line, " {} d", k);
-            cur = pol_line(&mut w, line.as_str())?;
+            cur = pol_line(w, line.as_str())?;
             ids.made.push(cur);
             lines += 1;
         }
@@ -2056,7 +2469,7 @@ fn emit(mut w: Option<&mut Writer>, ts: &TightSet, tree: &Tree, ids: &mut Ids, l
     }
     // 2: E, the sum of the columns (those with an "at most one" first), and
     // E' with the axioms of X
-    let e = if t >= 2 {
+    let e = if today && t >= 2 {
         line.clear();
         let mut n = 0usize;
         for c in 0..t {
@@ -2071,12 +2484,14 @@ fn emit(mut w: Option<&mut Writer>, ts: &TightSet, tree: &Tree, ids: &mut Ids, l
                 let _ = write!(line, " {}x{} +", if l < 0 { "~" } else { "" }, l.unsigned_abs());
             }
         }
-        let id = pol_line(&mut w, line.as_str())?;
+        let id = pol_line(w, line.as_str())?;
         ids.made.push(id);
         lines += 1;
         id
-    } else {
+    } else if today {
         ids.amo[0]
+    } else {
+        0
     };
     let e2 = if !ts.pairs.is_empty() && !ts.outside.is_empty() {
         line.clear();
@@ -2085,7 +2500,7 @@ fn emit(mut w: Option<&mut Writer>, ts: &TightSet, tree: &Tree, ids: &mut Ids, l
             let l = dimacs(x);
             let _ = write!(line, " {}x{} +", if l < 0 { "~" } else { "" }, l.unsigned_abs());
         }
-        let id = pol_line(&mut w, line.as_str())?;
+        let id = pol_line(w, line.as_str())?;
         ids.made.push(id);
         lines += 1;
         id
@@ -2094,7 +2509,7 @@ fn emit(mut w: Option<&mut Writer>, ts: &TightSet, tree: &Tree, ids: &mut Ids, l
     };
     // 3: R bottom up (a row's is its clause), then U, then G top down
     for j in 0..t {
-        ids.rid[size + j] = ts.rows[j] as u64 + 1;
+        ids.rid[size + j] = names.of(ts.rows[j] as usize);
     }
     for i in (1..size).rev() {
         if tree.cnt[i] == 0 {
@@ -2105,7 +2520,7 @@ fn emit(mut w: Option<&mut Writer>, ts: &TightSet, tree: &Tree, ids: &mut Ids, l
         } else if tree.r_line(i) {
             line.clear();
             let _ = write!(line, "{} {} +", ids.rid[2 * i], ids.rid[2 * i + 1]);
-            ids.rid[i] = pol_line(&mut w, line.as_str())?;
+            ids.rid[i] = pol_line(w, line.as_str())?;
             ids.made.push(ids.rid[i]);
             lines += 1;
         }
@@ -2113,7 +2528,7 @@ fn emit(mut w: Option<&mut Writer>, ts: &TightSet, tree: &Tree, ids: &mut Ids, l
     let u = if !ts.units.is_empty() {
         line.clear();
         let _ = write!(line, "{} {} +", ids.rid[1], e);
-        let id = pol_line(&mut w, line.as_str())?;
+        let id = pol_line(w, line.as_str())?;
         ids.made.push(id);
         lines += 1;
         id
@@ -2130,7 +2545,7 @@ fn emit(mut w: Option<&mut Writer>, ts: &TightSet, tree: &Tree, ids: &mut Ids, l
         } else {
             line.clear();
             let _ = write!(line, "{} {} +", ids.gid[v / 2], ids.rid[v ^ 1]);
-            ids.gid[v] = pol_line(&mut w, line.as_str())?;
+            ids.gid[v] = pol_line(w, line.as_str())?;
             ids.made.push(ids.gid[v]);
             lines += 1;
         }
@@ -2138,7 +2553,7 @@ fn emit(mut w: Option<&mut Writer>, ts: &TightSet, tree: &Tree, ids: &mut Ids, l
     // 4: the clauses for the search, each a `rup` line with its one hint
     for &(j, a, b) in ts.pairs.iter() {
         let clause = [-dimacs(a), -dimacs(b)];
-        let id = match &mut w {
+        let id = match w {
             Some(w) => w.rup_hinted(&clause, &[0, ids.gid[size + j as usize]])?,
             None => 0,
         };
@@ -2148,7 +2563,7 @@ fn emit(mut w: Option<&mut Writer>, ts: &TightSet, tree: &Tree, ids: &mut Ids, l
     }
     for &x in ts.units.iter() {
         let clause = [-dimacs(x)];
-        let id = match &mut w {
+        let id = match w {
             Some(w) => w.rup_hinted(&clause, &[0, u])?,
             None => 0,
         };
@@ -2156,13 +2571,1291 @@ fn emit(mut w: Option<&mut Writer>, ts: &TightSet, tree: &Tree, ids: &mut Ids, l
         kept.push(id);
         lines += 1;
     }
-    // 5: the lines that hand nothing over, deleted
-    if let Some(w) = w.as_mut() {
-        for chunk in ids.made.chunks(DELETE_LINE) {
-            w.delete(chunk)?;
+    Ok(lines)
+}
+
+// ---------------------------------------------------------------------------
+// the column clauses of the tight sets and their units (option
+// structmatchlift, bead SAT-playground-d96.134)
+// ---------------------------------------------------------------------------
+//
+// In a model every column of M(T) has its one true literal in a row of T.
+// Two more kinds of clause follow from that, past (a) and (b):
+//   - the column clause: of S_c, the column's literals that lie in rows of
+//     T, one is true (with one literal in S_c, that literal: a unit);
+//   - a guard: a literal g that every literal of S_c implies by a
+//     two-literal clause (-x v g) of the formula is true.
+// The toy is the first system of the relativized pigeonhole formulas: rows
+// (x_i1 v .. v x_in) for i = 1..n, columns {x_1j, .., x_nj} with their pair
+// clauses, and a guard g_j with the clauses (-x_ij v g_j) for every i. No
+// column is free, every row is in T, the column clauses are
+// (x_1j v .. v x_nj), and g_1 .. g_n are units. Handed the units, a clause
+// learner still does not see what comes next: with every g_j true the
+// second system's rows (-g_j v y_j1 v .. v y_j(n-1)) and its clauses
+// (-g_a v -g_b v -y_ak v -y_bk) are n rows on n - 1 columns. So once a unit
+// was handed, the next round reads the input as unit propagation from every
+// unit known leaves it (`shorten`): satisfied clauses out, false literals
+// out. There a matching that leaves a row out refutes the formula
+// (`refute`), and a conflict of the propagation does too
+// (`refute_conflict`).
+//
+// The proof (VeriPB, into the stage's stream), for the t rows of T and the
+// columns of M(T):
+//   1. A(c), column c's "at most one" restricted to S_c: its line with the
+//      axioms "x >= 0" of its literals in no row of T; with one literal of
+//      S_c, the axiom "not x >= 0";
+//   2. a balanced tree over the columns: bottom up A(v), the sum of the A of
+//      the columns under v; top down H(child) = H(parent) + A(sibling), the
+//      sum over every column not under the child;
+//   3. at a column, R(root) + H(c), which reads "the literals of S_c add up
+//      to at least 1": the column clause itself (R(root), the sum of T's
+//      rows, is the tight sets' own);
+//   4. a guard: a `rup` line with the clauses (-x v g) and the column
+//      clause as its hints;
+//   5. on the shortened formula, every clause a line names derived first:
+//      its clause of the input and the units of the literals it lost
+//      (`Book`).
+// That is O(t) lines of a few terms each, deleted at the end but for what is
+// handed over.
+
+/// What the column clauses and their units keep over the rounds of a pass.
+struct Lift {
+    /// 1: the column clauses handed too; 2: the units alone
+    mode: i32,
+    /// By literal: known true (a unit clause of the input, a unit handed, or
+    /// one taken for the set at hand). Made at the first tight set.
+    known: Option<Table<bool>>,
+    /// The units the tight sets handed, in order: the literal made true, and
+    /// its line (0 without a proof file).
+    handed: Table<(u32, u64)>,
+    /// for the line
+    clauses: u64,
+    units: u64,
+    reads: usize,
+    fixed: usize,
+    shortened: usize,
+    witness: Option<(usize, usize)>,
+    lines: u64,
+    /// The step's own work in units before its first shortened read, and
+    /// what is left of its limit.
+    work: u64,
+    left: u64,
+    /// The clock's work when the first shortened read began: from there on
+    /// all of the tight sets' work is the step's.
+    since: Option<u64>,
+    /// the run's own limit
+    cap: u64,
+    /// while a piece of the step's own work runs: the clock's work when it
+    /// began, and the step that ran before it
+    mark: u64,
+    step: &'static str,
+}
+
+impl Lift {
+    /// Option `structmatchlift` (`mode`), with a limit of `ticks`.
+    fn new(mode: i32, ticks: u64, cap: u64) -> Lift {
+        Lift {
+            mode,
+            known: None,
+            handed: Table::new(),
+            clauses: 0,
+            units: 0,
+            reads: 0,
+            fixed: 0,
+            shortened: 0,
+            witness: None,
+            lines: 0,
+            work: 0,
+            left: ticks.saturating_mul(crate::structpair::UNITS_PER_TICK),
+            since: None,
+            cap,
+            mark: 0,
+            step: "",
         }
     }
+
+    /// A piece of the step's own work begins. Before the first shortened
+    /// read it runs under what is left of the step's own limit. Returns the
+    /// room the tight sets had, which they get back after it.
+    fn begin(&mut self, clock: &mut Clock) -> u64 {
+        let saved = clock.room.saturating_sub(clock.work);
+        self.mark = clock.work;
+        self.step = clock.step;
+        if self.since.is_none() && clock.over.is_none() {
+            clock.room_from_here(self.left, self.cap);
+        }
+        saved
+    }
+
+    /// ... and ends: what it did is the step's own, and the tight sets have
+    /// their room again, moved on by that, so that what they do is what they
+    /// do with the step off.
+    fn end(&mut self, clock: &mut Clock, saved: u64) {
+        if self.since.is_none() {
+            let used = clock.work - self.mark;
+            self.work += used;
+            self.left = self.left.saturating_sub(used);
+            if clock.over.is_none() {
+                clock.room_from_here(saved, self.cap);
+            }
+        }
+        clock.step = self.step;
+    }
+}
+
+/// The column clauses and units of one tight set.
+struct LiftSet {
+    /// By column of M(T), in the order of `TightSet::first`: its literals of
+    /// rows of T, in rising order; column c holds `lits[at[c]..at[c + 1]]`.
+    lits: Table<u32>,
+    at: Table<u32>,
+    /// By column, its line: 0 none, 1 a hint of its guards (deleted at the
+    /// end), 2 its clause, handed (option 1), 3 its one literal, handed.
+    line: Table<u8>,
+    /// how many column clauses are handed
+    clauses: usize,
+    /// The units: (column, the literal made true, where the hints of a
+    /// guard begin in `hints`; `ONE` for a column's one literal).
+    units: Table<(u32, u32, u32)>,
+    /// For each guard, by literal x of its column's S_c in that order, the
+    /// clause (-x v g) of the formula the round reads.
+    hints: Table<u32>,
+}
+
+/// In `LiftSet::units`: the unit is the column's one literal of T.
+const ONE: u32 = u32::MAX;
+
+impl LiftSet {
+    fn of(&self, c: usize) -> &[u32] {
+        &self.lits[self.at[c] as usize..self.at[c + 1] as usize]
+    }
+}
+
+/// The column clauses of a tight set and their units, on the formula `f`
+/// the round reads (the input, or the shortened input); `file` is the input,
+/// whose unit clauses are known. `rows`, `members`, `first` are the tight
+/// set's, `in_t` marks the literals of its rows, `units` are the literals of
+/// (b) (their negations are handed with the set), `pairs` the clauses of
+/// (a). None: nothing to hand. Paid as it goes; the guards' index is made
+/// only for a column with two literals of T or more.
+#[allow(clippy::too_many_arguments)]
+fn lift_find(f: &Formula, file: &Formula, rows: &[u32], members: &[u32], first: &[u32], in_t: &[bool], units: &[u32], pairs: &[(u32, u32, u32)], before: &Seen, lift: &mut Lift, clock: &mut Clock) -> Result<Option<LiftSet>, End> {
+    let t = rows.len();
+    let nl = in_t.len();
+    // the literals known true: the unit clauses of the input (and later the
+    // units handed)
+    if lift.known.is_none() {
+        let n = file.len();
+        clock.pay(n as u64 + 1)?;
+        let mut known: Table<bool> = ttable_of(clock, nl, false)?;
+        for i in 0..n {
+            let c = file.clause(i);
+            if c.len() == 1 && !file.taut[i] && !file.dup[i] {
+                known[code(c[0])] = true;
+            }
+        }
+        lift.known = Some(known);
+    }
+    let Some(known) = lift.known.as_mut() else { return Err(clock.end(Why::Check)) };
+    // (b)'s literals are false: their negations are handed with this set
+    clock.pay(units.len() as u64 + 1)?;
+    for &x in units {
+        known[(x ^ 1) as usize] = true;
+    }
+    // S_c: by column, its literals of rows of T
+    clock.pay(members.len() as u64 + 2 * t as u64 + 1)?;
+    let mut at: Table<u32> = ttable(clock, t + 1)?;
+    let mut lits: Table<u32> = ttable(clock, members.len())?;
+    let mut two = false;
+    for c in 0..t {
+        at.push(lits.len() as u32);
+        let from = lits.len();
+        for &x in &members[first[c] as usize..first[c + 1] as usize] {
+            if in_t[x as usize] {
+                lits.push(x);
+            }
+        }
+        two |= lits.len() - from >= 2;
+    }
+    at.push(lits.len() as u32);
+    let mut line: Table<u8> = ttable_of(clock, t, 0)?;
+    let mut found: Table<(u32, u32, u32)> = Table::new();
+    let mut hints: Table<u32> = Table::new();
+    // a column's one literal of T is true
+    for c in 0..t {
+        if at[c + 1] - at[c] != 1 {
+            continue;
+        }
+        let x = lits[at[c] as usize];
+        if known[x as usize] {
+            continue;
+        }
+        known[x as usize] = true;
+        line[c] = 3;
+        if found.len() == found.capacity() {
+            tgrow(clock, &mut found, 1)?;
+        }
+        found.push((c as u32, x, ONE));
+    }
+    if two {
+        // the guards: by literal x of a row of T, every literal g with a
+        // clause (-x v g) of the formula, and that clause (counted two
+        // entries up, as `columns` counts its lists)
+        let n = f.len();
+        clock.pay(2 * n as u64 + 2 * nl as u64 + 2)?;
+        let mut gstart: Table<u32> = ttable_of(clock, nl + 2, 0)?;
+        let mut total = 0usize;
+        for i in 0..n {
+            if let Some((a, b)) = pair(f, i) {
+                if in_t[a] {
+                    gstart[a + 2] += 1;
+                    total += 1;
+                }
+                if in_t[b] {
+                    gstart[b + 2] += 1;
+                    total += 1;
+                }
+            }
+        }
+        for x in 2..nl + 2 {
+            gstart[x] += gstart[x - 1];
+        }
+        let mut glist: Table<(u32, u32)> = ttable_of(clock, total, (0, 0))?;
+        for i in 0..n {
+            if let Some((a, b)) = pair(f, i) {
+                // (the clause (-a v -b): a implies -b, and b implies -a)
+                if in_t[a] {
+                    glist[gstart[a + 1] as usize] = ((b ^ 1) as u32, i as u32);
+                    gstart[a + 1] += 1;
+                }
+                if in_t[b] {
+                    glist[gstart[b + 1] as usize] = ((a ^ 1) as u32, i as u32);
+                    gstart[b + 1] += 1;
+                }
+            }
+        }
+        let gstart = gstart;
+        let mut most = 0usize;
+        for x in 0..nl {
+            let (s, e) = (gstart[x] as usize, gstart[x + 1] as usize);
+            if e - s > 1 {
+                clock.pay(sort_cost(e - s))?;
+                glist[s..e].sort_unstable();
+            }
+            most = most.max(e - s);
+        }
+        let look = 2 + bits(most) as u64;
+        let len = |x: u32| gstart[x as usize + 1] - gstart[x as usize];
+        for c in 0..t {
+            let s = &lits[at[c] as usize..at[c + 1] as usize];
+            if s.len() < 2 {
+                continue;
+            }
+            // the literal of S_c with the fewest, each of them looked up in
+            // the lists of the others
+            clock.pay(s.len() as u64 + 1)?;
+            let mut x0 = s[0];
+            for &x in s {
+                if len(x) < len(x0) {
+                    x0 = x;
+                }
+            }
+            let mut last = u32::MAX;
+            for k in gstart[x0 as usize] as usize..gstart[x0 as usize + 1] as usize {
+                let g = glist[k].0;
+                clock.pay(1 + (s.len() as u64).saturating_mul(look))?;
+                if g == last {
+                    continue;
+                }
+                last = g;
+                if known[g as usize] {
+                    continue;
+                }
+                if hints.capacity() - hints.len() < s.len() {
+                    tgrow(clock, &mut hints, s.len())?;
+                }
+                let from = hints.len();
+                let mut all = true;
+                for &x in s {
+                    let list = &glist[gstart[x as usize] as usize..gstart[x as usize + 1] as usize];
+                    match list.binary_search_by_key(&g, |p| p.0) {
+                        Ok(p) => hints.push(list[p].1),
+                        Err(_) => {
+                            all = false;
+                            break;
+                        }
+                    }
+                }
+                if !all {
+                    hints.truncate(from);
+                    continue;
+                }
+                known[g as usize] = true;
+                line[c] = line[c].max(1);
+                if found.len() == found.capacity() {
+                    tgrow(clock, &mut found, 1)?;
+                }
+                found.push((c as u32, g, from as u32));
+            }
+        }
+    }
+    // option 1: the column clauses, but for one that a unit known satisfies,
+    // that is a row of T, a clause of (a) or one handed before, or a clause
+    // of the formula
+    let mut clauses = 0usize;
+    if lift.mode == 1 && t >= 2 && two {
+        let size: usize = rows.iter().map(|&i| f.clause(i as usize).len()).sum();
+        clock.pay(nl as u64 + size as u64 + 1)?;
+        let mut want: Table<bool> = ttable_of(clock, t, false)?;
+        let mut row_of: Table<u32> = ttable_of(clock, nl, 0)?;
+        for (j, &i) in rows.iter().enumerate() {
+            for &l in f.clause(i as usize) {
+                row_of[code(l)] = j as u32 + 1;
+            }
+        }
+        // (a)'s clauses as "not both" of two literals, for a column clause of two
+        let mut keys: Table<(u32, u32)> = Table::new();
+        if !pairs.is_empty() && (0..t).any(|c| at[c + 1] - at[c] == 2) {
+            clock.pay(pairs.len() as u64 + sort_cost(pairs.len()))?;
+            keys = ttable(clock, pairs.len())?;
+            for &(_, a, b) in pairs {
+                keys.push((a.min(b), a.max(b)));
+            }
+            keys.sort_unstable();
+        }
+        for c in 0..t {
+            let s = &lits[at[c] as usize..at[c + 1] as usize];
+            if s.len() < 2 {
+                continue;
+            }
+            clock.pay(s.len() as u64 + 2 + before.look() + bits(keys.len()) as u64)?;
+            if s.iter().any(|&x| known[x as usize]) {
+                continue;
+            }
+            let r = row_of[s[0] as usize];
+            if r != 0 && s.iter().all(|&x| row_of[x as usize] == r) && f.clause(rows[r as usize - 1] as usize).len() == s.len() {
+                continue;
+            }
+            if s.len() == 2 {
+                // (x v y) is "not both -x and -y"
+                let (p, q) = (s[0] ^ 1, s[1] ^ 1);
+                if (!keys.is_empty() && keys.binary_search(&(p.min(q), p.max(q))).is_ok()) || before.covers(p, q) {
+                    continue;
+                }
+            }
+            want[c] = true;
+            clauses += 1;
+        }
+        if clauses > 0 {
+            // a clause of the formula with every literal in one column's
+            // S_c, as many as it has, is that column's clause
+            clock.pay(nl as u64 + lits.len() as u64 + f.len() as u64 + 1)?;
+            let mut col: Table<u32> = ttable_of(clock, nl, 0)?;
+            for c in (0..t).filter(|&c| want[c]) {
+                for &x in &lits[at[c] as usize..at[c + 1] as usize] {
+                    col[x as usize] = c as u32 + 1;
+                }
+            }
+            for i in 0..f.len() {
+                let d = f.clause(i);
+                let Some(&l0) = d.first() else { continue };
+                let k = col[code(l0)] as usize;
+                if k == 0 || !want[k - 1] || (at[k] - at[k - 1]) as usize != d.len() {
+                    continue;
+                }
+                clock.pay(d.len() as u64)?;
+                if d.iter().all(|&l| col[code(l)] as usize == k) {
+                    want[k - 1] = false;
+                    clauses -= 1;
+                }
+            }
+            for c in (0..t).filter(|&c| want[c]) {
+                line[c] = 2;
+            }
+        }
+    }
+    if found.is_empty() && clauses == 0 {
+        return Ok(None);
+    }
+    Ok(Some(LiftSet { lits, at, line, clauses, units: found, hints }))
+}
+
+/// An operand of a `pol` line: none, a line, or the axiom "l >= 0" of a
+/// literal.
+#[derive(Clone, Copy)]
+enum Term {
+    None,
+    Id(u64),
+    Axiom(i32),
+}
+
+impl std::fmt::Display for Term {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match *self {
+            Term::None => Ok(()),
+            Term::Id(id) => write!(f, "{}", id),
+            Term::Axiom(l) if l < 0 => write!(f, "~x{}", l.unsigned_abs()),
+            Term::Axiom(l) => write!(f, "x{}", l),
+        }
+    }
+}
+
+/// The tree over the columns of a tight set, as `Tree` is over its rows:
+/// node 1 the root, node i the parent of 2i and 2i + 1, the columns the
+/// nodes `size .. size + t`.
+struct ColTree {
+    size: usize,
+    /// by node: its columns
+    cnt: Table<u32>,
+    /// by node: a column under it has a line (its H is needed)
+    hneed: Table<bool>,
+    /// by node: its A is needed (for its sibling's H, or its parent's A)
+    aneed: Table<bool>,
+    /// by node: its H is a sum of something
+    hsome: Table<bool>,
+}
+
+impl ColTree {
+    fn new(t: usize, ls: &LiftSet, clock: &mut Clock) -> Result<ColTree, End> {
+        let size = t.next_power_of_two();
+        let nodes = 2 * size;
+        let mut cnt: Table<u32> = ttable_of(clock, nodes, 0)?;
+        let mut hneed: Table<bool> = ttable_of(clock, nodes, false)?;
+        let mut aneed: Table<bool> = ttable_of(clock, nodes, false)?;
+        let mut hsome: Table<bool> = ttable_of(clock, nodes, false)?;
+        clock.pay(5 * nodes as u64)?;
+        for c in 0..t {
+            cnt[size + c] = 1;
+            hneed[size + c] = ls.line[c] != 0;
+        }
+        for i in (1..size).rev() {
+            cnt[i] = cnt[2 * i] + cnt[2 * i + 1];
+            hneed[i] = hneed[2 * i] || hneed[2 * i + 1];
+        }
+        for v in 2..nodes {
+            aneed[v] = cnt[v] > 0 && (aneed[v / 2] || hneed[v ^ 1]);
+            hsome[v] = cnt[v] > 0 && (cnt[v ^ 1] > 0 || hsome[v / 2]);
+        }
+        Ok(ColTree { size, cnt, hneed, aneed, hsome })
+    }
+
+    /// An inner node whose A is a line: needed, and two children.
+    fn a_line(&self, v: usize) -> bool {
+        self.aneed[v] && self.cnt[2 * v + 1] > 0
+    }
+
+    /// A node whose H is a line: needed, a sibling with columns, and a
+    /// parent whose H is a sum of something.
+    fn h_line(&self, v: usize) -> bool {
+        self.hneed[v] && self.cnt[v] > 0 && self.cnt[v ^ 1] > 0 && self.hsome[v / 2]
+    }
+}
+
+/// The proof's operands and ids of the column clauses: by node A and H, by
+/// column its line, the lines to delete at the end, and room for a guard's
+/// hints.
+struct LiftIds {
+    a: Table<Term>,
+    h: Table<Term>,
+    leaf: Table<u64>,
+    made: Table<u64>,
+    hints: Table<u64>,
+}
+
+/// What `emit_lift` writes, as `emit_counts` counts `emit` (the deletions
+/// are counted by `hand_own`).
+fn lift_counts(ts: &TightSet, ls: &LiftSet, ct: &ColTree) -> Counts {
+    let t = ts.rows.len();
+    let size = ct.size;
+    let mut n = Counts { longest: 8, ..Counts::default() };
+    for c in 0..t {
+        let (s, m) = (ls.of(c).len(), (ts.first[c + 1] - ts.first[c]) as usize);
+        if ct.aneed[size + c] && s >= 2 && m > s {
+            // the column's "at most one" and the axioms of its other literals
+            n.lines += 1;
+            n.made += 1;
+            n.terms = n.terms.saturating_add(2 + 2 * (m - s) as u64);
+            n.longest = n.longest.max(2 * (m - s) + 2);
+        }
+    }
+    for v in 1..size {
+        if ct.a_line(v) {
+            n.lines += 1;
+            n.made += 1;
+            n.terms += 4;
+        }
+    }
+    for v in 2..2 * size {
+        if ct.h_line(v) {
+            n.lines += 1;
+            n.made += 1;
+            n.terms += 4;
+        }
+    }
+    if t >= 2 {
+        for c in 0..t {
+            if ls.line[c] != 0 {
+                n.lines += 1;
+                n.terms += 4;
+                n.made += (ls.line[c] == 1) as u64;
+            }
+        }
+    }
+    for &(c, _, from) in ls.units.iter() {
+        if from != ONE {
+            let s = ls.of(c as usize).len();
+            n.lines += 1;
+            n.terms = n.terms.saturating_add(9 + s as u64);
+            n.longest = n.longest.max(s + 10);
+        }
+    }
+    n
+}
+
+/// The lines of the column clauses and their units, after `emit`'s (whose
+/// "at most one" of a column is `amo`, and R(root) `root`), and the clauses
+/// and units for the search with their ids, after those of (a) and (b).
+/// Returns the lines, deletions apart.
+#[allow(clippy::too_many_arguments)]
+fn emit_lift(w: &mut Option<&mut Writer>, ts: &TightSet, ls: &LiftSet, ct: &ColTree, amo: &[u64], root: u64, names: Names, lt: &mut LiftIds, line: &mut String, lits: &mut Table<i32>, kept: &mut Table<u64>) -> std::io::Result<u64> {
+    use std::fmt::Write as _;
+    let t = ts.rows.len();
+    let size = ct.size;
+    let mut lines = 0u64;
+    // 1: A of a column: its "at most one" on its literals of T
+    for c in 0..t {
+        let v = size + c;
+        if !ct.aneed[v] {
+            continue;
+        }
+        let s = ls.of(c);
+        lt.a[v] = if s.len() == 1 {
+            Term::Axiom(-dimacs(s[0]))
+        } else {
+            let m = &ts.members[ts.first[c] as usize..ts.first[c + 1] as usize];
+            if m.len() == s.len() {
+                Term::Id(amo[c])
+            } else {
+                line.clear();
+                let _ = write!(line, "{}", amo[c]);
+                let mut k = 0usize;
+                for &x in m {
+                    if k < s.len() && s[k] == x {
+                        k += 1;
+                        continue;
+                    }
+                    let _ = write!(line, " {} +", Term::Axiom(dimacs(x)));
+                }
+                let id = pol_line(w, line.as_str())?;
+                lt.made.push(id);
+                lines += 1;
+                Term::Id(id)
+            }
+        };
+    }
+    // 2: A bottom up, H top down
+    for v in (1..size).rev() {
+        if !ct.aneed[v] || ct.cnt[v] == 0 {
+            continue;
+        }
+        lt.a[v] = if !ct.a_line(v) {
+            lt.a[2 * v]
+        } else {
+            line.clear();
+            let _ = write!(line, "{} {} +", lt.a[2 * v], lt.a[2 * v + 1]);
+            let id = pol_line(w, line.as_str())?;
+            lt.made.push(id);
+            lines += 1;
+            Term::Id(id)
+        };
+    }
+    lt.h[1] = Term::None;
+    for v in 2..2 * size {
+        if ct.cnt[v] == 0 || !ct.hneed[v] {
+            continue;
+        }
+        let up = lt.h[v / 2];
+        lt.h[v] = if ct.cnt[v ^ 1] == 0 {
+            up
+        } else if !ct.h_line(v) {
+            lt.a[v ^ 1]
+        } else {
+            line.clear();
+            let _ = write!(line, "{} {} +", up, lt.a[v ^ 1]);
+            let id = pol_line(w, line.as_str())?;
+            lt.made.push(id);
+            lines += 1;
+            Term::Id(id)
+        };
+    }
+    // 3: a column's line, R(root) + H(column): its clause (with one row,
+    // the row itself)
+    for c in 0..t {
+        if ls.line[c] == 0 {
+            continue;
+        }
+        lt.leaf[c] = if t == 1 {
+            names.of(ts.rows[0] as usize)
+        } else {
+            line.clear();
+            let _ = write!(line, "{} {} +", root, lt.h[size + c]);
+            let id = pol_line(w, line.as_str())?;
+            if ls.line[c] == 1 {
+                lt.made.push(id);
+            }
+            lines += 1;
+            id
+        };
+    }
+    // 4: the column clauses handed (option 1), then the units: a column's
+    // one literal is its line, a guard a `rup` line
+    for c in 0..t {
+        if ls.line[c] != 2 {
+            continue;
+        }
+        for &x in ls.of(c) {
+            lits.push(dimacs(x));
+        }
+        lits.push(0);
+        kept.push(lt.leaf[c]);
+    }
+    for &(c, x, from) in ls.units.iter() {
+        let c = c as usize;
+        let id = if from == ONE {
+            lt.leaf[c]
+        } else {
+            let s = ls.of(c).len();
+            lt.hints.clear();
+            lt.hints.push(0);
+            for k in 0..s {
+                lt.hints.push(names.of(ls.hints[from as usize + k] as usize));
+            }
+            lt.hints.push(lt.leaf[c]);
+            lines += 1;
+            match w {
+                Some(w) => w.rup_hinted(&[dimacs(x)], &lt.hints)?,
+                None => 0,
+            }
+        };
+        lits.extend_from_slice(&[dimacs(x), 0]);
+        kept.push(id);
+    }
     Ok(lines)
+}
+
+/// Why a literal of the shortened read is true.
+#[derive(Clone, Copy, Debug)]
+enum Src {
+    /// a unit clause of the input (its index)
+    File(u32),
+    /// a unit the tight sets handed (its place in `Lift::handed`)
+    Handed(u32),
+    /// unit propagation over a clause of the input (its index)
+    Reason(u32),
+}
+
+/// A conflict of the shortened read.
+#[derive(Clone, Copy, Debug)]
+enum Conflict {
+    /// every literal of this clause of the input is false
+    Clause(u32),
+    /// the literal `lit`, true by `src`, is false by the trail's place `place`
+    Clash { lit: u32, src: Src, place: u32 },
+}
+
+/// The lines a step of the proof plans: lines, terms, and the longest line
+/// in terms.
+#[derive(Default, Clone, Copy)]
+struct Plan {
+    lines: u64,
+    terms: u64,
+    longest: usize,
+}
+
+/// How the clauses of the shortened formula are derived from the input: the
+/// trail of the units and why each is true, and for every clause a line
+/// asks for, the line that derives it (`Names`).
+struct Book {
+    /// by clause: units took literals out of it; a line asks for it; the
+    /// line that derives it
+    changed: Table<bool>,
+    asked: Table<bool>,
+    id: Table<u64>,
+    /// the units in the order they were set, and by literal its place + 1
+    /// (0: not true)
+    trail: Table<(u32, Src)>,
+    at: Table<u32>,
+    /// by place: its unit's line is needed; that line (or the unit clause's
+    /// of the input, or the handed line)
+    umark: Table<bool>,
+    uid: Table<u64>,
+    /// the clauses asked for, in that order
+    clist: Table<u32>,
+}
+
+impl Book {
+    /// Clause i of the shortened formula is named by a line: when it lost
+    /// literals, a line derives it first.
+    fn want(&mut self, i: usize, clock: &mut Clock) -> Result<(), End> {
+        if self.changed[i] && !self.asked[i] {
+            if self.clist.len() == self.clist.capacity() {
+                tgrow(clock, &mut self.clist, 1)?;
+            }
+            self.asked[i] = true;
+            self.clist.push(i as u32);
+        }
+        Ok(())
+    }
+
+    /// The lines for the clauses asked for, and for the units they and the
+    /// units marked already need, from the last back. Everything is checked
+    /// from the input and the trail alone: a clause of the shortened formula
+    /// `g` is its clause of the input less the literals the units make
+    /// false, none of them true; a unit of propagation has every other
+    /// literal of its clause false by a unit set before it; a unit clause of
+    /// the input is one; a handed unit is the one handed.
+    fn close(&mut self, file: &Formula, g: Option<&Formula>, lift: &Lift, clock: &mut Clock) -> Result<Plan, End> {
+        let mut plan = Plan { longest: 8, ..Plan::default() };
+        for k in 0..self.clist.len() {
+            let i = self.clist[k] as usize;
+            let Some(g) = g else { return Err(clock.end(Why::Check)) };
+            let (c, s) = (file.clause(i), g.clause(i));
+            clock.pay((c.len() + s.len()) as u64 + 1)?;
+            if file.taut[i] || file.dup[i] || g.taut[i] || g.dup[i] || s.len() < 2 {
+                return Err(clock.end(Why::Check));
+            }
+            let (mut kept, mut out) = (0usize, 0u64);
+            for &l in c {
+                let x = code(l);
+                if self.at[x] != 0 {
+                    return Err(clock.end(Why::Check));
+                }
+                let q = self.at[x ^ 1];
+                if q != 0 {
+                    self.umark[q as usize - 1] = true;
+                    out += 1;
+                    continue;
+                }
+                if kept >= s.len() || s[kept] != l {
+                    return Err(clock.end(Why::Check));
+                }
+                kept += 1;
+            }
+            if kept != s.len() || out == 0 {
+                return Err(clock.end(Why::Check));
+            }
+            plan.lines += 1;
+            plan.terms = plan.terms.saturating_add(3 + 2 * out);
+            plan.longest = plan.longest.max(2 * out as usize + 3);
+        }
+        clock.pay(self.trail.len() as u64 + 1)?;
+        for p in (0..self.trail.len()).rev() {
+            if !self.umark[p] {
+                continue;
+            }
+            let (x, src) = self.trail[p];
+            match src {
+                Src::File(j) => {
+                    let j = j as usize;
+                    let c = file.clause(j);
+                    if c.len() != 1 || code(c[0]) != x as usize || file.taut[j] || file.dup[j] {
+                        return Err(clock.end(Why::Check));
+                    }
+                }
+                Src::Handed(k) => {
+                    if lift.handed.get(k as usize).map(|h| h.0) != Some(x) {
+                        return Err(clock.end(Why::Check));
+                    }
+                }
+                Src::Reason(j) => {
+                    let j = j as usize;
+                    let c = file.clause(j);
+                    clock.pay(c.len() as u64 + 1)?;
+                    if file.taut[j] || file.dup[j] || c.len() < 2 {
+                        return Err(clock.end(Why::Check));
+                    }
+                    let mut found = false;
+                    for &l in c {
+                        let y = code(l);
+                        if y == x as usize {
+                            if found {
+                                return Err(clock.end(Why::Check));
+                            }
+                            found = true;
+                            continue;
+                        }
+                        let q = self.at[y ^ 1];
+                        if q == 0 || q as usize - 1 >= p {
+                            return Err(clock.end(Why::Check));
+                        }
+                        self.umark[q as usize - 1] = true;
+                    }
+                    if !found {
+                        return Err(clock.end(Why::Check));
+                    }
+                    plan.lines += 1;
+                    plan.terms = plan.terms.saturating_add(1 + 2 * c.len() as u64);
+                    plan.longest = plan.longest.max(2 * c.len() + 1);
+                }
+            }
+        }
+        Ok(plan)
+    }
+
+    /// The lines `close` planned: the units in the trail's order, each the
+    /// clause of its propagation and the units of its other literals, then
+    /// the clauses, each its clause of the input and the units of the
+    /// literals it lost. Returns the lines written; their ids go into
+    /// `made`, when given, to be deleted at the end.
+    fn write(&mut self, w: &mut Option<&mut Writer>, file: &Formula, lift: &Lift, line: &mut String, mut made: Option<&mut Table<u64>>) -> std::io::Result<u64> {
+        use std::fmt::Write as _;
+        let mut lines = 0u64;
+        for p in 0..self.trail.len() {
+            if !self.umark[p] {
+                continue;
+            }
+            let (x, src) = self.trail[p];
+            self.uid[p] = match src {
+                Src::File(j) => j as u64 + 1,
+                Src::Handed(k) => lift.handed[k as usize].1,
+                Src::Reason(j) => {
+                    line.clear();
+                    let _ = write!(line, "{}", j as u64 + 1);
+                    for &l in file.clause(j as usize) {
+                        let y = code(l);
+                        if y != x as usize {
+                            let _ = write!(line, " {} +", self.uid[self.at[y ^ 1] as usize - 1]);
+                        }
+                    }
+                    let id = pol_line(w, line.as_str())?;
+                    if let Some(m) = made.as_deref_mut() {
+                        m.push(id);
+                    }
+                    lines += 1;
+                    id
+                }
+            };
+        }
+        for k in 0..self.clist.len() {
+            let i = self.clist[k] as usize;
+            line.clear();
+            let _ = write!(line, "{}", i as u64 + 1);
+            for &l in file.clause(i) {
+                let q = self.at[code(l) ^ 1];
+                if q != 0 {
+                    let _ = write!(line, " {} +", self.uid[q as usize - 1]);
+                }
+            }
+            let id = pol_line(w, line.as_str())?;
+            if let Some(m) = made.as_deref_mut() {
+                m.push(id);
+            }
+            self.id[i] = id;
+            lines += 1;
+        }
+        Ok(lines)
+    }
+
+    /// How the proof names the clauses of the shortened formula.
+    fn names(&self) -> Names<'_> {
+        Names { short: Some((&self.changed[..], &self.asked[..], &self.id[..])) }
+    }
+
+    /// Nothing asked for: for a later round on the same shortened formula
+    /// (the lines of the round before were deleted).
+    fn reset(&mut self, clock: &mut Clock) -> Result<(), End> {
+        clock.pay((self.clist.len() + self.umark.len()) as u64 + 1)?;
+        for k in 0..self.clist.len() {
+            let i = self.clist[k] as usize;
+            self.asked[i] = false;
+        }
+        self.clist.clear();
+        for m in self.umark.iter_mut() {
+            *m = false;
+        }
+        Ok(())
+    }
+}
+
+/// The formula of a later round once units were handed: the input with the
+/// clauses that the units known satisfy left out (as empty slots marked
+/// `taut`, so that every reader skips them) and the literals they make false
+/// taken out; a clause of the input with a literal twice, or a tautology, is
+/// an empty slot too. Clause i is clause i of the input. Or, when the
+/// propagation ran into a conflict, that conflict (and no formula).
+struct Short {
+    f: Formula,
+    book: Book,
+    conflict: Option<Conflict>,
+}
+
+impl Drop for Short {
+    fn drop(&mut self) {
+        // (cut down to a page before it is freed, as `structpair::Table` is)
+        cut(&mut self.f.lits);
+        cut(&mut self.f.start);
+        cut(&mut self.f.taut);
+        cut(&mut self.f.dup);
+    }
+}
+
+fn cut<T>(v: &mut Vec<T>) {
+    let keep = (4096 / std::mem::size_of::<T>().max(1)).max(1);
+    if v.capacity() > keep {
+        v.clear();
+        v.shrink_to(keep);
+    }
+}
+
+/// An empty list with room for `n` entries, for the shortened formula: paid
+/// and asked of the memory guard as `ttable` makes a table.
+fn tvec<T>(clock: &mut Clock, n: usize) -> Result<Vec<T>, End> {
+    may_ask(clock)?;
+    let bytes = (n as u64).saturating_mul(std::mem::size_of::<T>() as u64);
+    clock.pay(bytes / 64 + 1)?;
+    let mut v: Vec<T> = Vec::new();
+    if crate::room::ask(bytes).is_err() || v.try_reserve_exact(n).is_err() {
+        return Err(clock.end(Why::NoRoom));
+    }
+    Ok(v)
+}
+
+/// Literal x is true for `src` on the shortened read's trail: one true
+/// already is left as it is, and one whose negation is true is a clash.
+fn set_true(x: u32, src: Src, at: &mut [u32], trail: &mut Table<(u32, Src)>) -> Option<Conflict> {
+    if at[x as usize] != 0 {
+        return None;
+    }
+    if at[(x ^ 1) as usize] != 0 {
+        return Some(Conflict::Clash { lit: x, src, place: at[(x ^ 1) as usize] - 1 });
+    }
+    trail.push((x, src));
+    at[x as usize] = trail.len() as u32;
+    None
+}
+
+/// The input as unit propagation from every unit known leaves it: the unit
+/// clauses of the input, then the units the tight sets handed, then what
+/// they propagate over the clauses of the input (a clause with a literal
+/// twice takes no part). Paid as it goes; every table asked of the memory
+/// guard first.
+fn shorten(file: &Formula, lift: &mut Lift, clock: &mut Clock) -> Result<Short, End> {
+    let n = file.len();
+    let nv = file.vars.max(0) as usize;
+    let nl = 2 * (nv + 1);
+    let usable = |i: usize| !file.taut[i] && !file.dup[i] && !file.clause(i).is_empty();
+    // where each literal is, in the clauses of two literals or more (counted
+    // two entries up, as `columns` counts its lists)
+    clock.pay(3 * n as u64 + 2 * file.lits.len() as u64 + 2 * nl as u64 + 2)?;
+    let mut ostart: Table<u32> = ttable_of(clock, nl + 2, 0)?;
+    let mut total = 0usize;
+    for i in 0..n {
+        let c = file.clause(i);
+        if c.len() >= 2 && usable(i) {
+            for &l in c {
+                ostart[code(l) + 2] += 1;
+            }
+            total += c.len();
+        }
+    }
+    for x in 2..nl + 2 {
+        ostart[x] += ostart[x - 1];
+    }
+    let mut occ: Table<u32> = ttable_of(clock, total, 0)?;
+    // by clause: its literals not false yet, and whether one is true
+    let mut open: Table<u32> = ttable_of(clock, n, 0)?;
+    for i in 0..n {
+        let c = file.clause(i);
+        if c.len() >= 2 && usable(i) {
+            for &l in c {
+                let x = code(l) + 1;
+                occ[ostart[x] as usize] = i as u32;
+                ostart[x] += 1;
+            }
+            open[i] = c.len() as u32;
+        }
+    }
+    let ostart = ostart;
+    let mut sat: Table<bool> = ttable_of(clock, n, false)?;
+    let mut at: Table<u32> = ttable_of(clock, nl, 0)?;
+    let mut trail: Table<(u32, Src)> = ttable(clock, nv + 1)?;
+    // the units: those of the input, then the handed ones
+    clock.pay(n as u64 + lift.handed.len() as u64 + 1)?;
+    let mut conflict = None;
+    'units: {
+        for i in 0..n {
+            let c = file.clause(i);
+            if c.len() == 1 && usable(i) {
+                conflict = set_true(code(c[0]) as u32, Src::File(i as u32), &mut at, &mut trail);
+                if conflict.is_some() {
+                    break 'units;
+                }
+            }
+        }
+        for k in 0..lift.handed.len() {
+            conflict = set_true(lift.handed[k].0, Src::Handed(k as u32), &mut at, &mut trail);
+            if conflict.is_some() {
+                break 'units;
+            }
+        }
+    }
+    // unit propagation: a clause with no literal true and one not false
+    // sets that one, and with none it is the conflict
+    let mut head = 0usize;
+    'propagate: while conflict.is_none() && head < trail.len() {
+        let x = trail[head].0 as usize;
+        head += 1;
+        let (s, e) = (ostart[x] as usize, ostart[x + 1] as usize);
+        let (s2, e2) = (ostart[x ^ 1] as usize, ostart[(x ^ 1) + 1] as usize);
+        clock.pay((e - s + e2 - s2) as u64 + 1)?;
+        for &i in &occ[s..e] {
+            sat[i as usize] = true;
+        }
+        for k in s2..e2 {
+            let i = occ[k] as usize;
+            open[i] -= 1;
+            if sat[i] || open[i] > 1 {
+                continue;
+            }
+            if open[i] == 0 {
+                conflict = Some(Conflict::Clause(i as u32));
+                break 'propagate;
+            }
+            let c = file.clause(i);
+            clock.pay(c.len() as u64)?;
+            // (none: the last one is false too, and its turn comes)
+            let Some(&y) = c.iter().find(|&&y| at[code(y) ^ 1] == 0) else { continue };
+            let y = code(y);
+            if at[y] == 0 {
+                trail.push((y as u32, Src::Reason(i as u32)));
+                at[y] = trail.len() as u32;
+            }
+        }
+    }
+    drop(occ);
+    drop(open);
+    drop(sat);
+    drop(ostart);
+    lift.reads += 1;
+    lift.fixed = trail.len();
+    let places = trail.len();
+    let umark: Table<bool> = ttable_of(clock, places, false)?;
+    let uid: Table<u64> = ttable_of(clock, places, 0)?;
+    if conflict.is_some() {
+        lift.shortened = 0;
+        let mut start: Vec<u32> = tvec(clock, 1)?;
+        start.push(0);
+        let f = Formula { lits: Vec::new(), start, taut: Vec::new(), dup: Vec::new(), vars: file.vars };
+        let book = Book { changed: Table::new(), asked: Table::new(), id: Table::new(), trail, at, umark, uid, clist: Table::new() };
+        return Ok(Short { f, book, conflict });
+    }
+    // the shortened formula: a clause a unit satisfies is an empty slot
+    // marked `taut`, the others lose their false literals
+    clock.pay(2 * (n as u64 + file.lits.len() as u64) + 1)?;
+    let mut size = 0usize;
+    for i in 0..n {
+        let c = file.clause(i);
+        if !usable(i) || c.iter().any(|&l| at[code(l)] != 0) {
+            continue;
+        }
+        size += c.iter().filter(|&&l| at[code(l) ^ 1] == 0).count();
+    }
+    let mut lits: Vec<i32> = tvec(clock, size)?;
+    let mut start: Vec<u32> = tvec(clock, n + 1)?;
+    let mut taut: Vec<bool> = tvec(clock, n)?;
+    let mut dup: Vec<bool> = tvec(clock, n)?;
+    let mut changed: Table<bool> = ttable_of(clock, n, false)?;
+    let asked: Table<bool> = ttable_of(clock, n, false)?;
+    let id: Table<u64> = ttable_of(clock, n, 0)?;
+    let mut shortened = 0usize;
+    start.push(0);
+    for i in 0..n {
+        let c = file.clause(i);
+        if !usable(i) {
+            taut.push(file.taut[i]);
+            dup.push(file.dup[i]);
+        } else if c.iter().any(|&l| at[code(l)] != 0) {
+            taut.push(true);
+            dup.push(false);
+        } else {
+            let from = lits.len();
+            for &l in c {
+                if at[code(l) ^ 1] == 0 {
+                    lits.push(l);
+                }
+            }
+            if lits.len() - from < c.len() {
+                changed[i] = true;
+                shortened += 1;
+            }
+            taut.push(false);
+            dup.push(false);
+        }
+        start.push(lits.len() as u32);
+    }
+    lift.shortened = shortened;
+    let f = Formula { lits, start, taut, dup, vars: file.vars };
+    Ok(Short { f, book: Book { changed, asked, id, trail, at, umark, uid, clist: Table::new() }, conflict: None })
+}
+
+/// A matching of a later round that leaves a row out, on the shortened
+/// formula `g` (`book` derives its clauses from the input `file`): the
+/// witness and its check read `g`, every clause they name is derived first,
+/// and the empty clause is handed over. Counted and paid for before the
+/// first line, with a proof file or without one.
+#[allow(clippy::too_many_arguments)]
+fn refute(file: &Formula, g: &Formula, book: &mut Book, net: &Net, of_col: &[u32], derived: &mut Derived, lift: &mut Lift, run: &mut Run, clock: &mut Clock) -> Result<&'static str, End> {
+    clock.step("lift-witness");
+    let wit = witness(g, net, of_col, None, clock)?;
+    if !wit.failed.is_empty() || !wit.implied.is_empty() {
+        return Err(clock.end(Why::Check));
+    }
+    clock.step("lift-proof");
+    clock.pay((wit.rows.len() + wit.ids.len()) as u64 + 1)?;
+    for k in 0..wit.rows.len() {
+        book.want(wit.rows[k] as usize, clock)?;
+    }
+    for k in 0..wit.ids.len() {
+        book.want(wit.ids[k] as usize, clock)?;
+    }
+    let plan = book.close(file, Some(g), lift, clock)?;
+    // the witness's own lines: for a column of k >= 3 literals k - 2, then
+    // the sum and the empty clause
+    let wlines = (0..wit.first.len() - 1).map(|c| ((wit.first[c + 1] - wit.first[c]) as u64).saturating_sub(2)).sum::<u64>() + 2;
+    clock.pay(WRITE.saturating_mul(wit.terms.saturating_add(plan.terms)).saturating_add(plan.lines + wlines))?;
+    let longest = wit.longest.max(24 * (plan.longest + 4));
+    let mut line = String::new();
+    let mut sum = String::new();
+    may_ask(clock)?;
+    if crate::room::ask(2 * longest as u64).is_err() || line.try_reserve_exact(longest).is_err() || sum.try_reserve_exact(longest).is_err() {
+        return Err(clock.end(Why::NoRoom));
+    }
+    let mut rup: Table<u64> = Table::new();
+    let mut id = 0u64;
+    if let Some(w) = derived.proof.as_mut() {
+        if w.failed {
+            return Err(clock.end(Why::Proof));
+        }
+        let derivations = {
+            let mut wo = Some(&mut *w);
+            book.write(&mut wo, file, lift, &mut line, None)
+        };
+        match derivations.and_then(|_| write_proof(w, &wit, &mut line, &mut sum, &mut rup, book.names())) {
+            Ok((_, empty)) => id = empty,
+            Err(_) => {
+                w.failed = true;
+                return Err(clock.end(Why::Proof));
+            }
+        }
+    }
+    // the empty clause, handed over as the pass hands its own
+    derived.add(&[], id);
+    lift.witness = Some((wit.rows.len(), wit.first.len() - 1));
+    lift.lines += plan.lines + wlines;
+    run.lines += plan.lines + wlines;
+    Ok("refuted")
+}
+
+/// The units known run into a conflict by unit propagation over the input:
+/// its line (the clause all of whose literals are false and their units, or
+/// the two units that clash), which reads 0 >= 1, and the empty clause,
+/// handed over. Checked from the input and the trail, counted and paid for
+/// before the first line.
+fn refute_conflict(file: &Formula, s: &mut Short, derived: &mut Derived, lift: &mut Lift, run: &mut Run, clock: &mut Clock) -> Result<&'static str, End> {
+    clock.step("lift-conflict");
+    let Some(conflict) = s.conflict else { return Err(clock.end(Why::Check)) };
+    let b = &mut s.book;
+    // what the conflict uses
+    let (cterms, clong, other) = match conflict {
+        Conflict::Clause(i) => {
+            let i = i as usize;
+            let c = file.clause(i);
+            clock.pay(c.len() as u64 + 1)?;
+            if file.taut[i] || file.dup[i] || c.len() < 2 {
+                return Err(clock.end(Why::Check));
+            }
+            for &l in c {
+                let q = b.at[code(l) ^ 1];
+                if q == 0 {
+                    return Err(clock.end(Why::Check));
+                }
+                b.umark[q as usize - 1] = true;
+            }
+            (3 + 2 * c.len() as u64, 2 * c.len() + 3, 0)
+        }
+        Conflict::Clash { lit, src, place } => {
+            let ok = b.trail.get(place as usize).is_some_and(|e| e.0 == lit ^ 1)
+                && match src {
+                    Src::File(j) => {
+                        let c = file.clause(j as usize);
+                        c.len() == 1 && code(c[0]) == lit as usize && !file.taut[j as usize] && !file.dup[j as usize]
+                    }
+                    Src::Handed(k) => lift.handed.get(k as usize).is_some_and(|h| h.0 == lit),
+                    Src::Reason(_) => false,
+                };
+            if !ok {
+                return Err(clock.end(Why::Check));
+            }
+            b.umark[place as usize] = true;
+            let other = match src {
+                Src::File(j) => j as u64 + 1,
+                Src::Handed(k) => lift.handed[k as usize].1,
+                Src::Reason(_) => 0,
+            };
+            (5, 5, other)
+        }
+    };
+    let plan = b.close(file, None, lift, clock)?;
+    clock.step("lift-proof");
+    clock.pay(WRITE.saturating_mul(plan.terms.saturating_add(cterms + 3)).saturating_add(plan.lines + 2))?;
+    let longest = 24 * (plan.longest.max(clong) + 4);
+    let mut line = String::new();
+    may_ask(clock)?;
+    if crate::room::ask(longest as u64).is_err() || line.try_reserve_exact(longest).is_err() {
+        return Err(clock.end(Why::NoRoom));
+    }
+    let mut id = 0u64;
+    if let Some(w) = derived.proof.as_mut() {
+        if w.failed {
+            return Err(clock.end(Why::Proof));
+        }
+        match write_conflict(w, b, file, lift, conflict, other, &mut line) {
+            Ok(empty) => id = empty,
+            Err(_) => {
+                w.failed = true;
+                return Err(clock.end(Why::Proof));
+            }
+        }
+    }
+    derived.add(&[], id);
+    lift.lines += plan.lines + 2;
+    run.lines += plan.lines + 2;
+    Ok("refuted")
+}
+
+/// The lines of `refute_conflict`; returns the id of the empty clause.
+fn write_conflict(w: &mut Writer, b: &mut Book, file: &Formula, lift: &Lift, conflict: Conflict, other: u64, line: &mut String) -> std::io::Result<u64> {
+    use std::fmt::Write as _;
+    {
+        let mut wo = Some(&mut *w);
+        b.write(&mut wo, file, lift, line, None)?;
+    }
+    line.clear();
+    match conflict {
+        Conflict::Clause(i) => {
+            let _ = write!(line, "{}", i as u64 + 1);
+            for &l in file.clause(i as usize) {
+                let _ = write!(line, " {} +", b.uid[b.at[code(l) ^ 1] as usize - 1]);
+            }
+        }
+        Conflict::Clash { place, .. } => {
+            let _ = write!(line, "{} {} +", other, b.uid[place as usize]);
+        }
+    }
+    w.pol(line.as_str())?;
+    let empty = w.rup(&[])?;
+    w.flush()?;
+    Ok(empty)
 }
 
 // ---------------------------------------------------------------------------
@@ -3606,7 +5299,7 @@ mod tests {
     /// The tight sets of `mode`, four rounds at the most, their own limit
     /// `ticks` and no run limit.
     fn tight(mode: i32, ticks: u64) -> Tight {
-        Tight { mode, rounds: 4, ticks, cap: u64::MAX }
+        Tight { mode, rounds: 4, ticks, cap: u64::MAX, lift: 0, lift_ticks: 0 }
     }
 
     /// The pass with the tight sets of `t`, on a clock that starts at 1,000
@@ -3631,7 +5324,9 @@ mod tests {
     fn check_tight(res: &Res, derived: &Derived, plain: &Res, plain_derived: &Derived, ticks: u64, t: &Tight) {
         assert_eq!(ticks, 1000 + res.work, "the solver's clock shows the pass's work and nothing else");
         let own = res.tight_work.unwrap_or(0);
-        assert!(own <= t.ticks, "{} ticks of the tight sets past their limit of {}", own, t.ticks);
+        // (the tight sets' own limit, and the column clauses' of their own)
+        let most = if t.lift == 0 { t.ticks } else { t.ticks.saturating_add(t.lift_ticks).saturating_add(1) };
+        assert!(own <= most, "{} ticks of the tight sets past their limit of {}", own, most);
         assert!(own == 0 || ticks <= t.cap, "the clock at {} past the run's limit {}", ticks, t.cap);
         assert_eq!(res.work - own, plain.work, "the pass's own steps cost what they cost without the extension");
         assert_eq!(
@@ -3639,7 +5334,8 @@ mod tests {
             (plain.status, plain.place, plain.pairs, plain.candidates, plain.rows, plain.row_literals, plain.columns, plain.largest_column, plain.matched, plain.witness, plain.proof_lines),
             "the pass's own findings"
         );
-        assert_eq!(derived.refuted, plain_derived.refuted);
+        let refuted = res.tight == Some("refuted");
+        assert_eq!(derived.refuted, plain_derived.refuted || refuted, "{}", res.line());
         // the extension runs only after a matching that left no row out
         // (with no rows, or cut before its matching, the pass has none)
         if t.mode == 0 || res.matched.is_none() || res.matched < res.rows {
@@ -3649,15 +5345,31 @@ mod tests {
             return;
         }
         assert!(res.tight.is_some(), "{}", res.line());
-        let handed = res.tight_pairs.unwrap() + res.tight_units.unwrap();
-        assert_eq!(derived.clauses.len() as u64, handed, "{}", res.line());
-        assert_eq!(derived.clauses.iter().filter(|c| c.len() == 2).count() as u64, res.tight_pairs.unwrap());
-        assert_eq!(derived.clauses.iter().filter(|c| c.len() == 1).count() as u64, res.tight_units.unwrap());
+        // the column clauses and their units are on the line with the step
+        // on, and only then
+        assert_eq!(res.lift_units.is_some(), t.lift != 0, "{}", res.line());
+        let (lc, lu) = (res.lift_clauses.unwrap_or(0), res.lift_units.unwrap_or(0));
+        if t.lift == 2 {
+            assert_eq!(lc, 0, "{}", res.line());
+        }
+        let handed = res.tight_pairs.unwrap() + res.tight_units.unwrap() + lc + lu;
+        assert_eq!(derived.clauses.len() as u64, handed + refuted as u64, "{}", res.line());
+        let n0 = derived.clauses.iter().filter(|c| c.is_empty()).count() as u64;
+        let n1 = derived.clauses.iter().filter(|c| c.len() == 1).count() as u64;
+        assert_eq!(n0, refuted as u64, "{}", res.line());
+        assert_eq!(n1, res.tight_units.unwrap() + lu, "{}", res.line());
+        assert_eq!(derived.clauses.len() as u64 - n0 - n1, res.tight_pairs.unwrap() + lc, "{}", res.line());
+        if lc == 0 {
+            assert_eq!(derived.clauses.iter().filter(|c| c.len() == 2).count() as u64, res.tight_pairs.unwrap());
+        }
         assert_eq!(res.tight_sets.unwrap() > 0, handed > 0);
+        // a refutation of the step comes after a unit
+        assert!(!refuted || lu + res.tight_units.unwrap() > 0, "{}", res.line());
         match res.tight {
             Some("handed") => assert!(res.tight_sets.unwrap() > 0 && res.tight_place.is_empty(), "{}", res.line()),
             Some("none") => assert!(res.tight_sets == Some(0) && res.tight_place.is_empty(), "{}", res.line()),
             Some("short") => assert!(res.tight_place.is_empty(), "{}", res.line()),
+            Some("refuted") => assert!(res.tight_place.is_empty() && t.lift != 0 && res.lift_reads.unwrap() > 0, "{}", res.line()),
             _ => assert!(!res.tight_place.is_empty(), "{}", res.line()),
         }
     }
@@ -3853,7 +5565,7 @@ mod tests {
             assert!(line.contains(" tight_work=") && line.ends_with(&format!(" work={}", res.work)), "{}", line);
         }
         // with the option off: the pass as it was, to the bit
-        let (off, derived) = tight_pass(&clauses, Tight { mode: 0, rounds: 4, ticks: u64::MAX, cap: u64::MAX }, None);
+        let (off, derived) = tight_pass(&clauses, Tight { mode: 0, rounds: 4, ticks: u64::MAX, cap: u64::MAX, lift: 0, lift_ticks: 0 }, None);
         assert_eq!((off.tight, derived.clauses.len()), (None, 0));
         assert!(!off.line().contains("tight"), "{}", off.line());
     }
@@ -3905,7 +5617,7 @@ mod tests {
             }
         }
         // one round only: the first three rows' pairs
-        let (res, derived) = tight_pass(&clauses, Tight { mode: 2, rounds: 1, ticks: u64::MAX / 16, cap: u64::MAX }, None);
+        let (res, derived) = tight_pass(&clauses, Tight { mode: 2, rounds: 1, ticks: u64::MAX / 16, cap: u64::MAX, lift: 0, lift_ticks: 0 }, None);
         assert_eq!((res.tight, res.tight_rounds, res.tight_sets, res.tight_pairs), (Some("handed"), Some(1), Some(1), Some(9)), "{}", res.line());
         assert_eq!(handed(&derived), pairs_in(&SPLITS[..3]));
     }
@@ -3918,7 +5630,7 @@ mod tests {
         let clauses = in_two_rounds();
         for mode in [1, 2] {
             for rounds in [2, 4, 1000] {
-                let (res, derived) = tight_pass(&clauses, Tight { mode, rounds, ticks: u64::MAX / 16, cap: u64::MAX }, None);
+                let (res, derived) = tight_pass(&clauses, Tight { mode, rounds, ticks: u64::MAX / 16, cap: u64::MAX, lift: 0, lift_ticks: 0 }, None);
                 assert_eq!((res.rows, res.columns, res.matched), (Some(3), Some(7), Some(3)), "{}", res.line());
                 assert_eq!((res.tight, res.tight_rounds, res.tight_alt, res.tight_sets), (Some("none"), Some(1), Some(0), Some(0)), "mode {}, {} rounds: {}", mode, rounds, res.line());
                 assert!(derived.clauses.is_empty() && derived.notes.iter().all(|n| !n.contains("tight")), "{:?}", derived.notes);
@@ -3966,7 +5678,7 @@ mod tests {
         for clauses in formulas.iter() {
             for (rounds, ticks) in [(0, 0), (4, u64::MAX), (1000, 7)] {
                 // (`tight_pass` compares the run with the pass's own `go`)
-                let (res, _) = tight_pass(clauses, Tight { mode: 0, rounds, ticks, cap: u64::MAX }, None);
+                let (res, _) = tight_pass(clauses, Tight { mode: 0, rounds, ticks, cap: u64::MAX, lift: 0, lift_ticks: 0 }, None);
                 assert_eq!(res.tight, None);
             }
         }
@@ -4035,7 +5747,7 @@ mod tests {
         let mut cap = 1000 + full.work - whole;
         let mut whole_at: Option<u64> = None;
         loop {
-            let t = Tight { mode, rounds: 4, ticks: u64::MAX / 16, cap };
+            let t = Tight { mode, rounds: 4, ticks: u64::MAX / 16, cap, lift: 0, lift_ticks: 0 };
             let (res, derived) = tight_pass(clauses, t, None);
             if res.tight == Some("limit") {
                 assert!(whole_at.is_none(), "{}: cut by a run limit of {} after {:?} sufficed", what, cap, whole_at);
@@ -4243,18 +5955,32 @@ mod tests {
         // each question of the tight sets to the memory guard in turn is
         // answered "no": they end as no-room at once, with the sets handed
         // before whole and nothing of the one under way, and the pass's own
-        // findings as they were
+        // findings as they were. With the column clauses and their units
+        // (option structmatchlift) too: the questions of the step's own and
+        // of the shortened reads, and no refutation once one is refused
         let sgen1 = dimacs_clauses(SGEN1);
-        for (clauses, mode, what) in [(everyone_anywhere(4, 4), 1, "four by four"), (with_a_unit(), 2, "with a unit"), (two_splits(), 2, "two splits"), (by_the_other_choice(), 1, "the other choice"), (sgen1, 2, "sgen1")] {
+        let cases = [
+            (everyone_anywhere(4, 4), tight(1, u64::MAX / 16), "four by four"),
+            (with_a_unit(), tight(2, u64::MAX / 16), "with a unit"),
+            (two_splits(), tight(2, u64::MAX / 16), "two splits"),
+            (by_the_other_choice(), tight(1, u64::MAX / 16), "the other choice"),
+            (sgen1, tight(2, u64::MAX / 16), "sgen1"),
+            (rphp(4), lifted(1, 2, u64::MAX / 16), "rphp 4, the units"),
+            (rphp(3), lifted(2, 1, u64::MAX / 16), "rphp 3, the column clauses too"),
+            (one_in_a_column(), lifted(1, 1, u64::MAX / 16), "one in a column"),
+            (guarded(3), lifted(2, 2, u64::MAX / 16), "guarded"),
+        ];
+        for (clauses, t, what) in cases {
             TIGHT_NO_AT.with(|r| r.set(0));
             TIGHT_ASKED.with(|a| a.set(0));
-            let (full, full_derived) = tight_pass(&clauses, tight(mode, u64::MAX / 16), None);
+            let (full, full_derived) = tight_pass(&clauses, t, None);
             let asked = TIGHT_ASKED.with(|a| a.get());
-            assert!(full.tight == Some("handed") && asked >= 10, "{}: {} questions; {}", what, asked, full.line());
+            assert!(matches!(full.tight, Some("handed") | Some("refuted")) && asked >= 10, "{}: {} questions; {}", what, asked, full.line());
+            assert!(t.lift == 0 || full.lift_units.unwrap() > 0, "{}: {}", what, full.line());
             for k in 1..=asked + 1 {
                 TIGHT_ASKED.with(|a| a.set(0));
                 TIGHT_NO_AT.with(|r| r.set(k));
-                let (res, derived) = tight_pass(&clauses, tight(mode, u64::MAX / 16), None);
+                let (res, derived) = tight_pass(&clauses, t, None);
                 TIGHT_NO_AT.with(|r| r.set(0));
                 if k > asked {
                     assert_eq!(res, full, "{}: no question refused", what);
@@ -4263,7 +5989,10 @@ mod tests {
                 assert_eq!(res.tight, Some("no-room"), "{}: question {} refused: {}", what, k, res.line());
                 assert!(!res.tight_place.is_empty() && res.tight_work <= full.tight_work, "{}: {}", what, res.line());
                 assert!(full_derived.clauses.starts_with(&derived.clauses), "{}: question {}", what, k);
-                assert!(res.tight_sets < full.tight_sets || derived.clauses == full_derived.clauses, "{}: question {}: {}", what, k, res.line());
+                assert!(!derived.refuted, "{}: question {}", what, k);
+                // (a refutation comes after the sets that came before it)
+                let whole = if full.tight == Some("refuted") { &full_derived.clauses[..full_derived.clauses.len() - 1] } else { &full_derived.clauses[..] };
+                assert!(res.tight_sets < full.tight_sets || derived.clauses == whole, "{}: question {}: {}", what, k, res.line());
             }
         }
     }
@@ -4304,7 +6033,7 @@ mod tests {
                 assert_eq!(got.len(), n, "{} mode {}: a clause handed twice", what, mode);
                 eprintln!("{} mode {}: {}", what, mode, res.line());
                 // one round: the first set alone, as it was handed with two
-                let (one, one_derived) = tight_pass(&clauses, Tight { mode, rounds: 1, ticks: u64::MAX / 16, cap: u64::MAX }, None);
+                let (one, one_derived) = tight_pass(&clauses, Tight { mode, rounds: 1, ticks: u64::MAX / 16, cap: u64::MAX, lift: 0, lift_ticks: 0 }, None);
                 assert_eq!((one.tight, one.tight_sets), (Some("handed"), Some(1)), "{}", one.line());
                 assert!(derived.clauses.starts_with(&one_derived.clauses));
             }
@@ -4370,5 +6099,460 @@ mod tests {
             }
         }
         assert!(handed_any > 50, "the tight sets handed something on {} runs only", handed_any);
+    }
+
+    // -----------------------------------------------------------------------
+    // the column clauses of the tight sets and their units (option
+    // structmatchlift, bead d96.134)
+    // -----------------------------------------------------------------------
+
+    /// The tight sets of `mode` with the column clauses and their units of
+    /// `lift`, four rounds at the most, and `ticks` for each of the two
+    /// limits.
+    fn lifted(mode: i32, lift: i32, ticks: u64) -> Tight {
+        Tight { mode, rounds: 4, ticks, cap: u64::MAX, lift, lift_ticks: ticks }
+    }
+
+    /// The relativized pigeonhole formula of n pigeons, as the 2022 track
+    /// writes it: pigeon i sits in one of the holes, x(i,j) (rows of n
+    /// literals, first); two pigeons never share a hole; a pigeon in hole j
+    /// makes the guard g(j) true; and the guards that are true take a hole
+    /// y(j,k) of n - 1 in a second system, (-g(j) v y(j,1) v .. v
+    /// y(j,n-1)), two of them never the same one, (-g(a) v -g(b) v -y(a,k) v
+    /// -y(b,k)). Every hole is taken, so every guard is true, and n guards
+    /// do not fit in n - 1 holes. Variables: x 1 .. n^2, y n^2 + 1 ..
+    /// n^2 + n(n - 1), g after them.
+    fn rphp(n: i32) -> Vec<Vec<i32>> {
+        let x = |i: i32, j: i32| n * (i - 1) + j;
+        let y = |j: i32, k: i32| n * n + (n - 1) * (j - 1) + k;
+        let g = |j: i32| n * n + n * (n - 1) + j;
+        let mut clauses: Vec<Vec<i32>> = (1..=n).map(|i| (1..=n).map(|j| x(i, j)).collect()).collect();
+        for j in 1..=n {
+            for a in 1..=n {
+                for b in a + 1..=n {
+                    clauses.push(vec![-x(a, j), -x(b, j)]);
+                }
+            }
+        }
+        for j in 1..=n {
+            for i in 1..=n {
+                clauses.push(vec![-x(i, j), g(j)]);
+            }
+        }
+        for j in 1..=n {
+            let mut c = vec![-g(j)];
+            c.extend((1..n).map(|k| y(j, k)));
+            clauses.push(c);
+        }
+        for k in 1..n {
+            for a in 1..=n {
+                for b in a + 1..=n {
+                    clauses.push(vec![-g(a), -g(b), -y(a, k), -y(b, k)]);
+                }
+            }
+        }
+        clauses
+    }
+
+    /// n guests on n chairs with a guard for each chair (a guest on chair j
+    /// makes g(j) true, variables n^2 + j): every model has every guard
+    /// true, and the units shorten nothing that matters.
+    fn guarded(n: usize) -> Vec<Vec<i32>> {
+        let mut clauses = everyone_anywhere(n, n);
+        let n = n as i32;
+        for j in 1..=n {
+            for i in 0..n {
+                clauses.push(vec![-(n * i + j), n * n + j]);
+            }
+        }
+        clauses
+    }
+
+    /// The toy of a column with one literal of T: rows (1 v 2 v 3), (4 v 5 v
+    /// 6) and (7 v 8 v 9), columns {1, 2, 4, 5, 7} and {3, 6, 8} with their
+    /// pair clauses, and 9 in a column of its own (its partner 10 is in no
+    /// row). In every model 9 is true: with 9 false, 7 or 8 is true; with 7
+    /// the first two rows need 3 and 6, which share a column, and with 8
+    /// they need two of the first column.
+    fn one_in_a_column() -> Vec<Vec<i32>> {
+        let mut clauses = vec![vec![1, 2, 3], vec![4, 5, 6], vec![7, 8, 9]];
+        for group in [&[1, 2, 4, 5, 7][..], &[3, 6, 8][..]] {
+            for a in 0..group.len() {
+                for b in a + 1..group.len() {
+                    clauses.push(vec![-group[a], -group[b]]);
+                }
+            }
+        }
+        clauses.push(vec![-9, -10]);
+        clauses
+    }
+
+    /// The column clauses and their units with every limit off: the
+    /// tight sets' fields as without the step, and the step's own.
+    #[test]
+    fn the_guards_of_the_relativized_pigeons_refute_them() {
+        for n in 3..=7 {
+            let clauses = rphp(n);
+            if n == 3 {
+                assert!(models(18, &clauses).is_empty());
+            }
+            let (off, off_derived) = tight_pass(&clauses, tight(1, u64::MAX / 16), None);
+            assert_eq!((off.status, off.tight), ("none", Some("handed")), "n = {}: {}", n, off.line());
+            assert!(!off_derived.refuted);
+            for mode in [1, 2] {
+                for lift in [1, 2] {
+                    let what = format!("n = {}, mode {}, lift {}", n, mode, lift);
+                    let (res, derived) = tight_pass(&clauses, lifted(mode, lift, u64::MAX / 16), None);
+                    // round 1: the n rows of the pigeons in the n holes, all
+                    // of them tight; their in-row pairs, and the n guards;
+                    // round 2, on the formula they shorten: n rows of the
+                    // second system in n - 1 columns
+                    assert_eq!((res.status, res.tight, res.tight_sets, res.tight_rows), ("none", Some("refuted"), Some(1), Some(n as u64)), "{}: {}", what, res.line());
+                    assert_eq!((res.tight_pairs, res.tight_units), (Some((n * n * (n - 1) / 2) as u64), Some(0)), "{}: {}", what, res.line());
+                    let cols = if lift == 1 { n as u64 } else { 0 };
+                    assert_eq!((res.lift_clauses, res.lift_units, res.lift_reads, res.lift_fixed), (Some(cols), Some(n as u64), Some(1), Some(n as usize)), "{}: {}", what, res.line());
+                    assert_eq!(res.lift_witness, Some((n as usize, n as usize - 1)), "{}: {}", what, res.line());
+                    assert!(derived.refuted && derived.clauses.last().is_some_and(|c| c.is_empty()), "{}", what);
+                    // the guards, and with option 1 the holes' clauses
+                    let g0 = n * n + n * (n - 1);
+                    for j in 1..=n {
+                        assert!(derived.clauses.contains(&vec![g0 + j]), "{}: g({}) not handed", what, j);
+                        let hole: Vec<i32> = (1..=n).map(|i| n * (i - 1) + j).collect();
+                        assert_eq!(derived.clauses.contains(&hole), lift == 1, "{}: the clause of hole {}", what, j);
+                    }
+                    assert!(res.line().contains(" lift_clauses=") && res.line().contains(&format!(" lift_witness_rows={} lift_witness_columns={} ", n, n - 1)), "{}", res.line());
+                    assert!(derived.notes.iter().any(|t| t.contains("refuted")), "{:?}", derived.notes);
+                    // the step's own work, on the line, and the tight sets' as
+                    // without it in their first round
+                    assert!(res.lift_work.unwrap() > 0 && res.lift_work < res.tight_work, "{}", res.line());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_column_of_one_literal_of_the_set_makes_it_true() {
+        let clauses = one_in_a_column();
+        let all = models(10, &clauses);
+        assert!(!all.is_empty() && all.iter().all(|&m| m >> 8 & 1 == 1), "9 is true in every model");
+        for lift in [1, 2] {
+            let (res, derived) = tight_pass(&clauses, lifted(1, lift, u64::MAX / 16), None);
+            assert_eq!((res.status, res.rows, res.columns, res.matched), ("none", Some(3), Some(3), Some(3)), "{}", res.line());
+            // (a): two literals of a row in two columns, 2 + 2 + 3
+            assert_eq!((res.tight, res.tight_sets, res.tight_rows, res.tight_pairs, res.tight_units), (Some("handed"), Some(1), Some(3), Some(7), Some(0)), "{}", res.line());
+            // the unit 9, and with option 1 the clauses of the two other
+            // columns
+            assert_eq!(res.lift_units, Some(1), "{}", res.line());
+            let got = handed(&derived);
+            assert!(got.contains(&vec![9]), "{:?}", got);
+            for c in &got {
+                assert!(all.iter().all(|&m| holds(m, c)), "{:?} does not hold in every model", c);
+            }
+            assert!(!propagation_refutes(&clauses, &[-9]), "9 follows by propagation");
+            // the unit shortens the formula, and the round after has no row
+            assert_eq!(res.lift_reads, Some(1), "{}", res.line());
+            if lift == 1 {
+                assert_eq!(res.lift_clauses, Some(2), "{}", res.line());
+                assert!(got.contains(&vec![1, 2, 4, 5, 7]) && got.contains(&vec![3, 6, 8]), "{:?}", got);
+            }
+        }
+        // without the step: (a)'s pairs alone
+        let (res, derived) = tight_pass(&clauses, tight(1, u64::MAX / 16), None);
+        assert_eq!((res.tight, res.tight_pairs, res.lift_units), (Some("handed"), Some(7), None), "{}", res.line());
+        assert_eq!(derived.clauses.len(), 7);
+    }
+
+    #[test]
+    fn guards_that_shorten_nothing_that_matters_leave_the_models() {
+        for n in [3, 4] {
+            let clauses = guarded(n);
+            let vars = n * n + n;
+            let all = models(vars, &clauses);
+            assert!(!all.is_empty());
+            for mode in [1, 2] {
+                for lift in [1, 2] {
+                    let what = format!("{} guests, mode {}, lift {}", n, mode, lift);
+                    let (res, derived) = tight_pass(&clauses, lifted(mode, lift, u64::MAX / 16), None);
+                    assert_eq!((res.status, res.tight, res.lift_units, res.lift_reads), ("none", Some("handed"), Some(n as u64), Some(1)), "{}: {}", what, res.line());
+                    assert!(!derived.refuted, "{}", what);
+                    for c in &derived.clauses {
+                        assert!(all.iter().all(|&m| holds(m, c)), "{}: {:?} does not hold in every model", what, c);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn units_that_run_into_a_conflict_by_propagation_refute() {
+        // the guarded toy with (-g1 v -g2 v z) and the unit (-z): the guards
+        // are handed, and propagation from them over the input finds that
+        // clause false (z has no partner, so the clause is no row)
+        let (z, g1, g2) = (13, 10, 11);
+        let mut clauses = guarded(3);
+        clauses.push(vec![-g1, -g2, z]);
+        clauses.push(vec![-z]);
+        assert!(models(13, &clauses).is_empty());
+        for mode in [1, 2] {
+            for lift in [1, 2] {
+                let (res, derived) = tight_pass(&clauses, lifted(mode, lift, u64::MAX / 16), None);
+                assert_eq!((res.status, res.tight, res.lift_units, res.lift_reads, res.lift_witness), ("none", Some("refuted"), Some(3), Some(1), None), "mode {}, lift {}: {}", mode, lift, res.line());
+                assert!(derived.refuted && derived.clauses.last().is_some_and(|c| c.is_empty()));
+            }
+        }
+        // three guests on three chairs and a fourth row (10 v 11 v 12)
+        // whose 10 is on chair 1 (11 and 12 have partners 13 and 14 in no
+        // row): with every chair to spare taken in mode 2, the first three
+        // rows are tight, and 10 is false; but each of 1, 4 and 7, the
+        // chair's literals of the set, implies 10 too. The unit 10 of the
+        // column meets the unit -10 of the set
+        let mut clauses = everyone_anywhere(3, 3);
+        clauses.push(vec![10, 11, 12]);
+        for x in [1, 4, 7] {
+            clauses.push(vec![-10, -x]);
+            clauses.push(vec![-x, 10]);
+        }
+        clauses.push(vec![-11, -13]);
+        clauses.push(vec![-12, -14]);
+        assert!(models(14, &clauses).is_empty());
+        for lift in [1, 2] {
+            let (res, derived) = tight_pass(&clauses, lifted(2, lift, u64::MAX / 16), None);
+            assert_eq!((res.status, res.tight, res.tight_units, res.lift_units, res.lift_reads), ("none", Some("refuted"), Some(1), Some(1), Some(1)), "lift {}: {}", lift, res.line());
+            let got = handed(&derived);
+            assert!(got.contains(&vec![-10]) && got.contains(&vec![10]) && derived.refuted, "{:?}", got);
+        }
+    }
+
+    #[test]
+    fn where_the_step_finds_nothing_the_tight_sets_are_as_without_it() {
+        // the tight sets' fields and clauses as with the step off, and the
+        // work higher by the step's own exactly
+        let sgen1 = dimacs_clauses(SGEN1);
+        let sgen3 = dimacs_clauses(SGEN3);
+        for (clauses, mode, lift, what) in [
+            (everyone_anywhere(4, 4), 1, 2, "four by four"),
+            (everyone_anywhere(9, 9), 2, 2, "nine by nine"),
+            (two_splits(), 2, 2, "two splits"),
+            (by_the_other_choice(), 1, 2, "the other choice"),
+            (in_two_rounds(), 2, 1, "two rounds"),
+            (with_a_unit(), 2, 2, "with a unit"),
+            (sgen1.clone(), 1, 2, "sgen1"),
+            (sgen1, 2, 2, "sgen1"),
+            (sgen3.clone(), 1, 2, "sgen3"),
+            (sgen3, 2, 2, "sgen3"),
+        ] {
+            let what = format!("{}, mode {}, lift {}", what, mode, lift);
+            let (off, off_derived) = tight_pass(&clauses, tight(mode, u64::MAX / 16), None);
+            let (on, on_derived) = tight_pass(&clauses, lifted(mode, lift, u64::MAX / 16), None);
+            assert_eq!((on.lift_clauses, on.lift_units, on.lift_reads, on.lift_lines), (Some(0), Some(0), Some(0), Some(0)), "{}: {}", what, on.line());
+            let extra = on.lift_work.unwrap();
+            assert_eq!(on.work - extra, off.work, "{}: {} / {}", what, on.line(), off.line());
+            assert_eq!(on.tight_work.unwrap() - extra, off.tight_work.unwrap(), "{}", what);
+            let mut same = on.clone();
+            (same.lift_clauses, same.lift_units, same.lift_reads, same.lift_fixed, same.lift_shortened, same.lift_witness, same.lift_lines, same.lift_work) = (None, None, None, None, None, None, None, None);
+            (same.work, same.tight_work, same.units) = (off.work, off.tight_work, off.units);
+            assert_eq!(same, off, "{}", what);
+            assert!(on.units - off.units <= 8 * extra + 7 && on.units - off.units + 8 > 8 * extra, "{}: {} units more for {} ticks", what, on.units - off.units, extra);
+            assert_eq!(on_derived.clauses, off_derived.clauses, "{}", what);
+            assert_eq!(on_derived.notes, off_derived.notes, "{}", what);
+        }
+    }
+
+    #[test]
+    fn what_the_column_clauses_and_units_hand_holds_in_every_model() {
+        // random seatings with guards over some chairs (a literal that every
+        // guest of the chair implies) and a second system on the guards: the
+        // step hands clauses and refutes, and everything it hands holds in
+        // every model, and a refutation has none
+        let mut dice = Dice(11);
+        let (mut handed_any, mut refuted_any, mut model_kept) = (0, 0, 0);
+        for _ in 0..600 {
+            let guests = 2 + dice.below(3);
+            let chairs = guests + dice.below(2) - (dice.below(4) == 0) as usize;
+            let mut lists: Vec<Vec<usize>> = Vec::new();
+            for _ in 0..guests {
+                let mut list: Vec<usize> = (0..chairs).filter(|_| dice.below(4) != 0).collect();
+                if list.is_empty() {
+                    list.push(dice.below(chairs));
+                }
+                lists.push(list);
+            }
+            let mut clauses = seating(&lists);
+            let mut vars = lists.iter().map(|l| l.len()).sum::<usize>() as i32;
+            if vars > 12 {
+                continue;
+            }
+            // guards: for some chairs a new variable that every guest on it
+            // implies (or all but one, so that it is no guard)
+            let mut guards = Vec::new();
+            for c in 0..chairs {
+                if dice.below(2) == 0 {
+                    continue;
+                }
+                vars += 1;
+                let gv = vars;
+                let mut on = 0;
+                let mut var = 0i32;
+                for (g, list) in lists.iter().enumerate() {
+                    for &k in list {
+                        var += 1;
+                        if k == c {
+                            on += 1;
+                            if dice.below(6) != 0 || on == 1 {
+                                clauses.push(vec![-var, gv]);
+                            }
+                        }
+                    }
+                    let _ = g;
+                }
+                guards.push(gv);
+            }
+            // a second system: two guards true share nothing; a free hole for
+            // the others
+            if guards.len() >= 2 && vars + 2 <= 16 {
+                let (a, b) = (guards[0], guards[1]);
+                vars += 1;
+                let h = vars;
+                clauses.push(vec![-a, h]);
+                clauses.push(vec![-b, h]);
+                if dice.below(2) == 0 {
+                    clauses.push(vec![-a, -b, -h]);
+                }
+            }
+            if dice.below(3) == 0 && !guards.is_empty() {
+                clauses.push(vec![-guards[dice.below(guards.len())]]);
+            }
+            if vars > 16 {
+                continue;
+            }
+            for k in (1..clauses.len()).rev() {
+                let j = dice.below(k + 1);
+                clauses.swap(j, k);
+            }
+            let all = models(vars as usize, &clauses);
+            for mode in [1, 2] {
+                for lift in [1, 2] {
+                    let (res, derived) = tight_pass(&clauses, lifted(mode, lift, u64::MAX / 16), None);
+                    if res.status == "refuted" {
+                        assert!(all.is_empty());
+                        continue;
+                    }
+                    if res.tight == Some("refuted") {
+                        assert!(all.is_empty(), "the step refuted a formula with {} models: {:?}", all.len(), clauses);
+                        refuted_any += 1;
+                        continue;
+                    }
+                    for c in &derived.clauses {
+                        assert!(all.iter().all(|&m| holds(m, c)), "{:?} handed for {:?}", c, clauses);
+                    }
+                    handed_any += (res.lift_units.unwrap_or(0) + res.lift_clauses.unwrap_or(0) > 0) as usize;
+                    model_kept += (!all.is_empty() && res.lift_units.unwrap_or(0) > 0) as usize;
+                }
+            }
+        }
+        eprintln!("the step handed something on {} runs, refuted {}, units with a model {}", handed_any, refuted_any, model_kept);
+        assert!(handed_any > 50 && refuted_any > 0 && model_kept > 10, "the step handed something on {} runs, refuted {}, units with a model {}", handed_any, refuted_any, model_kept);
+    }
+
+    /// Every limit of the step's own gives its limit or the whole result,
+    /// and once one gives the whole result every larger one does; a cut
+    /// leaves handed a part of what the whole run handed first.
+    fn lift_sweep(clauses: &[Vec<i32>], mode: i32, lift: i32, stride: u64, what: &str) {
+        let both = |a: u64| Tight { mode, rounds: 4, ticks: u64::MAX / 16, cap: u64::MAX, lift, lift_ticks: a };
+        let (full, full_derived) = tight_pass(clauses, both(u64::MAX / 16), None);
+        assert!(full.lift_units.unwrap() > 0, "{}: {}", what, full.line());
+        let whole = full.lift_work.unwrap();
+        let mut whole_from = None;
+        let mut a = 0u64;
+        loop {
+            let (res, derived) = tight_pass(clauses, both(a), None);
+            if res.tight == Some("limit") {
+                assert!(whole_from.is_none(), "{}: cut at {} ticks after {:?} sufficed", what, a, whole_from);
+                // (the step's limit counts units from where its work began,
+                // its work on the line whole ticks: a cut at exactly its work
+                // can be right)
+                assert!(a <= whole, "{}: cut with {} ticks of {}: {}", what, a, whole, res.line());
+                assert!(res.lift_work.unwrap() <= a + 1, "{}: {}", what, res.line());
+                assert!(full_derived.clauses.starts_with(&derived.clauses), "{}: a limit of {} handed what the whole run did not", what, a);
+            } else {
+                assert_eq!(res, full, "{}: a limit of {} ticks", what, a);
+                assert_eq!(derived.clauses, full_derived.clauses);
+                assert!(a + 1 >= whole, "{}: the whole result with {} ticks of {}", what, a, whole);
+                whole_from.get_or_insert(a);
+            }
+            if a > whole + stride && whole_from.is_some() {
+                break;
+            }
+            assert!(a <= 4 * whole + 100 * stride.max(1), "{}: no limit up to {} gives the whole result ({} ticks)", what, a, whole);
+            a += stride;
+        }
+    }
+
+    #[test]
+    fn every_limit_of_the_step_gives_its_limit_or_the_whole_result() {
+        lift_sweep(&rphp(3), 1, 2, 1, "rphp 3");
+        lift_sweep(&rphp(4), 2, 1, 1, "rphp 4");
+        lift_sweep(&one_in_a_column(), 1, 1, 1, "one in a column");
+        lift_sweep(&guarded(4), 2, 2, 1, "guarded");
+        lift_sweep(&rphp(12), 1, 2, 97, "rphp 12");
+    }
+
+    #[test]
+    fn the_step_costs_the_same_with_a_proof_file_and_without() {
+        let path = scratch_file("lift-same-work");
+        for (clauses, mode, lift) in [(rphp(3), 1, 2), (rphp(5), 1, 1), (one_in_a_column(), 1, 1), (guarded(4), 2, 2), (guarded(3), 1, 1)] {
+            let (plain, plain_derived) = tight_pass(&clauses, lifted(mode, lift, u64::MAX / 16), None);
+            let w = Writer::create(path.to_str().unwrap(), clauses.len() as u64).unwrap();
+            let (with, mut derived) = tight_pass(&clauses, lifted(mode, lift, u64::MAX / 16), Some(w));
+            let w = derived.proof.take().unwrap();
+            assert!(!w.failed);
+            assert_eq!(with, plain);
+            assert_eq!(derived.clauses, plain_derived.clauses);
+            assert_eq!(derived.refuted, plain_derived.refuted);
+            // a line for each clause handed, and its id kept
+            assert_eq!(w.core.len(), derived.clauses.len(), "{}", with.line());
+            // the lines the line counts are the lines in the file
+            let text = std::fs::read_to_string(&path).unwrap();
+            let written = text.lines().filter(|l| l.starts_with("pol ") || l.starts_with("rup ")).count() as u64;
+            assert_eq!(written, with.tight_lines.unwrap(), "{}", with.line());
+            drop(w);
+        }
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn the_proof_of_the_guards_of_three_pigeons() {
+        // the proof as the lines name it: the in-row pairs, then the step's
+        // A, H and column lines, the guards by `rup` with their hints, the
+        // deletions; then on the shortened formula each clause that lost a
+        // literal, the witness, and the empty clause
+        let path = scratch_file("lift-proof");
+        let clauses = rphp(3);
+        let w = Writer::create(path.to_str().unwrap(), clauses.len() as u64).unwrap();
+        let (res, mut derived) = tight_pass(&clauses, lifted(1, 2, u64::MAX / 16), Some(w));
+        assert_eq!(res.tight, Some("refuted"), "{}", res.line());
+        drop(derived.proof.take());
+        let text = std::fs::read_to_string(&path).unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        // the rows are constraints 1 to 3, the holes' pairs 4 to 12, the
+        // guard clauses (-x(i,j) v g(j)) 13 to 21 (hole by hole), the second
+        // system's rows 22 to 24 and its clauses of four 25 to 30. The three
+        // guards g(j) = 15 + j, each from its three guard clauses and its
+        // column's line
+        for j in 1..=3u64 {
+            let l = lines.iter().find(|l| l.starts_with(&format!("rup 1 x{} >= 1 : ~ ", 15 + j))).unwrap_or_else(|| panic!("no line for g({}):\n{}", j, text));
+            let hints: Vec<u64> = l.trim_end_matches(" ;").split(" : ~ ").nth(1).unwrap().split(' ').map(|t| t.parse().unwrap()).collect();
+            assert_eq!(&hints[..3], &[13 + 3 * (j - 1), 14 + 3 * (j - 1), 15 + 3 * (j - 1)][..], "{}", l);
+            assert_eq!(hints.len(), 4, "{}", l);
+        }
+        // the second system's rows, (y(j,1) v y(j,2)) derived from (-g(j) v
+        // y(j,1) v y(j,2)) and the guard's line, and its clauses of four,
+        // each from two guards' lines
+        for i in 22..=30u64 {
+            let terms = if i <= 24 { 1 } else { 2 };
+            assert!(lines.iter().any(|l| l.starts_with(&format!("pol {} ", i)) && l.matches(" +").count() == terms), "constraint {}:\n{}", i, text);
+        }
+        assert!(text.ends_with("rup >= 1 ;\n"), "{}", &text[text.len().saturating_sub(200)..]);
+        let _ = std::fs::remove_file(&path);
     }
 }

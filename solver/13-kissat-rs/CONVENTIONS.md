@@ -805,6 +805,86 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   the helper solvers' lists, and the pass's tests give the option by name
   (their helper `solve` names `--structmatchtight=0`, and a test of the tight
   sets names 1 or 2).
+- **The column clauses of the tight sets and their units (`src/structmatch.rs`,
+  `Lift` to `write_conflict`, with `hand_own` and the branches for the step in
+  `rounds`, `tight_set` and `hand`; option `structmatchlift`, 0 off, 1 the
+  column clauses and the units, 2 the units alone, off by default;
+  `structmatchliftticks` 60,000K; bead `SAT-playground-d96.134`; README,
+  "Column clauses and their implied units in the tight sets").** For a tight
+  set T, S_c is the set of literals of column c of M(T) that lie in rows of T.
+  (1) *Where it runs*: inside the tight sets (`structmatchtight` 1 or 2), on
+  every tight set they take, after that set's own check. With the option 0
+  none of its code runs, no table of it is made and none of its fields is
+  printed: the build is the build before, and `tools/as_baseline.py` says so
+  (100 of 100 medium formulas, 9 of 9 on the stock path). (2) *What it may do
+  to the run*: hand the search, for each column c, the unit x when S_c is the
+  one literal x; every literal g for which each x of S_c has a two-literal
+  clause (¬x ∨ g) in the formula the round reads (a guard); and with option 1
+  the clause of S_c itself (the column clause), unless a known unit satisfies
+  it, it is a row of T, a clause of (a) or a clause handed before, or a clause
+  of the formula has exactly its literals. A unit that is a unit clause of the input, or that was
+  handed before (a guard, a column's one literal, or the negation of a unit of
+  (b)), is not handed again. After a set that handed a unit, the next round
+  reads the formula as unit propagation from every known unit leaves it (the
+  shortened formula, `shorten`), finds its rows and columns there and matches
+  again; a matching there that leaves a row out refutes the formula
+  (`refute`), and so does a conflict of that propagation (`refute_conflict`).
+  Nothing else. Where it hands nothing the search is the one without it,
+  with `ticks`, `work` and `tight_work` higher by `lift_work` exactly. (3)
+  *What makes it right*: a column clause and its guards follow from the tight
+  set's own check (keep it before the step, and independent of what the
+  matching and the rounds chose); every guard's clauses are clauses of the
+  formula the round reads, found by `pair` on that formula; on a shortened
+  formula every clause the lines name is derived first, and `Book::close`
+  checks each derivation from the input and the trail alone (a shortened
+  clause is its input clause less the literals the units make false, none of
+  them true; a unit of the propagation has every other literal of its reason
+  false by a unit set before it); a refutation there rests on the pass's own
+  `witness` check of the shortened formula. (4) *The proof*: a column's line is
+  R(root) + Σ over the other columns c' of A(c'), where A(c') is the column's
+  at-most-one constraint plus the axioms (x ≥ 0) of its literals outside T,
+  summed over a balanced tree of the columns (`ColTree`), so the lines stay
+  linear in the number of columns; a guard is a `rup` line whose hints are its
+  clauses (¬x ∨ g) and its column's line; a column's one literal is that
+  line. A clause of the shortened formula is a `pol` line, its input clause
+  plus the unit lines of the literals it lost; a unit of the propagation is a
+  `pol` line, its reason plus the unit lines of the reason's other literals.
+  The refutation is `write_proof` on the shortened formula, with the line ids
+  of the clauses it names given by `Names`; a conflict is the `pol` sum of the
+  false clause and its literals' units (or of the two clashing units)
+  followed by `rup >= 1`. Count every line and term and pay for them before
+  the first line is written (`hand_own`, `refute`, `refute_conflict`), with a
+  proof file or without one; delete the intermediate lines afterwards. (5)
+  *Work*: before the first shortened read, every piece of the step runs
+  between `Lift::begin` and `Lift::end`, under what is left of the step's own
+  limit (`Clock::room_from_here`); the tight sets then get their own room
+  back, moved on by what the piece did, so that they do what they do with
+  the step off. From the first shortened read on (`Lift::since`), all of the
+  tight sets' work is the step's and runs under its limit. A cut ends the
+  tight sets as their own limit does (`tight=limit`, `tight_where` the step
+  that was cut): the set under way is dropped whole, and what earlier sets
+  handed stays. The run's own limit caps both. (6) *Memory*: every table
+  through `ttable`, `ttable_of`, `tgrow` or `tvec`, and the room for
+  everything the hand-over holds asked in one piece before the first line;
+  every question goes through the test hook `may_ask`, and the unit test
+  that answers each question "no" in turn covers the step's questions too.
+  (7) *Its fields* on the pass's line, whenever the option is on and the
+  tight sets ran: `lift_clauses`, `lift_units`, `lift_reads`, `lift_fixed`
+  and `lift_shortened` (of the last shortened read), `lift_witness_rows` and
+  `lift_witness_columns` (when it refuted), `lift_lines` (part of
+  `tight_lines`) and `lift_work` (part of `tight_work`); `tight=refuted` when
+  the step refuted the formula; and the stage's note "matching: the tight
+  sets' column clauses ...". After any change: `cargo test --bin sat-solver
+  structmatch` (once without `--release`), `cargo test --test structmatch`
+  (the relativized pigeonhole formulas, generated and `rphp_p14_r14`,
+  `rphp_p20_r20` of the tracks, with their proofs through the gate, renamed
+  copies with a third or half of the signs flipped, the satisfiable toys
+  with every line through VeriPB, option 0 against the run without it, the
+  sweep of the step's limit, the sweep of real memory limits), then on a
+  frozen build `tools/as_baseline.py` with the option 0 against the build
+  before, and the same search where it hands nothing
+  (`log/lift-2026-12-27/same/same.py`, every census formula with a tight set,
+  to 2,000 conflicts).
 - **The matching with implied "not both" clauses (`src/structexcl.rs`, the
   probing; `src/structmatch.rs` `excl_work`, the rest; option `structexcl`,
   on by default since 2026-12-23, with its own limit `structexclticks`; bead

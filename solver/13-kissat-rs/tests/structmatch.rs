@@ -96,6 +96,11 @@ fn ring(guests: usize, chairs: usize) -> (usize, Vec<Vec<i64>>) {
 /// The same formula in another dress: variables renamed, about a third of
 /// them flipped, clauses and the literals inside them in another order.
 fn shuffled(vars: usize, clauses: &[Vec<i64>], seed: u64) -> Vec<Vec<i64>> {
+    dressed(vars, clauses, seed, 3)
+}
+
+/// `shuffled` with one variable in `flips` flipped (2: half of them).
+fn dressed(vars: usize, clauses: &[Vec<i64>], seed: u64, flips: usize) -> Vec<Vec<i64>> {
     let mut state = seed.wrapping_mul(0x9e37_79b9_7f4a_7c15).wrapping_add(0x1234_5678_9abc_def1);
     let mut next = move |below: usize| {
         state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
@@ -105,7 +110,7 @@ fn shuffled(vars: usize, clauses: &[Vec<i64>], seed: u64) -> Vec<Vec<i64>> {
     for i in (1..vars).rev() {
         perm.swap(i, next(i + 1));
     }
-    let sign: Vec<i64> = (0..vars).map(|_| if next(3) == 0 { -1 } else { 1 }).collect();
+    let sign: Vec<i64> = (0..vars).map(|_| if next(flips) == 0 { -1 } else { 1 }).collect();
     let mut out: Vec<Vec<i64>> = clauses
         .iter()
         .map(|c| {
@@ -1419,6 +1424,588 @@ fn short_of_memory_the_tight_sets_step_aside() {
         eprintln!("{}: limits {} to {} MB, the run without the tight sets needs {} MB; outcomes {:?}", what, start, mb - 1, floor, seen);
         // (the sweep went from a limit at which a step stepped aside to one
         // at which everything was handed)
+        let short: usize = seen.iter().filter(|(k, _)| k.contains("no-room")).map(|(_, n)| n).sum();
+        assert!(seen.get("handed").copied().unwrap_or(0) > 0 && short > 0, "{}: both outcomes in the sweep: {:?}", what, seen);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// the column clauses of the tight sets and their units (option
+// structmatchlift, bead SAT-playground-d96.134)
+// ---------------------------------------------------------------------------
+//
+// In every model each column of a tight set T has its one true literal in a
+// row of T. So the clause of the column's literals in rows of T holds (the
+// column clause), and so does every literal g that each of those literals
+// implies by a two-literal clause (-x v g) of the formula (a guard), and a
+// column with one such literal makes it true. With option 2 the step hands
+// the search the guards and those literals; with option 1 the column clauses
+// too, each with its lines in the stage's VeriPB file. Once a unit is handed,
+// the next round reads the formula as unit propagation from every unit known
+// leaves it, finds rows and columns there and matches again: a matching that
+// leaves a row out refutes the formula, with the pass's witness on the
+// shortened clauses, each derived first from its clause of the input and
+// the units. What must hold: the relativized pigeonhole formulas are
+// refuted in the stage with a proof the gate accepts, as written and in
+// renamed copies, alone and with the shipped defaults; where a model exists
+// it survives and every line checks; with the option 0 the run is the run
+// without the step, byte for byte; where it hands nothing the search is the
+// one without it, the clock higher by its own work; its work limit cuts it
+// at any point; short of memory it steps aside.
+
+/// The relativized pigeonhole formula of n pigeons with m holes in its
+/// second system, in the 2022 track's layout: pigeon i sits in one of the
+/// holes, x(i,j) (rows of n literals, first); two pigeons never share a
+/// hole; a pigeon in hole j makes the guard g(j) true; and a true guard
+/// takes a hole y(j,k) of m in a second system, (-g(j) v y(j,1) v .. v
+/// y(j,m)), two of them never the same one, (-g(a) v -g(b) v -y(a,k) v
+/// -y(b,k)). Every hole is taken, so every guard is true: with m = n - 1
+/// (the track's formulas) there is no model, with m = n there are models.
+fn relativized(n: usize, m: usize) -> (usize, Vec<Vec<i64>>) {
+    let (n, m) = (n as i64, m as i64);
+    let x = |i: i64, j: i64| n * (i - 1) + j;
+    let y = |j: i64, k: i64| n * n + m * (j - 1) + k;
+    let g = |j: i64| n * n + n * m + j;
+    let mut clauses: Vec<Vec<i64>> = (1..=n).map(|i| (1..=n).map(|j| x(i, j)).collect()).collect();
+    for j in 1..=n {
+        for a in 1..=n {
+            for b in a + 1..=n {
+                clauses.push(vec![-x(a, j), -x(b, j)]);
+            }
+        }
+    }
+    for j in 1..=n {
+        for i in 1..=n {
+            clauses.push(vec![-x(i, j), g(j)]);
+        }
+    }
+    for j in 1..=n {
+        let mut c = vec![-g(j)];
+        c.extend((1..=m).map(|k| y(j, k)));
+        clauses.push(c);
+    }
+    for k in 1..=m {
+        for a in 1..=n {
+            for b in a + 1..=n {
+                clauses.push(vec![-g(a), -g(b), -y(a, k), -y(b, k)]);
+            }
+        }
+    }
+    ((n * n + n * m + n) as usize, clauses)
+}
+
+/// n guests on n chairs with a guard for each chair (a guest on chair j
+/// makes g(j) true, variables n^2 + j): every model has every guard true,
+/// and the guards shorten nothing that matters.
+fn guarded(n: usize) -> (usize, Vec<Vec<i64>>) {
+    let (_, mut clauses) = everyone_anywhere(n, n);
+    let k = n as i64;
+    for j in 1..=k {
+        for i in 0..k {
+            clauses.push(vec![-(k * i + j), k * k + j]);
+        }
+    }
+    (n * n + n, clauses)
+}
+
+/// Rows (1 v 2 v 3), (4 v 5 v 6) and (7 v 8 v 9), columns {1, 2, 4, 5, 7}
+/// and {3, 6, 8} with their pair clauses, and 9 in a column of its own (its
+/// partner 10 is in no row). The three rows are a tight set, and 9 is the
+/// one literal of a row of it in its column: true in every model (with 9
+/// false, 7 or 8 is true; with 7 the first two rows need 3 and 6, which
+/// share a column, and with 8 they need two of the first column).
+fn one_in_a_column() -> (usize, Vec<Vec<i64>>) {
+    let mut clauses = vec![vec![1, 2, 3], vec![4, 5, 6], vec![7, 8, 9]];
+    for group in [&[1, 2, 4, 5, 7][..], &[3, 6, 8][..]] {
+        for a in 0..group.len() {
+            for b in a + 1..group.len() {
+                clauses.push(vec![-group[a], -group[b]]);
+            }
+        }
+    }
+    clauses.push(vec![-9, -10]);
+    (10, clauses)
+}
+
+/// A DIMACS file read back.
+fn read_cnf(path: &Path) -> (usize, Vec<Vec<i64>>) {
+    let text = fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {}", path.display(), e));
+    let mut vars = 0usize;
+    let mut clauses = Vec::new();
+    let mut c = Vec::new();
+    for l in text.lines() {
+        let l = l.trim();
+        if l.starts_with('c') || l.is_empty() {
+            continue;
+        }
+        if let Some(h) = l.strip_prefix("p cnf ") {
+            vars = h.split_whitespace().next().unwrap().parse().unwrap();
+            continue;
+        }
+        for t in l.split_whitespace() {
+            let v: i64 = t.parse().unwrap();
+            if v == 0 {
+                clauses.push(std::mem::take(&mut c));
+            } else {
+                c.push(v);
+            }
+        }
+    }
+    (vars, clauses)
+}
+
+fn lift_options(mode: &str, lift: &str) -> Vec<String> {
+    let mut options = tight_options(mode);
+    options.push(format!("--structmatchlift={}", lift));
+    options
+}
+
+/// Whether the pass's line has a field of the step.
+fn lift_said(o: &Outcome) -> bool {
+    o.line().is_some_and(|m| m.keys().any(|k| k.starts_with("lift_")))
+}
+
+/// The run refuted a relativized formula of n pigeons in the stage by the
+/// step: one tight set of the n pigeons, its n guards handed (and with
+/// option 1 its n column clauses), one read of the formula they shorten, a
+/// witness of n rows in n - 1 columns there, no search, and the proof
+/// through the gate.
+fn assert_lifted(o: &Outcome, cnf: &Path, proof: &Path, n: u64, lift: &str, what: &str) {
+    assert_eq!((o.field("status"), o.field("tight")), ("none".to_string(), "refuted".to_string()), "{}: {:?}\n{}", what, o.line(), o.stderr);
+    assert_eq!((o.answer(), o.code), ("UNSATISFIABLE", 20), "{}", what);
+    let wc = o.workclock();
+    assert_eq!((wc["conflicts"], wc["decisions"]), (0, 0), "{}: the search ran", what);
+    let cols = if lift == "1" { n } else { 0 };
+    assert_eq!(
+        (o.number("tight_sets"), o.number("tight_rows"), o.number("tight_pairs"), o.number("tight_units")),
+        (1, n, n * n * (n - 1) / 2, 0),
+        "{}: {:?}",
+        what,
+        o.line()
+    );
+    assert_eq!(
+        (o.number("lift_clauses"), o.number("lift_units"), o.number("lift_reads"), o.number("lift_fixed"), o.number("lift_shortened")),
+        (cols, n, 1, n, n + n * (n - 1) / 2 * (n - 1)),
+        "{}: {:?}",
+        what,
+        o.line()
+    );
+    assert_eq!((o.number("lift_witness_rows"), o.number("lift_witness_columns")), (n, n - 1), "{}: {:?}", what, o.line());
+    assert!(o.number("lift_work") > 0 && o.number("lift_work") < o.number("tight_work"), "{}: {:?}", what, o.line());
+    let pbp = fs::read_to_string(format!("{}.pbp", proof.display())).unwrap_or_else(|e| panic!("{}: the stage's proof: {}", what, e));
+    assert!(pbp.ends_with("rup >= 1 ;\noutput NONE ;\nconclusion UNSAT ;\nend pseudo-Boolean proof ;\n"), "{}: the proof's end:\n{}", what, &pbp[pbp.len().saturating_sub(300)..]);
+    assert_eq!(gate(cnf, proof), "ok", "{}: the gate", what);
+}
+
+#[test]
+fn the_column_clauses_and_units_refute_the_relativized_pigeons() {
+    // the generated formulas of 3 to 6 pigeons, and the two smallest of the
+    // tracks: rphp_p14_r14 (2022) and rphp_p20_r20 (2023)
+    let fx = Fixture::new("match-lift");
+    let mut cases: Vec<(String, usize, Vec<Vec<i64>>, u64, bool)> = Vec::new();
+    for n in 3..=6 {
+        let (v, c) = relativized(n, n - 1);
+        cases.push((format!("{} pigeons", n), v, c, n as u64, false));
+    }
+    for (name, n) in [("rphp_p14_r14.cnf", 14u64), ("rphp_p20_r20.cnf", 20)] {
+        let (v, c) = read_cnf(&fixture(name));
+        assert_eq!((v, c), relativized(n as usize, n as usize - 1), "{}: the generator writes the track's file", name);
+        let (v, c) = read_cnf(&fixture(name));
+        cases.push((name.to_string(), v, c, n, true));
+    }
+    for (what, vars, clauses, n, track) in &cases {
+        let cnf = fx.path("case.cnf");
+        write_cnf(&cnf, *vars, clauses);
+        let proof = fx.path("case.drat");
+        for mode in ["1", "2"] {
+            for lift in ["2", "1"] {
+                let here = format!("{}, mode {}, lift {}, the pass alone", what, mode, lift);
+                let o = solve(&cnf, &args(&lift_options(mode, lift)), true, with_proof(&proof));
+                eprintln!("{}: {:?}", here, o.line());
+                assert_lifted(&o, &cnf, &proof, *n, lift, &here);
+            }
+        }
+        // the shipped defaults: the symmetry pass comes first and refutes
+        // these files by itself; without it the step does
+        for lift in ["2", "1"] {
+            let here = format!("{}, lift {}, the shipped defaults", what, lift);
+            let given = format!("--structmatchlift={}", lift);
+            let o = shipped(&cnf, &proof, &[&given]);
+            assert_eq!((o.answer(), o.code), ("UNSATISFIABLE", 20), "{}: {:?}", here, o.line());
+            assert_eq!(gate(&cnf, &proof), "ok", "{}", here);
+            eprintln!("{}: {:?}", here, o.line());
+            let o = shipped(&cnf, &proof, &[&given, "--structsym=0"]);
+            if *track {
+                assert_lifted(&o, &cnf, &proof, *n, lift, &format!("{}, symmetry off", here));
+            } else {
+                assert_eq!((o.answer(), o.code), ("UNSATISFIABLE", 20), "{}, symmetry off: {:?}", here, o.line());
+                assert_eq!(gate(&cnf, &proof), "ok", "{}, symmetry off", here);
+            }
+        }
+    }
+}
+
+#[test]
+fn renamed_copies_of_the_pigeons_are_refuted_the_same_way() {
+    // rphp_p14_r14 with its variables renamed, its clauses and their
+    // literals in another order, and a third or half of its variables
+    // flipped: the same counts on the line, and the gate accepts the proof
+    let fx = Fixture::new("match-lift-copies");
+    let (vars, clauses) = read_cnf(&fixture("rphp_p14_r14.cnf"));
+    for (seed, flips) in [(1u64, 3usize), (2, 3), (3, 2), (4, 2)] {
+        let copy = dressed(vars, &clauses, seed, flips);
+        let cnf = fx.path("copy.cnf");
+        write_cnf(&cnf, vars, &copy);
+        let proof = fx.path("copy.drat");
+        for lift in ["2", "1"] {
+            let what = format!("copy {} (one variable in {} flipped), lift {}", seed, flips, lift);
+            let o = solve(&cnf, &args(&lift_options("1", lift)), true, with_proof(&proof));
+            assert_lifted(&o, &cnf, &proof, 14, lift, &what);
+            let o = shipped(&cnf, &proof, &[&format!("--structmatchlift={}", lift), "--structsym=0"]);
+            assert_lifted(&o, &cnf, &proof, 14, lift, &format!("{}, the shipped defaults, symmetry off", what));
+        }
+    }
+}
+
+#[test]
+fn where_a_model_exists_the_units_hold_and_the_model_survives() {
+    let fx = Fixture::new("match-lift-models");
+    // 9 is true in every model: handed as a unit; with option 1 the clauses
+    // of the two other columns too
+    let (vars, clauses) = one_in_a_column();
+    let cnf = fx.path("one.cnf");
+    write_cnf(&cnf, vars, &clauses);
+    let proof = fx.path("one.drat");
+    for lift in ["2", "1"] {
+        let what = format!("one in a column, lift {}", lift);
+        let o = solve(&cnf, &args(&lift_options("1", lift)), true, with_proof(&proof));
+        assert_model(&o, &clauses, &what);
+        assert_eq!(
+            (o.field("tight"), o.number("tight_pairs"), o.number("lift_units"), o.number("lift_reads"), o.number("lift_clauses")),
+            ("handed".to_string(), 7, 1, 1, if lift == "1" { 2 } else { 0 }),
+            "{}: {:?}",
+            what,
+            o.line()
+        );
+        let got = handed(&proof);
+        assert!(got.contains(&vec![9]), "{}: {:?}", what, got);
+        assert_eq!(got.contains(&vec![1, 2, 4, 5, 7]) && got.contains(&vec![3, 6, 8]), lift == "1", "{}: {:?}", what, got);
+        assert_eq!(stream(&cnf, &proof), "ok", "{}", what);
+    }
+    // the guards of n guests on n chairs, as written and in a renamed copy:
+    // handed, the model survives, the lines check
+    for n in [4usize, 6] {
+        let (vars, clauses) = guarded(n);
+        for seed in [0u64, 5] {
+            let dressed = if seed == 0 { clauses.clone() } else { shuffled(vars, &clauses, seed) };
+            let cnf = fx.path("guarded.cnf");
+            write_cnf(&cnf, vars, &dressed);
+            let proof = fx.path("guarded.drat");
+            for mode in ["1", "2"] {
+                for lift in ["2", "1"] {
+                    let what = format!("{} guarded guests, copy {}, mode {}, lift {}", n, seed, mode, lift);
+                    let o = solve(&cnf, &args(&lift_options(mode, lift)), true, with_proof(&proof));
+                    assert_model(&o, &dressed, &what);
+                    assert_eq!((o.field("tight"), o.number("lift_units"), o.number("lift_reads")), ("handed".to_string(), n as u64, 1), "{}: {:?}", what, o.line());
+                    if seed == 0 {
+                        let got = handed(&proof);
+                        for j in 1..=n as i64 {
+                            assert!(got.contains(&vec![(n * n) as i64 + j]), "{}: g({}) not handed: {:?}", what, j, got.iter().filter(|c| c.len() == 1).collect::<Vec<_>>());
+                        }
+                    }
+                    assert_eq!(stream(&cnf, &proof), "ok", "{}", what);
+                    let o = shipped(&cnf, &proof, &[&format!("--structmatchlift={}", lift), &format!("--structmatchtight={}", mode)]);
+                    assert_model(&o, &dressed, &format!("{}, the shipped defaults", what));
+                }
+            }
+        }
+    }
+    // a second system with a hole for every guard: the guards are handed,
+    // and on the formula they shorten the second system is a tight set of
+    // its own, whose pairs come from the shortened clauses (each derived
+    // first); the model survives and every line checks
+    for n in [5usize, 6] {
+        let (vars, clauses) = relativized(n, n);
+        let cnf = fx.path("roomy.cnf");
+        write_cnf(&cnf, vars, &clauses);
+        let proof = fx.path("roomy.drat");
+        for lift in ["2", "1"] {
+            let what = format!("{} pigeons, {} holes in the second system, lift {}", n, n, lift);
+            let o = solve(&cnf, &args(&lift_options("1", lift)), true, with_proof(&proof));
+            assert_model(&o, &clauses, &what);
+            let m = n as u64;
+            assert_eq!(
+                (o.field("tight"), o.number("tight_sets"), o.number("tight_rows"), o.number("tight_pairs"), o.number("lift_units"), o.number("lift_reads")),
+                ("handed".to_string(), 2, 2 * m, 2 * (m * m * (m - 1) / 2), m, 1),
+                "{}: {:?}",
+                what,
+                o.line()
+            );
+            assert_eq!(o.number("lift_clauses"), if lift == "1" { 2 * m } else { 0 }, "{}: {:?}", what, o.line());
+            assert_eq!(stream(&cnf, &proof), "ok", "{}", what);
+        }
+    }
+}
+
+#[test]
+fn with_the_option_0_the_run_is_the_run_without_the_step() {
+    // the default is 0: the run with no option of the step, with 0 and its
+    // limit given, and the run of the build before (no field of the step)
+    // are the same, byte for byte, with and without the tight sets' modes
+    let fx = Fixture::new("match-lift-off");
+    let mut cases: Vec<(String, usize, Vec<Vec<i64>>)> = Vec::new();
+    let (v, c) = relativized(4, 3);
+    cases.push(("four pigeons".to_string(), v, c));
+    let (v, c) = guarded(3);
+    cases.push(("three guarded guests".to_string(), v, c));
+    let (v, c) = one_in_a_column();
+    cases.push(("one in a column".to_string(), v, c));
+    let (v, c) = everyone_anywhere(4, 4);
+    cases.push(("four on four".to_string(), v, c));
+    let (v, c) = with_a_unit();
+    cases.push(("the fifth guest".to_string(), v, c));
+    for (what, vars, clauses) in &cases {
+        let cnf = fx.path("case.cnf");
+        write_cnf(&cnf, *vars, clauses);
+        for mode in ["1", "2"] {
+            for stock in [true, false] {
+                let (a, b) = (fx.path("a.drat"), fx.path("b.drat"));
+                let plain = solve(&cnf, &args(&tight_options(mode)), stock, with_proof(&a));
+                let mut zero = tight_options(mode);
+                zero.extend(["--structmatchlift=0".to_string(), "--structmatchliftticks=3".to_string()]);
+                let zero = solve(&cnf, &args(&zero), stock, with_proof(&b));
+                let here = format!("{}, mode {} (stock {})", what, mode, stock);
+                assert_eq!(essentials(&plain), essentials(&zero), "{}", here);
+                assert!(essentials(&plain).len() >= 3, "{}: {:?}", here, essentials(&plain));
+                assert_eq!(plain.code, zero.code, "{}", here);
+                assert!(!lift_said(&plain) && !lift_said(&zero), "{}: {:?}", here, zero.line());
+                for tail in ["", ".pbp", ".derived.cnf"] {
+                    let file = |p: &Path| fs::read(format!("{}{}", p.display(), tail)).ok();
+                    assert_eq!(file(&a), file(&b), "{}: proof file {:?}", here, tail);
+                }
+            }
+        }
+        let (a, b) = (fx.path("a.drat"), fx.path("b.drat"));
+        let none = shipped(&cnf, &a, &[]);
+        let zero = shipped(&cnf, &b, &["--structmatchlift=0"]);
+        assert_eq!((essentials(&none), none.code), (essentials(&zero), zero.code), "{}, no option", what);
+        assert!(!lift_said(&none), "{}, no option: {:?}", what, none.line());
+        for tail in ["", ".pbp", ".derived.cnf"] {
+            let file = |p: &Path| fs::read(format!("{}{}", p.display(), tail)).ok();
+            assert_eq!(file(&a), file(&b), "{}, no option: proof file {:?}", what, tail);
+        }
+    }
+}
+
+#[test]
+fn where_the_step_hands_nothing_the_search_is_the_same() {
+    // tight sets with no guard and, with option 2, no column clause: four on
+    // four, two variables a chair, and the fifth guest (whose one guard,
+    // "not 17", the tight sets of mode 2 hand already)
+    let fx = Fixture::new("match-lift-nothing");
+    let mut cases: Vec<(String, usize, Vec<Vec<i64>>, &str)> = Vec::new();
+    let (v, c) = everyone_anywhere(4, 4);
+    cases.push(("four on four".to_string(), v, c, "1"));
+    let (v, c) = twice(4, 4);
+    cases.push(("two variables a chair".to_string(), v, c, "2"));
+    let (v, c) = with_a_unit();
+    cases.push(("the fifth guest".to_string(), v, c, "2"));
+    for (what, vars, clauses, mode) in &cases {
+        let cnf = fx.path("case.cnf");
+        write_cnf(&cnf, *vars, clauses);
+        for stock in [true, false] {
+            for proof in [None, Some((fx.path("on.drat"), fx.path("off.drat")))] {
+                let here = format!("{} (stock {}, proof {})", what, stock, proof.is_some());
+                let (lon, loff) = match &proof {
+                    Some((a, b)) => (with_proof(a), with_proof(b)),
+                    None => (Limits::default(), Limits::default()),
+                };
+                let on = solve(&cnf, &args(&lift_options(mode, "2")), stock, lon);
+                let off = solve(&cnf, &args(&tight_options(mode)), stock, loff);
+                if on.line().is_none() || on.field("tight").is_empty() {
+                    // (the shipped defaults: another pass answered first)
+                    assert!(!stock, "{}: {:?}", here, on.line());
+                    continue;
+                }
+                assert_eq!(on.field("tight"), off.field("tight"), "{}: {:?}", here, on.line());
+                assert_eq!((on.number("lift_clauses"), on.number("lift_units"), on.number("lift_reads")), (0, 0, 0), "{}: {:?}", here, on.line());
+                let own = on.number("lift_work");
+                assert_eq!(on.number("tight_work"), off.number("tight_work") + own, "{}", here);
+                assert_eq!(on.number("work"), off.number("work") + own, "{}", here);
+                for name in ["tight_sets", "tight_rows", "tight_pairs", "tight_units", "tight_lines", "tight_rounds"] {
+                    assert_eq!(on.field(name), off.field(name), "{}: {}", here, name);
+                }
+                assert_same_search(&on, &off, own, &here);
+                assert_model(&on, clauses, &here);
+                if let Some((a, b)) = &proof {
+                    assert_eq!(handed(a), handed(b), "{}: the clauses handed", here);
+                }
+            }
+        }
+    }
+    let random = fx.path("random.cnf");
+    common::random_3sat(200, 4.2, 11, &random);
+    for stock in [true, false] {
+        let on = solve(&random, &args(&lift_options("2", "1")), stock, Limits::default());
+        let off = solve(&random, &["--structmatch=1"], stock, Limits::default());
+        assert_eq!(essentials(&on), essentials(&off), "random 3-SAT (stock {}): no pair clause, no matching, no tight sets", stock);
+        assert!(!tight_said(&on) && !lift_said(&on), "{:?}", on.line());
+    }
+}
+
+#[test]
+fn the_work_limit_cuts_the_step_at_any_point() {
+    // rphp_p14_r14 with the step's own limit from none to past its whole
+    // work, in the option's unit (1,000 ticks): the step does at most its
+    // limit; up to its whole work the run is cut (nothing refuted, what was
+    // handed through the checker, and with nothing handed the search the
+    // one without the tight sets), and from there on refuted with every
+    // count of the run without a limit
+    let fx = Fixture::new("match-lift-sweep");
+    let cnf = fixture("rphp_p14_r14.cnf");
+    let (_, clauses) = read_cnf(&cnf);
+    let proof = fx.path("sweep.drat");
+    let with = |more: &[String]| {
+        let mut o = lift_options("1", "2");
+        o.push("--conflicts=0".to_string());
+        o.extend(more.iter().cloned());
+        o
+    };
+    let free = solve(&cnf, &args(&with(&[])), true, with_proof(&proof));
+    assert_eq!(free.field("tight"), "refuted", "{:?}", free.line());
+    let fields = free.line().unwrap();
+    let whole = free.number("lift_work");
+    let base = free.number("work") - free.number("tight_work");
+    assert!(whole >= 20_000, "a formula of {} ticks of the step is too small for this sweep", whole);
+    let off = solve(&cnf, &["--structmatch=1", "--conflicts=0"], true, with_proof(&proof));
+    let mut whole_from: Option<u64> = None;
+    let mut seen: BTreeMap<String, usize> = BTreeMap::new();
+    for limit in 0..=whole / 1000 + 2 {
+        let o = solve(&cnf, &args(&with(&[format!("--structmatchliftticks={}", limit)])), true, with_proof(&proof));
+        let here = format!("a limit of {}K (the step takes {})", limit, whole);
+        let own = o.number("lift_work");
+        assert!(own <= limit * 1000, "{}: it ran to {}", here, own);
+        assert_eq!(o.number("work") - o.number("tight_work"), base, "{}: the pass's own steps", here);
+        match o.field("tight").as_str() {
+            "limit" => {
+                assert!(whole_from.is_none(), "{}: cut after a smaller limit sufficed", here);
+                // (a cut at exactly the whole work in ticks can be right: the
+                // limit counts whole ticks, the work its units)
+                assert!(limit * 1000 <= whole, "{}: cut with room for all of it", here);
+                assert_eq!(o.code, 0, "{}: no answer before the first conflict", here);
+                let got = handed(&proof);
+                if got.is_empty() {
+                    assert_eq!(o.number("tight_sets"), 0, "{}", here);
+                    assert_same_search(&o, &off, o.number("tight_work"), &here);
+                } else {
+                    assert_eq!((o.number("tight_sets"), o.number("lift_units")), (1, 14), "{}: {:?}", here, o.line());
+                    assert_eq!(stream(&cnf, &proof), "ok", "{}", here);
+                }
+                *seen.entry(format!("limit where={} handed={}", o.field("tight_where"), got.len())).or_default() += 1;
+            }
+            status => {
+                assert_eq!(status, "refuted", "{}: {:?}", here, o.line());
+                assert_eq!(o.line().unwrap(), fields, "{}: every count of the whole run", here);
+                assert_eq!(o.code, 20, "{}", here);
+                whole_from.get_or_insert(limit);
+                *seen.entry("refuted".to_string()).or_default() += 1;
+            }
+        }
+    }
+    eprintln!("the step's limit: {:?}", seen);
+    let first = whole_from.expect("never the whole result");
+    assert!(first * 1000 >= whole && (first - 1) * 1000 <= whole, "whole from {}K, the work is {}", first, whole);
+    assert_eq!(gate(&cnf, &proof), "ok", "the last run's proof");
+    // through the run's own limit (SAT_LIMIT_TICKS): the pass never passes
+    // it, and a run that the limit cuts ends with no answer
+    let all = free.number("work");
+    let step = (whole / 23).max(1);
+    let mut ticks = base;
+    while ticks <= all + step {
+        let o = solve(&cnf, &args(&with(&[])), true, Limits { ticks: Some(ticks), proof: with_proof(&proof).proof, ..Limits::default() });
+        let here = format!("a tick limit of {} (the pass takes {})", ticks, all);
+        assert!(o.number("work") <= ticks, "{}: the pass ran to {}", here, o.number("work"));
+        if ticks > all {
+            assert_eq!(o.field("tight"), "refuted", "{}: {:?}", here, o.line());
+        }
+        match o.code {
+            20 => {
+                assert_eq!(o.field("tight"), "refuted", "{}: {:?}", here, o.line());
+                assert_eq!(gate(&cnf, &proof), "ok", "{}", here);
+            }
+            0 => assert_ne!(o.field("tight"), "refuted", "{}: {:?}", here, o.line()),
+            code => panic!("{}: exit code {}", here, code),
+        }
+        assert!(o.code != 10, "{}: a model of {} clauses", here, clauses.len());
+        ticks += step;
+    }
+}
+
+#[test]
+fn short_of_memory_the_step_steps_aside() {
+    if !no_limit_of_our_own() {
+        eprintln!("skipped: this process runs under an address-space limit");
+        return;
+    }
+    // 40 guarded guests on 40 chairs: 31,200 pairs and 40 guards to hand,
+    // then a read of the formula they shorten (a copy of the formula, its
+    // lists by literal, and a trail). As with the tight sets, the stage's own
+    // question before its first pass covers that room under a real limit;
+    // the step's own refusals, one question after the other, are a unit test
+    // (`every_question_to_the_memory_guard_answered_no_ends_the_tight_sets`).
+    let fx = Fixture::new("match-lift-room");
+    let (vars, clauses) = guarded(40);
+    let cnf = fx.path("room.cnf");
+    write_cnf(&cnf, vars, &clauses);
+    let one = fx.path("one.cnf");
+    fs::write(&one, "p cnf 1 1\n1 0\n").unwrap();
+    let under = |bytes: u64| Limits { address_space: Some(bytes), ..Limits::default() };
+    let options = lift_options("1", "2");
+    for stock in [true, false] {
+        let what = if stock { "the pass alone" } else { "the shipped defaults" };
+        let free = solve(&cnf, &args(&options), stock, Limits::default());
+        assert_eq!((free.field("tight").as_str(), free.number("lift_units"), free.code), ("handed", 40, 10), "{}, no limit: {:?}", what, free.line());
+        let start = least_limit(&|bytes| solve(&one, &[], stock, under(bytes)), 10, "a formula of one clause");
+        let floor = least_limit(&|bytes| solve(&cnf, &args(&tight_options("1")), stock, under(bytes)), 10, &format!("{}, the step off", what));
+        let mut seen: BTreeMap<String, usize> = BTreeMap::new();
+        let (mut mb, mut quiet) = (start, 0);
+        while quiet < 3 {
+            assert!(mb < 4096, "{}: still short of room at 4 GB: {:?}", what, seen);
+            let o = solve(&cnf, &args(&options), stock, under(mb << 20));
+            let here = format!("{}, a real limit of {} MB (the run without the step needs {})", what, mb, floor);
+            mb += 1;
+            if o.code != 10 {
+                let step = o.stdout.lines().rev().find_map(|l| l.strip_prefix("c room-failed step=")).and_then(|l| l.split_whitespace().next()).unwrap_or("no line");
+                assert!(
+                    o.code == -1 && o.stderr.contains("memory allocation of") && step == "none" && mb - 1 < floor + floor / 8 + 1,
+                    "{}: exit code {}, the allocator's step: {}; the pass's line {:?}; stderr:\n{}",
+                    here,
+                    o.code,
+                    step,
+                    o.line(),
+                    o.stderr
+                );
+                *seen.entry("died while no step ran".to_string()).or_default() += 1;
+                quiet = 0;
+                continue;
+            }
+            assert_model(&o, &clauses, &here);
+            let (status, tight) = (o.field("status"), o.field("tight"));
+            assert!(matches!(tight.as_str(), "handed" | "no-room" | "stopped" | ""), "{}: {:?}", here, o.line());
+            assert!(!tight.is_empty() || status != "none", "{}: {:?}", here, o.line());
+            let full = tight == "handed" && o.number("lift_units") == 40;
+            let key = if full {
+                "handed".to_string()
+            } else if !tight.is_empty() {
+                format!("tight {} where={} lift_units={}", tight, o.field("tight_where"), o.field("lift_units"))
+            } else {
+                format!("pass {} where={}", status, o.field("where"))
+            };
+            *seen.entry(key).or_default() += 1;
+            let room = o.stdout.lines().any(|l| l.starts_with("c room") || l.contains("no-room") || l.contains("status=short-of-room"));
+            quiet = if full && !room { quiet + 1 } else { 0 };
+        }
+        eprintln!("{}: limits {} to {} MB, the run without the step needs {} MB; outcomes {:?}", what, start, mb - 1, floor, seen);
         let short: usize = seen.iter().filter(|(k, _)| k.contains("no-room")).map(|(_, n)| n).sum();
         assert!(seen.get("handed").copied().unwrap_or(0) > 0 && short > 0, "{}: both outcomes in the sweep: {:?}", what, seen);
     }
