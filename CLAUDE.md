@@ -1791,7 +1791,15 @@ work is **solver 13** and the RL scheduler on top of it.
   for option 1 (bead `d96.52.1`; README, "On by default since 2026-12-27"), and "2. Run an extensive
   benchmark on 2022-2025 to see effect (can be smart on running it only on things it affects as long as it
   has almost no impact for others)" for option 2 (bead `d96.52.2`: the formulas where option 2 hands what
-  option 1 does not, seeds 3 to 5 and more where a formula changes sides, `log/tight2-2026-12-27/`). Rules: **when another agent has files staged in the
+  option 1 does not, seeds 3 to 5 and more where a formula changes sides, `log/tight2-2026-12-27/`).
+  *Option 2 on the clock* (2026-12-27/28; README, "Option 2 on the clock, 2022 to 2025"): on the 399
+  formulas of 2022 to 2025 where option 2 hands what option 1 does not, at seeds 3 to 5, 985 solved runs
+  against the default's 991 of 1,197; the 10 formulas that changed sides, at the fresh seeds 6 to 10, 30
+  against 27 of 50 (20 against 14 at the seeds that picked them); all 1,247 runs 1,015 against 1,018,
+  wall PAR-2 1.005, tick PAR-2 0.997, no contradiction, no failed check, the same conflict count on 822 of
+  the 1,001 runs both answer. **Level: option 2 stays off** until the owner decides (recommended). On the
+  three 2022 formulas where option 1 hands clauses (the relativized pigeonhole formulas) option 0 and the
+  default give no answer at any seed. Rules: **when another agent has files staged in the
   main checkout, do not cherry-pick or merge there: integrate in a worktree of your own and copy the
   files by explicit paths**; **a same-search check on a base with a known jitter names, for every
   row that differs, the field that differs** (all 21 differing rows of the agent's build were the
@@ -1863,6 +1871,36 @@ work is **solver 13** and the RL scheduler on top of it.
   formula otherwise than the pass reads it (units propagated, clauses dropped) misstates the pass's
   reach: read the formula as the pass does**. Not yet decided: the default, after part B
   (`structcancel`) is measured beside it.
+- **The cancellation pass: sums over cliques whose members imply one clause (bead
+  `SAT-playground-d96.134`, part B, 2026-12-27/28; option `structcancel`, `src/structcancel.rs`, off by
+  default)** — the second shape of the same request (solver README, "Cliques whose members imply one
+  clause: the cancellation pass"; CONVENTIONS, "Cancellation of sums over cliques", binding). A clique G
+  of literals that exclude each other pairwise, each member g of which implies the same clause R (a
+  clause (¬g ∨ R)), gives the bound "at most as many members of G are true as literals of R" (ΣG ≤ ΣR).
+  The pass reads such bounds from the input clauses alone, late in the stage (after the matching pass;
+  it does nothing once a step before it has refuted the formula). A literal that stands more often on
+  the right than on the left takes out every bound with it on the right, until no balance is negative;
+  the bounds left add up so that every literal of positive balance is false, and a clause of the file
+  all of whose literals have positive balance, or a variable with both literals positive, refutes the
+  formula. The sum is written into the stage's VeriPB proof (each clique's at-most-one constraint, each
+  bound, the sum), every bound checked again from the file first. Its limit is `structcancelticks`
+  (20,000K). **It refutes `php12e12` and `php14e14` (2021) at 3 of 3 seeds in under 0.05 s with no
+  conflict**, every proof through the gate; the default gives no answer in 1,800 s, and no solver of
+  2021 answered them by 5,000 s. On the 1,850 formulas of 2021 to 2025 it keeps bounds on those two
+  only and hands nothing elsewhere: to 2,000 conflicts on 782 formulas the search is the default's,
+  with the work higher by the pass's own exactly (0.29% of those short runs' work; a median of 283K
+  ticks where it completes, at most its limit). Built by a delegated agent on main before part A,
+  merged on top of part A by the orchestrator (worktree branch `cancel134`, frozen build
+  `solver/13-j242-cancelint-snapshot`) and checked with a fuzz test of its own (2,340 runs: planted
+  systems of bounds, twelve kinds of damage, renamed copies, damaged copies of the targets, half with
+  part A on; every refutation through the gate, no refutation of a formula with a model, 1,056 models
+  checked; `log/cancel-2026-12-28/`); Codex clean in round 1; the suite 974 of 974, the smoke test 9
+  of 9, and with both options 0 the build is the default before (100 of 100, 9 of 9). **Its reach is
+  limited by how it picks the bounds**: the rule is sufficient, not complete, and an extra bound that
+  is valid by itself can take the contradiction away (a clique's own pairs read the other way round
+  put a literal on a right side); a choice by a linear program would find those (bead `d96.134.1`, a
+  census first). Not yet decided: the defaults of parts A and B, after the run of each alone and both
+  together on the 35 formulas where they act (unit `abrun`, `log/cancel-2026-12-28/`, seeds 3 to 5).
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode
