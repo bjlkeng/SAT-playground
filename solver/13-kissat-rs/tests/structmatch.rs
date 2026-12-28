@@ -1667,6 +1667,88 @@ fn renamed_copies_of_the_pigeons_are_refuted_the_same_way() {
     }
 }
 
+/// The toy of the solver README's "Two counting arguments checked by
+/// VeriPB" (`log/item3-2026-12-27/activate-toy/input.cnf`): x1A = 1,
+/// x1B = 2, x2A = 3, x2B = 4, gA = 5, gB = 6, yA = 7, yB = 8.
+fn activation_toy() -> (usize, Vec<Vec<i64>>) {
+    let clauses = vec![
+        vec![1, 2],
+        vec![3, 4],
+        vec![-1, -3],
+        vec![-2, -4],
+        vec![-1, 5],
+        vec![-3, 5],
+        vec![-2, 6],
+        vec![-4, 6],
+        vec![-5, 7],
+        vec![-6, 8],
+        vec![-5, -6, -7, -8],
+    ];
+    (8, clauses)
+}
+
+#[test]
+fn on_the_toy_of_the_counting_arguments_the_tight_sets_find_the_guards_by_themselves() {
+    // The pass reads the toy as five rows, not two: (1 2), (3 4), (-1 -3),
+    // (-2 -4) and the four-literal clause, whose literals all have a "not
+    // both" partner (-5 excludes 1 and 3, -6 excludes 2 and 4, -7 excludes
+    // 5, -8 excludes 6). Its six columns are {1 3 -5}, {2 4 -6}, {-1 -2},
+    // {-3 -4}, {-7} and {-8}: a column is free, so option 1 of the tight
+    // sets takes no set and the step never begins. Option 2 takes the four
+    // two-literal rows in their four columns, and its units "not x" for the
+    // literals of those columns that lie in the fifth row are 5 and 6, the
+    // guards themselves: the step finds no column clause and no unit that
+    // is not handed already, and unit propagation refutes the formula (7,
+    // 8, then the four-literal clause). Renamed copies, with the sign of a
+    // half or a third of the variables exchanged, are refuted too, and
+    // every proof passes the gate. In another order of the clauses option 2
+    // can take the set of (1 2) and (3 4) alone: its units are 5 and 6 as
+    // before, and its column clauses (1 3) and (2 4), which are the in-row
+    // pairs of (-1 -3) and (-2 -4) when those rows are in the set, are new
+    // and handed with the step's option 1. The four-literal clause is a row
+    // in every order (no other candidate has its literals) and never in a
+    // set (its four columns), so the guards are always the units of the
+    // tight sets' own, and the step never hands a unit here.
+    let fx = Fixture::new("match-lift-toy");
+    let (vars, clauses) = activation_toy();
+    let proof = fx.path("toy.drat");
+    for (seed, flips) in [(0u64, 0usize), (1, 2), (2, 3), (3, 2)] {
+        let copy = if seed == 0 { clauses.clone() } else { dressed(vars, &clauses, seed, flips) };
+        let cnf = fx.path("toy.cnf");
+        write_cnf(&cnf, vars, &copy);
+        for lift in ["1", "2"] {
+            let what = format!("toy copy {}, lift {}, option 1 of the tight sets", seed, lift);
+            let o = solve(&cnf, &args(&lift_options("1", lift)), true, with_proof(&proof));
+            eprintln!("{}: {:?}", what, o.line());
+            assert_eq!((o.answer(), o.code), ("UNSATISFIABLE", 20), "{}: {:?}", what, o.line());
+            assert_eq!((o.number("tight_sets"), o.number("lift_work")), (0, 0), "{}: {:?}", what, o.line());
+            assert_eq!(gate(&cnf, &proof), "ok", "{}", what);
+            let what = format!("toy copy {}, lift {}, option 2 of the tight sets", seed, lift);
+            let o = solve(&cnf, &args(&lift_options("2", lift)), true, with_proof(&proof));
+            eprintln!("{}: {:?}", what, o.line());
+            assert_eq!((o.answer(), o.code), ("UNSATISFIABLE", 20), "{}: {:?}", what, o.line());
+            assert_eq!((o.number("lift_units"), o.number("lift_reads"), o.number("tight_units")), (0, 0, 2), "{}: {:?}", what, o.line());
+            if lift == "2" {
+                assert_eq!(o.number("lift_clauses"), 0, "{}: {:?}", what, o.line());
+            }
+            assert_eq!(gate(&cnf, &proof), "ok", "{}", what);
+            if seed == 0 {
+                assert_eq!(
+                    (o.field("tight"), o.number("tight_sets"), o.number("tight_rows"), o.number("tight_pairs"), o.number("lift_clauses")),
+                    ("handed".to_string(), 1, 4, 4, 0),
+                    "{}: {:?}",
+                    what,
+                    o.line()
+                );
+            }
+        }
+        // the shipped defaults: the symmetry pass refutes the toy first
+        let o = shipped(&cnf, &proof, &["--structmatchlift=1"]);
+        assert_eq!((o.answer(), o.code), ("UNSATISFIABLE", 20), "toy copy {}, the shipped defaults", seed);
+        assert_eq!(gate(&cnf, &proof), "ok", "toy copy {}, the shipped defaults", seed);
+    }
+}
+
 #[test]
 fn where_a_model_exists_the_units_hold_and_the_model_survives() {
     let fx = Fixture::new("match-lift-models");
