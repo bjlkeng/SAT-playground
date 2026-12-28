@@ -27801,8 +27801,11 @@ guard, `(¬x1A ∨ gA) (¬x2A ∨ gA) (¬x1B ∨ gB) (¬x2B ∨ gB)`; each guard
 | 5 | the hole's clause plus the two units | `¬yA + ¬yB ≥ 1` |
 | 6 | 4 and 5 | `0 ≥ 1` |
 
-The first system is a tight set (2 rows on 2 places; "A tight Hall set in the matching pass"
-above), so every place holds a true literal; that makes every guard true, and the guards turn the
+Read as the script reads it, the first system is a tight set (2 rows on 2 places; "A tight Hall
+set in the matching pass" above). The matching pass reads this toy otherwise (5 rows on 6 columns,
+so it takes no such set; "Column clauses and their implied units in the tight sets", below, has
+why), but it does read the relativized pigeonhole formulas of the tracks this way. So every place
+holds a true literal; that makes every guard true, and the guards turn the
 four-literal clauses into "not both" clauses of a second system with one place too few. In
 `rphp_p90_r90`: 90 rows on 90 places, 90 guard units, 356,445 pairs from four-literal clauses, and
 90 required outputs on 89 output places.
