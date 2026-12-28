@@ -1869,8 +1869,7 @@ work is **solver 13** and the RL scheduler on top of it.
   checked, none run on the clock. The census of 2026-12-27 overstated its reach: it propagated the
   file's unit clauses before reading, which the pass does not. Rule: **a census that prepares the
   formula otherwise than the pass reads it (units propagated, clauses dropped) misstates the pass's
-  reach: read the formula as the pass does**. Not yet decided: the default, after part B
-  (`structcancel`) is measured beside it.
+  reach: read the formula as the pass does**. Its run beside part B is in part B's bullet.
 - **The cancellation pass: sums over cliques whose members imply one clause (bead
   `SAT-playground-d96.134`, part B, 2026-12-27/28; option `structcancel`, `src/structcancel.rs`, off by
   default)** — the second shape of the same request (solver README, "Cliques whose members imply one
@@ -1899,8 +1898,23 @@ work is **solver 13** and the RL scheduler on top of it.
   limited by how it picks the bounds**: the rule is sufficient, not complete, and an extra bound that
   is valid by itself can take the contradiction away (a clique's own pairs read the other way round
   put a literal on a right side); a choice by a linear program would find those (bead `d96.134.1`, a
-  census first). Not yet decided: the defaults of parts A and B, after the run of each alone and both
-  together on the 35 formulas where they act (unit `abrun`, `log/cancel-2026-12-28/`, seeds 3 to 5).
+  census first). *Each alone and both together on the clock* (2026-12-28; README, "Parts A and B, each
+  alone and together, on the clock"; `log/cancel-2026-12-28/`, `ab.sh`, `EXPECT.md` written before,
+  `read_ab.py`): the 35 formulas where a part acts (the 5 targets, the 26 where part A hands units, the
+  4 where its column clauses act), seeds 3 to 5, 1,800 s, six arms on the merged build j242. **Solved
+  runs of 105: the default 90, part A 99 (either option), part B 96, both 105**; every one of the 54
+  refutations of the targets with no conflict and no decision (`rphp` 11.0 to 27.6 s, `php` under 0.6
+  s), no contradiction, all 594 answers confirmed. Part A with option 2, part B and both have the
+  default's search on all 90 runs both answer (conflicts, decisions, propagations), and the work is
+  higher by the steps' own exactly: part B's work line, and for part A the matching pass's extra work
+  (49K to 91K ticks; the line's `lift_work` is larger because it also counts the round over the
+  shortened formula that replaces the second round of the tight sets) plus 2 ticks a unit in the
+  control split's reading, where the stage hands those units already. Option 1's column clauses move
+  the search on the four (`sgen1` sooner at 3 of 3 seeds, `sgen3` at 2 of 3). The parts do not
+  overlap: part B's targets have no tight set, and part B finds nothing on part A's. Rule: **to check
+  that a step adds only its own work, compare the whole pass's work line of the two arms, not the
+  step's own counter**, which can include work the other arm does under another name. Recommended to
+  the owner: `structmatchlift` 2 and `structcancel` 1 on by default; the owner's call.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

@@ -28543,6 +28543,125 @@ roster, per-run results and proofs under `log/cancel-2026-12-27/agent/`
 `paired.log`) and `log/abtest-cancel241-*/`, copied from the
 implementation worktree.
 
+## Parts A and B, each alone and together, on the clock (2026-12-28; bead `SAT-playground-d96.134`)
+
+**The question.** The owner, 2026-12-27: "Do census. Then build both. Measure each separately on
+tight set, and then together on tight set." Part A (the column clauses and their units in the tight
+sets, `structmatchlift`) and part B (the cancellation pass, `structcancel`) were each built for one
+of the two counting arguments of "Two counting arguments checked by VeriPB". Does each refute its
+own targets at fresh seeds, does either reach the other's, and does either change another search
+where it acts?
+
+**The two arguments, each on its toy** (the previous sections have them in full):
+- *Part A*, the relativized pigeonhole formula of 3 pigeons, 3 holes and 2 places. The 3 pigeon
+  rows on the 3 hole columns are a tight set, so each hole holds a pigeon: the column clause
+  (x_1j ∨ x_2j ∨ x_3j). Each of its literals implies g_j (hole j is used), so g_1, g_2 and g_3 are
+  units. They shorten the place rows to (y_j1 ∨ y_j2): 3 rows on 2 place columns, a row left out of
+  the matching, and the formula is refuted.
+- *Part B*, seven clauses: (s ∨ t); (¬s ∨ ¬b), (¬s ∨ a), (¬b ∨ a); (¬t ∨ ¬a), (¬t ∨ b), (¬a ∨ b).
+  The clique {s, b} implies a, so s + b ≤ a; the clique {t, a} implies b, so t + a ≤ b. The sum
+  cancels a and b: s + t ≤ 0, against (s ∨ t).
+
+The pigeonhole formulas of part B have no tight set, so part A runs no code there; on the
+relativized pigeonhole formulas part B reads bounds and finds no contradiction.
+
+**What was done, in order** (`log/cancel-2026-12-28/`: `ab.sh`, `EXPECT.md` written before the
+start, `read_ab.py`, `read-ab.txt`; the harness run `log/abtest-ab134-2026-12-28-14-55-32`):
+
+1. The suite: the 35 formulas where a part acts under the default (`suite-ab`): part A's three
+   targets (`rphp_p90_r90`, `rphp_p95_r95`, `rphp_p105_r105`, 2022), part B's two (`php12e12`,
+   `php14e14`, 2021), the 26 formulas where part A hands units (of families the documents do not
+   name), and the four where part A's column clauses act (`sgen3-n260-s62321009-sat`,
+   `sgen1-sat-180-100`, `battleship-12-12-unsat`, `battleship-13-13-unsat`).
+2. Six arms on the merged build `solver/13-j242-cancelint-snapshot`: the default (d), part A with
+   option 2 (a2, the units) and option 1 (a1, the column clauses too), part B (b), and both (a2b,
+   a1b). Seeds 3, 4 and 5, fresh for both parts; 1,800 s; 32 jobs; every answer through the
+   harness's checks.
+3. The work of every pair of arms that should have the same search, accounted for step by step
+   from the lines each run printed.
+
+**The result: each part refutes its own targets at every seed with no conflict, the two together
+refute all five, and every other search is the default's except where option 1 hands column
+clauses.**
+
+| arm | `rphp` (9 runs) | `php` (6) | the four (12) | the 26 (78) | all (105) |
+|---|---:|---:|---:|---:|---:|
+| the default | 0 | 0 | 12 | 78 | 90 |
+| part A, option 2 | 9 | 0 | 12 | 78 | 99 |
+| part A, option 1 | 9 | 0 | 12 | 78 | 99 |
+| part B | 0 | 6 | 12 | 78 | 96 |
+| both, option 2 | 9 | 6 | 12 | 78 | 105 |
+| both, option 1 | 9 | 6 | 12 | 78 | 105 |
+
+- *The targets.* `rphp_p90_r90` in 11.0 to 12.7 s, `_p95_r95` in 22.5 to 25.5 s and `_p105_r105`
+  in 25.3 to 27.6 s, in each of the four arms with part A; `php12e12` in 0.1 to 0.6 s and
+  `php14e14` in under 0.1 s, in each of the three arms with part B. All 54 refutations have no
+  conflict and no decision, and every proof went through the gate. Where a part is off its targets
+  get no answer in 1,800 s (the search makes 23.3M to 27.9M conflicts on the `rphp` formulas and
+  49.1M to 51.0M on the `php` formulas). With
+  both parts on, part B is skipped on the `rphp` formulas (`status=skipped where=refuted-before`).
+- *Checks.* No contradiction; all 594 answers confirmed (504 models checked, 90 refutations with
+  their proofs through the gate), none left unfinished by the checker; 36 runs without an answer.
+- *The same search.* Part A with option 2, part B and both against the default: all 90 runs that
+  both answer have the same conflict, decision and propagation counts. Both with option 1 against
+  part A with option 1: 99 of 99.
+- *The work, step by step.* Part B's arms are higher by part B's own work, exactly, on every run (90
+  of 90 against the default, 99 of 99 against option 1). Part A's arms on the 26 formulas are
+  higher by the matching pass's extra work (49,339 to 91,447 ticks a formula) plus 2 ticks for each
+  unit it hands where the control split's reading runs (17 formulas; nothing on the 9 that are
+  solved with no conflict), on 78 of 78, as in part A's own check: the stage hands those units
+  already, so they go to the search a second time. (The line's `lift_work`, 79,849 to 117,059, is
+  larger than that extra work: it also counts the round over the shortened formula, which takes the
+  place of the second round of the tight sets.) The time of the 26 summed over the solved runs is
+  10,927 to 11,004 s in the six arms, the same search each time.
+- *The four.* With option 2 part A hands nothing there, for 2,258 to 13,239 ticks. With option 1 it
+  hands 48 to 104 column clauses, for 5,812 to 20,004 ticks, and the search is another one:
+  `sgen1-sat-180-100` gets its model in 0.7 to 1.4 s against 1.3 to 2.2 s (sooner at 3 of 3
+  seeds), `sgen3-n260-s62321009-sat` in 11.9, 16.1 and 16.1 s against 14.1, 10.8 and 17.4 s
+  (sooner at 2 of 3; at 7 of 8 in part A's own run), and both `battleship` refutations take the
+  same 0.3 to 0.4 s.
+- *Part B's cost where it finds nothing*: 34,696 ticks in the middle, at most 1,153,695 (part B
+  alone on an `rphp` formula), well under a second.
+
+Every one of these was predicted in `EXPECT.md` but one detail: it said the work of part A's arms
+would be the default's plus `lift_work`, and the right measure is the matching pass's extra work
+(above).
+
+**What it means.** The two parts are two different arguments and do not overlap: part A completes
+what a tight set says (each of its columns holds a true literal), part B adds up the bounds of
+cliques whose members imply one clause. Together they refute the five formulas of 2021 and 2022
+that the two checked arguments named, which the default and every solver of those competitions left
+unanswered, each in under 30 s, and they leave every other search they were measured on as it
+was, apart from option 1's column clauses on four formulas solved either way. Both read their
+shape from the clauses alone (renamed copies with literals shuffled and signs exchanged fall the
+same way, in each part's own checks); on the five tracks each finds it in one generator's
+formulas only. This bears on the first of the owner's two hypotheses about the unsolved formulas:
+these five needed a stronger argument than clause learning makes (23.3M to 51.0M conflicts in
+1,800 s without an answer), and the argument is a count over structure the solver already reads.
+
+**Caveats.**
+- *Five formulas of two generators.* Both arguments are general in form, but on the 1,850 formulas
+  of 2021 to 2025 part A refutes these three and part B these two, and nothing else they reached
+  (part B's census did not reach the 249 formulas of more than ten million clauses and stopped at
+  its limit on 63).
+- *Part B's choice of bounds is sufficient, not complete.* A valid bound can cancel the literal a
+  contradiction needs (bead `SAT-playground-d96.134.1`, a linear program, a census first).
+- *Three seeds here*, on top of seeds 0 to 2 in each part's own runs.
+- The 2026 holdout was not read.
+
+**The decision for the owner.**
+1. *Part A*: option 2 on by default (`structmatchlift` 2; I recommend this: the three formulas at
+   every seed, every other measured search unchanged), option 1 (the column clauses too, which
+   move the search on four formulas solved either way), or off.
+2. *Part B*: on by default (`structcancel` 1; I recommend this: the two formulas at every seed,
+   every other measured search unchanged, at most about 1.2M ticks where it finds nothing), or off.
+3. *Option 2 of the tight sets* (`structmatchtight` 2, bead `SAT-playground-d96.52.2`): stays off,
+   which I recommend ("Option 2 on the clock, 2022 to 2025").
+
+A flip of either part would be the usual one: the default in `src/options.rs`, `--structmatchlift=0`
+or `--structcancel=0` in every stock option list and in the helper solvers' lists, the tests that
+run the binary's defaults read again, and the wiring check under work limits.
+
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
 **The question.** Our steps before the search cost time also where they find
