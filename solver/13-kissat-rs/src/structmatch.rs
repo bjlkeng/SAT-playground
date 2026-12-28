@@ -3730,6 +3730,7 @@ fn refute(file: &Formula, g: &Formula, book: &mut Book, net: &Net, of_col: &[u32
     if crate::room::ask(2 * longest as u64).is_err() || line.try_reserve_exact(longest).is_err() || sum.try_reserve_exact(longest).is_err() {
         return Err(clock.end(Why::NoRoom));
     }
+    room_for_empty(derived, clock)?;
     let mut rup: Table<u64> = Table::new();
     let mut id = 0u64;
     if let Some(w) = derived.proof.as_mut() {
@@ -3754,6 +3755,19 @@ fn refute(file: &Formula, g: &Formula, book: &mut Book, net: &Net, of_col: &[u32
     lift.lines += plan.lines + wlines;
     run.lines += plan.lines + wlines;
     Ok("refuted")
+}
+
+/// The room for the empty clause that `refute` and `refute_conflict` hand
+/// over, asked before their first line: a slot in the stage's derived
+/// clauses and one in the proof's kept lines, which the sets handed before
+/// may have filled, so that `Derived::add` then grows nothing (Codex review
+/// of bead d96.134, round 1). A "no" ends the step as no-room.
+fn room_for_empty(derived: &mut Derived, clock: &mut Clock) -> Result<(), End> {
+    may_ask(clock)?;
+    if !crate::room::try_make_room(&mut derived.clauses, 1) || derived.proof.as_mut().is_some_and(|w| !w.reserve_kept(1)) {
+        return Err(clock.end(Why::NoRoom));
+    }
+    Ok(())
 }
 
 /// The units known run into a conflict by unit propagation over the input:
@@ -3814,6 +3828,7 @@ fn refute_conflict(file: &Formula, s: &mut Short, derived: &mut Derived, lift: &
     if crate::room::ask(longest as u64).is_err() || line.try_reserve_exact(longest).is_err() {
         return Err(clock.end(Why::NoRoom));
     }
+    room_for_empty(derived, clock)?;
     let mut id = 0u64;
     if let Some(w) = derived.proof.as_mut() {
         if w.failed {
