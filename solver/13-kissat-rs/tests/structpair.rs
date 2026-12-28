@@ -514,7 +514,11 @@ fn the_work_limit_cuts_the_pass_at_any_point() {
             match o.field("status").as_str() {
                 "limit" => {
                     assert!(whole_from.is_none(), "{}: cut after a smaller limit sufficed", here);
-                    assert!(limit * 1000 < full, "{}: cut with room for all of it", here);
+                    // the work is counted in units, eight to a tick, and printed
+                    // rounded down: a cut at exactly the whole run's ticks is
+                    // right when the run took a fraction of a tick more (bead
+                    // SAT-playground-d96.134, a finding of part B)
+                    assert!(limit * 1000 <= full, "{}: cut with room for all of it", here);
                     assert!(!o.field("where").is_empty(), "{}: where", here);
                     // nothing derived: the search answers, and rightly
                     assert!(!Path::new(&format!("{}.pbp", proof.display())).exists(), "{}: something written", here);

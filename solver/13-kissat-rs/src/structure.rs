@@ -1167,8 +1167,8 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
             // Like the pairing pass it derives nothing unless it refutes,
             // every line of its proof is then in the stage's stream, it has
             // a limit of its own taken here, and a guard of its own. With
-            // structmatchtight 1 or 2 (bead SAT-playground-d96.52, off by
-            // default) it also hands the search the clauses of tight sets
+            // structmatchtight 1 or 2 (bead SAT-playground-d96.52; 1 is the
+            // default since 2026-12-27, 2 is off) it also hands the search the clauses of tight sets
             // when its matching leaves no row out, each with its lines in
             // the stream; their limit is their own, counted from where the
             // matching ends, and the run's own limit holds for them too.
