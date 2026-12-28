@@ -28196,6 +28196,178 @@ Logs: `log/lift-2026-12-27/` (`checks.sh`, `checks.txt`, `measure.sh`, `measure.
 `read.py`, `clock.tsv`, `same/`, `after.sh`, `after.txt`, `after/`, `units.py`, `variant.py`,
 `m2c.sh`, `m2c.txt`, `same2/`; not in the repository).
 
+## Cliques whose members imply one clause: the cancellation pass
+
+Can we refute both 2021 pigeonhole formulas before the first decision?
+In each, several mutually exclusive literals imply the same disjunction.
+The literals of that disjunction occur again in other exclusions.
+
+1. Read the original clauses. For each `(¬x ∨ R)`, group x with the
+   other literals that imply the same disjunction R. Keep a candidate
+   only if x and every literal in R each have a binary exclusion clause
+   with some other literal. This test is cheap and necessary for the
+   bound to survive. Count the candidates before building the indexes.
+   There is no width cutoff.
+2. In each group, greedily choose cliques, sets of literals with
+   `(¬x ∨ ¬y)` for every pair. For a clique G of at least two members,
+   write `ΣG ≤ ΣR`, where a sum counts true literals. At most one member
+   of G is true, and if one is true at least one literal in R is true.
+3. Count each literal's occurrences on the left minus its occurrences
+   on the right. When this balance is negative, drop all bounds with
+   that literal on the right and update the balances. Repeat until no
+   balance is negative. Adding the remaining bounds forces each literal
+   with a positive balance false.
+4. Look for an input clause made false or a variable forced both ways.
+   Before deriving the empty clause, recheck every implication and
+   every exclusion in the input, recompute the balances, and check the
+   contradiction. The proof uses cutting planes, arithmetic on integer
+   inequalities with rounding. Derive each clique's at-most-one
+   constraint from the pairs, then its bound, then the sum. The checker
+   can now derive the empty clause by unit propagation.
+5. Check the proofs with VeriPB, a checker for inequalities over
+   Boolean variables, and the repository proof gate. Measure the pass
+   alone on the 2021–2025 list. For each refutation, time the solver
+   with the shipped options and with cancellation added at three seeds.
+   Compare the search with the option off and on elsewhere.
+
+**By hand.** Take the clause `(s ∨ t)` and these six binary clauses.
+
+| Exclusion | Implications | Bound |
+|---|---|---|
+| `(¬s ∨ ¬b)` | `(¬s ∨ a)`, `(¬b ∨ a)` | `s + b ≤ a` |
+| `(¬t ∨ ¬a)` | `(¬t ∨ b)`, `(¬a ∨ b)` | `t + a ≤ b` |
+
+Add the two bounds. Cancel a and b to get `s + t ≤ 0`. The clause
+`(s ∨ t)` requires `s + t ≥ 1`. Without that clause, `s = t = false`
+and `a = b` satisfy all six binary clauses.
+
+The implementation also uses the same binary clauses in the other
+direction. It keeps four bounds on this input. The other two are
+`s + ¬a ≤ ¬b` and `t + ¬b ≤ ¬a`, which give the same conclusion.
+
+**Reach.** The pass kept bounds on just two formulas, and on both they
+contradicted the required clause before the first decision.
+
+| Class in the five-track list | Formulas | Eligible entry | Bound found | Bound kept | Refuted |
+|---|---:|---:|---:|---:|---:|
+| Easy | 1,300 | 768 | 421 | 0 | 0 |
+| Hard | 224 | 155 | 101 | 0 | 0 |
+| Unsolved | 326 | 248 | 162 | 2 | 2 |
+| Total | 1,850 | 1,171 | 684 | 2 | 2 |
+
+Each column counts formulas. An entry is a clause with one possible
+choice of x. The 684 include 32 where the work limit interrupted the
+pass after it found a bound. Of 1,600 starts, 1,535 finished without
+a contradiction, two refuted and 63 reached the work limit. The stage
+skipped 249 formulas above ten million clauses. One more ran out of
+memory while loading under 16,000 MiB. None hit the 900 s wall limit.
+No completed run forced literals without a contradiction, so the pass
+does not add units to the search.
+
+**Timed comparison.** At seeds 0, 1 and 2, the solver with
+cancellation refuted both formulas in all six runs, in 0.027 to
+0.044 seconds, without decisions or conflicts. All six proofs passed
+the gate. With cancellation off all six runs reached 1,800 seconds
+without an answer. There were no models to check and no unfinished
+checks in this comparison.
+
+**What cancelled.** The first formula has 12 cliques of 12 members.
+The second has 14 cliques of 14. In the first, 132 of the 144 members
+cancel, leaving 12. In the second, 182 of 196 cancel, leaving 14. These
+are precisely the literals of the required clause. The length-14
+implications matter on the second formula. The earlier measurement
+stopped at length 12. A tick is the solver's unit of estimated work.
+
+| Formula | Pass ticks | Proof lines | Bytes | VeriPB | Entire proof gate |
+|---|---:|---:|---:|---:|---:|
+| `php12e12` | 9,846 | 139 | 8,745 | 5.8 ms | 69.7 ms |
+| `php14e14` | 15,027 | 189 | 13,811 | 6.2 ms | 76.5 ms |
+
+Proof sizes include the header and conclusion. Each time is one
+invocation with the shipped options plus cancellation, seed 0, including
+checker startup. The proofs with the pass alone were byte-for-byte
+identical. Both settings and the toy passed VeriPB and the proof gate.
+
+**Cost.** I used the matching pass's allowance of 20 million ticks,
+1% of the two billion ticks in the medium comparison. It covers both
+proofs and bounds the cost of groups that take many unsuccessful pair
+checks.
+
+| Runs of the pass | Formulas | Median ticks | 90th percentile | Most |
+|---|---:|---:|---:|---:|
+| Completed, no entry | 429 | 23,537 | 251,568 | 643,798 |
+| Completed, no bound | 885 | 57,935 | 2,273,276 | 18,848,729 |
+| Completed, no refutation | 1,535 | 282,746 | 5,932,993 | 19,794,908 |
+| No refutation, including limits | 1,598 | 344,568.5 | 9,032,616 | 20,000,000 |
+
+The rows overlap. For an even number of runs the median averages
+the two middle values. The pass found as many as 185,540 bounds on one
+completed input, then discarded all of them.
+
+On the input with the most eligible entries (17,744,847), the pass reached
+its work limit while looking for cliques. The process's peak resident
+memory through the pass rose from 461.4 MiB at zero allowance to
+839.2 MiB, an estimated 377.8 MiB extra. On the largest completed input
+by entries (5,580,608) the increase was 98.8 MiB, and on the input with
+185,540 bounds it was 62.9 MiB. These are differences between runs,
+measured when the pass printed its result. Later preprocessing can set
+a higher peak.
+
+**Does the search change?** I compared the shipped options with and
+without cancellation to 2,000 conflicts at seed 0 on all 684 formulas
+with a bound and 100 randomly chosen formulas without one. Apart from
+the two new refutations, all 782 pairs had the same answer or lack of
+one, the same search counters and exactly the pass's own work added to
+the clock. Earlier passes already refuted 68 of the 782, so cancellation
+did no work on them. It finished on 683 and reached its limit on 31.
+
+Cancellation used 2,692,924,094 of 926,027,750,291 work ticks in the
+782 runs with it on (0.291%). The median share per formula was 0.285%,
+the 90th percentile 1.093% and the largest 5.780%. These are shares of
+short runs. A fixed budget for the entire run would leave fewer ticks
+for the search. The census and these comparisons suppressed models and
+requested no proofs. Their answers measure reach and changes in search,
+and are excluded from the verified solve totals.
+
+**Checks.** The option defaults to off. The base and this build with
+the option off agreed in every exact field on all 100 medium formulas
+under a two-billion-tick limit and all nine stock tests. The stock
+configuration turns off this project's additions to the port.
+
+The full release suite passed 957 tests and ignored three fixture
+helpers. All nine smoke tests passed. The test with planted cliques,
+implications and noise tried every assignment on 240 formulas of at
+most 12 variables. It checked 71 models and all 169 proofs.
+Cancellation supplied 102 of the proofs.
+On the toy and the two target formulas, the originals and six renamed
+and shuffled copies each passed the proof gate. Three copies of each
+also reversed half the signs. Removing a pair, removing an implication
+or extending the required clause gave nine checked models. Refusing
+each memory request in turn left the earlier clauses intact.
+
+**Limits of the argument.** The deletion rule can discard a useful
+subset. Add `u + v ≤ a` to the toy's two bounds, using the three clauses
+`(¬u ∨ ¬v)`, `(¬u ∨ a)`, `(¬v ∨ a)`. Among those three bounds `a` now
+occurs twice on the right and once on the left. Dropping both bounds
+that use `a` on the right also loses the first bound of the proof. The
+remaining bound then lacks `b` on the left and is dropped too. The two
+original bounds still refute `(s ∨ t)`. The greedy choice of cliques
+can also miss an argument. Neither choice enters the check of a
+refutation.
+
+**Decision for the owner.** Keep the pass off by default while comparing
+it with the extension to the matching pass. This preserves the existing
+search and work budget and leaves the two refutations available with an
+option. Turning it on by default would apply the work cost to other
+formulas too. The timed cases were selected by their refutations, so
+they cannot establish a gain across the five tracks.
+
+Bead `SAT-playground-d96.134`, 2026-12-27/28. Options `--structcancel=1`
+and `--structcancelticks=20000`. Frozen builds `j240` and `j241`. Commands,
+roster, per-run results and proofs in the implementation worktree under
+`log/cancel-2026-12-27/` (`COMMANDS.md`, `reach.log`, `targets.log`,
+`peak.log`, `verified.log`, `paired.log`) and `log/abtest-cancel241-*/`.
+
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
 **The question.** Our steps before the search cost time also where they find

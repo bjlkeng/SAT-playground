@@ -954,6 +954,58 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   every proof through `tools/proof_gate.py`, the census of the 1,146
   formulas (`log/implied-2026-12-21/census.py`), and the same search where
   the step refutes nothing on a frozen build.
+- **Cancellation of sums over cliques** (`src/structcancel.rs`,
+  `structcancel`, off by default, bead `SAT-playground-d96.134`). It runs
+  after the implied exclusions, on input clauses alone. It can hand the
+  empty clause. On a decline it adds only its own ticks to the work clock.
+  Keep these rules when changing it.
+  1. A clique is a set of literals with a binary exclusion clause for
+     every pair. Ignore tautologies and clauses with repeated literals.
+     For an entry `(¬x ∨ R)`, both x and every literal in R must occur
+     in some clique to contribute to a surviving inequality. Test the
+     necessary condition that each has a binary exclusion partner. Count
+     entries before allocating the two indexes. Use signed literals, no
+     clause width cutoff, and confirm equal remainders as sets. The hash
+     only selects candidates. Use the same check for pair lookups.
+  2. Each greedy clique G with a common R gives `ΣG ≤ ΣR`, where each sum
+     counts true literals. Count the occurrences of each literal on the
+     left minus those on the right. For a negative balance, drop all
+     remaining inequalities with that literal on the right. Update both
+     sides and check the balance again when taking a literal from the
+     pending list. This can discard a useful subset. Only the final
+     nonnegative balances justify a conclusion.
+  3. Before writing, `check` reconstructs the premises from the original
+     clause numbers. For each member, remove its negation and compare
+     the sorted remainder. Verify every pair in the file. Recompute all
+     balances and confirm a clause of positive balances or both signs of
+     one variable. A failed check hands nothing. Keep these checks
+     independent of the grouping, clique selection and cancellation.
+  4. Derive the at-most-one constraint (at most one member true) by
+     induction from the pairs. At step t, multiply the previous bound by
+     t − 1, add the t new pairs and divide by t. In the last step use
+     the t implications in place of the pairs. Sum the bounds in batches
+     of at most 1,024, derive the empty clause by unit propagation with
+     the sum and, when needed, the input clause as hints. Delete the
+     intermediate lines in batches. Flush before handing the empty
+     clause. A failed write ends the pass and marks the proof as failed.
+  5. Keep the separate memory guard and the pairing pass's work clock
+     (eight work units per tick). Pay before a scan, allocation or lookup,
+     including every collision. Each growing table goes through
+     `may_ask` and the memory guard. Before the first proof line, reserve
+     the buffers and handover space and pay for all lines and terms with
+     or without a proof file. Check the plan against the writer's counters
+     in debug builds. The limit `structcancelticks` is in thousands of
+     ticks from entry, subject to the run's remaining allowance.
+  6. The line `c structcancel` records eligible entries, groups with
+     distinct members, constraints, surviving constraints (`kept`),
+     literals with positive balance (`forced`), the conflicting clause's
+     length (`row`) or both signs (`both`), proof lines and terms, work
+     units (`units`) and whole ticks (`work`). A limit can leave partial
+     counts. Check `status` and `where` first. Re-run
+     `cargo test --bin sat-solver structcancel` and
+     `cargo test --test structcancel` with debug assertions and again
+     in release. Check both the proof gate and the search with the
+     option off. If it becomes a default, update every stock option list.
 - **The relaxed-rows pass (`src/structrelax.rs`; `structrelax`, `structrelaxticks`,
   `structrelaxtight`; off by default; beads `SAT-playground-d96.76`, `d96.77`;
   README, "Rows of relaxed constraints under a budget").**
