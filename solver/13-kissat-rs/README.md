@@ -28034,6 +28034,29 @@ the worktree's build of the same source where said:
    the literals in them shuffled), the shipped defaults with option 2: all three refuted by the step,
    with the same units, witness and step's work as the originals to the tick, and all three proofs
    through the gate.
+6. *A check by the orchestrator, who did not build the step* (`log/lift-2026-12-27/orch/`,
+   `CHECKS.md`, `fuzz.py`). A fuzz test of 2,600 runs on j230: relativized pigeonhole formulas of 2
+   to 5 holes with three forms of the guards (a two-literal clause, a chain through a new variable,
+   a hole that only one pigeon may take) and two forms of the place clauses, with none, one or two of
+   twelve kinds of damage (a guard, pair or place clause dropped, a unit, noise, a repeated clause or
+   literal, a tautology, a literal moved or its sign exchanged), renamed and shuffled; and damaged
+   copies of `rphp_p14_r14` and `rphp_p20_r20`. Each run with no conflict, a proof file, the stock
+   path with the matching pass or the shipped defaults, both options of the tight sets and both of
+   the step. The step acted in 890 runs and refuted 404 formulas; all 1,487 refutations of the test
+   went through the gate. On the 2,000 small formulas, whose models were all enumerated, no formula
+   with a model was refuted, every clause the stage handed held in every model, and a second run
+   without a proof file gave the same answer and the same work. In 407 runs where the step acted and
+   the formula was not refuted, VeriPB accepted the stage's proof. By hand, at seeds the agent did
+   not use: `rphp_p90_r90` with option 2 refuted in 12.9 s, and a renamed copy of `rphp_p95_r95`
+   with half the signs exchanged, option 1, in 64.8 s, both proofs through the gate.
+7. *The review* (Codex): round 1 found that the two refutations handed the empty clause without
+   asking the memory guard for its slot in the derived clauses and the proof's kept lines (a run at
+   its address-space limit could end instead of stepping aside); `room_for_empty` asks before the
+   first line. Round 2 found nothing. The final build, `solver/13-j231-liftfinal-snapshot` (sha256
+   `92c52b64...`), differs from j230 by that question alone, which changes nothing unless the guard
+   says no: the measurements on j230 stand for it. On the final build: the suite 958 passed, 0
+   failed, 3 ignored; the smoke test 9 of 9; `tools/as_baseline.py` with no option against j225, 100 of 100
+   medium formulas and 9 of 9 on the stock set identical in every exact field (`orch/baseline.txt`).
 
 **The result.** With option 2 the step refutes the three relativized pigeonhole formulas of 2022 at
 3 of 3 seeds, in 12.5 to 28.2 s with no conflict and every proof through the gate. The default
