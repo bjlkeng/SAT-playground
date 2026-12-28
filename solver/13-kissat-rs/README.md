@@ -27743,6 +27743,106 @@ The tracks of 2021 and 2022 and the 2026 holdout were not run with the new defau
 `SAT-playground-d96.52.2` runs option 0 against the new default on the formulas of 2022 where option
 1 hands clauses.
 
+### Option 2 on the clock, 2022 to 2025 (2026-12-27/28; bead `SAT-playground-d96.52.2`)
+
+**The question.** Option 1 (the default) takes a round of tight sets only when the matching of rows
+to columns leaves no column free. Option 2 takes every tight set it finds. On the formulas where
+option 2 hands clauses that option 1 does not, does it solve more on the clock? The owner, on
+2026-12-27: "Run an extensive benchmark on 2022-2025 to see effect (can be smart on running it only
+on things it affects as long as it has almost no impact for others)".
+
+**The toy by hand.** Eight variables a to h. Rows (clauses whose literals all have a "not both"
+partner): R1 = (a ∨ b), R2 = (c ∨ d), R3 = (e ∨ f). Pair clauses: (¬a ∨ ¬c), (¬b ∨ ¬d), (¬e ∨ ¬g),
+(¬f ∨ ¬h); g and h are only partners, in no row. Columns (the rows' literals split into groups whose
+members exclude each other): C1 = {a, c}, C2 = {b, d}, C3 = {e}, C4 = {f}.
+
+| step | option 1 | option 2 |
+|---|---|---|
+| matching | R1-C1, R2-C2, R3-C3; C4 is free | the same |
+| tight set | not looked for: a column is free | T = {R1, R2}: its literals a, b, c, d lie in exactly two columns, C1 and C2 |
+| what follows | nothing | R1 and R2 each need a true literal, and C1 and C2 each hold at most one, so each row of T has exactly one: (¬a ∨ ¬b) and (¬c ∨ ¬d) hold in every model |
+| handed | nothing | the two pair clauses, each derived first in the VeriPB proof; no unit, since C1 and C2 hold no literal of a row outside T |
+
+So on a formula like this one option 2 changes what the search starts with, and option 1 leaves the
+formula alone.
+
+**What was done, in order** (`log/tight2-2026-12-27/`; the frozen default
+`solver/13-j225-tighton-snapshot`; 1,800 s, 32 jobs on cores 0-15 and 18-33, every answer through the
+harness's checks; `EXPECT.md` written before the run started):
+
+1. The census before the search (the stage, to 2,000 conflicts) on 2022 and on 2023 to 2025 picked
+   the formulas where option 2 hands what option 1 does not: 399 (113 of 2022, 288 of 2023 to 2025,
+   2 in both), and the 2022 formulas where option 1 hands clauses: the three relativized pigeonhole
+   formulas.
+2. Run 1: the default against option 2 on the 399, at the fresh seeds 3, 4 and 5.
+3. Run 2: option 0 against the default on the three 2022 formulas, seeds 3 to 5.
+4. Run 3a: the 10 formulas whose solved runs differed between the arms of run 1, at five more seeds,
+   6 to 10, in both arms. No formula changed sides in run 2, so there was no run 3b.
+
+**The result: option 2 solves as many as the default.** Its lead for the default on the formulas
+that changed sides was the selection: at the fresh seeds 6 to 10 those formulas give 27 solved runs
+to the default and 30 to option 2.
+
+| runs | the default (option 1) | option 2 |
+|---|---:|---:|
+| 399 formulas, seeds 3 to 5 (1,197 runs) | 991 | 985 |
+| the 10 that changed sides, seeds 3 to 5 (30) | 20 | 14 |
+| the same 10, seeds 6 to 10 (50) | 27 | 30 |
+| all runs (1,247) | 1,018 | 1,015 |
+| refutations the checker did not finish | 21 | 21 |
+| contradictions, failed checks | 0, 0 | 0, 0 |
+
+Wall PAR-2 is 1.0050 times the default's and tick PAR-2 0.9967 times, both over all 1,247 runs of
+each arm. Of the 1,001 runs both arms answer, 822 have the same conflict count, and the work ratio is
+0.9990 in the geometric mean. By year: 2022, 270 against 269 of 364 runs; 2023 to 2025, 754 against
+752 of 889.
+
+The ten formulas, with their eight seeds together (solved runs of 8, the default against option 2):
+
+| formula | family | seeds 3-5 | seeds 6-10 | of 8 |
+|---|---|---|---|---|
+| `grid-color-12-14-12-cb` | coloring | 3 v 1 | 2 v 1 | 5 v 2 |
+| `grid-color-12-14-14-cb` | coloring | 3 v 2 | 4 v 3 | 7 v 5 |
+| `grid-color-12-14-6-cb` | coloring | 3 v 2 | 5 v 5 | 8 v 7 |
+| `grid-color-14-14-12-cb` | coloring | 0 v 1 | 1 v 0 | 1 v 1 |
+| `j3045_10_gmto_b` | scheduling | 3 v 2 | 5 v 5 | 8 v 7 |
+| `ex065_25` | tree decomposition | 2 v 0 | 2 v 4 | 4 v 4 |
+| `Circuit_multiplier29` | circuit multiplier | 1 v 2 | 2 v 2 | 3 v 4 |
+| three formulas of families the documents do not name | | 5 v 4 | 6 v 10 | 11 v 14 |
+
+Every one of the ten has a model but one, and no answer was contradicted. Read with their eight seeds,
+6 formulas have more solved runs with the default and 2 with option 2 (one of those by 7 of 8 against
+2 of 8, a formula of a family the documents do not name), and 2 are level; of the 6, five differ by
+one or two runs. The coloring formulas of 2022 lean to the default (12 against 9 runs at the fresh
+seeds), inside what luck gives on four formulas. The formulas the conflict-limit run of 2026-12-27 had
+named (`summle_X11112_steps6_I1-2-2-4-4-8-25-100` gained, `PRP_30_37` and `PRP_30_39` gained,
+`PRP_30_35` lost) are solved by both arms at all three seeds on the clock, in 12 to 72 s.
+
+Run 2, as predicted: the three relativized pigeonhole formulas give no answer in either arm at any
+seed (9 against 9 runs unanswered). Option 1 takes their first system as one tight set and hands
+360,450 to 573,300 pair clauses, and the refutation needs the second matching of part A of bead
+`SAT-playground-d96.134` (`structmatchlift`), not the pairs.
+
+**What it means.** On these formulas the clauses option 2 hands change the search in about one run
+in five where both answer, and change neither the solved count nor the work. The tight sets that
+gained something in our measurements are the ones option 1 already takes, where no column is free
+(`sgen1`, `sgen3`, `battleship`, measurement 3). Option 2's extra sets are true, but on 2022 to 2025
+they make no difference that these runs can see. Whether the search derives the same clauses by
+itself soon after the start was not measured.
+
+**Caveats.** Three seeds for the 389 formulas that did not change sides, eight for the ten that did;
+a formula's seeds are not independent coins. The 2021 track was not run (the owner named 2022 to
+2025). The 2026 holdout was not read.
+
+**The decision for the owner.** Keep option 2 off (`structmatchtight` stays 1)? I recommend yes: it
+gains nothing measurable and moves the search on 18% of the runs both arms answer. Turning it on
+would be a flip like that of option 1, with nothing measured to show for it.
+
+Logs: `log/tight2-2026-12-27/` (`bench.sh`, `EXPECT.md`, `suites.py`, `pick3.py`, `read.py`,
+`read-run1.txt`, `read-run13a.txt`, the lists `s1-list.tsv` and `s2-list.tsv`), and the harness runs
+`log/abtest-tight2-s2-2026-12-27-19-02-14` (run 1), `log/abtest-tight2-s1-2026-12-28-13-08-11` (run
+2) and `log/abtest-tight2-flip1-2026-12-28-13-38-14` (run 3a); not in the repository.
+
 ## Two counting arguments checked by VeriPB (2026-12-27; beads `SAT-playground-d96.125`, `d96.126`; scripts, no solver code)
 
 **The question.** The report on the hard formulas of 2021 to 2025 (`plan/hard-patterns-2021-2025.md`)
@@ -28355,6 +28455,80 @@ original bounds still refute `(s ∨ t)`. The greedy choice of cliques
 can also miss an argument. Neither choice enters the check of a
 refutation.
 
+**The orchestrator's check (2026-12-28).** The pass was built by a
+delegated agent on main before part A; the orchestrator merged it on top
+of part A and checked it again with tests of its own.
+1. The merge: one conflict, the count of options (now part A's two and
+   this pass's two), and the two README sections side by side. The
+   agent's findings 2 and 3 are fixed with it: two limit sweeps of the
+   matching and pairing tests now accept a cut at exactly the whole run's
+   ticks, and a stale comment on the tight sets' default is corrected.
+2. The proof's arithmetic by hand. A clique's at-most-one constraint
+   grows by one member a line: (t − 1) times the constraint over t
+   members plus the t new pairs gives t·Σ¬g ≥ t² − t + 1, which divided
+   by t is Σ¬g ≥ t over t + 1 members. The bound is m − 1 times the
+   constraint over all m members plus the m implications, divided by m:
+   Σ¬G + ΣR ≥ m, that is ΣG ≤ ΣR. A member cannot be in its own R, nor
+   its negation: the implication would be a tautology or would repeat a
+   literal, and the pass leaves out every clause with a repeated literal,
+   whose constraint in the proof has a coefficient above 1. In the sum, a
+   variable whose two literals have balances c and c′ keeps a term of
+   coefficient |c − c′| against a share max(c, c′) of the degree. If both
+   are positive the sum cannot be met; otherwise propagation sets every
+   literal of positive balance false.
+3. A fuzz test with a generator of its own: random systems of bounds,
+   with literals reused on several right sides, equal right sides, random
+   signs, a required clause over part of the sources or a variable put in
+   two cliques with both signs; twelve kinds of damage; renamed and
+   sign-flipped copies; and damaged copies of the two targets. Half the
+   runs had part A on too. 2,340 runs, none failed. All 1,218
+   refutations passed the proof gate, 496 of them by this pass: 7 on a
+   variable forced both ways, 10 with sums over more than 1,024 bounds,
+   and all 90 undamaged copies of the targets. All 1,056 models passed
+   their check. On the 2,000 small formulas every model was enumerated,
+   and no refutation landed on a formula with a model.
+4. Reach. Of the undamaged planted systems that have no model, 39 were
+   not refuted. On the 25 small ones a subset of the bounds the pass
+   reads does refute, but the fixpoint keeps a larger set, and an extra
+   bound, valid in itself, takes the contradiction away. In one of them,
+   a clique {¬6, ¬3, 2, 7, 9} has the pairs (6 ∨ ¬y) of its member ¬6
+   with each other member y. The pass also reads those pairs the other
+   way round, as "¬3, 2, 7 and 9 each imply 6", which puts 6 on a right
+   side. Its balance is then 0, where the planted contradiction needed 6
+   and ¬6 both positive. With the agent's example above this is one limit:
+   the subset is chosen by a rule that is sufficient, not complete. A
+   choice by a linear program would find these (nonnegative weights on
+   the bounds, every combined coefficient nonnegative, the literals of a
+   clause or both literals of a variable positive). Whether it finds more
+   on the five tracks is a census question, not built (bead
+   `SAT-playground-d96.134.1`).
+5. The Codex review of the merged diff had no findings in its first
+   round.
+6. The gates on the merged tree (`checks.sh`, unit `cancelchecks`): the
+   test suite, 974 passed, 0 failed, 3 ignored (47 files, 591
+   processes); the smoke test 9 of 9; the binary built from the tree is
+   the frozen build's. Under work limits (`tools/as_baseline.py`, 2G of
+   work, every exact field: answer, work-clock line, counters, model, the
+   sizes and hashes of the three proof files), the build with both
+   options 0 against the default before parts A and B
+   (`solver/13-j225-tighton-snapshot`): 100 of the 100 medium formulas
+   identical, and 9 of 9 on the stock path. The tool noted a different
+   peak memory on 5 of the 100 (0.93 to 1.11 times, both ways). Those
+   five were run three more times by each build, the two builds at the
+   same moment on cores 16 and 17 (`peak_repeat.py`, `peakrep.txt`). All
+   six runs of a formula have the same work-clock line, and one build's
+   own peaks differ by up to 48 MB (`SC25_Timetable_C_492_E_48_Cl_33_D_7_T_58`:
+   472 to 520 MB with the merged build, 490 to 505 MB with the old one).
+   On all five the merged build's lowest peak is at or below the old
+   build's lowest. So the notes are run-to-run variation, not a change.
+
+Logs: `log/cancel-2026-12-28/` (`CHECKS.md`, `fuzz.py`, `fuzz.sh`,
+`fuzz1/`, `fuzz1.txt`, `review-prompt1.txt`, `review-r1.txt`,
+`checks.sh`, `checks.txt`; not in the repository). The agent's logs
+were copied to `log/cancel-2026-12-27/agent/`, and its frozen builds
+to `solver/13-j240-cancelbase-snapshot` and `solver/13-j241-cancel-snapshot`.
+The merged build is `solver/13-j242-cancelint-snapshot`.
+
 **Decision for the owner.** Keep the pass off by default while comparing
 it with the extension to the matching pass. This preserves the existing
 search and work budget and leaves the two refutations available with an
@@ -28364,9 +28538,10 @@ they cannot establish a gain across the five tracks.
 
 Bead `SAT-playground-d96.134`, 2026-12-27/28. Options `--structcancel=1`
 and `--structcancelticks=20000`. Frozen builds `j240` and `j241`. Commands,
-roster, per-run results and proofs in the implementation worktree under
-`log/cancel-2026-12-27/` (`COMMANDS.md`, `reach.log`, `targets.log`,
-`peak.log`, `verified.log`, `paired.log`) and `log/abtest-cancel241-*/`.
+roster, per-run results and proofs under `log/cancel-2026-12-27/agent/`
+(`COMMANDS.md`, `reach.log`, `targets.log`, `peak.log`, `verified.log`,
+`paired.log`) and `log/abtest-cancel241-*/`, copied from the
+implementation worktree.
 
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
