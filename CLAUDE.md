@@ -1834,6 +1834,35 @@ work is **solver 13** and the RL scheduler on top of it.
   guard units it implies, then match again) is the owner's call (bead `d96.134`). On the rphp
   formulas the proof uses none of the pairs the tight-set step hands. The Mycielski bound is not
   checked.
+- **Column clauses and their units in the tight sets (bead `SAT-playground-d96.134`, part A,
+  2026-12-27/28; option `structmatchlift`, in `src/structmatch.rs`, off by default)** — the owner's
+  "Do census. Then build both. Measure each separately on tight set, and then together on tight
+  set." (solver README, "Column clauses and their implied units in the tight sets"; CONVENTIONS has
+  its rules, binding). For a tight set T of the matching pass and a column c of its columns, the
+  literals of c in rows of T hold a true literal in every model, so their clause holds (a column
+  clause); a literal that each of them implies by a two-literal clause of the file is a unit. Once a
+  unit is handed, a later round reads the formula shortened by unit propagation from every unit
+  known, and a matching there that leaves a row out refutes it, every shortened clause derived first
+  in the VeriPB proof. Option 2 hands the units, option 1 the column clauses too; its own limit is
+  `structmatchliftticks` (60,000K). Built by a delegated agent; checked by the orchestrator with a
+  fuzz test of 2,600 runs (relativized pigeonhole formulas with twelve kinds of damage, and damaged
+  copies of the targets: the step acted in 890 and refuted 404, every refutation through the gate, no
+  clause false in a model, the same answer and work without a proof file;
+  `log/lift-2026-12-27/orch/`); Codex found one fault in round 1 (the empty clause's slot was not
+  asked of the memory guard) and nothing in round 2. **With option 2 the pass refutes
+  `rphp_p90_r90`, `_p95_r95` and `_p105_r105` (2022) at 3 of 3 seeds in 12.5 to 28.2 s with no
+  conflict**, every proof through the gate; the default gives no answer in 1,800 s at any seed, and
+  no solver of 2022 answered them. On the 26 other formulas where it hands units the search is the
+  default's (the stage hands the same units from other steps); option 1's column clauses change the
+  search on four formulas solved either way (`sgen3-n260-s62321009-sat` sooner at 7 of 8 seeds).
+  Where the default's tight sets take no set (1,786 of the 1,850 formulas of 2021 to 2025) it runs no
+  code; with the option 0 the build is the build before (100 of 100, 9 of 9, on the final build
+  j231). With option 2 of the tight sets as well, it changes the search on 36 to 46 of 101 formulas
+  checked, none run on the clock. The census of 2026-12-27 overstated its reach: it propagated the
+  file's unit clauses before reading, which the pass does not. Rule: **a census that prepares the
+  formula otherwise than the pass reads it (units propagated, clauses dropped) misstates the pass's
+  reach: read the formula as the pass does**. Not yet decided: the default, after part B
+  (`structcancel`) is measured beside it.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode
