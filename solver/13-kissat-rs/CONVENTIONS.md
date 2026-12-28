@@ -823,8 +823,8 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   the clause of S_c itself (the column clause), unless a known unit satisfies
   it, it is a row of T, a clause of (a) or a clause handed before, or a clause
   of the formula has exactly its literals. A unit that is a unit clause of the input, or that was
-  handed before (a guard, a column's one literal, or the negation of a unit of
-  (b)), is not handed again. After a set that handed a unit, the next round
+  handed before (a guard, a column's one literal, or a unit ¬x of (b)), is
+  not handed again. After a set that handed a unit, the next round
   reads the formula as unit propagation from every known unit leaves it (the
   shortened formula, `shorten`), finds its rows and columns there and matches
   again; a matching there that leaves a row out refutes the formula
@@ -878,13 +878,18 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   structmatch` (once without `--release`), `cargo test --test structmatch`
   (the relativized pigeonhole formulas, generated and `rphp_p14_r14`,
   `rphp_p20_r20` of the tracks, with their proofs through the gate, renamed
-  copies with a third or half of the signs flipped, the satisfiable toys
-  with every line through VeriPB, option 0 against the run without it, the
-  sweep of the step's limit, the sweep of real memory limits), then on a
+  copies with a third or half of the signs flipped, the toy of the counting
+  arguments, where the tight sets' own units are the guards and the step
+  hands no unit, the satisfiable toys with every line through VeriPB,
+  option 0 against the run without it, the sweep of the step's limit, the
+  sweep of real memory limits), then on a
   frozen build `tools/as_baseline.py` with the option 0 against the build
   before, and the same search where it hands nothing
-  (`log/lift-2026-12-27/same/same.py`, every census formula with a tight set,
-  to 2,000 conflicts).
+  (`log/lift-2026-12-27/same/same.py`, to 2,000 conflicts: every formula of
+  the census `log/census-2026-12-27/census.tsv` on which the default's tight
+  sets take a set, 64 of the 1,850 of 2021 to 2025, and a sample of those on
+  which only option 2 of the tight sets takes one, with that option as the
+  base as well).
 - **The matching with implied "not both" clauses (`src/structexcl.rs`, the
   probing; `src/structmatch.rs` `excl_work`, the rest; option `structexcl`,
   on by default since 2026-12-23, with its own limit `structexclticks`; bead

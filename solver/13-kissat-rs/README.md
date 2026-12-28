@@ -27851,6 +27851,325 @@ found. The first step of either is a census of the five tracks, with no solver c
 Scripts and results: `log/item3-2026-12-27/` (`REPORT.md`, `proof.py`, `experiment.py`, `bound.py`,
 `audit.py`, `results.tsv`, `controls.tsv`; not in the repository).
 
+## Column clauses and their implied units in the tight sets (2026-12-28; bead `SAT-playground-d96.134`, part A; `--structmatchlift`, off by default)
+
+**The question.** The tight-set step of the matching pass (previous sections) uses one half of what a
+tight set says: each row of the set has at most one true literal. The other half, "each column of
+the set holds a true literal", gives one clause per column, and where every literal of a column
+implies one literal g, the unit g. On the relativized pigeonhole formulas those units turn a second
+system of clauses into a matching that is one column short; a script's proof of that argument
+passed VeriPB on `rphp_p90_r90`, `_p95_r95` and `_p105_r105` ("Two counting arguments checked by
+VeriPB"), which our default and every solver of 2022 leave unsolved. Can the pass make the argument
+itself, with a proof, at no cost where the shape is absent, and what do the column clauses and the
+units do to the search elsewhere?
+
+**Terms** (the rest are those of "A tight Hall set in the matching pass"). For a tight set T with
+its columns M(T), and a column c of M(T), let S_c be the literals of c that lie in rows of T.
+- The *column clause* of c is (OR S_c). It holds in every model: the rows of T have |T| true
+  literals in |T| columns that hold at most one each, so every column of M(T) holds one, and it is a
+  literal of T.
+- A *guard* of c is a literal g such that the formula has a two-literal clause (¬x ∨ g) for every x
+  of S_c. Resolving the column clause with those clauses gives the unit g. When S_c is one literal x,
+  x itself is a unit.
+- The *shortened formula* is the formula after unit propagation from every known unit (the unit
+  clauses of the file, the units the tight sets handed, the new ones): satisfied clauses are left
+  out, false literals are taken out of the rest.
+
+**The toy by hand.** The relativized pigeonhole formula of 3 pigeons, 3 holes and 2 places: 18
+variables, 30 clauses. x_ij says pigeon i sits in hole j, g_j that hole j is used, y_jk that hole j
+goes to place k.
+- 3 pigeon rows (x_i1 ∨ x_i2 ∨ x_i3);
+- 9 hole pairs (¬x_aj ∨ ¬x_bj), pigeons a < b: at most one pigeon a hole;
+- 9 guard clauses (¬x_ij ∨ g_j): a hole with a pigeon is used;
+- 3 place rows (¬g_j ∨ y_j1 ∨ y_j2): a used hole goes to a place;
+- 6 place clauses (¬g_a ∨ ¬g_b ∨ ¬y_ak ∨ ¬y_bk), holes a < b: two used holes never share a place.
+
+The formula has no model (three used holes, two places), but no clause says that a hole is used:
+that follows only from counting all three pigeons against all three holes.
+
+| step | what comes out |
+|---|---|
+| rows | the 3 pigeon rows. (A guard clause's ¬x_ij and a place row's y_jk have no "not both" partner: no two-literal clause holds x_ij or ¬y_jk.) |
+| columns | the 3 holes {x_1j, x_2j, x_3j}, cliques of the hole pairs |
+| matching | 3 rows on 3 columns, no column free: T is all 3 rows, M(T) all 3 holes |
+| the tight sets as today (option 1) | (a): 9 pairs (¬x_ia ∨ ¬x_ib), a pigeon in at most one hole; (b): nothing |
+| column clauses | (x_1j ∨ x_2j ∨ x_3j) for each hole j: 3 clauses |
+| guards | every literal of hole j's column clause implies g_j: the units g_1, g_2, g_3 |
+| the shortened formula | the 9 guard clauses are satisfied and left out; the place rows become (y_j1 ∨ y_j2), the place clauses (¬y_ak ∨ ¬y_bk) |
+| second read | rows: the 3 pigeon rows and the 3 place rows; columns: the 3 holes and the 2 places {y_1k, y_2k, y_3k} |
+| matching | the 3 place rows have 2 columns: a row is left out, and the formula is refuted |
+
+The proof of hole 1's column clause, in cutting planes (write ¬x = 1 − x): the three pigeon rows add
+up to Σ_ij x_ij ≥ 3; hole 2's at-most-one constraint is ¬x_12 + ¬x_22 + ¬x_32 ≥ 2, and the same for
+hole 3. Their sum is Σ_i x_i1 + 6 ≥ 7, since every x and its ¬x add up to 1: Σ_i x_i1 ≥ 1, the
+column clause. The guard g_1 follows by unit propagation from that clause and (¬x_11 ∨ g_1),
+(¬x_21 ∨ g_1), (¬x_31 ∨ g_1). The shortened place row of hole 1 is (¬g_1 ∨ y_11 ∨ y_12) plus the
+unit g_1; the shortened place clause of holes 1 and 2 and place 1 is the clause plus g_1 and g_2.
+Then the matching pass's own refutation: the 3 place rows add up to Σ y ≥ 3, the 2 places' at-most-one
+constraints to Σ ¬y ≥ 4, so 6 ≥ 7 over 6 variables.
+
+With N pigeons the same steps give N column clauses, N guards, and N place rows on N − 1 places.
+The tight sets as today hand the N²(N − 1)/2 pairs (a) on these formulas (360,450 on `rphp_p90_r90`),
+and the refutation uses none of them.
+
+The eleven-clause toy of "Two counting arguments" is not read this way by the pass. Its output
+clauses (¬gA ∨ yA) have two literals, so ¬yA has a "not both" partner (gA) and the four-literal hole
+clause is a row. So is one guard clause of each place: in (¬x1A ∨ gA), ¬x1A has the partner ¬x1B by
+the two-literal pigeon row (x1A ∨ x1B), and gA the partner ¬yA by (¬gA ∨ yA). The pass reads 5 rows
+on 6 columns. Option 1 of the tight sets takes no set (a column
+is free); option 2 takes one whose units (b) are already the guards gA and gB, and the step hands
+nothing. A test runs this toy (`on_the_toy_of_the_counting_arguments_...`). "The first system is a
+tight set" in that section is the script's reading.
+
+**What was built** (`src/structmatch.rs`: `Lift` to `write_conflict`, with `hand_own` and branches
+in `rounds`, `tight_set` and `hand`; option `structmatchlift`: 0 off, 1 the column clauses and the
+units, 2 the units alone; a work limit of its own, `structmatchliftticks`, 60,000K). In order:
+1. *Where it runs*: inside the tight sets, on every tight set they take (option 1 or 2 of
+   `structmatchtight`), after the set's own check. With the option 0 none of its code runs and the
+   pass's line has none of its fields.
+2. *The column clauses* of M(T), with their proof over a balanced tree of the columns: bottom up the
+   sums A(v) of the at-most-one constraints of the columns under v (each with the axioms "x ≥ 0" of
+   its literals outside T), top down H(child) = H(parent) + A(sibling), and at the leaf of c the line
+   R(root) + H(leaf), where R(root) is the sum of the rows of T. That is a number of lines linear in
+   the number of columns.
+3. *The units*: a column's one literal, and every guard of a column (found with an index of the
+   two-literal clauses that is built only once a tight set exists). A unit that is a unit clause of
+   the file, or was handed before (a unit of (b) too), is not handed again. Each guard is a `rup`
+   line with its clauses as hints.
+4. *The hand-over*: the units (and with option 1 the column clauses, less one that a known unit
+   satisfies, that is a row of T or a clause of (a), or that the formula has already) join the
+   stage's derived clauses, each derived first in the stage's VeriPB file.
+5. *The next round on the shortened formula*, once a unit was handed: every clause the round reads
+   is its input clause less the literals the units make false, derived in the proof as a `pol` line
+   (the input clause plus the units' lines), and a literal that the propagation makes false gets its
+   own unit line first. On that formula the pass reads rows and columns and matches again: a
+   matching that leaves a row out refutes the formula, with the pass's own witness, check and proof
+   on the shortened formula (`tight=refuted`); a conflict of the propagation itself refutes it too;
+   a matching that leaves no row out goes on to that round's tight sets, as rounds do today
+   (`structmatchtightrounds`, 4).
+6. *Work and memory*: every line and term counted and paid on the pass's clock before the first one
+   is written, with a proof file or without one; every table asked of the memory guard; the step's
+   own pieces under its own limit, and from the first shortened read on, the rest of the tight sets
+   too. A cut ends the tight sets as their own limit does (`tight=limit`), with the set under way
+   dropped whole.
+7. *The check* of a refutation reads the shortened formula alone, every clause of which is derived
+   from the file, and does not use the matching or the rounds.
+
+The pass's line gains `lift_clauses`, `lift_units`, `lift_reads`, `lift_fixed`, `lift_shortened`,
+`lift_witness_rows`, `lift_witness_columns`, `lift_lines` (part of `tight_lines`) and `lift_work`
+(part of `tight_work`), and `tight` the value `refuted`.
+
+Why 60,000K for the limit: on `rphp_p105_r105` the step's work is 17.63M ticks, beside 15.33M of
+the tight sets' own, whose limit is 20,000K. The two together would not fit under that limit, so the
+step has one of its own, 3.4 times its work on the largest of the three formulas.
+
+**The checks.** On the frozen build `solver/13-j230-lift-snapshot` (sha256 `a42c8718...`), or on
+the worktree's build of the same source where said:
+1. *The tests* (worktree build): 56 unit tests of the module and 31 tests of `tests/structmatch.rs`,
+   among them: the relativized pigeonhole formulas of 3 to 6 pigeons and `rphp_p14_r14`,
+   `rphp_p20_r20` of the tracks, refuted in the stage with both options and both modes of the tight
+   sets, every proof through the gate (with the shipped defaults the symmetry pass refutes these
+   first, so the step is tested there with `--structsym=0`); four renamed and shuffled copies of
+   `rphp_p14_r14` with a third or a half of the signs exchanged; a column with one literal of T (its
+   unit handed, the model kept); guards that shorten nothing that matters (n guests on n chairs with a
+   guard a chair: the n units handed, a second read, the model found); relativized formulas with as
+   many places as holes (a model; the second round finds a second tight set on the shortened formula,
+   every line of the stage's proof accepted by VeriPB); the toy of "Two counting arguments" (above);
+   option 0 against the run without the step, field for field; formulas where the step hands nothing,
+   the same search with the clock higher by the step's work; a sweep of the step's limit over every
+   value up to its whole work on `rphp_p14_r14`, every cut a correct run; real address-space limits a
+   megabyte apart; a "no" at each of the memory guard's questions in turn. The whole suite on cores 16
+   and 17 with two test threads: 958 passed, 0 failed, 3 ignored (46 test files, 61 minutes). The
+   smoke test: 9 of 9. Without `--release`, so that the solver's debug assertions are compiled in:
+   the module's 56 unit tests and the 31 tests of `tests/structmatch.rs` (the toy test in a run of
+   its own, after it was added), all passed.
+2. *With the option 0 the build is the build before*: `tools/as_baseline.py` on the 100 medium
+   formulas at 2G of work and on the stock set, j230 with no option against the tables of
+   `solver/13-j225-tighton-snapshot` (the build of `main` at 93da17a, this branch's base; the same
+   source hash): 100 of 100 and 9 of 9 identical in every exact field (answer, work clock, counters,
+   output, model, proof and stage files).
+3. *Where the step hands nothing the search is the one without it*, with `ticks`, `work` and
+   `tight_work` higher by `lift_work` exactly (`log/lift-2026-12-27/same/same.py`, the frozen build,
+   the shipped defaults with walk budgets of 100,000K so that every formula reaches the search, 2,000
+   conflicts, each option against the run without it). The formulas: the 64 of the census where the
+   default's tight sets (option 1) take a set, the 62 of the brief's list whose shape was found only
+   with option 2 of the tight sets, and a sample of 78 of the other 772 census formulas with a tight
+   set under option 2 (every tenth by hash):
+
+   | formulas | option | same search | step hands something | cut by the wall limit |
+   |---|---|---:|---:|---:|
+   | 64 with a tight set under option 1 | 2 | 35 | 29 | 0 |
+   | | 1 | 31 | 33 | 0 |
+   | 140 without one | 2 and 1 | 139 | 0 | 1 |
+
+   No formula has another answer, another conflict count or another line where the step handed
+   nothing. On the 140 formulas without a tight set under option 1 the step does no work at all (it
+   is never entered); the one cut, `1-ZC-1024-K-117`, does not reach 2,000 conflicts in 900 s in
+   any of the three runs, and the step is not entered there either. Of the 35 with a tight set and
+   nothing handed, 14 are refuted before the matching pass (the symmetry pass on `rphp_p14_r14` to
+   `rphp_p60_r60`, the parity pass on eight Tseitin grids and `urq45`), and on the other 21 the
+   step's own work is 3.03M ticks in all (at most 1.64M, on `FmlaEquivChain_4_8_8`, beside the tight
+   sets' own 4.5M): 0.039% of those runs' work at 2,000 conflicts.
+4. *Where the step hands units and no clause, the search is the same as well.* Of the 29 formulas
+   where option 2 hands something, 26 are of families the documents do not name: the step hands 1
+   to 9 units and no clause (option 1 hands no column clause there either). On all 26, with either
+   option, every count of the search to 2,000 conflicts is the
+   one without the step (conflicts, decisions, propagations, and every kind of work but `ticks`),
+   and `ticks` is higher by exactly two amounts: the matching pass's extra work and 2 ticks a handed
+   unit in the control split's reading, which reads the units with the other derived clauses (52 of
+   52 runs). The pass's extra work is less than `lift_work` (1.70M ticks in all against 2.81M, at most
+   91K on one formula), because the step's shortened read takes the place of the second round of the
+   tight sets. Why the search does not move: all 123 units the step hands on the 26 are set true
+   by unit propagation from the file's own unit clauses, and the stage hands every one of them
+   already from its other steps (the derived clauses of a run with option 2 are those of a run with
+   option 0 plus the step's units a second time; `log/lift-2026-12-27/units.py`, `after/units.txt`).
+   The pass reads the file as written, without its unit clauses, so its tight sets find sets there
+   that the root assignment settles.
+
+5. *Renamed copies of the three targets* (`log/lift-2026-12-27/variant.py`: the variables renamed
+   by a random permutation, the sign of each exchanged with probability one half, the clauses and
+   the literals in them shuffled), the shipped defaults with option 2: all three refuted by the step,
+   with the same units, witness and step's work as the originals to the tick, and all three proofs
+   through the gate.
+
+**The result.** With option 2 the step refutes the three relativized pigeonhole formulas of 2022 at
+3 of 3 seeds, in 12.5 to 28.2 s with no conflict and every proof through the gate. The default
+gives no answer on them in 1,800 s at any seed, and no solver of the 2022 competition answered
+them. On the 26 other formulas where it hands units the search is the default's, and option 1's
+column clauses change the search on four formulas that are solved either way.
+
+The three targets (`log/abtest-lift-m1-2026-12-28-03-48-01`; 1,800 s, `--verify`):
+
+| formula (2022) | the default, seeds 0, 1, 2 | option 2, seeds 0, 1, 2 | option 1, seed 0 |
+|---|---|---|---|
+| `rphp_p90_r90` | no answer (23.1M, 23.9M, 23.8M conflicts) | refuted in 12.5, 12.5, 12.5 s | refuted in 12.5 s |
+| `rphp_p95_r95` | no answer (21.4M, 22.8M, 22.4M) | 25.2, 25.5, 25.8 s | 25.6 s |
+| `rphp_p105_r105` | no answer (23.5M, 22.4M, 17.7M) | 27.8, 28.2, 28.0 s | 27.9 s |
+
+What the step does there, the same at every seed (option 1 hands the N column clauses as well):
+
+| formula | the tight set | units handed | the second read | the step's lines | the step's work | the matching pass, option 0 / 2 |
+|---|---|---|---|---|---|---|
+| `rphp_p90_r90` | 90 rows on 90 columns | 90 guards | 90 rows on 89 columns | 364,814 | 11.10M ticks | 120 / 308 to 309 ms |
+| `rphp_p95_r95` | 95 on 95 | 95 | 95 on 94 | 429,019 | 13.06M | 141 to 144 / 362 to 365 ms |
+| `rphp_p105_r105` | 105 on 105 | 105 | 105 on 104 | 579,179 | 17.63M | 192 to 194 / 495 to 497 ms |
+
+The milliseconds are the pass's own clock with `SAT_STRUCT_DEBUG=1`, two runs of each option with a
+proof file (`log/lift-2026-12-27/after/time.txt`): the step costs 0.19 to 0.30 s, of which 55% is the
+check of the refutation on the shortened formula. The other 12 to 28 s of the run are the stage's
+passes before the matching pass, which the default runs as well; with the option 0 the same runs
+reach their first conflict after 21 to 37 s.
+
+The other formulas where the step hands something (seed 0, 1,800 s, `--verify`;
+`log/abtest-lift-m2a-2026-12-28-06-24-19`, `log/abtest-lift-m2b-2026-12-28-07-58-05`):
+
+| formulas | what the step hands | the default | option 2 | option 1 |
+|---|---|---|---|---|
+| 26 of families the documents do not name | 1 to 9 units | 26 models | the same 26, with the same conflict counts | the same 26, with the same conflict counts |
+| `sgen3-n260-s62321009-sat` (2023) | with option 1, 104 column clauses | model in 60.8 s, 1.51M conflicts | (hands nothing; check 3: the default's search) | model in 12.5 s, 348K |
+| `sgen1-sat-180-100` (2024) | 72 column clauses | model in 2.1 s, 51K | (the default's) | model in 1.5 s, 25K |
+| `battleship-12-12-unsat` (2021) | 48 column clauses | refuted, 161 conflicts | (the default's) | refuted, 245 conflicts |
+| `battleship-13-13-unsat` (2025) | 52 column clauses | refuted, 974 | (the default's) | refuted, 1,101 |
+
+On the 26, the wall time is within 5% of the default's, either way, on each of the 17 formulas that
+take more than a second (two runs on two cores: noise); summed, 0.986 (option 2) and 0.994 (option 1)
+of the default's. The two `sgen` formulas again at seeds 1 to 7 (`log/abtest-lift-m2c-2026-12-28-08-56-05`;
+28 models, all checked):
+
+| formula | the default, seeds 0 to 7 | option 1, seeds 0 to 7 |
+|---|---|---|
+| `sgen3-n260-s62321009-sat` | 60.8, 112.6, 121.2, 15.3, 11.6, 19.6, 84.5, 11.9 s (437 s in all) | 12.5, 15.2, 1.4, 12.6, 17.8, 17.4, 4.5, 8.7 s (90 s) |
+| `sgen1-sat-180-100` | 0.9 to 2.5 s | 0.9 to 1.6 s |
+
+Option 1 finds the model of `sgen3-n260-s62321009-sat` sooner at 7 of 8 seeds. Both arms find it at
+every seed: the default's tight sets have made it a solved formula since 2026-12-27.
+
+**With option 2 of the tight sets** (off by default; its clock runs are bead `d96.52.2`). The same
+check as check 3, with `--structmatchtight=2` in both runs, on the 101 formulas of the census marked
+"short" or "tight" for this step or where the default's tight sets hand clauses, to 2,000 conflicts
+(`log/lift-2026-12-27/same2/`):
+
+| | option 2 of the step | option 1 of the step |
+|---|---:|---:|
+| the step hands nothing: the same search, the work higher by the step's | 22 | 13 |
+| it refutes the formula (the three `rphp`) | 3 | 3 |
+| it hands something, and every count of the search is the same | 40 | 39 |
+| it hands something, and the search is another one | 36 | 46 |
+| units handed, in all | 1,229 on 79 formulas | 1,229 on 79 |
+| column clauses handed, in all | 0 | 29,497 on 35 |
+
+The step's work there is 0.55M ticks in the middle, 14.9M at the 90th percentile and 58.5M at the
+most (option 2). On one formula (`b2005-p5-12x12c10h7-Ser5-0`, 5.4 million clauses) the tight sets
+end at their limit only with the step: on the shortened formula the bound that the third round's
+alternative order checks first is larger than the step's room left, and the sets taken before stay
+(2 sets, 12 pairs, 8 units and the step's 5, against 2 sets, 5 pairs and 10 units without it). The
+36 to 46 formulas with another search include unsolved ones (`ContextModel_output_8_4_9`,
+`_8_4_10`, four `Circuit_multiplier` formulas, three `b2005` formulas) and 20 of families the
+documents do not name; none was run on the clock.
+
+**The cost.**
+- Where the default's tight sets take no set (1,786 of the 1,850 formulas of 2021 to 2025 in the
+  census of 2026-12-27), the step runs no code: the search and the work are the default's.
+- Where a tight set is taken and the step hands nothing (21 formulas that reach the matching pass):
+  3.03M ticks in all, at most 1.64M on one formula, 0.039% of those runs' work at 2,000 conflicts. At
+  the 10 to 14 ns a tick of the matching pass on the targets, that is about 40 ms in all.
+- Where it hands units and no clause (26 formulas): the matching pass's work is 49K to 91K ticks
+  higher a formula, and the search is the default's.
+- On the targets: 0.19 to 0.30 s of the matching pass. The stage's VeriPB file is 33.3, 39.2 and
+  53.8 MB (option 2; with option 1 the same within 0.01%; the script's proof of "Two counting
+  arguments" was 38.8 to 64.3 MB), and the gate checks it, with the run's DRAT file, in 11.2, 13.4
+  and 18.2 s with at most 658 MiB, 756 MiB and 1.04 GiB (`log/lift-2026-12-27/m3/`, one run each).
+
+**What it means.** The pass now makes the argument of "Two counting arguments" by itself, with a
+proof the gate accepts, and it bears on the first of the owner's two hypotheses about the unsolved
+formulas (a stronger theory is needed): the theory is the matching of rows to columns that the pass
+reads from the clauses, and what was missing was the second half of what a tight set implies. Our
+clause learning does not find this argument in 17.7M to 23.9M conflicts.
+
+**Caveats.**
+- *The reach is three formulas of one generator.* Under the default's tight sets the step is
+  entered on 64 of the 1,850 formulas of 2021 to 2025. It refutes the three `rphp` formulas and
+  nothing else; on 26 more it hands units the stage hands already, and option 1 hands column
+  clauses on four more. The census of 2026-12-27 marked 71 formulas "short" or "tight" for this
+  step (under option 2 of the tight sets), but it propagated the file's unit clauses before its
+  reading, which the pass does not do, so it overstated what the step sees: with option 2 of the
+  tight sets the step refutes the same three formulas and nothing else of the 101 (above).
+- *One seed outside the targets and the two `sgen` formulas*: the 26 formulas and the two
+  `battleship` formulas at seed 0 only.
+- *The step reads its premises as two-literal clauses*: the guard clauses (¬x ∨ g) and the "not
+  both" clauses of the columns. A formula that writes them through auxiliary variables or in
+  longer clauses is not read (not tested).
+- *Shuffled copies are slower before the matching pass*: the renamed copies of the targets take 28
+  to 58 s, about twice as long as the originals, while the stage does the same work (1.11G against
+  1.13G ticks on `rphp_p90_r90`). The passes before the matching pass run slower on a shuffled file;
+  the step's own work is the same to the tick.
+- *Half of the matching pass's proof is not used*: on the targets the tight sets write their
+  360,450 to 573,300 pairs (a) before the step runs (368,637 to 584,427 lines), beside the step's
+  364,814 to 579,179 lines. The refutation uses none of the pairs.
+
+**The decision for the owner.** Turn the step on by default, and with which option?
+1. *Option 2 on by default* (`structmatchlift` 2, and `--structmatchlift=0` in every stock option
+   list): the three `rphp` formulas of 2022 are refuted at every seed in under 30 s with proofs
+   the gate accepts, where no solver of that competition answered them. Every other search
+   measured stays as it is (on 26 formulas the step hands units the stage hands already). It costs
+   nothing where the default's tight sets take no set (1,786 of the 1,850 formulas of 2021 to 2025),
+   3.03M ticks in all on the 21 formulas where they take one and the step hands nothing, and 0.19
+   to 0.30 s on the targets.
+2. *Option 1 on by default*: the same three, and the column clauses also go to the search wherever
+   the default's tight sets take a set and a clause is new. That is 4 of the 1,850 formulas, all
+   solved either way: `sgen3-n260-s62321009-sat` gets its model sooner at 7 of 8 seeds, and the other
+   three change by under a second.
+3. *Leave it off*: the three formulas stay unsolved.
+
+My recommendation is 1. It gains the three formulas and leaves every other search measured as it
+was; option 1's extra effect is time on one formula that is solved either way. Neither needs
+another run first. If option 2 of the tight sets (bead `d96.52.2`) goes on as well, the step changes
+the search on 36 to 46 of the 101 formulas checked here, and those need a run on the clock first.
+
+Logs: `log/lift-2026-12-27/` (`checks.sh`, `checks.txt`, `measure.sh`, `measure.txt`, `pick.py`,
+`read.py`, `clock.tsv`, `same/`, `after.sh`, `after.txt`, `after/`, `units.py`, `variant.py`,
+`m2c.sh`, `m2c.txt`, `same2/`; not in the repository).
+
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
 **The question.** Our steps before the search cost time also where they find
