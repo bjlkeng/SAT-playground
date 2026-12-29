@@ -1837,11 +1837,19 @@ work is **solver 13** and the RL scheduler on top of it.
   18 answered at one seed or more, 67 solved runs of 144 against the stock path's 71** (pairs 17
   against 21), no contradiction, all 138 answers confirmed; the seed-0 failures were mostly the seed.
   No answer in 16 runs: `vlsat2_702_14170` (kissat's default of 2021 answered it in 271 s) and
-  `sted12a_0x1e1-67`. Running as unit `item2next` (since 2026-12-28 20:49): kissat's releases on
-  those two, the default with each of its acting steps off on `grid-color-14-14-2-cb` (stock 7 of 8,
-  default 2 of 8), and the one-switch screen at three seeds on the four formulas with at most two
-  answers in 16. Rule: **a set picked for failing at one seed is read at fresh seeds before anything
-  is built for it**. *The stock path on 2021 and 2022* (2026-12-29; bead `d96.133`; README, "The
+  `sted12a_0x1e1-67`. *The next steps* (unit `item2next`, 2026-12-28/29; README, "The next steps:
+  kissat's releases, steps off, one switch at a time"; `read_next.py`; 392 runs, 84 models, all
+  checked): **variable addition hides the model of `vlsat2_702_14170`**. The kissat releases without
+  it (1.0.3 to 3.1.0) find it in 10 of 15 runs, those with it (4.0.0, sc2024, 4.0.4) in 0 of 9, and
+  our default with `--factor=0` at 3 of 3 seeds in 56 to 703 s (`--congruence=0`, the other step of
+  4.0.0, 0 of 3). `--shrink=0`, `--target=2` and `--otfs=0` also find it at 3 of 3; at the screen's
+  rate luck gives 0.44 such switches, a chance of 0.0009 for four. It is the second case after
+  `mp1-Nb7`; `--factor=0` and `--shrink=0` both lose on the 400 formulas of 2025, so neither is a
+  candidate default. On `grid-color-14-14-2-cb` no step off reaches the stock path's 7 of 8
+  (double-counting pass off 5, all three off 4; no cause). On `sted12a_0x1e1-67`, `ktf_TF-4` and
+  `sp5-26` the switches that answer 2 of 3 are as many as luck gives; `sted12a`'s model was found
+  by 16 of 78 switch runs. Rule: **a set picked for failing at one seed is read at fresh seeds
+  before anything is built for it**. *The stock path on 2021 and 2022* (2026-12-29; bead `d96.133`; README, "The
   stock path on the 2021 and 2022 tracks"; `log/item2-2026-12-28/read_runB.py`): seed 0, 1,800 s,
   beside the default's run of 2026-12-26: **the default 263 against 251 on 2021 and 302 against 253 on
   2022**, no contradiction; 44 of the 75 gains are answers of a step of ours or of the search at the

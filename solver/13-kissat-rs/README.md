@@ -28872,18 +28872,117 @@ difference the rule of the blind-spots study sends to kissat's releases first.
 - The default arm is the build of 2026-12-27; parts A and B do not act on these formulas.
 - The 2026 holdout was not read.
 
-**Next** (running since 2026-12-28 20:49 as unit `item2next`: `next.sh`, `make_next.py`,
-`screen.py`, `jobs-next.tsv`, 392 runs of 1,800 s, 8 at a time beside the run of the stock path on
-2021 and 2022 and 32 at a time once that run has ended, every model checked; a file `STOP` in the
-folder stops it between runs):
-1. kissat's releases on `vlsat2_702_14170` and `sted12a_0x1e1-67`: the C kissat 4.0.4 that we port
-   and the releases 1.0.3, sc2021, sc2022-bulky, 3.0.0, 3.1.0, 4.0.0 and sc2024, seeds 101 to 103;
-2. `grid-color-14-14-2-cb` with the double-counting pass, the count engine and the parity engine
-   off, one at a time and together, at the seeds 101 to 108 of run A;
-3. the one-switch screen of 2026-12-07 (26 of kissat's switches, one at a time on the default) on
-   the four formulas with at most two answers in 16 runs (`ktf_TF-4`, `sp5-26`, `sted12a`, `vlsat2`;
-   `6g_6color` was screened on 2026-12-07), seeds 101 to 103, where a switch that answers two or
-   three of three seeds stands out from the default's 0 or 1 of 8.
+### The next steps: kissat's releases, steps off, one switch at a time (2026-12-28/29; unit `item2next`)
+
+**The question.** Three follow-ups of the table above. Why does no run of ours answer
+`vlsat2_702_14170` or `sted12a_0x1e1-67`, when kissat's default of 2021 answered the first in 271 s?
+Which step of ours costs `grid-color-14-14-2-cb` its answers (the stock path at 7 of 8 seeds, the
+default at 2)? And does one of kissat's switches change the four formulas that had at most two
+answers in 16 runs?
+
+**What variable addition does, on a toy.** Variable addition (bounded variable addition, kissat's
+`factor`, new in kissat 4.0.0) takes clauses that form a product and writes them with a new
+variable. Take the nine clauses (a ∨ c), (a ∨ d), (a ∨ f), (b ∨ c), (b ∨ d), (b ∨ f), (e ∨ c),
+(e ∨ d), (e ∨ f). Every model of them sets a, b and e all true, or c, d and f all true. Variable
+addition writes them as six clauses over one new variable x: (a ∨ x), (b ∨ x), (e ∨ x), (¬x ∨ c),
+(¬x ∨ d), (¬x ∨ f). The models are the same once x is given its value, and the formula is three
+clauses shorter. But the search now has a variable the input did not have. Deciding x false sets a,
+b and e true by unit propagation; deciding x true sets c, d and f. One decision picks a side,
+learned clauses can contain x, and the decision order changes. On a large formula that is another
+search, and no one can say beforehand whether it finds a model sooner. Our default runs kissat's
+first round of variable addition only (`factoreffort` 0) and before it the twin blocks (a block
+written with one new variable, `factortwin`); the stock path runs kissat's rounds (`factoreffort`
+50) and no twin blocks; `--factor=0` turns off both.
+
+**What was done, in order** (`log/item2-2026-12-28/`: `make_next.py`, `next.sh`, `screen.py`,
+`jobs-next.tsv`; results `next.tsv`; reading `read_next.py`, `read-next.txt`):
+
+1. 392 runs of 1,800 s with the harness's memory limit (16,000 MiB), 8 at a time beside the run of
+   the stock path on 2021 and 2022 and 32 at a time once that had ended (2026-12-28 20:49 to
+   2026-12-29 11:02). Each model was checked against the input; a refutation would have been taken
+   as printed, with no proof (a screen, not evidence for an answer); none came.
+2. kissat's releases on `vlsat2_702_14170` and `sted12a_0x1e1-67`, seeds 101 to 103, with no
+   option: the C kissat 4.0.4 that we port, and 1.0.3, sc2021, sc2022-bulky, 3.0.0, 3.1.0, 4.0.0 and
+   sc2024 (the builds of "Blind spots"). A release has variable addition when its source has
+   `src/factor.c`: 4.0.0, sc2024 and 4.0.4 do, the others do not.
+3. `grid-color-14-14-2-cb` with each of the three steps that act there off, and the three together:
+   the double-counting pass (`--structdouble=0`; it hands 26,744 clauses), the count engine
+   (`--card=0`; 80 networks) and the parity engine (`--gauss=0`; 4 rows), at run A's seeds 101 to
+   108. Twin blocks write nothing on this formula (`blocks=0`).
+4. The one-switch screen of 2026-12-07 (26 of kissat's switches, one at a time on our default) on
+   `ktf_TF-4.tf_4_0.06_52`, `sp5-26-19-una-nons-tree-noid`, `sted12a_0x1e1-67` and
+   `vlsat2_702_14170`, seeds 101 to 103. A switch is a lead when it answers 2 or 3 of 3 seeds where
+   the default answered at most 1 of 8 in run A. To tell a lead from luck, each switch run was
+   counted as one more seed of a search like the default: at the formula's rate over all 78 switch
+   runs, how many of 26 switches would reach 2 of 3, or 3 of 3, by luck alone.
+5. All read beside run A's default and stock path at the same seeds.
+
+**The result: on `vlsat2_702_14170` the model is found without variable addition, and with three
+other single switches; nothing else in these runs stands out from luck.**
+
+| runs on `vlsat2_702_14170`, seeds 101 to 103 unless named | models | times (s) |
+|---|---:|---|
+| kissat 1.0.3, sc2021, sc2022-bulky, 3.0.0, 3.1.0 (no variable addition) | 10 of 15 | 64 to 1,362 |
+| kissat 4.0.0, sc2024, 4.0.4 (variable addition) | 0 of 9 | - |
+| our default, and our stock path, seeds 101 to 108 (run A) | 0 of 16 | - |
+| our default, `--factor=0` (no variable addition, no twin blocks) | 3 of 3 | 56, 58, 703 |
+| our default, `--shrink=0` (no learned-clause shrinking) | 3 of 3 | 37, 107, 491 |
+| our default, `--target=2` (target phases in both search modes) | 3 of 3 | 258, 419, 480 |
+| our default, `--otfs=0` (no on-the-fly strengthening) | 3 of 3 | 1,308, 1,556, 1,573 |
+| our default, `--probe=0` (no probing round) | 2 of 3 | 297, 476 |
+| our default, each of the other 21 switches | 6 of 63 | - |
+
+A target phase is the value a variable had in the longest assignment without a conflict since the
+last restart, tried first when the variable is decided (kissat uses it in stable mode only by
+default). Learned-clause shrinking replaces the literals of one decision level in a learned clause
+by one literal that implies them all. On-the-fly strengthening shortens a reason clause during
+conflict analysis when the resolvent subsumes it.
+
+- *Luck, on this formula*: the switch runs found a model in 20 of 78 runs (rate 0.26). At that rate
+  26 switches give 0.44 at 3 of 3 by luck, and four did: a chance of 0.0009. kissat's own default of
+  2021 is among the releases that answer (sc2021, 2 of 3, in 182 and 522 s; 271 s in its
+  competition).
+- *Which change of 4.0.0*: variable addition and congruence closure came into kissat together (the
+  three releases with `src/factor.c` are the three with `src/congruence.c`). On our default
+  `--congruence=0` finds nothing (0 of 3) and `--factor=0` finds the model at 3 of 3, so the
+  boundary between the releases is variable addition.
+- *`grid-color-14-14-2-cb`*: no step, when off, brings the default to the stock path's rate. Models
+  at seeds 101 to 108: the default 2, the count engine off 3, the parity engine off 2, the
+  double-counting pass off 5, all three off 4, the stock path 7. The arms with the double-counting
+  pass off answer 9 of 16, those with it on 7 of 24. All three off against the stock path, 4 of 8
+  against 7 of 8, is what luck gives about one time in seven (one-sided Fisher test, 0.14). No cause
+  is found.
+- *`sted12a_0x1e1-67`*: the first models of ours: 16 of 78 switch runs found one (every one
+  checked); kissat's releases 3 of 24 (3.0.0, 3.1.0, sc2022-bulky, one seed each). Two switches
+  answer 2 of 3 (`--congruence=0`, `--warmup=0`), where 26 switches at a rate of one run in five give
+  2.8 by luck. At that rate the default's 0 of 8 in run A has a chance of about one in six.
+- *`ktf_TF-4.tf_4_0.06_52` and `sp5-26-19-una-nons-tree-noid`*: two switches each answer 2 of 3
+  (`--eliminate=0` and `--lucky=0`; `--factoreffort=50` and `--stable=0`), where luck gives 1.0 and
+  1.7 (chances 0.25 and 0.50); no switch answers 3 of 3.
+- *Checks*: 392 runs, 84 models, every one checked; 308 at the limit; no refutation, no run ended
+  early, no contradiction with run A or GBD's labels.
+
+**What it means.** On `vlsat2_702_14170` two independent reads name the same step: the release
+boundary and the switch both point to variable addition. It is the second formula where variable
+addition hides a model, after the three `mp1-Nb7` formulas of 2024 ("Variable addition after
+elimination hides a model"). There the harm came from the later rounds. Here our default's single
+round with its twin blocks hides it, and so do kissat's rounds on the stock path. `--factor=0` loses
+on the 400 formulas of 2025 (680 against 691 solved runs at seeds 2 and 3, 2026-12-01), and so does
+`--shrink=0` (686 against 691), so neither is a candidate default. That three unrelated switches
+also find the model at 3 of 3 says that the default's search on this formula is one that small
+changes leave. The arm `twin0` of the screen in "The stock path on the 2021 and 2022 tracks" tells
+the twin blocks apart from kissat's round on this formula. For the owner's two hypotheses this bears
+on the second, better search: no new theory is needed here, a setting decides it. On the other four
+formulas the runs show the seed and nothing else.
+
+**Caveats.**
+- Three seeds a switch and a release. The luck numbers treat every switch run as the default at
+  another seed, which a switch with a real effect is not; they are a yardstick, not a test of each
+  switch.
+- The switches were tried on our default, not on the stock path. The releases are the C kissat
+  builds of "Blind spots", not our port.
+- Wall times under 8 to 32 jobs on one host.
+- The 2026 holdout was not read.
 
 ## The stock path on the 2021 and 2022 tracks (2026-12-29; bead `SAT-playground-d96.133`; a run, no solver code)
 
