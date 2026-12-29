@@ -29331,6 +29331,156 @@ grid-coloring runs were the seed.**
 - Wall times are under 32 jobs on one host.
 - The 2026 holdout was not read.
 
+## The intersection of two cardinality constraints, on eight team-formation formulas (2026-12-29; bead `SAT-playground-d96.132`; measured offline, no solver code)
+
+**The question.** The hard-patterns report (`plan/hard-patterns-2021-2025.md`, pattern 5, proposed
+bead 8) proposed a bound on two cardinality constraints at once. Suppose A needs at least a true
+literals, B needs at least b, and at-most-one constraints over their literals allow at most u true
+in A ∪ B. Then A ∩ B needs at least a + b − u. The question: on the eight team-formation (`ktf`)
+formulas of 2021 that have such constraints, does this bound force literals or find conflicts that
+unit propagation and the bound on one constraint alone do not? The default leaves seven of the
+eight unanswered at 1,800 s. The owner asked on 2026-12-29 for this together with d96.127 and
+d96.134.1, each with its own runs and report. A delegated agent did the work, and I checked its key
+numbers.
+
+Terms used below:
+- A **row** is a recovered cardinality constraint "at least k of these literals" with need k ≥ 2.
+- A **cap** is an at-most-one constraint over row literals.
+- A cap is **free** when none of its literals is true.
+- The **slack** of a bound is what the constraint can still get minus its need. Negative slack is a
+  conflict.
+- The **demand read** (`carddemand`) is the count engine's check of rows against caps. It runs once,
+  at the root, and takes only a contradiction ("Counts as rows").
+
+**A toy.** Six variables a1, a2, b1, b2, s, t. A: at least 2 of a1, a2, s, t. B: at least 2 of b1,
+b2, s, t. Three at-most-one constraints: (¬a1 ∨ ¬b1), (¬a2 ∨ ¬b2), (¬s ∨ ¬t).
+
+| state | A alone | B alone | A and B together |
+|---|---|---|---|
+| nothing assigned | slack 1 | slack 1 | nothing forced |
+| t false | slack 1: s may be false | slack 1: s may be false | s forced true |
+
+With t false, suppose s is false too. A can still get one true literal from each of the caps {a1,
+b1} and {a2, b2}, which meets its need of 2, and so can B. But those two caps give at most 2 true
+literals to A ∪ B, and A ∩ B = {s, t} then has none: 2 + 0 < 2 + 2. So s is true. Unit propagation
+does not find this, because with t false no clause becomes unit. As cutting planes (adding
+inequalities): A + B + (¬a1 + ¬b1 ≥ 1) + (¬a2 + ¬b2 ≥ 1) gives 2s + 2t ≥ 2, the clause (s ∨ t).
+VeriPB accepts it.
+
+The gain comes from the two caps that each hold a literal only A has and a literal only B has. The
+two single bounds count each such cap once each, so twice in all, while the union counts it once.
+
+**The rule behind it.** Let every literal lie in at most one cap, as on all eight formulas. Call a
+free cap **crossing** when it holds an open literal of A − B, an open literal of B − A, and no open
+literal of A ∩ B. Let d be the number of crossing caps. Then in every assignment
+
+    pair slack = slack(A) + slack(B) − d.
+
+The agent proved it by counting each literal and each cap on both sides; I checked the proof. So
+with d = 0, every conflict of the pair bound is a conflict of A or of B, and every literal it forces
+is forced by A or by B. The pair bound can gain only through crossing caps.
+
+**What was done.**
+1. A private copy of the solver was built from the frozen default's sources (hash `93b89f06…`,
+   build j243) with a read-only observer. It printed three things in the input's variable numbers:
+   - the rows and caps as the count engine builds them;
+   - the assignment at the demand read;
+   - the assignment before each of the first 1,024 decisions after 1,000 and after 10,000
+     conflicts, at seeds 0 and 1.
+
+   The 16 traced runs make the frozen binary's search: answer, work clock, conflicts, decisions,
+   propagations and the hashes of the proof files are equal in 16 of 16.
+2. An evaluator computed both bounds on the root and on all 32,768 recorded states. It did so on the
+   state as recorded, and again after closing the state under the single-row bound and unit
+   propagation. An independent Python recount of 2,064 states agreed on every number.
+3. Crossing caps were counted on every pair of rows. A probe set each of the 3,574 row literals true
+   and ran unit propagation, looking for exclusions between row literals other than the caps' own
+   pairs.
+4. VeriPB certificates for each kind of fact were run through the gate (`tools/proof_gate.py`), and
+   23 damaged copies were made as controls.
+
+**Result: on all eight formulas the pair bound forces no literal and finds no conflict beyond the
+bound on one constraint alone.** This holds at the root and in all 32,768 states, because no pair
+of rows has a crossing cap.
+
+| formula | rows | pairs sharing a literal | pairs with a crossing cap | pair bound beyond one row | one-row bound: states with a forced literal the root does not force | one-row bound and unit propagation: states refuted |
+|---|---|---|---|---|---|---|
+| `ktf_TF-1.tf_3_0.02_34` | 83 | 2,237 | 0 | 0 | 165 | 1 |
+| `ktf_TF-3.tf_2_0.02_24` | 64 | 1,318 | 0 | 0 | 0 | 0 |
+| `ktf_TF-3.tf_4_0.04_48` | 61 | 1,229 | 0 | 0 | 11 | 8 |
+| `ktf_TF-4.tf_4_0.04_35` | 47 | 926 | 0 | 0 | 164 | 10 |
+| `ktf_TF-4.tf_4_0.06_52` | 47 | 926 | 0 | 0 | 486 | 5 |
+| `ktf_TF-6.tf_4_0.04_51` | 63 | 1,367 | 0 | 0 | 5 | 4 |
+| `ktf_TF-8.tf_4_0.02_37` | 95 | 2,070 | 0 | 0 | 38 | 3 |
+| `ktf_TF-8.tf_4_0.06_109` | 112 | 2,834 | 0 | 0 | 30 | 21 |
+| all | 572 | 12,907 | 0 | 0 | 899 | 52 |
+
+Each formula has 4,096 recorded states (2 seeds × 2 windows × 1,024).
+
+- The caps are cliques of the input's two-literal clauses (sizes 2 to 4), and every literal lies in
+  at most one of them. None comes from the grid reader.
+- Unit propagation from any row literal excludes only that literal's partners in its cap. So no
+  other clique cover built from the root's exclusions has a crossing cap either. With the caps fixed
+  at the root, d is 0 in every assignment of every run, not only in the recorded states.
+- **A side finding: the bound on one row.** The demand read checks it only at the root and only for
+  a contradiction. There it takes only 3 to 6 of the 47 to 112 rows into its matching: a row that
+  shares an open literal of a cap with a row taken before it is left out. In the recorded states,
+  the one-row bound forces a literal that the root does not already force in 899 of the 32,768
+  states. Together with unit propagation it refutes 52 states (0.16%). Whether taking these in the
+  search would shorten it was not measured. The states come from the first 12,000 conflicts only,
+  the first 9 to 21 s of runs that get 1,800 s.
+
+**Checks.**
+- All 9 certificates pass the gate:
+  - the toy's forced literal and conflict;
+  - two literals the one-row bound forces at the root;
+  - one literal it forces in a recorded state;
+  - one pair-bound literal that a single row also forces;
+  - two states refuted by the one-row bound and unit propagation.
+- 20 of the 23 damaged copies are rejected. The 3 accepted copies drop a step that their claim does
+  not need: the claim already follows by unit propagation from the rows alone.
+- My own checks:
+  - a recount of crossing caps and of literals in several caps from the agent's network files
+    (0 on all eight);
+  - three certificates and two damaged copies through the gate again: ok, ok, ok, and both rejected;
+  - the agent's table script reproduces its output byte for byte.
+
+**What it means.**
+- On these eight formulas the bound on two constraints is never stronger than the bounds on each
+  alone. No search step built on it could help.
+- For the owner's two hypotheses, it bears on the first one: no stronger theory of this kind is
+  missing here.
+- What is left is the one-row bound in the search, a constraint the solver already reads but
+  propagates only at the root.
+- A step for it would hold, per row, the counts of true literals, of open literals in no cap and of
+  free caps. It would explain a forced literal by the row's false literals and the true literals
+  that took its caps. Such a step would sit in the count engine, the general framework the owner
+  asked for, and cost nothing on a formula without rows.
+
+**Caveats.**
+- Only these eight formulas. The other 43 formulas with rows were not looked at, as the bead asks
+  when the first eight give no gain.
+- Exclusions that unit propagation gives only under part of an assignment were not looked for.
+- Literals that the solver has eliminated or replaced count as possibly true, as in the solver. By
+  10,000 conflicts three row literals of the two `TF-4` formulas are gone, and the one-row bound
+  then forces nothing from their row.
+- Costs from scratch, per state, on one core:
+  - the one-row bound over all rows, 55 to 131 µs;
+  - the pair bound over all pairs, 1.8 to 9.7 ms;
+  - against 64 to 392 µs of the solver's wall time per decision.
+- The 2026 holdout was not read.
+
+**Decisions for the owner.**
+1. Screen the other 43 formulas with rows for crossing caps. This is a count, under a second a
+   formula, with no search. Only a formula with crossing caps could gain from the pair bound.
+2. Measure the one-row bound later in the runs, for example in windows after 100,000 conflicts,
+   before deciding whether a propagator for it is worth building.
+
+Files: `log/intersect-2026-12-29/` (`REPORT.md`; `tables.py` and its output `tables.out`;
+`record.log`, the same-search check; `probe.log`; `recheck.log`; `proofs/` and `controls/` with
+their `check.txt`). The private build is `build/`, the observer `intersect_trace.rs`, and the
+evaluator `bound2.rs`.
+
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
 **The question.** Our steps before the search cost time also where they find

@@ -1881,6 +1881,22 @@ work is **solver 13** and the RL scheduler on top of it.
   guard units it implies, then match again) is the owner's call (bead `d96.134`). On the rphp
   formulas the proof uses none of the pairs the tight-set step hands. The Mycielski bound is not
   checked.
+  *The intersection of two cardinality constraints* (2026-12-29; bead `d96.132`; the owner's "Do
+  127, 132, and 134.1 ... in parallel"; solver README, "The intersection of two cardinality
+  constraints, on eight team-formation formulas"; measured offline, no solver code): on the eight
+  `ktf` formulas of 2021 the bound "A ∩ B needs a + b − u" forces no literal and finds no conflict
+  beyond the bound on one constraint alone, at the root and in 32,768 states recorded from the
+  solver's own search (the same search as the frozen default in 16 of 16 runs). The reason is exact:
+  with every literal in at most one at-most-one constraint, the pair's slack is the two slacks
+  added, minus the free at-most-one constraints that hold a literal only A has and one only B has,
+  and these formulas have none, even among the exclusions unit propagation gives at the root. The
+  bound on one constraint, which the demand read checks only at the root (on 3 to 6 of 47 to 112
+  rows), forces a literal the root does not force in 899 of the states and refutes 52; its effect on
+  the search is not measured. The owner's call: a screen of the other 43 formulas with rows for such
+  at-most-one constraints, and windows later in the runs for the one-row bound. Rule: **before
+  measuring a bound that combines two constraints, write its slack in terms of the single slacks:
+  the difference names the structure the bound needs, and a count of that structure screens a
+  formula in seconds**.
 - **Column clauses and their units in the tight sets (bead `SAT-playground-d96.134`, part A,
   2026-12-27/28; option `structmatchlift`, in `src/structmatch.rs`, option 2 on by default since 2026-12-28, the
   owner's call)** — the owner's
