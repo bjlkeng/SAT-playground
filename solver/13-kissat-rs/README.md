@@ -28751,6 +28751,140 @@ default in the binary's `--help` and at one target run with no option before fre
 
 The tracks of 2021 to 2025 and the 2026 holdout were not run with the new default.
 
+## Fresh seeds on the 18 formulas that entrants answer fast (2026-12-28; bead `SAT-playground-d96.128`; a run, no solver code)
+
+**The question.** The report on what makes the hard formulas of 2021 to 2025 hard
+(`plan/hard-patterns-2021-2025.md`, "Blind spots in the public results") found 18 formulas that our
+default left unanswered at seed 0 while one entrant of their year answered within 120 s and seven
+or more within 1,800 s. Is something in our solver the cause, or the seed? The project's rule:
+before reading a timeout on a formula with a model as a class, run more seeds. The owner's answer of
+2026-12-27 to this item: "Yes queue after the benchmark".
+
+**What a seed changes, on a toy.** Take the clauses of 3 pigeons in 2 holes over p11 to p32, each
+with the literal x added, (x ∨ p11 ∨ p12), ..., (x ∨ ¬p11 ∨ ¬p21), ..., and one more clause (¬x ∨ y).
+Decide x false first and the pigeon clauses lose their x: no assignment of the p satisfies them,
+and the solver needs several conflicts before it learns the unit clause (x). Decide x true first and
+every pigeon clause is satisfied at once, unit propagation sets y, and the remaining variables can
+take any value: a model with no conflict. The seed sets the random choices of the search (which
+variable of equal score is decided first, the first random decisions), so the same formula can take
+no conflict at one seed and many at another. In a large formula a wrong start can cost more than
+the time limit. A competition's forty or so entrants are forty different searches, each with one
+run, so on a formula that most searches miss a few still answer fast.
+
+**What was done, in order** (`log/item2-2026-12-28/`):
+
+1. The 18 formulas (`make_fast.py`, `fast18.tsv`): 10 of 2021, 4 of 2022, 2 of 2023, 2 of 2024;
+   17 have a model by GBD's label and one, `spg_420_350`, has none.
+2. Every earlier run of ours on them was looked up in every result table of `benchmarks/rl/` (the
+   scan of `log/blindspots-2026-12-17/unsolved.py`). On the 14 formulas of 2021 and 2022 there is
+   none beyond the default's run at seed 0 of 2026-12-26. Of the four of 2023 and 2024, a default of
+   ours had answered three: `rbsat-v760c43649gyes7` at seed 0 in every default run of 2026-12-07 to
+   12-25, in 1,438 to 1,651 s (a search at the limit), `case6.normalised` (also a formula of the 2025
+   track) in many runs, in 576 to 2,281 s (the last with a limit of 5,000 s), and `SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50`
+   with the default of 2026-12-05 (567 s); `6g_6color_366_050_04` only with `--eliminate=0` ("Blind
+   spots").
+3. Run A (unit `item2q`, `queue.sh`; the harness run `log/abtest-item2-fast18-2026-12-28-16-24-45`):
+   eight seeds never used on these formulas (101 to 108), the default (the frozen build
+   `solver/13-j225-tighton-snapshot`, the default of 2026-12-27) and the stock path, 1,800 s, 16,000
+   MiB with one more try at 30,000 MiB, 32 jobs, every answer through the harness's checks. The stock
+   path is the port of kissat with every step of ours off: `--structsym=0 --structparity=0
+   --structcount=0 --structarith=0 --structsort=0 --structdiv=0 --structdd=0 --gauss=0 --card=0
+   --structpoints=0 --freewalk=0 --ctlsplit=0 --structarithunfuse=0 --structkara=0 --factorsize=5
+   --factoreffort=50 --structpair=0 --carddemand=0 --structmatch=0 --structplanes=0 --structenum=0
+   --structenumwide=0 --gausssubsumed=0 --structparts=0 --structexcl=0 --factortwin=0
+   --structpartscut=0 --freewalkswap=0 --carddemandcover=0 --structrelax=0 --structtensor=0
+   --structpartsequiv=0 --freewalkrel=0 --structdouble=0 --structmatchtight=0` (the list of that
+   build; today's adds `--structmatchlift=0 --structcancel=0`). Parts A and B, on by default since
+   2026-12-28, act on none of the 18: in run A the matching pass takes no tight set on any of them
+   (`tight_sets=0`, or the pass ends before that step), and the cancellation pass keeps bounds on two
+   formulas of the 1,850 of 2021 to 2025, neither of them here. So today's default would make the
+   same searches, with the work higher by the cancellation pass's reading.
+4. The runs read per formula with the eight seeds together (`read_runA.py`, `read-runA.txt`;
+   `read_runA_work.py`, `read-runA-work.txt`): answers, pairs at one seed, the work to answer and the
+   work at the limit (W, in G).
+
+**The result: at eight fresh seeds 16 of the 18 are answered, and the stock path answers as many runs
+as the default; two formulas stay unanswered in all 16 runs.**
+
+| formula | year | entrants within 120 s / 1,800 s | default | stock path | work to answer, default / stock (G) | at the limit (G) |
+|---|---|---:|---:|---:|---|---|
+| `ktf_TF-4.tf_4_0.06_52` | 2021 | 1 / 24 | 1 | 0 | 25.3 / - | 64.2 / 62.7 |
+| `ktf_TF-8.tf_4_0.06_109` | 2021 | 2 / 33 | 6 | 6 | 9.8 / 18.2 | 53.3 / 51.3 |
+| `puzzle34_sat` | 2021 | 2 / 20 | 3 | 2 | 28.3 / 17.5 | 60.2 / 59.7 |
+| `sp5-26-19-una-nons-tree-noid` | 2021 | 1 / 7 | 1 | 1 | 29.8 / 21.0 | 56.2 / 56.9 |
+| `spg_420_350` (no model) | 2021 | 7 / 39 | 6 | 8 | 15.1 / 12.9 | 32.3 / - |
+| `sted12a_0x1e1-67` | 2021 | 1 / 7 | 0 | 0 | - / - | 66.8 / 66.8 |
+| `sted3_0x0_n201-239` | 2021 | 2 / 27 | 6 | 8 | 22.1 / 19.4 | 65.0 / - |
+| `sted5_0x0_n90-157` | 2021 | 2 / 30 | 1 | 2 | 34.2 / 41.1 | 69.3 / 68.9 |
+| `sum_of_3_cubes_51_bits_80` | 2021 | 7 / 20 | 7 | 7 | 21.5 / 17.4 | 60.9 / 61.0 |
+| `vlsat2_702_14170` | 2021 | 2 / 28 | 0 | 0 | - / - | 45.0 / 44.0 |
+| `grid-color-12-14-10-cb` | 2022 | 1 / 9 | 2 | 2 | 24.2 / 28.7 | 61.5 / 56.5 |
+| `grid-color-12-14-14-cb` | 2022 | 3 / 25 | 7 | 5 | 16.1 / 29.6 | 64.6 / 60.6 |
+| `grid-color-14-14-2-cb` | 2022 | 2 / 10 | 2 | 7 | 21.4 / 36.1 | 64.8 / 57.8 |
+| `reconf10_145_queen6_2` | 2022 | 1 / 38 | 5 | 4 | 15.6 / 27.4 | 49.1 / 47.7 |
+| `6g_6color_366_050_04` | 2023 | 3 / 8 | 1 | 0 | 19.2 / - | 30.2 / 30.0 |
+| `SC23_Timetable_C_488_E_50_Cl_33_D_6_T_50` | 2023 | 1 / 22 | 4 | 5 | 4.4 / 6.0 | 32.1 / 32.3 |
+| `case6.normalised` | 2024 | 1 / 7 | 7 | 7 | 12.0 / 18.1 | 81.7 / 85.0 |
+| `rbsat-v760c43649gyes7` | 2024 | 1 / 12 | 8 | 7 | 7.2 / 8.3 | - / 72.0 |
+| all 18 (144 runs an arm) | | | 67 | 71 | | |
+
+The default and stock-path columns count the seeds of eight with an answer; the work columns are
+medians over the runs named. The entrants' times are on the competition's machines with its limit
+of 5,000 s.
+
+- *Pairs at one seed*: both answer 50, the default only 17, the stock path only 21, neither 56.
+  Formulas answered at one seed or more: the default 16, the stock path 14.
+- *Checks*: no contradiction; all 138 answers confirmed (124 models checked, 14 refutations with
+  their proofs through the gate), none left unfinished by the checker.
+- *The refutation*, `spg_420_350`: the default at 6 of 8 seeds (619 to 1,244 s, 1.5M to 3.8M
+  conflicts), the stock path at 8 of 8 (359 to 1,663 s, 0.8M to 5.3M). Kissat's own default of 2021
+  (`Kissat_sc2021_default`) took 3,646 s there; the fast entrants are variants of it.
+- *No answer in 16 runs*: `vlsat2_702_14170` (Petri-net concurrency): 28 entrants within 1,800 s,
+  among them kissat's default of 2021 in 271 s; our runs end at 44 to 45 G of work. And
+  `sted12a_0x1e1-67` (Stedman triples): 7 entrants within 1,800 s and 11 within 5,000 s, kissat's
+  default of 2021 not among them.
+- *At most three answers in 16 runs*: `ktf_TF-4` (1), `6g_6color_366_050_04` (1; elimination hides
+  its model, "Blind spots"), `sp5-26` (2), `sted5` (3).
+- *One formula where the stock path is ahead*: `grid-color-14-14-2-cb`, 7 of 8 seeds against 2
+  (stock only 5 seeds, default only none). Three steps of ours act there: the double-counting pass
+  hands 26,744 clauses, the count engine attaches 80 networks and the parity engine 4 rows (the rest
+  of the stage's 29,537 clauses are 2,793 units). On the family's other two formulas the default is
+  ahead or level (7 against 5, 2 against 2), 11 against 14 of 24 runs over the three. One formula of
+  18 with 0 against 5 is inside what luck gives (about 0.06 for one formula); the runs with each of
+  the three steps off are queued (below).
+- *The work*: on every formula the runs cut by the limit had passed 1.6 to 8.7 times the median work
+  of the same arm's runs that answer (30 to 85 G against 4 to 41 G). An answer comes from the path a
+  search takes, not from more work at the same speed.
+
+**What it means.** The 18 were chosen for failing at seed 0, so they look harder than they are: at
+fresh seeds 16 are answered, and on 9 of them in at most three of eight runs. Our solver, like each
+entrant, finds these models in some of its runs; forty entrants with one run each make a few fast
+answers likely, which is what the public results show. With the stock path level (71 against 67
+runs), nothing of ours costs these answers as a rule. For the owner's two hypotheses about the
+unsolved formulas, these bear on the second ("better search"): what decides them at our limit is
+the search's path. The exception to look at is `vlsat2_702_14170`: kissat's default of 2021 answered
+it in 271 s and neither our default nor the port of kissat 4.0.4 does in 16 runs, the kind of
+difference the rule of the blind-spots study sends to kissat's releases first.
+
+**Caveats.**
+- Eight seeds an arm: a formula answered at 1 of 8 seeds has a rate anywhere from about 0 to 0.5.
+- One limit, 1,800 s, on a host running 32 jobs; the entrants' times are on other machines.
+- The default arm is the build of 2026-12-27; parts A and B do not act on these formulas.
+- The 2026 holdout was not read.
+
+**Next** (running since 2026-12-28 20:49 as unit `item2next`: `next.sh`, `make_next.py`,
+`screen.py`, `jobs-next.tsv`, 392 runs of 1,800 s, 8 at a time beside the run of the stock path on
+2021 and 2022 and 32 at a time once that run has ended, every model checked; a file `STOP` in the
+folder stops it between runs):
+1. kissat's releases on `vlsat2_702_14170` and `sted12a_0x1e1-67`: the C kissat 4.0.4 that we port
+   and the releases 1.0.3, sc2021, sc2022-bulky, 3.0.0, 3.1.0, 4.0.0 and sc2024, seeds 101 to 103;
+2. `grid-color-14-14-2-cb` with the double-counting pass, the count engine and the parity engine
+   off, one at a time and together, at the seeds 101 to 108 of run A;
+3. the one-switch screen of 2026-12-07 (26 of kissat's switches, one at a time on the default) on
+   the four formulas with at most two answers in 16 runs (`ktf_TF-4`, `sp5-26`, `sted12a`, `vlsat2`;
+   `6g_6color` was screened on 2026-12-07), seeds 101 to 103, where a switch that answers two or
+   three of three seeds stands out from the default's 0 or 1 of 8.
+
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
 **The question.** Our steps before the search cost time also where they find

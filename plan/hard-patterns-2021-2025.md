@@ -373,6 +373,8 @@ Bead `SAT-playground-d96.128`.
 
 Seventeen of the 18 fast public answers are models. A single timeout gives little information about the probability of finding them. Reuse any matching default runs, then measure eight unused seeds per formula with a fixed work allowance from its original run and an explicit wall limit. **Acceptance** requires a per-formula table of checked answers, timeouts, work to answer, work lost to time limits and paired outcomes against the stock configuration on persistent misses. Keep the lone refutation separate and record the full stock settings used. [`fast.tsv`, `fast=1`]
 
+**Result (2026-12-28).** At seeds 101 to 108 and 1,800 s, the default answers 16 of the 18 formulas at one seed or more: 67 of 144 runs, against the stock path's 71. No run gave a contradiction, and all 138 answers were confirmed. The runs had the 1,800 s wall limit only, without a work allowance. `vlsat2_702_14170` and `sted12a_0x1e1-67` were not answered in any of the 16 runs. The table and the next runs are in the solver README, "Fresh seeds on the 18 formulas that entrants answer fast".
+
 ### 5. Add blocked exclusions to disjoint positive rows
 
 Bead `SAT-playground-d96.129`.

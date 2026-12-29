@@ -1831,8 +1831,18 @@ work is **solver 13** and the RL scheduler on top of it.
   (`rphp_p90_r90`, `_p95_r95`, `_p105_r105`), and the Mycielski colour bound
   (`Mycielski-10-hints-5` to `9`; the default refutes `Mycielski-11-hints-1` to `4` in 886 to
   1,037 s). 18 unsolved formulas had one entrant's answer within 120 s and seven or more within
-  1,800 s (17 are models by GBD's label): fresh seeds come first (bead `d96.128`). Neither year has
-  had a stock-path run (bead `d96.133`). *The first two arguments checked* (2026-12-27; beads
+  1,800 s (17 are models by GBD's label): fresh seeds come first (bead `d96.128`). *Fresh seeds*
+  (2026-12-28; README, "Fresh seeds on the 18 formulas that entrants answer fast";
+  `log/item2-2026-12-28/`): seeds 101 to 108, the default beside the stock path, 1,800 s: **16 of the
+  18 answered at one seed or more, 67 solved runs of 144 against the stock path's 71** (pairs 17
+  against 21), no contradiction, all 138 answers confirmed; the seed-0 failures were mostly the seed.
+  No answer in 16 runs: `vlsat2_702_14170` (kissat's default of 2021 answered it in 271 s) and
+  `sted12a_0x1e1-67`. Running as unit `item2next` (since 2026-12-28 20:49): kissat's releases on
+  those two, the default with each of its acting steps off on `grid-color-14-14-2-cb` (stock 7 of 8,
+  default 2 of 8), and the one-switch screen at three seeds on the four formulas with at most two
+  answers in 16. Rule: **a set picked for failing at one seed is read at fresh seeds before anything
+  is built for it**. The stock path on 2021 and 2022 (bead `d96.133`) runs as unit `item2q`. *The
+  first two arguments checked* (2026-12-27; beads
   `d96.125`, `d96.126`; the owner's "Ok do item 3 as per rec"; solver README, "Two counting
   arguments checked by VeriPB"): refutations written by a script from the input clauses, cutting
   planes only, pass VeriPB and the proof gate on all five formulas (276 and 376 lines on the two
