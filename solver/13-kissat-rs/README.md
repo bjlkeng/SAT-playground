@@ -366,9 +366,14 @@ default since 2026-12-26" below). Since 2026-12-27 the tight sets of the matchin
 (`structmatchtight` 1, the owner's call after its run on the clock: the model of `sgen3-n260-s62321009-sat`
 at 3 of 3 seeds where the default has none, `sgen1-sat-180-100` in seconds for minutes, and where it hands
 nothing the search is the same; "A tight Hall set in the matching pass", "On by default since 2026-12-27"
-below). The stock kissat path is `--structsym=0 --structparity=0
+below). Since 2026-12-28 the units of the tight sets' column clauses (`structmatchlift` 2) and the
+cancellation pass (`structcancel` 1) are on, the owner's call after their run on the clock: the three
+`rphp` formulas of 2022 and `php12e12` and `php14e14` of 2021 refuted at 3 of 3 seeds with no conflict, where
+the default and every solver of those years have no answer, and on every other run both answer the same
+search ("Parts A and B, each alone and together, on the clock", "On by default since 2026-12-28" below).
+The stock kissat path is `--structsym=0 --structparity=0
 --structcount=0 --structarith=0 --structsort=0 --structdiv=0
---structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, since 2026-12-06 `--factoreffort=50` and `--carddemand=0`, since 2026-12-07 `--structmatch=0`, since 2026-12-11 `--structplanes=0 --structenum=0`, since 2026-12-14 `--structenumwide=0 --gausssubsumed=0`, since 2026-12-20 `--structparts=0`, and since 2026-12-23 `--structexcl=0 --factortwin=0 --structpartscut=0 --freewalkswap=0 --carddemandcover=0`, since 2026-12-24 `--structrelax=0 --structtensor=0 --structpartsequiv=0 --freewalkrel=0`, since 2026-12-26 `--structdouble=0`, and since 2026-12-27 `--structmatchtight=0`), which `tools/parity.py` passes unless
+--structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, since 2026-12-06 `--factoreffort=50` and `--carddemand=0`, since 2026-12-07 `--structmatch=0`, since 2026-12-11 `--structplanes=0 --structenum=0`, since 2026-12-14 `--structenumwide=0 --gausssubsumed=0`, since 2026-12-20 `--structparts=0`, and since 2026-12-23 `--structexcl=0 --factortwin=0 --structpartscut=0 --freewalkswap=0 --carddemandcover=0`, since 2026-12-24 `--structrelax=0 --structtensor=0 --structpartsequiv=0 --freewalkrel=0`, since 2026-12-26 `--structdouble=0`, since 2026-12-27 `--structmatchtight=0`, and since 2026-12-28 `--structmatchlift=0 --structcancel=0`), which `tools/parity.py` passes unless
 told `--structure`, and the test helpers' `run` too
 (`tests/common/mod.rs`, `STOCK_PATH`). A promoted configuration is
 exactly the measured one:
@@ -27954,7 +27959,7 @@ found. The first step of either is a census of the five tracks, with no solver c
 Scripts and results: `log/item3-2026-12-27/` (`REPORT.md`, `proof.py`, `experiment.py`, `bound.py`,
 `audit.py`, `results.tsv`, `controls.tsv`; not in the repository).
 
-## Column clauses and their implied units in the tight sets (2026-12-28; bead `SAT-playground-d96.134`, part A; `--structmatchlift`, off by default)
+## Column clauses and their implied units in the tight sets (2026-12-28; bead `SAT-playground-d96.134`, part A; `--structmatchlift`, option 2 on by default since 2026-12-28)
 
 **The question.** The tight-set step of the matching pass (previous sections) uses one half of what a
 tight set says: each row of the set has at most one true literal. The other half, "each column of
@@ -28296,7 +28301,7 @@ Logs: `log/lift-2026-12-27/` (`checks.sh`, `checks.txt`, `measure.sh`, `measure.
 `read.py`, `clock.tsv`, `same/`, `after.sh`, `after.txt`, `after/`, `units.py`, `variant.py`,
 `m2c.sh`, `m2c.txt`, `same2/`; not in the repository).
 
-## Cliques whose members imply one clause: the cancellation pass
+## Cliques whose members imply one clause: the cancellation pass (2026-12-27/28; bead `SAT-playground-d96.134`, part B; `--structcancel`, on by default since 2026-12-28)
 
 Can we refute both 2021 pigeonhole formulas before the first decision?
 In each, several mutually exclusive literals imply the same disjunction.
@@ -28661,6 +28666,90 @@ these five needed a stronger argument than clause learning makes (23.3M to 51.0M
 A flip of either part would be the usual one: the default in `src/options.rs`, `--structmatchlift=0`
 or `--structcancel=0` in every stock option list and in the helper solvers' lists, the tests that
 run the binary's defaults read again, and the wiring check under work limits.
+
+### On by default since 2026-12-28 (bead `SAT-playground-d96.134.2`)
+
+The owner's answers of 2026-12-28 to the three decisions above: "1. Yes default on", "2. Yes default
+on", "3. Default off". So part A is on with option 2, the units alone (`structmatchlift` 2, with its
+limit `structmatchliftticks` 60,000K), part B is on (`structcancel` 1, with its limit
+`structcancelticks` 20,000K), and option 2 of the tight sets stays off (`structmatchtight` stays 1;
+bead `SAT-playground-d96.52.2` is closed with that answer). Option 1 of part A stays an experiment.
+What follows is a check of the wiring, not a new measurement: the measurement is the run above, and
+the new default has to be its arm "both, option 2" (`a2bs3` to `a2bs5`).
+
+What was done, in order:
+
+1. `structmatchlift` 2 and `structcancel` 1 in `src/options.rs`; `the_matching_pass_is_on_by_default`
+   there asserts 2 with the step's limit, and a new test, `the_cancellation_pass_is_on_by_default`,
+   asserts 1 with the pass's limit.
+2. `--structmatchlift=0 --structcancel=0` was added to every stock option list, after
+   `--structmatchtight=0`: `tools/parity.py` (the list and its help text), the test helpers'
+   `STOCK_PATH`, the one test list that means "everything off" without `STOCK_PATH`
+   (`tests/room_steps.rs`), and the eighteen tools at the repository root that hold the list
+   (`log/liftcancelon-2026-12-28/patch_lists.py`; run a second time it changes nothing).
+   `tools/as_baseline.py selftest` names both zeros.
+3. The helper solvers of the control split, the clique-cover step and the arithmetic, divider,
+   sorter, cutting-planes, parts and tensor passes name both 0, next to `structmatchtight`. The stage
+   runs only in the main run, so this changes no run today; it keeps the lists complete. The test
+   mode with assumptions (`--inccnf`) turns the matching pass and the cancellation pass off already.
+4. The passes' own tests. In `tests/structmatch.rs` the helper `solve` now names
+   `--structmatchlift=0` too, so a test of the tight sets still means the tight sets without the
+   step; every test of the step names its option. The test of the option 0
+   (`with_the_option_0_the_run_is_the_run_without_the_step`) now compares, with the shipped
+   defaults, the run with no option to the run given 2, byte for byte, and checks that the run given
+   0 has no field of the step. A new test, `the_units_of_the_column_clauses_are_on_by_default`,
+   checks on `rphp_p14_r14` (with the symmetry pass off, which refutes the file first by itself)
+   that the run with no option is refuted by the step with no conflict and is the run given 2: the
+   pass's line, the answer, the work-clock line and the proof files, the proof through the gate. In
+   `tests/structcancel.rs` the helper `solve` now names `--structcancel=0` on the shipped defaults
+   (it had named nothing, and the test of the option 0 would have compared the pass on with the pass
+   on); a new test, `the_pass_is_on_by_default`, checks on `php12e12` and a renamed copy with half
+   of its variables flipped that the run with no option is refuted by the pass with no conflict and
+   is the run given 1, byte for byte, and that the run given 0 has no line of the pass.
+5. The tests of other steps. The suite ran once more from a work copy, `solver/13-j244-liftlog-work`:
+   the tree with one block that appends a line to the file named by `SAT_STEP_ANSWER_LOG` whenever
+   the step hands a unit or a column clause or refutes, and whenever the cancellation pass refutes,
+   with the solver's command line (`log/liftcancelon-2026-12-28/answers_read.py` reads it by test).
+   360 lines: 169 of the cancellation pass, all in its own tests; 164 of the step in its own tests and
+   27 in seven tests of other steps. In six of the seven both runs compared have the step on, or the
+   answer goes through the gate. In the seventh, the pairing pass's `a_decline_is_the_same_search`,
+   the step refuted inside the stage, in both runs compared, the toy for which the test gives
+   `--structexcl=0` "so that the solver behind the stage is what is compared": the test passed and no
+   longer compared that search. It now gives `--structmatchlift=0` there too; run again, it passes and
+   the log has no line for it. The second review round asked for `--structcancel=0` beside it, on
+   the ground that the cancellation pass refutes the direct toy after the pairing pass reports a
+   conflict at the root. Run by hand, that is not what happens: on the direct toy the parity pass
+   refutes first and both passes print `skipped where=refuted-before` (the test's own branch for
+   that), and on the counter toy the pairing pass reports the conflict and the cancellation pass
+   keeps no bound (`status=none kept=0`). The test gives `--structcancel=0` there anyway, so that it
+   keeps its meaning if the parity pass ever stops refuting the direct toy first.
+6. The suite: 977 tests passed, none failed, 3 ignored, every test a process of its own
+   (`log/fiveon-2026-12-22/suite_each.py`), in the tree and in the work copy; the pairing pass's test
+   file again after its change, 13 passed; the smoke test 9 of 9; the same binary before and after.
+7. The wiring check (`log/liftcancelon-2026-12-28/check.sh`; the old build is the build of the run
+   above, `solver/13-j242-cancelint-snapshot`, `36558bc1`, the new one
+   `solver/13-j243-liftcancelon-snapshot`, `7dcf491c`; `tools/as_baseline.py` on the 100 medium
+   formulas of 2025 under 2G of work, every exact field: answer, work-clock line, counters, model,
+   the sizes and hashes of the three proof files):
+
+   | comparison | formulas | identical |
+   |---|---|---|
+   | old given `--structmatchlift=2 --structcancel=1` against new with no option | 100 | 100 |
+   | new given `--structmatchlift=0 --structcancel=0` against old with no option | 100 | 100 |
+   | new against old on the stock path | 9 | 9 |
+
+8. The new build with no option on the 35 formulas of the run above, through the harness at seeds 3
+   to 5 and 1,800 s (`check.sh` step 1, `repro.py`): all 105 rows of the arm "both, option 2"
+   (`a2bs3` to `a2bs5`) reproduced, with the same answer, conflict, decision and propagation counts
+   and work, the same lines of the matching and cancellation passes and of the work clock, and both
+   checks ok.
+
+A first build of the flip had the comment of `structmatchlift` changed and its value in the option
+table still 0. A run of that build on `rphp_p14_r14` with no option printed no field of the step, and
+`--help` showed the default 0; it was replaced before any check ran. **After a flip, look at the
+default in the binary's `--help` and at one target run with no option before freezing the build.**
+
+The tracks of 2021 to 2025 and the 2026 holdout were not run with the new default.
 
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 

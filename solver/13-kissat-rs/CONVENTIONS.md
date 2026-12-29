@@ -808,8 +808,8 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
 - **The column clauses of the tight sets and their units (`src/structmatch.rs`,
   `Lift` to `write_conflict`, with `hand_own` and the branches for the step in
   `rounds`, `tight_set` and `hand`; option `structmatchlift`, 0 off, 1 the
-  column clauses and the units, 2 the units alone, off by default;
-  `structmatchliftticks` 60,000K; bead `SAT-playground-d96.134`; README,
+  column clauses and the units, 2 the units alone, 2 by default since
+  2026-12-28, the owner's call, bead `d96.134.2`; `structmatchliftticks` 60,000K; bead `SAT-playground-d96.134`; README,
   "Column clauses and their implied units in the tight sets").** For a tight
   set T, S_c is the set of literals of column c of M(T) that lie in rows of T.
   (1) *Where it runs*: inside the tight sets (`structmatchtight` 1 or 2), on
@@ -889,7 +889,10 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   the census `log/census-2026-12-27/census.tsv` on which the default's tight
   sets take a set, 64 of the 1,850 of 2021 to 2025, and a sample of those on
   which only option 2 of the tight sets takes one, with that option as the
-  base as well).
+  base as well). Since it is on by default (option 2, 2026-12-28),
+  `--structmatchlift=0` is in every stock option list and in the helper
+  solvers' lists, and the pass's tests give the option by name (their helper
+  `solve` names `--structmatchlift=0`, and a test of the step names 1 or 2).
 - **The matching with implied "not both" clauses (`src/structexcl.rs`, the
   probing; `src/structmatch.rs` `excl_work`, the rest; option `structexcl`,
   on by default since 2026-12-23, with its own limit `structexclticks`; bead
@@ -955,7 +958,8 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   formulas (`log/implied-2026-12-21/census.py`), and the same search where
   the step refutes nothing on a frozen build.
 - **Cancellation of sums over cliques** (`src/structcancel.rs`,
-  `structcancel`, off by default, bead `SAT-playground-d96.134`). It runs
+  `structcancel`, on by default since 2026-12-28, the owner's call, bead
+  `SAT-playground-d96.134`, the flip `d96.134.2`). It runs
   after the implied exclusions, on input clauses alone. It can hand the
   empty clause. On a decline it adds only its own ticks to the work clock.
   Keep these rules when changing it.
@@ -1005,7 +1009,11 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
      `cargo test --bin sat-solver structcancel` and
      `cargo test --test structcancel` with debug assertions and again
      in release. Check both the proof gate and the search with the
-     option off. If it becomes a default, update every stock option list.
+     option off. Since it is on by default (2026-12-28), `--structcancel=0`
+     is in every stock option list and in the helper solvers' lists, and
+     the pass's tests give the 0 by name (their helper `solve` names
+     `--structcancel=0` on the shipped defaults, and a test of the pass
+     names 1).
 - **The relaxed-rows pass (`src/structrelax.rs`; `structrelax`, `structrelaxticks`,
   `structrelaxtight`; off by default; beads `SAT-playground-d96.76`, `d96.77`;
   README, "Rows of relaxed constraints under a budget").**

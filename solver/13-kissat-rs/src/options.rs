@@ -570,7 +570,18 @@ kissat_options! {
     // Not in kissat. An at-most-one constraint whose members all imply
     // the same clause gives an upper bound on their sum. Try to refute
     // the input by adding such bounds (src/structcancel.rs, d96.134).
-    (structcancel, 0, 0, 1, "structure pass: cancellation of sums over cliques"),
+    // 1 by default since 2026-12-28, the owner's call (bead
+    // SAT-playground-d96.134.2, "Yes default on") after the run on the
+    // clock (seeds 3 to 5, 1,800 s, the 35 formulas where the
+    // cancellation or the column clauses of the tight sets act):
+    // php12e12 and php14e14 refuted at 3 of 3 seeds with no conflict (the
+    // default none), and on every other run that both answer the
+    // default's search with the work higher by the pass's own (34,696
+    // ticks in the middle where it finds nothing, 1,153,695 at the most;
+    // to 2,000 conflicts on 782 formulas of 2021 to 2025, 0.29% of those
+    // short runs' work, at its limit on 31). Every stock option list gives
+    // --structcancel=0, and so does every helper solver's list
+    (structcancel, 1, 0, 1, "structure pass: cancellation of sums over cliques"),
     (structcancelticks, 20_000, 0, i32::MAX, "structure pass: cancellation work limit (K)"),
     (structclauses, 10_000_000, 0, i32::MAX, "structure pass clause limit"),
     (structcount, 1, 0, 1, "structure pass: pigeonhole counting"),
@@ -716,14 +727,22 @@ kissat_options! {
     // there that leaves a row out refutes the formula, every shortened
     // clause it uses derived first in the VeriPB proof. structmatchlift 1
     // hands the column clauses and the units, 2 the units alone; it acts
-    // only on the tight sets of structmatchtight 1 or 2. Off by default:
-    // measured first, the owner's call. structmatchliftticks is the step's
+    // only on the tight sets of structmatchtight 1 or 2. 2 by default since
+    // 2026-12-28, the owner's call (bead SAT-playground-d96.134.2, "Yes
+    // default on") after the run on the clock (seeds 3 to 5, 1,800 s, the
+    // 35 formulas where the cancellation or this step acts): rphp_p90_r90,
+    // _p95_r95 and _p105_r105 refuted at 3 of 3 seeds with no conflict (the
+    // default none), and on every other run that both answer the default's
+    // search with the work higher by the step's own. 1 stays an experiment
+    // (its column clauses move the search on four formulas solved either
+    // way). Every stock option list gives --structmatchlift=0, and so does
+    // every helper solver's list. structmatchliftticks is the step's
     // own work limit: every piece of it on a tight set, and from the first
     // read of the shortened formula on all of the tight sets' work, counted
     // from where its first piece begins (60,000K: on rphp_p105_r105, the
     // largest target, the step takes 17.6M ticks, and the tight sets' own
     // 20,000K would not leave room for it beside their 15.3M)
-    (structmatchlift, 0, 0, 2, "structure pass: matching, tight sets: column clauses and their units (0 off, 1 hand both, 2 the units alone)"),
+    (structmatchlift, 2, 0, 2, "structure pass: matching, tight sets: column clauses and their units (0 off, 1 hand both, 2 the units alone)"),
     (structmatchliftticks, 60_000, 0, i32::MAX, "structure pass: matching, tight sets: work limit of the column clauses and their units (K)"),
     (structmatchticks, 20_000, 0, i32::MAX, "structure pass: matching work limit (K)"),
     // a tight Hall set in the matching pass (bead SAT-playground-d96.52,
@@ -1627,8 +1646,21 @@ mod tests {
         // d96.52.1); the rounds and the limit are the ones that were measured.
         // Every stock option list gives --structmatchtight=0
         assert_eq!((options.structmatchtight, options.structmatchtightrounds, options.structmatchtightticks), (1, 4, 20_000));
-        // their column clauses and units (2026-12-28, bead d96.134): off
-        assert_eq!(options.structmatchlift, 0);
+        // their column clauses and units (2026-12-28, bead d96.134): the
+        // units alone since 2026-12-28, the owner's call (bead d96.134.2),
+        // with the limit that was measured. Every stock option list gives
+        // --structmatchlift=0
+        assert_eq!((options.structmatchlift, options.structmatchliftticks), (2, 60_000));
+    }
+
+    #[test]
+    fn the_cancellation_pass_is_on_by_default() {
+        // 2026-12-28, the owner's call (bead SAT-playground-d96.134.2); the
+        // limit is the one that was measured. Every stock option list gives
+        // --structcancel=0: with the other passes off the stage would run
+        // for this pass alone
+        let options = Options::default();
+        assert_eq!((options.structcancel, options.structcancelticks), (1, 20_000));
     }
 
     #[test]

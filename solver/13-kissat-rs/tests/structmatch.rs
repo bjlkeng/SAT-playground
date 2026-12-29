@@ -184,15 +184,19 @@ struct Limits<'a> {
 /// the runs that are meant to be without the pass. So is `--structmatchtight=0`:
 /// the tight sets are on by default since 2026-12-27 (option 1), and a test that
 /// turns the pass on with `--structmatch=1` alone tests the pass without them, as
-/// it did before; the tests of the tight sets give the option by name. The later
-/// option wins. `the_pass_is_on_by_default` and `the_tight_sets_are_on_by_default`
+/// it did before; the tests of the tight sets give the option by name. So is
+/// `--structmatchlift=0`: the units of the tight sets' column clauses are on by
+/// default since 2026-12-28 (option 2), and a test that turns the tight sets on
+/// tests them without the step, as it did before; the tests of the step give
+/// it by name. The later option wins. `the_pass_is_on_by_default`,
+/// `the_tight_sets_are_on_by_default` and `the_units_of_the_column_clauses_are_on_by_default`
 /// run the binary with no option.
 fn solve(cnf: &Path, options: &[&str], stock: bool, limits: Limits) -> Outcome {
     let mut cmd = Command::new(solver_bin());
     if stock {
         cmd.args(common::STOCK_PATH);
     } else {
-        cmd.args(["--structmatch=0", "--structexcl=0", "--structmatchtight=0"]);
+        cmd.args(["--structmatch=0", "--structexcl=0", "--structmatchtight=0", "--structmatchlift=0"]);
     }
     cmd.args(options).arg(cnf);
     if let Some(proof) = limits.proof {
@@ -1671,6 +1675,32 @@ fn renamed_copies_of_the_pigeons_are_refuted_the_same_way() {
     }
 }
 
+#[test]
+fn the_units_of_the_column_clauses_are_on_by_default() {
+    // (since 2026-12-28, the owner's call after the run on the clock; bead
+    // SAT-playground-d96.134.2)  With no option of the step (option 2, the
+    // units alone) rphp_p14_r14 is refuted in the stage with no conflict once
+    // the symmetry pass is off (it comes first and refutes these files by
+    // itself), the run is the run given --structmatchlift=2, byte for byte
+    // (the answer, the pass's line, the work clock and the proof files), and
+    // the gate accepts the proof; given --structmatchlift=0 the run has no
+    // field of the step
+    let fx = Fixture::new("match-lift-default");
+    let cnf = fixture("rphp_p14_r14.cnf");
+    let (plain, given, zero) = (fx.path("plain.drat"), fx.path("given.drat"), fx.path("zero.drat"));
+    let a = shipped(&cnf, &plain, &["--structsym=0"]);
+    assert_lifted(&a, &cnf, &plain, 14, "2", "rphp_p14_r14, no option");
+    let b = shipped(&cnf, &given, &["--structmatchlift=2", "--structsym=0"]);
+    assert_eq!((essentials(&a), a.code), (essentials(&b), b.code), "rphp_p14_r14, no option");
+    for tail in ["", ".pbp", ".derived.cnf"] {
+        let file = |p: &Path| fs::read(format!("{}{}", p.display(), tail)).ok();
+        assert!(!tail.is_empty() || file(&plain).is_some(), "rphp_p14_r14, no option: no proof file");
+        assert_eq!(file(&plain), file(&given), "rphp_p14_r14, no option: proof file {:?}", tail);
+    }
+    let c = shipped(&cnf, &zero, &["--structmatchlift=0", "--structsym=0", "--conflicts=0"]);
+    assert!(!lift_said(&c), "rphp_p14_r14, given 0: {:?}", c.line());
+}
+
 /// The toy of the solver README's "Two counting arguments checked by
 /// VeriPB" (`log/item3-2026-12-27/activate-toy/input.cnf`): x1A = 1,
 /// x1B = 2, x2A = 3, x2B = 4, gA = 5, gB = 6, yA = 7, yB = 8.
@@ -1835,9 +1865,12 @@ fn where_a_model_exists_the_units_hold_and_the_model_survives() {
 
 #[test]
 fn with_the_option_0_the_run_is_the_run_without_the_step() {
-    // the default is 0: the run with no option of the step, with 0 and its
-    // limit given, and the run of the build before (no field of the step)
-    // are the same, byte for byte, with and without the tight sets' modes
+    // the run with the step's 0 (the test helper's, and the stock list's) and
+    // the run given 0 and its limit as well are the same, byte for byte, with
+    // and without the tight sets' modes, and have no field of the step; with
+    // the shipped defaults the run with no option is the run given 2 (the
+    // default since 2026-12-28, bead d96.134.2), byte for byte, and given 0
+    // the run has no field of the step
     let fx = Fixture::new("match-lift-off");
     let mut cases: Vec<(String, usize, Vec<Vec<i64>>)> = Vec::new();
     let (v, c) = relativized(4, 3);
@@ -1873,13 +1906,14 @@ fn with_the_option_0_the_run_is_the_run_without_the_step() {
         }
         let (a, b) = (fx.path("a.drat"), fx.path("b.drat"));
         let none = shipped(&cnf, &a, &[]);
-        let zero = shipped(&cnf, &b, &["--structmatchlift=0"]);
-        assert_eq!((essentials(&none), none.code), (essentials(&zero), zero.code), "{}, no option", what);
-        assert!(!lift_said(&none), "{}, no option: {:?}", what, none.line());
+        let given = shipped(&cnf, &b, &["--structmatchlift=2"]);
+        assert_eq!((essentials(&none), none.code), (essentials(&given), given.code), "{}, no option", what);
         for tail in ["", ".pbp", ".derived.cnf"] {
             let file = |p: &Path| fs::read(format!("{}{}", p.display(), tail)).ok();
             assert_eq!(file(&a), file(&b), "{}, no option: proof file {:?}", what, tail);
         }
+        let zero = shipped(&cnf, &b, &["--structmatchlift=0"]);
+        assert!(!lift_said(&zero), "{}, given 0: {:?}", what, zero.line());
     }
 }
 

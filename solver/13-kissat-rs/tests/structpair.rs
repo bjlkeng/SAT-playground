@@ -589,9 +589,14 @@ fn a_decline_is_the_same_search() {
                 let here = format!("{} ({}, {})", what, if stock { "the pass alone" } else { "the shipped defaults" }, if proof.is_some() { "with a proof file" } else { "no proof file" });
                 let limits = proof.as_deref().map_or(Limits::default(), with_proof);
                 // (`structexcl`, on by default since 2026-12-23, probes literals
-                // too and refutes three points in the stage: off for them, so
-                // that the solver behind the stage is what is compared)
-                let extra: &[&str] = if !stock && *status == "root-conflict" { &["--structexcl=0"] } else { &[] };
+                // too and refutes three points in the stage, and so do the units
+                // of the tight sets' column clauses, `structmatchlift`, on by
+                // default since 2026-12-28: off for them, and the cancellation
+                // pass, on by default since the same day, with them, so that
+                // the solver behind the stage is what is compared; on the direct
+                // toy the parity pass refutes first and the pass is skipped,
+                // below)
+                let extra: &[&str] = if !stock && *status == "root-conflict" { &["--structexcl=0", "--structmatchlift=0", "--structcancel=0"] } else { &[] };
                 let on = solve(&cnf, &[extra, &["--structpair=1"]].concat(), stock, limits);
                 let off = solve(&cnf, extra, stock, limits);
                 assert!(off.line().is_none(), "{}", here);

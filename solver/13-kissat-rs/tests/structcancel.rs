@@ -107,10 +107,20 @@ struct Limits<'a> {
     proof: Option<&'a str>,
 }
 
+/// Run the solver. `stock`: the structure passes and engines of the shipped
+/// defaults off (the pass alone in the stage, once a test turns it on).
+///
+/// The pass is off unless `options` turn it on: the stock list names it, and
+/// a run with the shipped defaults is given `--structcancel=0` here (the pass
+/// is on by default since 2026-12-28, and these tests compare a run with the
+/// pass to the same run without it). The later option wins.
+/// `the_pass_is_on_by_default` runs the binary with no option.
 fn solve(cnf: &Path, options: &[&str], stock: bool, limits: Limits) -> Outcome {
     let mut cmd = Command::new(solver_bin());
     if stock {
         cmd.args(common::STOCK_PATH);
+    } else {
+        cmd.arg(OFF);
     }
     cmd.args(options).arg(cnf);
     if let Some(proof) = limits.proof {
@@ -416,6 +426,54 @@ fn every_thousand_tick_limit_and_the_last_fraction_of_a_tick() {
             ),
             ticks,
         );
+    }
+}
+
+/// Run the binary with nothing but `options`, the formula and a proof file.
+fn bare(cnf: &Path, proof: &Path, options: &[&str]) -> Outcome {
+    let mut cmd = Command::new(solver_bin());
+    for key in common::SOLVER_ENV_VARS {
+        cmd.env_remove(key);
+    }
+    let out = cmd.args(options).arg(cnf).arg(proof).output().expect("run sat-solver");
+    Outcome {
+        stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
+        stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+        code: out.status.code().unwrap_or(-1),
+    }
+}
+
+#[test]
+fn the_pass_is_on_by_default() {
+    // (since 2026-12-28, the owner's call after the run on the clock; bead
+    // SAT-playground-d96.134.2)  With no option at all the pass runs:
+    // php12e12, as written and in a renamed copy with half of its variables
+    // flipped, is refuted by it with no conflict, and the run is the run
+    // given --structcancel=1, byte for byte (the answer, the pass's line, the
+    // work clock and the proof files), and the gate accepts the proof; given
+    // --structcancel=0 the run has no line of the pass
+    let fx = Fixture::new("cancel-default");
+    let cnf = fx.path("default.cnf");
+    let (plain, given, zero) = (fx.path("plain.drat"), fx.path("given.drat"), fx.path("zero.drat"));
+    let (n, cs) = example(12);
+    for seed in [0u64, 2] {
+        let what = format!("php12e12, copy {}, no option", seed);
+        let copy = if seed == 0 { cs.clone() } else { shuffled(n, &cs, seed, true) };
+        write_cnf(&cnf, n, &copy);
+        let a = bare(&cnf, &plain, &[]);
+        refuted(&a, &cnf, &plain);
+        assert_eq!(a.number("kept"), 12, "{}: {:?}", what, a.line());
+        let b = bare(&cnf, &given, &[ON]);
+        assert_eq!(a.line(), b.line(), "{}", what);
+        assert_eq!((a.answer(), a.code), (b.answer(), b.code), "{}", what);
+        assert_eq!(a.workclock(), b.workclock(), "{}", what);
+        for tail in ["", ".pbp", ".derived.cnf"] {
+            let file = |p: &Path| fs::read(format!("{}{}", p.display(), tail)).ok();
+            assert!(!tail.is_empty() || file(&plain).is_some(), "{}: no proof file", what);
+            assert_eq!(file(&plain), file(&given), "{}: proof file {:?}", what, tail);
+        }
+        let c = bare(&cnf, &zero, &[OFF, "--conflicts=0"]);
+        assert_eq!(c.line(), None, "{}, given 0", what);
     }
 }
 

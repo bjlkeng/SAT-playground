@@ -92,7 +92,7 @@ work is **solver 13** and the RL scheduler on top of it.
   (`structsym` and `structparity` are on by default since 2026-10-10,
   `structcount` since 2026-10-13, `gauss` since 2026-10-18, `structarith`
   since 2026-10-20, `structsort` since 2026-10-27, `structdiv` since
-  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11, wide gates `structenumwide` and subsumed XOR clauses `gausssubsumed` since 2026-12-14, the parts pass `structparts` since 2026-12-20, the five steps of 2026-12-21, `structexcl`, `factortwin`, `structpartscut`, `freewalkswap` and `carddemandcover`, since 2026-12-23, the four steps of 2026-12-24, `structrelax`, `structtensor`, `structpartsequiv` (with the split bound's limit `structpartscutticks` at 60,000,000K) and `freewalkrel` (with a budget of its own, `freewalkrelticks`), since 2026-12-24, the double-counting pass `structdouble` since 2026-12-26, the tight sets of the matching pass `structmatchtight` (option 1) since 2026-12-27; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
+  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11, wide gates `structenumwide` and subsumed XOR clauses `gausssubsumed` since 2026-12-14, the parts pass `structparts` since 2026-12-20, the five steps of 2026-12-21, `structexcl`, `factortwin`, `structpartscut`, `freewalkswap` and `carddemandcover`, since 2026-12-23, the four steps of 2026-12-24, `structrelax`, `structtensor`, `structpartsequiv` (with the split bound's limit `structpartscutticks` at 60,000,000K) and `freewalkrel` (with a budget of its own, `freewalkrelticks`), since 2026-12-24, the double-counting pass `structdouble` since 2026-12-26, the tight sets of the matching pass `structmatchtight` (option 1) since 2026-12-27, the units of their column clauses `structmatchlift` (option 2) and the cancellation pass `structcancel` since 2026-12-28; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
   engine"), as do the test helpers. **One kissat option has a default
   that is not kissat's: since 2026-12-06 `factoreffort` is 0 (kissat: 50),
   so variable addition runs in its first round only, on clauses of kissat's
@@ -106,8 +106,8 @@ work is **solver 13** and the RL scheduler on top of it.
   `--structparts=0` since 2026-12-20, `--structexcl=0 --factortwin=0
   --structpartscut=0 --freewalkswap=0 --carddemandcover=0` since
   2026-12-23, `--structrelax=0 --structtensor=0 --structpartsequiv=0
-  --freewalkrel=0` since 2026-12-24, `--structdouble=0` since 2026-12-26, and `--structmatchtight=0`
-  since 2026-12-27). Keep
+  --freewalkrel=0` since 2026-12-24, `--structdouble=0` since 2026-12-26, `--structmatchtight=0`
+  since 2026-12-27, and `--structmatchlift=0 --structcancel=0` since 2026-12-28). Keep
   those options in every stock list, including tests that turn one parent
   option back on. Search the tools for `--factorsize=5`.
 - **Netlist recovery (epic `SAT-playground-skz`, 2026-10-19)** — the next
@@ -1797,7 +1797,7 @@ work is **solver 13** and the RL scheduler on top of it.
   against the default's 991 of 1,197; the 10 formulas that changed sides, at the fresh seeds 6 to 10, 30
   against 27 of 50 (20 against 14 at the seeds that picked them); all 1,247 runs 1,015 against 1,018,
   wall PAR-2 1.005, tick PAR-2 0.997, no contradiction, no failed check, the same conflict count on 822 of
-  the 1,001 runs both answer. **Level: option 2 stays off** until the owner decides (recommended). On the
+  the 1,001 runs both answer. **Level: option 2 stays off, the owner's call of 2026-12-28 ("3. Default off"; bead `d96.52.2` closed).** On the
   three 2022 formulas where option 1 hands clauses (the relativized pigeonhole formulas) option 0 and the
   default give no answer at any seed. Rules: **when another agent has files staged in the
   main checkout, do not cherry-pick or merge there: integrate in a worktree of your own and copy the
@@ -1843,7 +1843,8 @@ work is **solver 13** and the RL scheduler on top of it.
   formulas the proof uses none of the pairs the tight-set step hands. The Mycielski bound is not
   checked.
 - **Column clauses and their units in the tight sets (bead `SAT-playground-d96.134`, part A,
-  2026-12-27/28; option `structmatchlift`, in `src/structmatch.rs`, off by default)** — the owner's
+  2026-12-27/28; option `structmatchlift`, in `src/structmatch.rs`, option 2 on by default since 2026-12-28, the
+  owner's call)** — the owner's
   "Do census. Then build both. Measure each separately on tight set, and then together on tight
   set." (solver README, "Column clauses and their implied units in the tight sets"; CONVENTIONS has
   its rules, binding). For a tight set T of the matching pass and a column c of its columns, the
@@ -1871,8 +1872,8 @@ work is **solver 13** and the RL scheduler on top of it.
   formula otherwise than the pass reads it (units propagated, clauses dropped) misstates the pass's
   reach: read the formula as the pass does**. Its run beside part B is in part B's bullet.
 - **The cancellation pass: sums over cliques whose members imply one clause (bead
-  `SAT-playground-d96.134`, part B, 2026-12-27/28; option `structcancel`, `src/structcancel.rs`, off by
-  default)** — the second shape of the same request (solver README, "Cliques whose members imply one
+  `SAT-playground-d96.134`, part B, 2026-12-27/28; option `structcancel`, `src/structcancel.rs`, on by
+  default since 2026-12-28, the owner's call)** — the second shape of the same request (solver README, "Cliques whose members imply one
   clause: the cancellation pass"; CONVENTIONS, "Cancellation of sums over cliques", binding). A clique G
   of literals that exclude each other pairwise, each member g of which implies the same clause R (a
   clause (¬g ∨ R)), gives the bound "at most as many members of G are true as literals of R" (ΣG ≤ ΣR).
@@ -1913,8 +1914,19 @@ work is **solver 13** and the RL scheduler on top of it.
   the search on the four (`sgen1` sooner at 3 of 3 seeds, `sgen3` at 2 of 3). The parts do not
   overlap: part B's targets have no tight set, and part B finds nothing on part A's. Rule: **to check
   that a step adds only its own work, compare the whole pass's work line of the two arms, not the
-  step's own counter**, which can include work the other arm does under another name. Recommended to
-  the owner: `structmatchlift` 2 and `structcancel` 1 on by default; the owner's call.
+  step's own counter**, which can include work the other arm does under another name. **The owner's
+  answers of 2026-12-28: "1. Yes default on", "2. Yes default on", "3. Default off"** (option 2 of the
+  tight sets stays off). *The flip* (bead `d96.134.2`; README, "On by default since 2026-12-28"):
+  `structmatchlift` 2 and `structcancel` 1 in `src/options.rs`; `--structmatchlift=0
+  --structcancel=0` in every stock option list and in the helper solvers' lists. Under work limits,
+  every exact field: the A/B run's build given both options against the new build with no option,
+  100 of the 100 medium formulas identical; the new build given both zeros against the build before,
+  100 of 100; the stock path 9 of 9; and the new build with no option reproduces all 105 rows of the
+  A/B run's arm "both, option 2" (answer, conflicts, decisions, propagations, work, the passes' lines,
+  both checks). A check of the wiring, not a new measurement; no track and not the 2026 holdout was
+  run with it. Rule: **after a flip, read the default off the binary's `--help` and run one target
+  with no option before freezing the build** (the first build of this flip had the comment changed
+  and the value still 0).
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode
