@@ -1879,8 +1879,8 @@ work is **solver 13** and the RL scheduler on top of it.
   and 21 controls with a damaged premise are rejected. The solver makes neither argument; whether
   to build them (in the matching framework: hand one clause per column of a tight set and the
   guard units it implies, then match again) is the owner's call (bead `d96.134`). On the rphp
-  formulas the proof uses none of the pairs the tight-set step hands. The Mycielski bound is not
-  checked.
+  formulas the proof uses none of the pairs the tight-set step hands. The Mycielski bound is
+  checked too (2026-12-29, below).
   *The intersection of two cardinality constraints* (2026-12-29; bead `d96.132`; the owner's "Do
   127, 132, and 134.1 ... in parallel"; solver README, "The intersection of two cardinality
   constraints, on eight team-formation formulas"; measured offline, no solver code): on the eight
@@ -1897,6 +1897,22 @@ work is **solver 13** and the RL scheduler on top of it.
   measuring a bound that combines two constraints, write its slack in terms of the single slacks:
   the difference names the structure the bound needs, and a count of that structure screens a
   formula in seconds**.
+  *The Mycielski colour bound as a checked proof* (2026-12-29; bead `d96.127`; solver README, the
+  section of that name; scripts, no solver code): for all nine `Mycielski` formulas of 2021 a
+  script writes, from the input file alone and with no search, a VeriPB proof that M_10 needs 10
+  colours and M_11 needs 11 (swap colours so that the apex has the last one, give every original
+  of that colour its copy's colour, and go down one layer; 217,367 and about 700,600 lines), and
+  VeriPB and the proof gate accept all nine (the gate in 14 to 18 s and 92 to 93 s). The five M_10
+  formulas get no answer from the default at 1,800 s, nor from any of the 46 entrants of 2021 by
+  5,000 s. The structure is read right from 45 of 45 renamed copies (colours permuted at every
+  vertex), 40 of 40 control copies are declined, and the hint clauses are not used. Its general
+  form (a vertex, and a partner for every vertex not adjacent to it) reaches no other colouring
+  file of 2021 to 2025. Not built: the owner's call, a refutation pass for lower bounds on the
+  chromatic number beside the clique bound the matching pass makes. Rule: **a refutation may
+  delete input clauses that break a symmetry it uses, before its first swap: VeriPB then reports a
+  "weaker guarantee", which concerns models only, and the gate accepts; VeriPB checks a deletion
+  against the core set alone, so derived clauses that imply it have to be moved there with a
+  `core` line first**.
 - **Column clauses and their units in the tight sets (bead `SAT-playground-d96.134`, part A,
   2026-12-27/28; option `structmatchlift`, in `src/structmatch.rs`, option 2 on by default since 2026-12-28, the
   owner's call)** — the owner's

@@ -27947,7 +27947,8 @@ step does not hand.
 - The census of 2026-12-26 that found the two shapes read only the hard and unsolved formulas of
   2021 to 2025; how often each shape occurs elsewhere is not known.
 - The cancellation was found on two formulas of one family, the activation on three of another.
-- The five Mycielski formulas of the same report (a colour bound) are not checked.
+- The five Mycielski formulas of the same report (a colour bound) were checked on 2026-12-29:
+  section "The Mycielski colour bound as a checked proof".
 
 **The decision for the owner** (bead `SAT-playground-d96.134`): build them into the solver? The
 activation would extend the tight-set step: for a tight set, also hand one clause per place and the
@@ -29480,6 +29481,212 @@ Files: `log/intersect-2026-12-29/` (`REPORT.md`; `tables.py` and its output `tab
 `record.log`, the same-search check; `probe.log`; `recheck.log`; `proofs/` and `controls/` with
 their `check.txt`). The private build is `build/`, the observer `intersect_trace.rs`, and the
 evaluator `bound2.rs`.
+
+## The Mycielski colour bound as a checked proof (2026-12-29; bead `SAT-playground-d96.127`; scripts, no solver code)
+
+**The question.** Nine formulas of the 2021 main track say that an iterated Mycielski graph can be
+coloured with fewer colours than it needs: `Mycielski-10-hints-5` to `-9` (767 vertices, 9
+colours) and `Mycielski-11-hints-1` to `-4` (1,535 vertices, 10 colours). The hard-patterns report
+(`plan/hard-patterns-2021-2025.md`, item 3) named a graph-theory argument that refutes all nine
+with no search. Two questions: can that argument be written as a proof that our checkers accept,
+and can the structure it needs be read from the clauses alone, after a renaming? At seed 0 and
+1,800 s the default gives no answer on the five M_10 formulas, and none of the 46 entrants of 2021
+answered them within 5,000 s. It refutes the four M_11 formulas in 886 to 1,037 s, where 43 of the
+46 entrants answer them, the fastest in 246 to 306 s. The owner asked on 2026-12-29 for this
+together with d96.132 and d96.134.1, each with its own runs and report. A delegated agent did the
+work, and I checked its key numbers.
+
+Terms used below:
+- The **chromatic number** of a graph is the fewest colours that give every two adjacent vertices
+  different colours.
+- The **Mycielski graph** M(G) of a graph G has G's vertices (the **originals**), a **copy** u′ of
+  every original u, adjacent to the neighbours of u in G, and an **apex** z, adjacent to every
+  copy. M_2 is one edge and M_{k+1} = M(M_k). M_k needs k colours, so "M_k with k − 1 colours" has
+  no model.
+- The files are direct colouring encodings. A variable x(v,c) says that vertex v has colour c. Each
+  vertex has an at-least-one clause over its colours and an at-most-one constraint written as
+  pairs (¬x(v,c) ∨ ¬x(v,d)). Each edge u-w has one clause (¬x(u,c) ∨ ¬x(w,c)) per colour. Every
+  file also holds **hint clauses**, the steps of the proof of Yolcu, Wu and Heule ("Mycielski graphs
+  and PR proofs", SAT 2020), which the generator writes into the formula.
+- **VeriPB** (version 3.0.2) is the pseudo-Boolean proof checker that the proof gate
+  (`tools/proof_gate.py`) runs. The proofs use three of its rules:
+  - **RUP**: a clause may be added when unit propagation from its negation gives a conflict.
+  - **Redundance with a witness** (`red`): a clause C may be added when a substitution of literals
+    (the witness) maps every constraint held, and C itself, onto constraints that follow once C is
+    false. Any model can then be turned into one that also satisfies C. A witness that swaps two
+    colours at every vertex is a symmetry step. A witness that sets a new variable defines that
+    variable.
+  - **Deletion** of constraints.
+
+**The argument.** Take a colouring of M(G) with k colours, and swap two colour names so that the
+apex has colour k. No copy then has colour k, since every copy is adjacent to the apex. Give every
+original of colour k the colour of its copy, and leave every other original as it is. This colours
+G with k − 1 colours. Suppose an edge u-w of G ended with two equal colours. In each of the four
+cases (both kept, u recoloured, w recoloured, both recoloured) an edge of M(G) would have two equal
+colours: u-w, u′-w, u-w′, or u-w again (both had colour k). Repeated down to one edge with one
+colour, this is a contradiction.
+
+**A toy: C5 with 2 colours** (`toy/c5.cnf`, 20 clauses; the proof has 24 lines). C5 = M(K2) has
+vertices 1 to 5 and edges 1-2, 3-2, 1-4, 3-5, 4-5. The reading picks the apex 1, the originals 3
+and 5 (the edge 3-5), and the copies 4 (of 3) and 2 (of 5). Write a_v and b_v for "vertex v has
+colour 1" and "vertex v has colour 2".
+
+| step | added | rule | why the checker accepts it |
+|---|---|---|---|
+| 1 | ¬a_1 | `red`, witness: swap a_v and b_v at every vertex | the swap maps every clause onto a clause of the file |
+| 2 | b_1 | RUP | the at-least-one clause (a_1 ∨ b_1) |
+| 3 | w_3 ⇔ a_3 ∨ (b_3 ∧ a_4), w_5 ⇔ a_5 ∨ (b_5 ∧ a_2) | `red`, witness: w := 0 or 1 | w_3 and w_5 are new variables: the colours of 3 and 5 after the recolouring |
+| 4 | w_3 | RUP | ¬w_3 gives ¬a_3, so b_3, so ¬a_4, so b_4, and the edge 1-4 in colour 2 meets b_1 |
+| 5 | w_5 | RUP | the same through the copy 2 and the edge 1-2 |
+| 6 | ¬w_3 ∨ ¬w_5 | RUP, after one lemma | the edge 3-5 in the 1-colouring w |
+| 7 | the empty clause | RUP | steps 4, 5 and 6 |
+
+A layer of a large proof has the same lines: k − 1 swap lines and the unit "the apex has colour k";
+four definition lines per original and colour; then the at-least-one clauses, at-most-one pairs
+and edge clauses of the (k − 1)-colouring of the originals, each by RUP. The layer's other derived
+lines are then deleted, and the next layer starts on the originals.
+
+**What was done.**
+1. The argument was checked on eight toys: C5 and the Grötzsch graph (M_4), with and without the
+   paper's hint clauses and with and without at-most-one pairs. VeriPB and the gate accept all
+   eight. Generated M_5 to M_8 show how the proof grows: about 3.4 times per level, with 70% of it
+   in the top layer.
+2. A generator written from the paper's description reproduces all ten files of the generator
+   (with `Mycielski-10-hints-10`, which the default refutes in 98 s) clause for clause, as a
+   multiset. This says what the clauses are. Each file has the paper's MYC_k (rows and edge
+   clauses), its blocked clauses (the at-most-one pairs) and its PR clauses at every level. On top
+   of that, a share of its R1 clauses (M_10), or all of R1 and a share of R2 (M_11). The m in
+   `hints-m` is that share in tenths.
+3. A script reads the structure from the input file alone: rows, edges, the colour order and the
+   layers. Then it writes the proof. Each of the ten files was checked with VeriPB and the gate,
+   and the cost of each layer was measured.
+4. Each of the nine formulas got five renamed copies. In each copy the colours are permuted at
+   every vertex by that vertex's own permutation, the variables are renamed, and the literals and
+   clauses are shuffled. Eight control formulas with the same kind of rows got five renamed copies
+   each: random constraint satisfaction problems written like a colouring (`frb`, `rbsat`).
+5. One clause the argument uses was deleted from a renamed copy, six times: an edge clause, and
+   at-most-one pairs at an original, a copy and the apex, on M_10 and M_11. The test shows which
+   part notices.
+6. The reading and a general form of the argument were run on the 56 files of GBD's colouring
+   families in 2021 to 2025.
+
+**Result: all nine formulas have a proof of the colour bound that VeriPB and the gate accept,
+written from the input file with no search. The structure is read right from all 45 renamed copies,
+and all 40 control copies are declined.**
+
+| | `Mycielski-10-hints-5` to `-9` | `Mycielski-11-hints-1` to `-4` |
+|---|---|---|
+| default, seed 0, 1,800 s (the stock path, 2026-12-28) | no answer (no answer) | refuted in 886 to 1,037 s (848 to 1,081 s) |
+| entrants of 2021 that answer within 5,000 s | 0 of 46 | 43 of 46, the fastest in 246 to 306 s |
+| reading the structure (Python) | 3.0 to 3.6 s | 17.6 to 18.9 s |
+| writing the proof (Python) | 14 to 21 s | 60 to 99 s |
+| the proof | 217,367 lines, 10.6 to 10.8 MB | 700,627 or 700,628 lines, 34.5 MB |
+| VeriPB 3.0.2 | 6.5 to 8.1 s, 459 to 649 MB | 47 to 49 s, 2.5 GB |
+| the gate | ok in 14 to 18 s | ok in 92 to 93 s |
+| renamed copies read right, proof accepted | 25 of 25 | 20 of 20 |
+
+- **The hint clauses are not used.** The proof needs the rows, the at-most-one pairs and the edge
+  clauses: 228,143 of the 668,531 clauses of hints-5. With every hint deleted from hints-5, the
+  proof checks in 3.6 s.
+- **Clauses that break the colour symmetry are deleted first.** The share of hints cuts one group
+  of R1 clauses (M_10) or one edge of R2 (M_11 hints-1 and -3) part way. That leaves 36, 28, 21, 14
+  and 7 clauses on hints-5 to -9, 5 on hints-1 and -3, and none on hints-2, -4 and -10. A colour
+  swap maps such a group onto clauses that are not in the file, so the proof deletes the group
+  before its first swap. Deleting input clauses is sound for a refutation: fewer clauses have at
+  least the same models. VeriPB shows each deletion by RUP on hints-5, hints-6 and the M_11 files.
+  On hints-7, -8 and -9 it cannot. It then deletes without a check and says so ("Switching from
+  stronger to weaker guarantee using unchecked deletion. This means that any solution after this
+  deletion is not necessarily a solution for the original problem"), and it still accepts the
+  refutation; so does the gate. On hints-7, 65,439 R2 clauses derived by RUP, plus one line that
+  moves them to the core set, make all 21 deletions checked. VeriPB checks a deletion against the
+  core set alone. This was tested on that file, not built into a whole proof.
+- **The layers.** On hints-5 the first layer (767 vertices, 9 colours) is 150,453 lines and 5.3 s
+  of the 6.6 s check. Each of its 8 swap lines looks up the image of all 668,531 input clauses. The
+  second layer takes 0.47 s, and the rest is within the noise. On M_11 the first layer is 43 s of
+  the 47.
+- **The deleted clause.** The reading declines all six damaged files, and the proof writer refuses
+  all six. A proof written anyway is rejected by VeriPB in four cases, at the first line that needs
+  the missing clause. In two it is accepted, and rightly so: there hint clauses imply the missing
+  clause. These are a pair at an original on M_10, and an edge between two originals on M_11; the
+  PR clauses force a copy to its original's colour.
+- **Reach.** Of the 56 files of GBD's colouring families in 2021 to 2025, the reading takes the ten
+  Mycielski files. It declines the other 46 at a cheap first test:
+  - 23 have no two rows joined by one "not both" clause per colour: the clique-colouring files,
+    where the graph is itself a variable, and `myciel6-cn`.
+  - 19 have a graph and no Mycielski layer: 13 `grid-color`, `huck.col.11`, 3 `Schur`,
+    `CNP-5-1100` and `6g_6color_366_050_04`.
+  - 4 have rows that overlap.
+
+  A general form of the recolouring step (below) gives no bound above the clique number on any of
+  the 19 files with a graph, so it adds no formula.
+
+**My checks.**
+- The ten plain files the agent checked against are byte for byte the competition files (sha256 of
+  the decompressed `.xz`).
+- VeriPB and the gate again on three proofs, the gate given the original `.xz`:
+  - hints-5: VeriPB 6.8 s, the gate ok in 13.5 s;
+  - hints-9, the one with unchecked deletions: 8.3 s, ok in 18.8 s;
+  - `Mycielski-11-hints-3`: 49.4 s, ok in 91.0 s.
+- hints-9 made again from the `.xz` with the agent's scripts gives the same structure and the same
+  proof, byte for byte, and both checkers accept it.
+- I renamed hints-6 and `Mycielski-11-hints-2` with a renamer of my own (seed 101, the colours
+  permuted at every vertex). Both copies are read with the right levels and bound, and the proofs
+  are accepted by VeriPB and the gate. Mapped back through my own map, every row is one vertex, one
+  colour renaming fits every vertex, and every layer has the original file's apex and pairs (the
+  last one, a C5, the same five vertices). Three control copies of my own (`frb75`, two `rbsat`)
+  are declined at "no edges".
+- The six damaged files: each is its copy less exactly the named clause, as multisets. VeriPB again
+  rejects four proofs, at lines 101,814, 18,423, 6 and 43,012, and accepts two. The reading
+  declines all six.
+- The table of renamed copies, recounted from the 45 copies' own records, gives 45 of 45 in every
+  column. The 40 control copies are all declined.
+
+**What it means.**
+- The five formulas that no solver of 2021 answers have a certificate that needs no search and
+  that our checkers accept. The structure it needs can be read cheaply from the clauses.
+- For the owner's two hypotheses, this bears on the first: these formulas need a stronger theory, a
+  lower bound on the chromatic number, and the solver has none for this case. The matching pass
+  already makes the other bound of that kind: a clique of k + 1 vertices against k colours
+  (pigeonhole).
+- The form is general and the measured reach is narrow.
+  - The reading (exactly-one rows, edges as one "not both" clause per colour, the colour order)
+    uses no names and no layout.
+  - The symmetry step (swap two colours at every vertex) holds for any colouring formula whose
+    clauses the swap maps onto each other.
+  - The recolouring step needs less than a Mycielski graph. Take a vertex z and a set B of vertices
+    without z, where every vertex of B not adjacent to z has a partner that is adjacent to z and to
+    all its neighbours in B. Then the graph on B needs one colour less than the whole graph. The
+    Mycielski graph is the case where B is every vertex not adjacent to z.
+  - In 2021 to 2025 only this generator's ten files have the structure.
+
+**Caveats.**
+- One shape: an iterated Mycielski graph written as a direct colouring. The general form was
+  measured on GBD's colouring families only, and no other family was read.
+- The reading goes by the sign of literals: a copy with half its variables negated is declined. A
+  solver step would have to read rows and exclusions on literals.
+- The reading is stricter than the checker. It declines a file that lacks a clause of the plain
+  argument, even where hint clauses make up for it.
+- Three proofs (hints-7, -8 and -9) delete a partial hint group without a check. That is sound for
+  a refutation, and the gate accepts. The checked form was built for hints-7 only.
+- The times are those of Python scripts, and of VeriPB on one core with other jobs on the machine.
+- Nothing was built in the solver. A step there would have to run before the symmetry pass, whose
+  units are not closed under the colour swaps, or delete that pass's units from the proof first.
+- The 2026 holdout was not read.
+
+**The decision for the owner.** Build a refutation pass for lower bounds on the chromatic number of
+a recovered colouring, as an option that is off at first? It would read rows and "not both" clauses
+on literals, look for a vertex and partners as above, write the proof into the stage's VeriPB file,
+and hand the empty clause to the search. Expected: the five M_10 formulas answered, and the four
+M_11 formulas in about two minutes in place of 15 to 17. It would do no work beyond a scan where a
+formula has no exactly-one rows, or no two rows joined by one "not both" clause per colour. It
+would be measured as the cancellation pass was: the ten files at three seeds, every proof through
+the gate, and the same-search check on 2021 to 2025. The other choice is no build, and this
+section and the folder are the record.
+
+Files: `log/mycielski-2026-12-29/` (`REPORT.md`, with the commands to run every check again;
+`src/` with the generator `mycgen.py`, the reading `recover.py`, the proof writer `proof.py` and
+the drivers; `results/` with the tables; `real/`, `copies/`, `del/`, `extra/`, `r1rup/`, `toy/`,
+`scale/`, `colcensus/`, `cone/`). My checks are in the session's scratch folder, not kept.
 
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
