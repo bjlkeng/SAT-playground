@@ -349,6 +349,8 @@ No literal propagates initially. The useful constraint here is an entire set of 
 
 These are proposed measurements, filed on 27 December 2026 as children of the epic `SAT-playground-d96`, with one more of the orchestrator's: the 2021 and 2022 tracks on the stock path (`SAT-playground-d96.133`), which neither year has had. Each starts outside the solver. A negative result with a reproducible table or a rejected proof locating the first unsupported inference is useful. For paired experiments, use equal work and the same seed for each pair. Report wall time separately. Check every model on the original clauses and every claimed refutation with the repository's proof checkers. Keep the selection fixed before looking at any fresh result.
 
+**Result of the orchestrator's item (2026-12-29).** The stock path on 2021 and 2022 (seed 0, 1,800 s) answers 251 and 253 formulas, against the default's 263 and 302, with no contradiction. One of our steps, or the search at the root after a step's clauses, answers 44 of the 75 formulas that only the default answers. Of the 14 formulas that only the stock path answers, 10 have only the count engine or no step of ours acting; of the five of them already read at eight fresh seeds, only one stays behind. The table and the screen that follows are in the solver README, "The stock path on the 2021 and 2022 tracks".
+
 ### 1. Certify cancellation across conditional positive rows
 
 Bead `SAT-playground-d96.125`.

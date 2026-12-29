@@ -28885,6 +28885,168 @@ folder stops it between runs):
    `6g_6color` was screened on 2026-12-07), seeds 101 to 103, where a switch that answers two or
    three of three seeds stands out from the default's 0 or 1 of 8.
 
+## The stock path on the 2021 and 2022 tracks (2026-12-29; bead `SAT-playground-d96.133`; a run, no solver code)
+
+**The question.** The default answered 263 of the 382 formulas of the 2021 track and 302 of the 381
+files of 2022 in its run of 2026-12-26, but neither year had been run on the stock path, so what our
+steps gain and lose there was not known. On 2023 such a run found at once the setting of variable
+addition that lost the `or_randxor` formulas; the rule since then is to read a new year for the
+formulas only the stock path answers. This run was queued with the owner's "Yes queue after the
+benchmark" of 2026-12-27, after run A of "Fresh seeds on the 18 formulas that entrants answer fast".
+
+**What the comparison can show, on a toy.** Take 3 pigeons and 2 holes: the clauses (p11 ∨ p12),
+(p21 ∨ p22), (p31 ∨ p32), and for each hole h the clauses (¬p1h ∨ ¬p2h), (¬p1h ∨ ¬p3h),
+(¬p2h ∨ ¬p3h). The stock path, which has none of our steps, refutes it by conflicts: decide p11,
+propagate ¬p21 and ¬p31, then p22 and p32, and (¬p22 ∨ ¬p32) is false; it learns a clause and needs
+a few more conflicts. With n + 1 pigeons the conflicts grow exponentially in n. The matching pass
+reads the three clauses of two literals as rows and the literals of each hole, which exclude each
+other in pairs, as a column: three rows need three different columns and there are two, so the
+formula is refuted before the search, with no conflict, and the argument goes into the VeriPB
+proof. That is the first kind of difference: **a step answers**. The second: the count engine holds
+"at most one of p11, p21, p31" as one constraint and propagates from it. Here it propagates what the
+clauses propagate, but in a large formula it changes the order of the propagations and so which
+clauses are learned, and the formula gets **another search**, which at one seed can end sooner or
+later. The third: **no step of ours acts**, and the two still differ in one setting of kissat's own:
+variable addition (the clauses (a ∨ C) for every literal a of a set A and every clause C of a set B
+are replaced by (x ∨ C) for each C and (¬x ∨ a) for each a, with one new variable x) runs one round
+in our default and kissat's rounds on the stock path.
+
+**What was done, in order** (`log/item2-2026-12-28/`):
+
+1. Run B (unit `item2q`, `queue.sh`; the harness runs `log/abtest-item2-stock2021-2026-12-28-19-48-24`
+   and `log/abtest-item2-stock2022-2026-12-29-02-07-22`): the stock path of the frozen build
+   `solver/13-j225-tighton-snapshot` (its option list is in step 3 of "Fresh seeds on the 18
+   formulas"), seed 0, 1,800 s, 16,000 MiB with one more try at 30,000 MiB, 24 jobs on cores 0 to 15
+   and 18 to 25, on the suites of the default's run (`log/sc2122-2026-12-26/suite-2021`, `suite-2022`)
+   with its kept lines, every answer through the harness's checks. 2021 ran from 2026-12-28 19:48 to
+   12-29 02:07 and 2022 to 08:23, with unit `item2next` on 8 more cores.
+2. Read beside the default's run of 2026-12-26 (the frozen build `j211`, the same suites, seed, limit,
+   harness and kept lines; `read_runB.py`, `read-runB.txt`): every answer against the other arm, the
+   organisers' verified result, GBD's and the suite's; the totals; and for every formula that changes
+   sides, what the default's kept lines say: a step of ours answers (a refutation or a model), the
+   search answers with no conflict after a step's clauses, a step other than the count engine hands
+   the search clauses or the parity engine attaches, only the count engine's networks or the units the
+   stage hands, or no step acts.
+3. The cost on the formulas both answer: wall and work, summed and in the middle, and the formulas
+   where the search is the same (equal conflicts, decisions and propagations).
+
+**The result: the default answers 263 against the stock path's 251 on 2021 and 302 against 253 on
+2022, with no contradiction; 44 of the 75 formulas it gains are answered by a step of ours or at the
+root after a step's clauses, and of the 14 it loses, 10 have only the count engine or no step of ours
+acting.**
+
+| | 2021 | 2022 |
+|---|---:|---:|
+| formulas | 382 | 381 |
+| the default of 2026-12-26 | 263 | 302 |
+| the stock path | 251 | 253 |
+| both / neither | 240 / 108 | 250 / 76 |
+| **the default only** | **23** | **52** |
+| a step of ours answers | 12 | 26 |
+| the search answers with no conflict after a step's clauses | 0 | 6 |
+| another step's clauses, or the parity engine, in the search | 1 | 15 |
+| only the count engine's networks or the stage's units | 7 | 4 |
+| no step of ours acts | 3 | 1 |
+| **the stock path only** | **11** | **3** |
+| another step's clauses, or the parity engine, in the search | 3 | 1 |
+| only the count engine's networks or the stage's units | 6 | 2 |
+| no step of ours acts | 2 | 0 |
+
+- *Checks*: no contradiction, each arm against the other, the organisers' verified result, GBD's and
+  the suite's. The stock path: on 2021, 224 answers confirmed and 27 refutations not finished by the
+  checker; on 2022, 223 and 30. The default (its run of 2026-12-26): 240 and 23, 274 and 28. No other
+  check result.
+- *A step answers* (38 formulas: 37 refutations and one model): on 2021 the counting pass (4),
+  the pairing pass (2) and the matching pass with the implied "not both" clauses (4) on the
+  perfect-matching formulas (`randomG-*`) and `satch2ways16`, `satch2ways16w`; the tensor rank pass
+  on `Nb51T6`; the input enumeration the model of `quad_res_r29_m32` (at 1,049 s, its turn in the
+  search). On 2022 the matching pass (7) and the counting pass (2) on the `worker` scheduling formulas,
+  the sorter pass (6, `BubbleVsPancakeSort` and `PancakeVs...`), the parity pass (4, Tseitin
+  formulas), the symmetry pass (4: `cliquecoloring` 2, `rphp_p14_r14`, `rphp_p6_r28`), the relaxed
+  rows (`Break_unsat_10_15`, `_12_19`) and the tensor rank pass (`Nb52T6`). All but the model come in
+  0.0 to 23 s; the stock path answers none in 1,800 s.
+- *No conflict after a step's clauses* (6, 2022): the divider pass proves the row pairs of a divider
+  or a square root equal (it reads the `sin_depth` circuits as square roots), and the search refutes
+  `div-mitern164`, `div_miter_lec_1`, `sin_depth_miter_5`, `_6` and `_8` with no conflict (8.7 to
+  1,124 s, 76% to 99% of the work the pass's own); the parity pass fixes 97 variables of
+  `tseitin_n196_d3`.
+- *Another step in the search* (16 gains): with the parity engine the search answers the eight `mdp`
+  formulas (minimum disagreement parity) in 0.6 to 26 s, and the parity pass's 1,892 units leave
+  `xor_op_n44_d3` 725 conflicts (3.3 s). The other seven are a changed search: `ex065_25` (485 s, the
+  parity engine's 13 rows), `grid-color-14-14-12-cb` and `-8-cb` (505 and 182 s, the double-counting
+  pass), `6-4-6-sc2018` (1,036 s, two fixings of the symmetry pass),
+  `cfi-rigid-s2-0064-04-or_2_shuffle_all` (1,702 s, twin blocks), and two formulas of families the
+  documents do not name (the parity engine; 493 and 1,632 s).
+- *Only the count engine or the stage's units* (11 gains, 8 losses): the count engine attaches
+  networks (on by default since 2026-11-02; at eight fresh seeds it was level, 346 against 341). The
+  gains: `HCP-529-420`, `LABS_n041_goal003` (in both tracks: the same search both times, 2,073,640
+  conflicts), `SE_PR_WS_500_16_70_10.apx_0`, `edit_distance019_312`, `ktf_TF-4.tf_4_0.04_35`,
+  `ktf_TF-6.tf_4_0.06_77`, `spg_200_317`, `Break_triple_20_72`, `ps_200_323_70`,
+  `reconf20_20_grid10_1_6141`. The losses: `Kakuro-easy-051-ext.xml.hg_4`, `bvsub_12973.smt2` (the
+  stage also hands 51,884 units), `edit_distance025_448`, `_449`,
+  `spg_420_350`, `sum_of_3_cubes_51_bits_80`, `reconf10_42_queen20_4_0961`, `soelberg_unit_159`. On
+  either side every answer but one (`ktf_TF-6`, 196 s) comes after 200 s.
+- *No step acts* (4 gains, 2 losses): `Kakuro-easy-142-ext.xml.hg_8` (1,217 s) and `ex045_7` (512 s;
+  the stage is off on both, more than 10 million clauses), `string_compare_safety_cbmc_unwinding_900`
+  (1,649 s) and `4g_5color_166_100_02` (1,634 s) gained; `string_compare_safety_cbmc_unwinding_930` and
+  `_940` lost (the stock path at 1,508 and 1,753 s). On every one, variable addition did different work
+  in the two arms.
+- *The losses with another step* (4): `HCP-446-105` (the double-counting pass hands 22,262 clauses,
+  the parity engine attaches 2 rows; the stock path at 1,577 s), `sted3_0x0_n201-239` (the parity
+  engine's 6 rows; 539 s), `vlsat2_702_14170` (10,772 twin blocks; 1,552 s) and `grid-color-14-14-2-cb`
+  (the double-counting pass and the parity engine's 4 rows; 1,272 s). Five of the 14 losses had eight
+  fresh seeds in run A, and only one stays clearly behind there: `grid-color-14-14-2-cb`, 2 of 8
+  against 7; `sted3` and `spg_420_350` 6 against 8, `sum_of_3_cubes` 7 against 7, `vlsat2_702_14170` 0
+  against 0 (the stock path's answer at seed 0 was that seed's).
+- *The cost on the formulas both answer*: on 2021 (240) the default takes 80,860 s against 87,589 s in
+  all (0.923) and 0.916 of the work, because of the formulas a step answers; in the middle a formula
+  takes 5.4 s longer (1.055 times) and 1.10 times the work. On 2022 (250): 75,377 against 77,743 s
+  (0.970), 0.935 of the work; in the middle 10.0 s longer (1.105 times) and 1.16 times the work. Where
+  the search is the same (20 and 39 formulas, mostly hypertree-decomposition, relational-dependency,
+  software-verification and graceful-production formulas), the default takes 10.6 and 17.1 s longer in
+  the middle and does 0.34G and 0.59G ticks more: what our readings cost where they find nothing (the
+  stage before the search alone does 0.16G and 0.36G in the middle of these formulas). Where no step
+  acts and the search differs (21 and 28 formulas), variable addition did different work on every
+  one.
+- *Two families where the default is slower on formulas both answer*: the petrinet formulas
+  (`vlsat2_*`) where twin blocks are written: on 7 of the 8 both answer (one of them in both tracks)
+  the default takes 1.8 to 9.8 times as long (`vlsat2_24450_2770239.dimacs` 798 s against 81 s), and
+  on one 0.45 times. And the grid-coloring formulas of 2022 with the double-counting pass:
+  `grid-color-12-14-2-cb`, `-4-cb` and `-8-cb` take 4.1 to 13.9 times as long, `-6-cb` and `-12-cb`
+  0.8 to 0.9 times, two more are gained and one lost (above). At one seed a changed search is not yet
+  a cost; the screen below reads both at fresh seeds.
+
+**What it means.** On both years the gain is what our steps were built for: 44 of the 75 gains are
+answers of a step, or of the search at the root after a step's clauses, and 9 more come with the
+parity engine or the parity pass in under 30 s. The losses are changed searches (by the count
+engine, another step or variable addition), 9 of the 14 answered by the stock path after 1,000 s; a
+formula that loses at one seed is not a cost until fresh seeds say so, and of the five read at eight
+fresh seeds only one stays clearly behind. Nothing here is like the `or_randxor` formulas of 2023,
+which a setting lost at every seed. The two families above are the leads.
+
+**Caveats.**
+- One seed. The formulas that change sides by a changed search are the ones fresh seeds can move
+  (run A: the seed-0 failures were mostly the seed).
+- The arms ran two days apart, on two frozen builds (the default of j211, the stock path of j225, which
+  is j211's stock path: "Fresh seeds", step 3), each with 24 jobs and other work beside. Wall times of
+  single formulas carry the load (one formula with the same search took 59 s longer of 1,610); the
+  work does not.
+- The default compared is that of 2026-12-26. Today's adds the tight sets of the matching pass and
+  parts A and B, which refute `php12e12` and `php14e14` (2021) and `rphp_p90_r90`, `_p95_r95` and
+  `_p105_r105` (2022) before the search at every seed run (3 to 5, "Parts A and B, each alone and
+  together, on the clock"); so today's default would answer five more of these formulas.
+- The 2026 holdout was not read.
+
+**Next** (unit `item2screenB`: `make_screenB.py`, `screenB.sh`, `screenB/jobs.tsv`; it starts when
+`item2next` ends, 204 runs of 1,800 s at seeds 101 to 103, 32 at a time, every model checked and a
+refutation taken as printed; a file `STOP` in `screenB/` stops it between runs): the default, the
+stock path and the default with each step that acts there off, on the nine losses that had no fresh
+seeds (`--card=0` on the seven with count networks; `--structdouble=0` and `--gauss=0` on
+`HCP-446-105`; `--structplanes=0` on the two where the stage hands units; `--factoreffort=50`, kissat's
+variable addition, on the `string_compare` formulas, with `_900` as well); `--factortwin=0` on the nine
+`vlsat2` formulas with twin blocks (only that arm on `vlsat2_702_14170`, whose default and stock arms
+are run A's); and `--structdouble=0` on `grid-color-12-14-2-cb`, `-4-cb` and `-8-cb`.
+
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
 **The question.** Our steps before the search cost time also where they find

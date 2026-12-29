@@ -1841,7 +1841,16 @@ work is **solver 13** and the RL scheduler on top of it.
   those two, the default with each of its acting steps off on `grid-color-14-14-2-cb` (stock 7 of 8,
   default 2 of 8), and the one-switch screen at three seeds on the four formulas with at most two
   answers in 16. Rule: **a set picked for failing at one seed is read at fresh seeds before anything
-  is built for it**. The stock path on 2021 and 2022 (bead `d96.133`) runs as unit `item2q`. *The
+  is built for it**. *The stock path on 2021 and 2022* (2026-12-29; bead `d96.133`; README, "The
+  stock path on the 2021 and 2022 tracks"; `log/item2-2026-12-28/read_runB.py`): seed 0, 1,800 s,
+  beside the default's run of 2026-12-26: **the default 263 against 251 on 2021 and 302 against 253 on
+  2022**, no contradiction; 44 of the 75 gains are answers of a step of ours or of the search at the
+  root after a step's clauses; of the 14 losses, 10 have only the count engine or no step of ours
+  acting, 9 were answered by the stock path after 1,000 s, and of the five read at eight fresh seeds
+  in run A only `grid-color-14-14-2-cb` stays behind. Leads: twin blocks on the petrinet formulas (7
+  of the 8 both answer 1.8 to 9.8 times slower) and the double-counting pass on `grid-color-12-14-*`.
+  The screen of our own steps on these and on the nine other losses runs as unit `item2screenB` after
+  `item2next`. *The
   first two arguments checked* (2026-12-27; beads
   `d96.125`, `d96.126`; the owner's "Ok do item 3 as per rec"; solver README, "Two counting
   arguments checked by VeriPB"): refutations written by a script from the input clauses, cutting
