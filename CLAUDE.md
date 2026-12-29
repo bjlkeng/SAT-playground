@@ -1857,8 +1857,20 @@ work is **solver 13** and the RL scheduler on top of it.
   acting, 9 were answered by the stock path after 1,000 s, and of the five read at eight fresh seeds
   in run A only `grid-color-14-14-2-cb` stays behind. Leads: twin blocks on the petrinet formulas (7
   of the 8 both answer 1.8 to 9.8 times slower) and the double-counting pass on `grid-color-12-14-*`.
-  The screen of our own steps on these and on the nine other losses runs as unit `item2screenB` after
-  `item2next`. *The
+  *The screen of our own steps* (unit `item2screenB`, 2026-12-29; README, "Our steps switched off
+  one at a time, at fresh seeds"; `read_screenB.py`; 204 runs at seeds 101 to 103, 99 models all
+  checked, 32 refutations taken as printed, no contradiction): **no step of ours, switched off,
+  brings back an answer the default lacks**. On the nine losses without fresh seeds and
+  `string_compare_..._900` the stock path answers 16 of 30 runs and the default 11 (six formulas
+  against one, sign test 0.062), 13 of its 16 after 1,000 s; the default loses `Kakuro-easy-051` (1
+  against 2) and `edit_distance025_449` (0 against 2), and the count engine off answers neither.
+  The petrinet slowdown is the stage before the search (79% to 88% of the work on the four formulas
+  answered in seconds, the same at every seed), not the twin blocks (off: 0.86 to 1.03 of the
+  default's time); with them off `vlsat2_702_14170` still has no model, so kissat's round of
+  variable addition hides it by itself. `grid-color-12-14-2`, `-4`, `-8`: every arm 3 of 3, the
+  default 2,689 s in all against the stock path's 2,605: the seed-0 slowdown was the seed. Of the
+  14 losses three stay behind at fresh seeds (`grid-color-14-14-2-cb`, `Kakuro-easy-051`,
+  `edit_distance025_449`), none with a step that explains it. *The
   first two arguments checked* (2026-12-27; beads
   `d96.125`, `d96.126`; the owner's "Ok do item 3 as per rec"; solver README, "Two counting
   arguments checked by VeriPB"): refutations written by a script from the input clauses, cutting

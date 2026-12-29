@@ -28970,10 +28970,10 @@ round with its twin blocks hides it, and so do kissat's rounds on the stock path
 on the 400 formulas of 2025 (680 against 691 solved runs at seeds 2 and 3, 2026-12-01), and so does
 `--shrink=0` (686 against 691), so neither is a candidate default. That three unrelated switches
 also find the model at 3 of 3 says that the default's search on this formula is one that small
-changes leave. The arm `twin0` of the screen in "The stock path on the 2021 and 2022 tracks" tells
-the twin blocks apart from kissat's round on this formula. For the owner's two hypotheses this bears
-on the second, better search: no new theory is needed here, a setting decides it. On the other four
-formulas the runs show the seed and nothing else.
+changes leave. With the twin blocks off and kissat's round on, the screen in "The stock path on the
+2021 and 2022 tracks" finds no model (0 of 3), so kissat's round hides the model by itself. For the
+owner's two hypotheses this bears on the second, better search: no new theory is needed here, a
+setting decides it. On the other four formulas the runs show the seed and nothing else.
 
 **Caveats.**
 - Three seeds a switch and a release. The luck numbers treat every switch run as the default at
@@ -29136,15 +29136,200 @@ which a setting lost at every seed. The two families above are the leads.
   together, on the clock"); so today's default would answer five more of these formulas.
 - The 2026 holdout was not read.
 
-**Next** (unit `item2screenB`: `make_screenB.py`, `screenB.sh`, `screenB/jobs.tsv`; it starts when
-`item2next` ends, 204 runs of 1,800 s at seeds 101 to 103, 32 at a time, every model checked and a
-refutation taken as printed; a file `STOP` in `screenB/` stops it between runs): the default, the
-stock path and the default with each step that acts there off, on the nine losses that had no fresh
-seeds (`--card=0` on the seven with count networks; `--structdouble=0` and `--gauss=0` on
-`HCP-446-105`; `--structplanes=0` on the two where the stage hands units; `--factoreffort=50`, kissat's
-variable addition, on the `string_compare` formulas, with `_900` as well); `--factortwin=0` on the nine
-`vlsat2` formulas with twin blocks (only that arm on `vlsat2_702_14170`, whose default and stock arms
-are run A's); and `--structdouble=0` on `grid-color-12-14-2-cb`, `-4-cb` and `-8-cb`.
+### Our steps switched off one at a time, at fresh seeds (2026-12-29; unit `item2screenB`)
+
+**The question.** Do the losses above, and the two families where the default was slower on
+formulas both answer, show a cost of one step of ours at fresh seeds, and if so, of which step? Run A
+had read five of the 14 losses at eight fresh seeds. This screen reads the other nine,
+`string_compare_safety_cbmc_unwinding_900` (gained at seed 0, beside its two sister formulas, which
+were lost), the nine petrinet formulas and three grid-coloring formulas.
+
+**What switching a step off can show, on a toy.** Take the four clauses (x1 ∨ x2 ∨ x3),
+(¬x1 ∨ ¬x2), (¬x1 ∨ ¬x3), (¬x2 ∨ ¬x3). The count engine (`card`, which holds recovered cardinality
+constraints in the search) reads the last three as the at-most-one constraint "at most one of x1,
+x2, x3". Decide x1 true. The clauses (¬x1 ∨ ¬x2) and (¬x1 ∨ ¬x3) set x2 and x3 false, and the
+constraint would set the same two literals. Suppose that on some formula the engine never sets a
+literal before the clauses do and never takes part in a conflict. Then the run without it
+(`--card=0`) makes the same decisions and the same conflicts and learns the same clauses. At every
+seed its conflict count is the default's to the last digit, and the engine is cleared. Where the
+counts differ, the step changed the search. Three seeds of a changed search are a sample of how often
+each arm answers, not a cause. A third case is the stage before the search: the passes of ours that
+read the whole formula before the first decision. They do the same work at every seed. Where they
+find nothing they add the same time to every run, and on a formula that the search answers in
+seconds that time can be most of the run.
+
+**What was done, in order** (`log/item2-2026-12-28/`: `make_screenB.py`, `screenB.sh`,
+`screenB/jobs.tsv`; results `screenB/screenB.tsv`; reading `read_screenB.py`,
+`screenB/read-screenB.txt`):
+
+1. 204 runs of 1,800 s each. They used the harness's memory limit (16,000 MiB) and ran 32 at a time
+   on pinned cores, from 11:02 to 13:02 on 2026-12-29, at seeds 101 to 103. The build was the frozen
+   `solver/13-j225-tighton-snapshot`, the default of 2026-12-27. Each model was checked against the
+   input. A refutation was taken as printed, with no proof: this is a screen, not evidence for an
+   answer.
+2. On the nine losses without fresh seeds and on `string_compare_..._900`, three kinds of arm ran:
+   the default, the stock path, and the default with each step that acts there switched off. The
+   steps switched off were:
+   - the count engine (`--card=0`), on the seven formulas with its networks;
+   - the double-counting pass and the parity engine (`--structdouble=0`, `--gauss=0`), on
+     `HCP-446-105`;
+   - the cutting-planes pass (`--structplanes=0`), on the two formulas where the stage hands units;
+   - our one round of variable addition, replaced by kissat's rounds (`--factoreffort=50`), on the
+     three `string_compare` formulas.
+
+   The default loses a formula here when the stock path answers 2 or 3 of the 3 seeds and the
+   default 0 or 1.
+3. On the nine petrinet formulas (`vlsat2_*`): the default, the stock path, and the default with the
+   twin blocks off (`--factortwin=0`). Twin blocks are complete blocks of short clauses that our
+   default rewrites with one new variable each, before kissat's own variable addition runs. On
+   `vlsat2_702_14170` only the twin-blocks arm ran, beside run A's default and stock path at the
+   same seeds.
+4. On `grid-color-12-14-2-cb`, `-4-cb` and `-8-cb`: the default, the stock path, and the default
+   with the double-counting pass off.
+5. For each formula I read the answers at the three seeds and the conflict counts. From the default's
+   kept lines of its run of 2026-12-26 at seed 0 I read how much of the run's work the stage did.
+
+**The result: at fresh seeds, no step of ours that was switched off brings back an answer the default
+lacks. The stock path answers somewhat more often on the ten formulas of step 2, nearly always late in
+the run. The slower petrinet runs come from the stage's work, not from the twin blocks, and the slower
+grid-coloring runs were the seed.**
+
+| step 2: solved runs of 3 (seconds) | the default | the stock path | a step off |
+|---|---|---|---|
+| `HCP-446-105` | 3 (1,267 to 1,438) | 3 (1,259 to 1,706) | count engine 3, double counting 3, parity engine 3 |
+| `Kakuro-easy-051-ext.xml.hg_4` | 1 (1,722) | 2 (1,741, 1,793) | count engine 0 |
+| `bvsub_12973.smt2` | 0 | 1 (1,587) | count engine 1 (1,779), cutting planes 0 |
+| `edit_distance025_448` | 2 (327, 328) | 0 | count engine 2, the default's search at both |
+| `edit_distance025_449` | 0 | 2 (759, 1,036) | count engine 0 |
+| `string_compare_safety_cbmc_unwinding_930` | 0 | 0 | kissat's rounds 0 |
+| `string_compare_safety_cbmc_unwinding_940` | 0 | 1 (1,716) | kissat's rounds 1 (1,762) |
+| `string_compare_safety_cbmc_unwinding_900` | 2 (1,416, 1,721) | 3 (1,398 to 1,779) | kissat's rounds 2 |
+| `reconf10_42_queen20_4_0961` | 3 (318 to 1,751) | 3 (550 to 1,171) | count engine 3, cutting planes 3 |
+| `soelberg_unit_159` | 0 | 1 (1,175) | count engine 0 |
+| **the ten** | **11 of 30** | **16 of 30** | |
+
+- *The two formulas the default loses*: `Kakuro-easy-051-ext.xml.hg_4` (1 against 2) and
+  `edit_distance025_449` (0 against 2). With the count engine off, neither is answered (0 of 3 each),
+  so the engine is not the cause.
+  - On the Kakuro formula every answer of every arm comes in the last 80 s of the 1,800. There the
+    stage does 8.7% of the default's work (2.61G of 29.87G ticks). Its largest piece is the parts
+    pass, 1.34G: 0.94G for its split bound and 0.40G for a second reading of the cardinality
+    constraints, and it stops at its work limits. (The parts pass bounds a cardinality constraint
+    over parts of the formula that share no variable.) Whether that share decides answers so close
+    to the limit was not measured, because no arm leaves the stage out.
+  - On `edit_distance025_449` the stage does 0.3% of the work, and its sister formula `_448` goes the
+    other way (the default 2 of 3, the stock path 0 of 3).
+- *One seed apart* (four formulas): the stock path answers one seed more on `bvsub_12973`, `_940`,
+  `soelberg_unit_159` and `_900`. Each of those four extra answers comes after 1,170 s.
+- *Level, or the default ahead* (four formulas): `HCP-446-105` and `reconf10_42_queen20_4_0961` are
+  answered at 3 of 3 seeds in every arm, `_930` at 0 of 3 in every arm, and `edit_distance025_448`
+  is above. On these four the loss at seed 0 was the seed. Two steps leave the search unchanged:
+  - on `reconf10`, with the count engine off or with the cutting-planes pass off, the run has the
+    default's conflict count at all three seeds;
+  - on `_448`, with the count engine off, it has the default's count at two of three.
+- *The `string_compare` formulas*: no step of ours hands anything there (run B). With kissat's rounds
+  of variable addition on our default, the run has the stock path's conflict count at three of the
+  nine seeds. At those seeds the stock path's search is our default's with kissat's variable
+  addition; at the other six seeds something more differs, which I did not look into. That arm
+  answers 3 of 9 runs, against the default's 2 and the stock path's 4. Every answer comes after
+  1,390 s.
+- *Totals*: the stock path answers more seeds on six formulas, the default on one, and three are
+  level. A one-sided sign test gives 0.062. Answers after 1,000 s: 7 of the default's 11 and 13 of
+  the stock path's 16. Each arm with a step off, beside the default on the same formulas:
+
+  | step off | that arm | the default | on |
+  |---|---:|---:|---|
+  | count engine | 9 | 9 | 21 runs |
+  | cutting-planes pass | 3 | 3 | 6 runs |
+  | kissat's rounds of variable addition | 3 | 2 | 9 runs |
+  | double-counting pass | 3 | 3 | 3 runs |
+  | parity engine | 3 | 3 | 3 runs |
+
+| petrinet formula, solved runs of 3 (seconds) | the default | twin blocks off | the stock path | default / stock (medians) | stage's share of the default's work (seed 0) |
+|---|---|---|---|---:|---:|
+| `vlsat2_113_1150` | 3 (16 to 19) | 3 (16, 17, 17) | 3 (3, 4, 4) | 4.5 | 79% |
+| `vlsat2_111_1186` | 3 (17, 18, 18) | 3 (15, 15, 17) | 3 (2, 2, 5) | 7.0 | 81% |
+| `vlsat2_142_6781` | 3 (84) | 3 (82, 82, 83) | 3 (30 to 34) | 2.6 | 87% |
+| `vlsat2_144_7585` | 3 (80 to 81) | 3 (83 to 84) | 3 (42 to 47) | 1.8 | 88% |
+| `vlsat2_29736_3780419.dimacs` | 3 (711 to 1,740) | 3 (59 to 1,380) | 2 (21, 867) | | 4.8% |
+| `vlsat2_37758_5364539.dimacs` | 1 (325) | 0 | 1 (103) | | 2.5% |
+| `vlsat2_24450_2770239.dimacs` | 3 (46 to 358) | 2 (1,192, 1,290) | 3 (24 to 80) | 1.3 | 3.2% |
+| `vlsat2_57038_10572502.dimacs` | 0 | 0 | 2 (1,226, 1,231) | | 0.2% |
+| `vlsat2_702_14170` | 0 (run A) | 0 | 0 (run A) | | 0.2% |
+| **the nine** | **19 of 27** | **17** | **20** | | |
+
+- *The four fast formulas* (1.2 to 7.6 million clauses):
+  - With the twin blocks off, a run takes the default's time (0.86 to 1.03 of it, as a ratio of
+    medians).
+  - The default takes 1.8 to 7.0 times the stock path's time at every seed. The difference is the
+    stage: 0.47G to 1.89G ticks, 79% to 88% of the run's work, the same at every seed.
+  - That work is spread over many steps. The largest that print their work are the parts pass's
+    second reading of the cardinality constraints (up to 0.35G), the search for symmetries of the
+    formula (`structpoints`, up to 0.23G), and the readers of the count engine (0.10G to 0.15G).
+    The twin blocks do 0.02G to 0.24G.
+  - On `vlsat2_142_6781` and `_144_7585` the step that reads implied "not both" clauses
+    (`structexcl`) finds 950 and 50 failed literals. A failed literal is one whose assignment gives a
+    conflict by unit propagation, so its negation holds. The step hands those negations to the
+    search as units, and the search then refutes the formula at its first conflict. The stock path
+    needs 68,854 to 183,032 conflicts, in 30 to 47 s.
+- *The five harder formulas*: the times vary from seed to seed in every arm (`vlsat2_29736`: the
+  default 711 to 1,740 s, twin blocks off 59 to 1,380 s). Twin blocks off answers 5 of 15, the
+  default 7, the stock path 8.
+- *`vlsat2_702_14170`*: with the twin blocks off there is no model (0 of 3). With variable addition
+  off (`--factor=0`, both the twin blocks and kissat's round) there is one at 3 of 3 seeds ("The next
+  steps" above). So kissat's round of variable addition hides this model by itself.
+
+| grid coloring, seconds at seeds 101, 102, 103 | the default | double counting off | the stock path |
+|---|---|---|---|
+| `grid-color-12-14-2-cb` | 61, 214, 977 | 15, 151, 606 | 567, 560, 48 |
+| `grid-color-12-14-4-cb` | 66, 148, 730 | 92, 347, 636 | 346, 218, 634 |
+| `grid-color-12-14-8-cb` | 167, 279, 48 | 154, 133, 30 | 76, 12, 142 |
+| the nine runs in all | 2,689 | 2,164 | 2,605 |
+
+- Every arm answers every run. At seed 0 the default had taken 4.1 to 13.9 times as long as the
+  stock path (1,455 s against 172 s on `-2-cb`). At fresh seeds the two take about the same time in
+  all, so the seed-0 slowdown was the seed. The arm with the double-counting pass off is the fastest
+  in sum. The nine runs per arm range from 12 to 977 s, so that difference is inside their spread.
+- *Checks*: 204 runs. 99 were models, every one checked. 32 were refutations taken as printed, on
+  six formulas. Three of those formulas also have a refutation with a confirmed proof at seed 0 (in
+  run B or in the default's run of 2026-12-26). 73 ran to the limit.
+  No run ended early, and no answer contradicts run B, run A or GBD's labels.
+
+**What it means.**
+- No step of ours is found to cost an answer. Of the 14 formulas lost at seed 0, fresh seeds leave
+  three behind:
+  - `grid-color-14-14-2-cb`: 2 of 8 against 7 (run A);
+  - `Kakuro-easy-051-ext.xml.hg_4`: 1 of 3 against 2;
+  - `edit_distance025_449`: 0 of 3 against 2.
+
+  On none of the three does switching off one step bring the default level. The other eleven are
+  level or close: at most one seed apart of three, or two of eight (`sted3_0x0_n201-239` and
+  `spg_420_350`, 6 against 8 in run A).
+- The stock path's lead on the ten of step 2 is in answers near the limit. On the Kakuro formula, the
+  three answers of all arms lie between 1,722 and 1,793 s. The stage's share of the work is under 3%
+  on eight of the ten and 5.8% and 8.7% on `bvsub` and Kakuro. Whether that share decides an answer
+  so close to the limit is not measured.
+- The petrinet slowdown is the stage's fixed cost on formulas that the search then answers in
+  seconds. It changes no answer at 1,800 s: all four are answered in under 90 s at every seed. On
+  `vlsat2_142_6781` and `_144_7585` the stage's units do the search's work, but the stage costs more
+  than the stock path's whole search. On 2026-12-07 the owner left the time before the search as it
+  is; this adds one family to that measurement and asks no decision.
+- The grid-coloring slowdown at seed 0 was the seed. Bead `d96.131` asks the same question on all ten
+  formulas of that pattern; these three and `grid-color-14-14-2-cb` are four of them.
+- For the owner's two hypotheses this bears on the second one, better search. None of these losses
+  calls for a new theory; they are changed searches whose answers come near the time limit.
+
+**Caveats.**
+- Three seeds an arm: a difference of one seed is inside what luck gives. The sign test over ten
+  formulas picked at seed 0 is a yardstick, not a test of a step.
+- Refutations were taken as printed.
+- The stage's shares come from the default's run of 2026-12-26 (build j211, seed 0), one day older
+  than the screen's build. The screen recorded no kept lines.
+- Today's default adds parts A and B: the column clauses and units of the tight sets, and the
+  cancellation pass. They act on none of these formulas, which are not among the 35 formulas of 2021
+  to 2025 where a part acts.
+- Wall times are under 32 jobs on one host.
+- The 2026 holdout was not read.
 
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
