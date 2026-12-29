@@ -28494,7 +28494,9 @@ of part A and checked it again with tests of its own.
    their check. On the 2,000 small formulas every model was enumerated,
    and no refutation landed on a formula with a model.
 4. Reach. Of the undamaged planted systems that have no model, 39 were
-   not refuted. On the 25 small ones a subset of the bounds the pass
+   not refuted (27 small, 12 mid-sized; the check notes of that day said
+   25 and 14, corrected on 2026-12-29). On 25 of the 27 small ones a
+   subset of the bounds the pass
    reads does refute, but the fixpoint keeps a larger set, and an extra
    bound, valid in itself, takes the contradiction away. In one of them,
    a clique {¬6, ¬3, 2, 7, 9} has the pairs (6 ∨ ¬y) of its member ¬6
@@ -28507,7 +28509,9 @@ of part A and checked it again with tests of its own.
    the bounds, every combined coefficient nonnegative, the literals of a
    clause or both literals of a variable positive). Whether it finds more
    on the five tracks is a census question, not built (bead
-   `SAT-playground-d96.134.1`).
+   `SAT-playground-d96.134.1`). The census (2026-12-29) found nothing
+   more on the formulas of 2021 to 2025: section "Choosing the
+   cancellation pass's bounds by a linear program: a census".
 5. The Codex review of the merged diff had no findings in its first
    round.
 6. The gates on the merged tree (`checks.sh`, unit `cancelchecks`): the
@@ -28651,7 +28655,10 @@ these five needed a stronger argument than clause learning makes (23.3M to 51.0M
   (part B's census did not reach the 249 formulas of more than ten million clauses and stopped at
   its limit on 63).
 - *Part B's choice of bounds is sufficient, not complete.* A valid bound can cancel the literal a
-  contradiction needs (bead `SAT-playground-d96.134.1`, a linear program, a census first).
+  contradiction needs (bead `SAT-playground-d96.134.1`, a linear program, a census first). The
+  census of 2026-12-29 found that on the formulas of 2021 to 2025 a linear program's choice
+  refutes nothing the rule does not (section "Choosing the cancellation pass's bounds by a linear
+  program: a census").
 - *Three seeds here*, on top of seeds 0 to 2 in each part's own runs.
 - The 2026 holdout was not read.
 
@@ -29687,6 +29694,226 @@ Files: `log/mycielski-2026-12-29/` (`REPORT.md`, with the commands to run every 
 `src/` with the generator `mycgen.py`, the reading `recover.py`, the proof writer `proof.py` and
 the drivers; `results/` with the tables; `real/`, `copies/`, `del/`, `extra/`, `r1rup/`, `toy/`,
 `scale/`, `colcensus/`, `cone/`). My checks are in the session's scratch folder, not kept.
+
+## Choosing the cancellation pass's bounds by a linear program: a census (2026-12-29; bead `SAT-playground-d96.134.1`; measured, no solver code)
+
+**The question.** The cancellation pass (`structcancel`, section "Cliques whose members imply one
+clause: the cancellation pass") refutes a formula by adding up bounds that it reads from the input
+clauses. It picks the bounds to add by a fixed rule. The rule is sufficient but not complete: a
+bound that is valid by itself can spoil the balance a refutation needs, and the fuzz test of
+2026-12-28 found 39 planted systems without a model that the pass does not refute. A linear program
+can give every bound any nonnegative weight. Would that choice refute formulas the rule does not,
+and in particular formulas the default leaves unsolved? The bead's rule was to build an option
+(`structcancellp`) only if it would. The owner asked on 2026-12-29 for this together with d96.127
+and d96.132, each with its own runs and report. A delegated agent did the work, and I checked its
+key numbers.
+
+Terms used below:
+- A **bound** is a clique G of literals that exclude each other pairwise (a clause (¬p ∨ ¬q) for
+  every two members), each member g of which has a clause (¬g ∨ R) with the same other literals R.
+  Then ΣG ≤ ΣR, where a sum counts true literals: a true member makes a literal of R true, and at
+  most one member is true.
+- The **balance** of a literal is the number of bounds that have it on the left, minus the number
+  that have it on the right.
+- **The rule** (the pass as shipped): while a literal has a negative balance, drop every bound with
+  that literal on its right; then add up the bounds left. Every literal of positive balance is then
+  false in every model. A clause of the formula whose literals all have positive balance, or a
+  variable whose two literals both have, refutes the formula.
+- A **weighting** gives bound k a weight y_k ≥ 0. The **coefficient** of a literal l is
+  c(l) = Σ_k y_k ([l ∈ G_k] − [l ∈ R_k]). If every c(l) ≥ 0, the weighted sum Σ_l c(l)·l ≤ 0 makes
+  every literal with c(l) > 0 false. The rule is the weighting with weight 1 on the bounds it keeps
+  and 0 on the others.
+- A **linear program** (LP) maximises a linear function of real variables under linear
+  inequalities; here HiGHS through SciPy. The sum of two valid weightings is valid, and scaling
+  keeps one valid, so one LP (maximise Σ t(l) with 0 ≤ t(l) ≤ 1 and t(l) ≤ c(l)) finds the largest
+  set of literals that any weighting forces false.
+- The **LP relaxation** of constraints over 0/1 variables lets every variable take any value in
+  [0, 1]. By Farkas' lemma it has no solution exactly when some nonnegative combination of the
+  constraints adds up to 0 ≥ 1, a refutation by addition alone.
+- A **failed literal** is a literal whose assignment gives a conflict by unit propagation alone;
+  the solver's probing assigns it false.
+- **VeriPB** checks proofs written in cutting planes (adding, scaling and dividing linear
+  inequalities over 0/1 variables). The **proof gate** (`tools/proof_gate.py`) runs it, and a
+  refutation counts as checked only when the gate accepts it.
+
+**A toy: three bounds** (the agent's finding 1 of 2026-12-27; `toys/finding1.cnf`). Six variables
+s, t, a, b, u, v and ten clauses: (s ∨ t), (¬s ∨ ¬b), (¬s ∨ a), (¬b ∨ a), (¬t ∨ ¬a), (¬t ∨ b),
+(¬a ∨ b), (¬u ∨ ¬v), (¬u ∨ a), (¬v ∨ a). Three of its bounds:
+
+| bound | clique | each member implies | inequality |
+|---|---|---|---|
+| A | {s, b} | a | s + b ≤ a |
+| B | {t, a} | b | t + a ≤ b |
+| C | {u, v} | a | u + v ≤ a |
+
+The rule on these three:
+
+| step | bounds left | balance of a | balance of b | what happens |
+|---|---|---:|---:|---|
+| 1 | A, B, C | 1 − 2 = −1 | 1 − 1 = 0 | a is negative: drop A and C |
+| 2 | B | +1 | −1 | b is negative: drop B |
+| 3 | none | 0 | 0 | nothing is forced |
+
+The LP: c(a) = y_B − y_A − y_C ≥ 0 and c(b) = y_A − y_B ≥ 0 give y_C = 0 and y_A = y_B. With
+y_A = y_B = 1, A + B reads s + b + t + a ≤ a + b, that is s + t ≤ 0, and the clause (s ∨ t) is
+false: a refutation the rule misses. (On the file itself the pass reads seven bounds, not three: a
+clause (¬p ∨ q) also makes p and ¬q exclude each other, so ¬a and ¬b are clique members too. Two of
+the seven, s + ¬a ≤ ¬b and t + ¬b ≤ ¬a, balance each other, the rule keeps them, and their sum is
+again s + t ≤ 0. So the pass refutes this formula anyway.)
+
+What decides the real formulas is one step of that LP. If a bound with a positive weight has a
+literal on its right side, that literal's coefficient is nonnegative only if the literal also
+stands on the left side of some bound with a positive weight. In the toy, a is on the left of B, so A and C can weigh something together with B. Without B, a
+would stand on no left side: A and C would both have to weigh 0, and nothing could be forced.
+Removing every bound that has a right literal on no left side of the bounds still there, until
+nothing changes, is called **the reduction** below. It never removes a bound that some valid
+weighting uses.
+
+**What was done**, in order:
+1. A census build of the pass writes every bound it reads into a file (55 lines added to the frozen
+   default's sources; nothing changes when the variable `SAT_CANCEL_DUMP` is unset). It ran on the
+   684 formulas of 2021 to 2025 where the census of 2026-12-27 had read a bound (of 1,850), with
+   every other step off, as that census ran. The pass's line equals that census's in all 16 fields
+   on 684 of 684, and the number of bounds dumped is the line's `constraints` on all 684
+   (9,549,940 bounds in all; the median formula 630, the largest 185,540).
+2. Formula by formula: the rule replayed, the reduction, the LP on what the reduction leaves, the
+   LP's set made exact with integer weights checked in integer arithmetic, and the conflicts: a
+   clause all of whose literals are forced false, a variable with both literals forced, and unit
+   propagation over all input clauses from the forced literals. The LP was also solved on all
+   bounds without the reduction, with the same optimum on 684 of 684.
+3. The 32 formulas where the pass stopped at its limit (20 million ticks) after reading a bound
+   were read again at 10 and 100 times the limit.
+4. The 39 planted systems without a model that the fuzz test missed, its 9 with a model as
+   controls, and finding 1 went through the same steps.
+5. Every refutation found was written as a VeriPB proof in the pass's form (each clique's
+   at-most-one constraint from its pair clauses, each bound from its implications, the weighted
+   sum, the empty clause) and run through VeriPB and the proof gate. Controls: copies of the
+   formula with one premise weakened by a fresh literal, which must be rejected.
+6. Beyond the brief: the LP relaxation of the bounds together with every input clause. It covers
+   every refutation by a weighting, by unit propagation, and by any other sum of bounds and
+   clauses. It ran on all
+   unsolved and hard formulas and on 135 easy ones, 600 s an LP, with a second try of 1,800 s
+   (unsolved) or 900 s (hard) without crossover for the 62 left without a verdict or not reached.
+   A refutation was made exact from the LP's dual values and written as a VeriPB proof.
+7. My checks, below.
+
+**The result: the linear program refutes the same two formulas as the rule, `php12e12` and
+`php14e14`, and no other; neither it nor the relaxation with the input clauses refutes a formula the
+default leaves unsolved, so nothing was built.**
+
+| class (the default, seed 0) | formulas | a bound left after the reduction | the LP forces a literal | the LP refutes | the rule refutes | relaxation: run | a solution | no solution | no verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| unsolved (no answer in 1,800 s) | 160 | 0 | 0 | 0 | 0 | 160 | 158 | 0 | 2 |
+| hard (an answer after 600 s) | 101 | 0 | 0 | 0 | 0 | 101 | 99 | 0 | 2 |
+| easy | 421 | 2 | 1 | 0 | 0 | 135 | 134 | 1 | 0 |
+| answered since 2026-12-28 by the pass | 2 | 2 | 2 | 2 | 2 | 2 | 0 | 2 | 0 |
+| all | 684 | 4 | 3 | 2 | 2 | 398 | 391 | 3 | 4 |
+
+What it means, in the toy's terms:
+- **On 680 of the 684 formulas the reduction removes every bound the pass read.** Each of their
+  bounds is like A and C without B: a literal of its right side stands on no left side, at once or
+  after the bounds it depends on are gone. So no weighting has more to work with than the rule.
+- **The four formulas with a bound left** are the two `php` formulas (12 and 14 bounds, all kept
+  by the rule and the LP alike), `stable-300-0.1-20-98765432130020` (2024, easy; 3,081 bounds left,
+  and no weighting gives any coefficient a positive value) and
+  `hwmcc17miters-xits-iso-6s281b35.sanitized` (2024, easy; 52 of 4,550 left). On the last one the
+  LP forces 4 literals false with 4 bounds; all four are failed literals, and unit propagation
+  after them finds no conflict.
+- **Adding the input clauses to the sum refutes no unsolved and no hard formula either.** The
+  relaxation's one refutation beyond the rule is `C208_FA_UT_3254` (2023, easy): 3 bounds and 224
+  clauses add up to 0 ≥ 1, where the clauses make up for the right literals that stand on no left
+  side. The solver refutes that formula before its first conflict anyway.
+- **On the planted systems the LP does what the rule cannot**: it refutes 34 of the 39 without a
+  model, 35 with unit propagation after it, and none of the 9 with a model; the relaxation has no
+  solution on 38 of the 39. The difference from the tracks is the toy's: in the planted systems
+  the right literals stand on left sides, as a and b do in A and B.
+- So what limits the pass on these tracks is which bounds it reads, not how it chooses among them.
+  Of the owner's two hypotheses about the unsolved formulas (2026-12-17), this bears on the first,
+  a stronger theory: sums of these bounds, with any weights and with the input clauses, are not
+  what those formulas need.
+
+Proofs: 39 for the LP's refutations (35 planted systems, the 2 toys, the 2 `php` formulas) and 43
+for the relaxation's (38 planted systems, the 2 toys, the 3 real formulas). VeriPB and the gate
+accepted 82 of 82; none was rejected or left unfinished. All 83 controls of the LP's proofs were
+rejected. Of the relaxation's 73 controls, 69 were rejected and 4 accepted, as expected: write a
+certificate's sum as Σ a_ℓ·ℓ ≥ d, with its **margin** d − Σ a_ℓ (at least 1 for a refutation). A
+control adds a fresh literal z to one clause, and every use of that clause adds its weight to z's
+coefficient; the same sum still refutes the weakened copy when that total weight is below the
+margin. The 4 accepted controls are on certificates with margins 2, 4 and 4, with a total weight
+of 1 to 3. A control that weakens a clause of larger total weight was rejected on each of the
+three certificates.
+
+What it cost: the dump runs took 1,498 s in all (74.7 s at the most); the analysis of a formula at
+most 10.9 s and its LP at most 0.2 s; the relaxation LPs up to 887 s, the largest solved with 7.7
+million rows.
+
+**My checks.**
+1. A script of my own read the 684 dumps again (`orch/redcheck.py`): the number of bounds is the
+   census's `constraints` on 684 of 684, 9,549,940 in all; the reduction leaves bounds on the same
+   four formulas; the LP on them forces 12, 14, 0 and 4 literals; the two `php` formulas are
+   refuted, and unit propagation after the 4 literals of the `hwmcc17` formula finds no conflict.
+2. The five proofs for real formulas (the 2 `php` formulas from the LP; these 2 and
+   `C208_FA_UT_3254` from the relaxation), run through the gate again against the competition
+   files: all five accepted. Two damaged copies of `php12e12` (a fresh literal added to an
+   implication, and to the clause that the sum falsifies) were rejected, with the LP's proof and
+   with the relaxation's.
+3. A relaxation LP of my own (other code, the dual simplex method; `orch/relaxcheck.py`):
+   `php12e12` has no solution, and three small unsolved formulas have a solution, every row within
+   2.4 × 10⁻¹⁰: `lockchart-group3-L11-K23-p4d3j1` and `WS_400_24_90_10.apx_2_DC-AD`, which have no
+   model by GBD, and `WS_400_24_90_10.apx_1_DS-ST`, whose answer is unknown.
+4. The four literals the LP forces on the `hwmcc17` formula, each set true, give a conflict by unit
+   propagation over the input clauses (`orch/failcheck.py`): all four are failed literals.
+5. A gap of the census, closed: it took the formulas where the pass read a bound, so it left out
+   the 31 where the pass stopped at its limit before it read one (9 unsolved, 4 hard, 18 easy). I
+   read them at 10 times the limit with the same binary (`orch/runs-t200z/`): 24 were read to the
+   end, 10 have bounds (1 to 260,696; 3 of them unsolved and 1 hard), and on all 31 the reduction
+   removes every bound. The 7 still at the limit were read at 100 times the limit
+   (`orch/runs-t2000z/`): 6 were read to the end, and none keeps a bound after the reduction; one
+   unsolved formula is still in the step that forms cliques, with no bound read.
+6. The fuzz table of 2026-12-28 counts 27 small and 12 mid-sized systems among the 39 missed
+   ones; the check notes of that day said 25 and 14. The section on the cancellation pass is
+   corrected.
+7. The agent's worktree holds only the census build's change; nothing was committed.
+
+**Caveats.**
+- The census compares ways of choosing among the bounds the pass reads. It says nothing about
+  bounds it does not read: other cliques than its greedy ones, at-most-one constraints written with
+  auxiliary variables, right sides that no single clause gives. Nor does the relaxation hold the
+  cliques' own at-most-one constraints, which need division to derive from their pair clauses.
+- The pass does not run on the 249 formulas of more than 10 million clauses (the stage's limit; 46
+  of them unsolved and 40 hard), and one formula dies while it is read under 16 GB
+  (`17.normalised`); none of these was measured.
+- 3 of the 684 formulas are still read in part at 100 times the limit (`si2-b03m-m800-03`, easy;
+  `9dlx_vliw_at_b_iq8` and `2dlx_ca_bp_f_liveness`, unsolved), and one of the 31 formulas of my
+  check 5 (unsolved) is still at the limit at 100 times the limit, with no bound read.
+- A "solution" of the relaxation is a point checked in floating point: the largest violation of a
+  row is 9.9 × 10⁻⁸ on the first try's points and 2.6 × 10⁻¹³ on the second's. With integer
+  multipliers λ a refutation needs Σλ times the violation to reach 1, so an exact refutation by
+  sums would need multipliers adding up to more than 10⁷ on the first try's points and about
+  4 × 10¹² on the second's. Four LPs have no verdict at their limit: `exam_flat_0.04_2018_3` and
+  `sat-bench-trig-taylor6` (unsolved, 1,800 s), `grid-strips-grid-y-3.045-NOTKNOWN` and
+  `valves-gates-1-k617-unsat.shuffled-as.sat03-412` (hard, 900 s). 286 easy formulas were not run.
+- A weighting is addition only: refutations that need division (rounding) or a search are not
+  covered.
+- The classes are those of the hard-patterns report (`plan/hard-patterns-2021-2025.md`: the
+  default's saved runs at seed 0). The 2026 holdout was not read.
+
+**The decision for the owner.** By the bead's rule no option is built, and the bead is closed with
+this census. The open question is whether to look for the bounds the pass does not read (the
+first caveat): a census like this one on the unsolved and hard formulas, before anything is built.
+I recommend not doing it now: nothing points to such bounds on the unsolved formulas; the matching,
+counting and cutting-planes passes already reason over the recovered at-most-one and cardinality
+constraints, each in its own way; and the relaxation shows that the bounds the pass reads, with
+every input clause added, refute none of them.
+
+Files, in `log/cancel-lp-2026-12-29/` (not in the repository): `REPORT-census.md` (the agent's
+report, with the commands to rerun every step), `tables.py` (recounts every number of it from the
+files), `lp-t20.tsv` (one row a formula), `runs-t20/` (the dumps), `lp-toys.tsv`, `relax20c.log`,
+`relax20d.log`, `relax20e.log`, `retry/` and `retry-hard/` (the relaxation), `certs-toys/`,
+`certs-php/`, `certs-farkas/` and `certs-farkas-toys/` (the proofs and controls), `controls.log`,
+`dump.patch` (the census build's change), and in `orch/` my checks. Census binary
+`bin/sat-solver-dump`, sha256 `a1d42888…`, built from the frozen default's sources (source hash
+`93b89f06…`) and `dump.patch` (source hash `4251ecb8…`).
 
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 

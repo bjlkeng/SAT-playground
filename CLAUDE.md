@@ -1966,11 +1966,12 @@ work is **solver 13** and the RL scheduler on top of it.
   systems of bounds, twelve kinds of damage, renamed copies, damaged copies of the targets, half with
   part A on; every refutation through the gate, no refutation of a formula with a model, 1,056 models
   checked; `log/cancel-2026-12-28/`); Codex clean in round 1; the suite 974 of 974, the smoke test 9
-  of 9, and with both options 0 the build is the default before (100 of 100, 9 of 9). **Its reach is
-  limited by how it picks the bounds**: the rule is sufficient, not complete, and an extra bound that
-  is valid by itself can take the contradiction away (a clique's own pairs read the other way round
-  put a literal on a right side); a choice by a linear program would find those (bead `d96.134.1`, a
-  census first). *Each alone and both together on the clock* (2026-12-28; README, "Parts A and B, each
+  of 9, and with both options 0 the build is the default before (100 of 100, 9 of 9). **The rule is
+  sufficient, not complete**: an extra bound that is valid by itself can take the contradiction away
+  (a clique's own pairs read the other way round put a literal on a right side). A choice by a linear
+  program finds those on planted systems, but on the tracks the pass is limited by which bounds it
+  reads, not by how it picks among them (bead `d96.134.1`, the census of 2026-12-29 at the end of this
+  item). *Each alone and both together on the clock* (2026-12-28; README, "Parts A and B, each
   alone and together, on the clock"; `log/cancel-2026-12-28/`, `ab.sh`, `EXPECT.md` written before,
   `read_ab.py`): the 35 formulas where a part acts (the 5 targets, the 26 where part A hands units, the
   4 where its column clauses act), seeds 3 to 5, 1,800 s, six arms on the merged build j242. **Solved
@@ -1998,6 +1999,30 @@ work is **solver 13** and the RL scheduler on top of it.
   run with it. Rule: **after a flip, read the default off the binary's `--help` and run one target
   with no option before freezing the build** (the first build of this flip had the comment changed
   and the value still 0).
+  *The bounds chosen by a linear program, a census* (2026-12-29; bead `d96.134.1`, closed; solver
+  README, "Choosing the cancellation pass's bounds by a linear program: a census"; measured, no
+  solver code). A census build of the pass dumped every bound it reads on the 684 formulas of 2021
+  to 2025 where it reads one (9,549,940 bounds; its line is the census of 2026-12-27's in all 16
+  fields), and one LP per formula found the largest set of literals that any nonnegative weighting
+  of the bounds forces false. **It refutes the same two formulas as the rule (`php12e12`,
+  `php14e14`) and no other, and no formula the default leaves unsolved: nothing was built.** On 680
+  of the 684 every bound has a right literal that stands on no left side, at once or after the
+  bounds it depends on are removed, so every valid weighting gives it 0; on the planted systems of
+  the fuzz test, whose right literals do stand on left sides, the LP refutes 34 of the 39 the rule
+  misses. The LP relaxation of the bounds with every input clause (by Farkas' lemma, no solution
+  exactly when a nonnegative sum of bounds and clauses gives 0 ≥ 1) has a solution, checked in
+  floating point, on 158 of the 160 unsolved and 99 of the 101 hard formulas (four without a
+  verdict), and refutes one easy formula beyond the rule. VeriPB and the gate accept 82 of 82
+  proofs of the refutations found. The 31 formulas where the pass stopped at its limit before it
+  read a bound keep no bound after the reduction either, read at 10 and 100 times the limit (one
+  unsolved formula is still at the limit at 100 times, with no bound read). The
+  owner's call: a census of the bounds the pass does not read (other cliques, at-most-one
+  constraints written with auxiliary variables, right sides of several clauses); I recommended not
+  now. Rules: **before building a better choice among the constraints a pass reads, apply the
+  choice's necessary condition to them** (here, a right literal on no left side weighs 0: it
+  emptied the choice on 680 of 684 formulas in seconds); **a census over the formulas where a pass
+  reads something leaves out those where it stopped at its limit before it read anything: list
+  them as well**.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode
