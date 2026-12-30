@@ -18,8 +18,8 @@
 //! work limit cuts the step at any point without harm; short of memory the
 //! step steps aside; a proof that cannot be written is no refutation.
 //!
-//! The step's third cover (`--structexclclique`, off by default; bead
-//! SAT-playground-d96.134.4) has tests of its own at the end: it refutes
+//! The step's third cover (`--structexclclique`, bead SAT-playground-d96.134.4;
+//! on by default since 2026-12-30, bead d96.134.6) has tests of its own at the end: it refutes
 //! toys the other two covers do not, with a checked proof; where it finds
 //! nothing, or is cut at its own limit, the step and the search are the
 //! ones without it, with its work on top; and short of memory it steps aside.
@@ -181,14 +181,17 @@ struct Limits<'a> {
 /// The step is off unless `options` turn it on, in both kinds of run: the
 /// stock list names `--structexcl=0`, and a run with the shipped defaults is
 /// given it here (the step is on by default since 2026-12-23, and these
-/// tests compare a run with the step to the same run without it). The later
-/// option wins. `the_step_is_on_by_default` runs the binary with no option.
+/// tests compare a run with the step to the same run without it). The same
+/// for its third cover (`--structexclclique=0`, on by default since
+/// 2026-12-30): `--structexcl=1` is the step without it, and `THIRD` turns
+/// it on. The later option wins. `the_step_is_on_by_default` and
+/// `the_third_cover_is_on_by_default` run the binary with no option.
 fn solve(cnf: &Path, options: &[&str], stock: bool, limits: Limits) -> Outcome {
     let mut cmd = Command::new(solver_bin());
     if stock {
         cmd.args(common::STOCK_PATH);
     } else {
-        cmd.arg("--structexcl=0");
+        cmd.args(["--structexcl=0", "--structexclclique=0"]);
     }
     cmd.args(options).arg(cnf);
     if let Some(proof) = limits.proof {
@@ -648,8 +651,8 @@ fn the_same_run_gives_the_same_line_every_time() {
 }
 
 // ---------------------------------------------------------------------------
-// The third cover (option structexclclique, off by default; bead
-// SAT-playground-d96.134.4): when the first cover's matching leaves no row
+// The third cover (option structexclclique, bead SAT-playground-d96.134.4;
+// on by default since 2026-12-30, the owner's call, bead d96.134.6): when the first cover's matching leaves no row
 // out, a clique is grown from every row literal, its partners taken in the
 // order of how many partners they share with it, and the cliques make the
 // columns, the largest first, before the second cover and in a room of its
@@ -729,11 +732,7 @@ fn the_third_cover_refutes_the_holes_the_other_two_cut_across() {
         let off = solve(&cnf, &["--structexcl=1"], true, with_proof(&proof));
         assert_eq!((off.field("status").as_str(), off.answer()), ("none", "UNSATISFIABLE"), "{}: {:?}", name, off.line());
         assert!(off.line().unwrap().contains_key("matched2"), "{}: {:?}", name, off.line());
-        // the option is off by default: with no option at all the step's
-        // line has no field of the third cover
-        let plain = shipped(&cnf, &fx.path("plain.drat"), &[]);
-        let line = plain.line().unwrap_or_else(|| panic!("{}: no line of the step with no option", name));
-        assert!(THIRD_FIELDS.iter().all(|k| !line.contains_key(*k)), "{}: {:?}", name, line);
+        // (with no option at all: the_third_cover_is_on_by_default)
         // with it: refuted with no search, a hole a column, and the proof
         // through the gate
         let on = solve(&cnf, &THIRD, true, with_proof(&proof));
@@ -762,6 +761,51 @@ fn the_third_cover_refutes_the_holes_the_other_two_cut_across() {
         let o = solve(&cnf, &THIRD, false, with_proof(&proof));
         assert_eq!((o.field("status").as_str(), o.answer(), o.code), ("refuted", "UNSATISFIABLE", 20), "{}, the shipped defaults: {:?}", name, o.line());
         assert_eq!(gate(&cnf, &proof), "ok", "{}, the shipped defaults", name);
+    }
+}
+
+#[test]
+fn the_third_cover_is_on_by_default() {
+    // (since 2026-12-30, the owner's call after the run on the clock; bead
+    // SAT-playground-d96.134.6)  With no option at all the third cover runs.
+    // The toys whose holes the first two covers cut across are refuted by
+    // it, with the answer, the step's line, the work and the proof files of
+    // a run given --structexclclique=1, and the gate accepts the proof; with
+    // --structexclclique=0 the step's line has no field of the third cover,
+    // and the toy is left to what comes after the step. Where the pigeons
+    // fit, the third cover runs and finds nothing, and the search is the one
+    // of a run with --structexclclique=0, the work higher by the third
+    // cover's own.
+    let fx = Fixture::new("excl3-default");
+    let told = |o: &Outcome| -> Vec<String> {
+        o.stdout.lines().filter(|l| l.starts_with("s ") || l.starts_with("c structexcl ") || l.starts_with("c workclock ")).map(str::to_string).collect()
+    };
+    for (name, pigeons, holes_n, cross) in [("the toy", 4usize, 3usize, &TRAP[..]), ("six pigeons, five holes", 6, 5, &LARGER[..]), ("four pigeons, four holes", 4, 4, &TRAP[..])] {
+        let what = format!("{}, no option", name);
+        let (vars, clauses) = coded(pigeons, holes_n, cross);
+        let cnf = fx.path(&format!("p{}h{}.cnf", pigeons, holes_n));
+        write_cnf(&cnf, vars, &clauses);
+        let (plain, given, off) = (fx.path("plain.drat"), fx.path("given.drat"), fx.path("off.drat"));
+        let a = shipped(&cnf, &plain, &[]);
+        let b = shipped(&cnf, &given, &["--structexclclique=1"]);
+        let c = shipped(&cnf, &off, &["--structexclclique=0"]);
+        assert_eq!(told(&a), told(&b), "{}", what);
+        assert!(a.line().is_some_and(|l| l.contains_key("columns3")), "{}: {:?}", what, a.line());
+        let line = c.line().unwrap_or_else(|| panic!("{}: no line of the step with --structexclclique=0", what));
+        assert!(THIRD_FIELDS.iter().all(|k| !line.contains_key(*k)), "{}: {:?}", what, line);
+        if pigeons > holes_n {
+            for tail in ["", ".pbp", ".derived.cnf"] {
+                let file = |p: &Path| fs::read(format!("{}{}", p.display(), tail)).unwrap_or_else(|e| panic!("{}: proof file {:?}: {}", what, tail, e));
+                assert_eq!(file(&plain), file(&given), "{}: proof file {:?}", what, tail);
+            }
+            assert_refuted(&a, &cnf, &plain, &what);
+            assert_eq!(a.number("columns3"), holes_n as u64, "{}: {:?}", what, a.line());
+            assert_eq!((c.field("status").as_str(), c.answer()), ("none", "UNSATISFIABLE"), "{}: the third cover off: {:?}", what, c.line());
+        } else {
+            assert_eq!(a.field("status"), "none", "{}: {:?}", what, a.line());
+            assert_model(&a, &clauses, &what);
+            assert_third_on_top(&a, &c, &what);
+        }
     }
 }
 

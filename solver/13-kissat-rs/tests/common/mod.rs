@@ -226,6 +226,7 @@ pub const STOCK_PATH: &[&str] = &[
     "--structmatchtight=0",
     "--structmatchlift=0",
     "--structcancel=0",
+    "--structexclclique=0",
 ];
 
 pub fn run(cnf: &Path, options: &[&str], env: &[(&str, &str)]) -> Run {

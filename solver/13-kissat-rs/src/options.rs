@@ -709,9 +709,21 @@ kissat_options! {
     // cliques are taken largest first as the columns, before the second
     // cover. It has a room of its own, structexclcliqueticks, on top of the step's:
     // after it the step has the room it had, moved on by what the cover
-    // did, and at its own limit the step goes on without it. Off by
-    // default: built to be measured (the owner's "Yes but measure")
-    (structexclclique, 0, 0, 1, "structure pass: the implied pairs' third cover, the largest cliques first"),
+    // did, and at its own limit the step goes on without it. Of cliques of
+    // one size, the one whose members have the fewest partners in all
+    // comes first, then the one grown first. 1 by default since
+    // 2026-12-30, the owner's call (bead SAT-playground-d96.134.6, "On by
+    // default") after the run on the clock (seeds 7 to 9, 1,800 s, the 24
+    // formulas where the cover finds a short matching): satch2ways17w,
+    // 18u, 18wu and 19u refuted at 3 of 3 seeds in 3.9 to 5.1 s with no
+    // conflict (the default none), and where it finds nothing it hands
+    // nothing (to 2,000 conflicts, the default's search on 968 of the 972
+    // formulas of 2021 to 2025 where it ran and found nothing, the work
+    // higher by its own; 0.020% of the default's tick PAR-2 sum on the
+    // five years, 6 ms in the middle, 2.2 s at the most). Every stock
+    // option list gives --structexclclique=0, and so does every helper
+    // solver's list
+    (structexclclique, 1, 0, 1, "structure pass: the implied pairs' third cover, the largest cliques first"),
     (structexclcliqueticks, 100_000, 0, i32::MAX, "structure pass: the implied pairs' third cover's work limit (K)"),
     (structexclticks, 20_000, 0, i32::MAX, "structure pass: implied-pairs work limit (K)"),
     (structkara, 1, 0, 1, "structure pass: a Karatsuba side for the arithmetic pass"),
@@ -1701,6 +1713,11 @@ mod tests {
         // SAT-playground-d96.105), with the limit that was measured
         let options = Options::default();
         assert_eq!((options.structexcl, options.structexclticks), (1, 20_000));
+        // their third cover, the largest cliques first (2026-12-30, bead
+        // d96.134.4): on since 2026-12-30, the owner's call (bead
+        // d96.134.6), with the limit that was measured. Every stock option
+        // list gives --structexclclique=0
+        assert_eq!((options.structexclclique, options.structexclcliqueticks), (1, 100_000));
     }
 
     #[test]

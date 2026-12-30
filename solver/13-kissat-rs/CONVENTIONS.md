@@ -958,8 +958,9 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   formulas (`log/implied-2026-12-21/census.py`), and the same search where
   the step refutes nothing on a frozen build.
 - **The step's third cover** (`src/structmatch.rs` `cover_cliques` and
-  `third_cover`; option `structexclclique`, off by default, with its own
-  limit `structexclcliqueticks`; bead `SAT-playground-d96.134.4`; README,
+  `third_cover`; option `structexclclique`, on by default since 2026-12-30
+  (bead `SAT-playground-d96.134.6`), with its own limit
+  `structexclcliqueticks`; bead `SAT-playground-d96.134.4`; README,
   "The third cover: columns as the largest cliques"). (1) *Where it runs*:
   only when the first cover's matching leaves no row out, and before the
   second cover. Its room is its own, on top of the step's and within the

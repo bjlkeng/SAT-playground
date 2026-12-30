@@ -371,9 +371,14 @@ cancellation pass (`structcancel` 1) are on, the owner's call after their run on
 `rphp` formulas of 2022 and `php12e12` and `php14e14` of 2021 refuted at 3 of 3 seeds with no conflict, where
 the default and every solver of those years have no answer, and on every other run both answer the same
 search ("Parts A and B, each alone and together, on the clock", "On by default since 2026-12-28" below).
+Since 2026-12-30 the third cover of the step with implied exclusions is on (`structexclclique` 1, the owner's
+call after its run on the clock: `satch2ways17w`, `18u`, `18wu` and `19u` of 2021 refuted at 3 of 3 seeds in
+3.9 to 5.1 s with no conflict, where the default and every entrant of 2021 have no answer, and where it finds
+nothing it hands nothing; "The third cover: columns as the largest cliques", "On by default since
+2026-12-30" below).
 The stock kissat path is `--structsym=0 --structparity=0
 --structcount=0 --structarith=0 --structsort=0 --structdiv=0
---structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, since 2026-12-06 `--factoreffort=50` and `--carddemand=0`, since 2026-12-07 `--structmatch=0`, since 2026-12-11 `--structplanes=0 --structenum=0`, since 2026-12-14 `--structenumwide=0 --gausssubsumed=0`, since 2026-12-20 `--structparts=0`, and since 2026-12-23 `--structexcl=0 --factortwin=0 --structpartscut=0 --freewalkswap=0 --carddemandcover=0`, since 2026-12-24 `--structrelax=0 --structtensor=0 --structpartsequiv=0 --freewalkrel=0`, since 2026-12-26 `--structdouble=0`, since 2026-12-27 `--structmatchtight=0`, and since 2026-12-28 `--structmatchlift=0 --structcancel=0`), which `tools/parity.py` passes unless
+--structdd=0 --structpoints=0` (and `--gauss=0`, the parity engine below, `--card=0`, `--freewalk=0`, `--ctlsplit=0`, since 2026-12-04 `--structarithunfuse=0 --structkara=0 --factorsize=5`, since 2026-12-05 `--structpair=0`, since 2026-12-06 `--factoreffort=50` and `--carddemand=0`, since 2026-12-07 `--structmatch=0`, since 2026-12-11 `--structplanes=0 --structenum=0`, since 2026-12-14 `--structenumwide=0 --gausssubsumed=0`, since 2026-12-20 `--structparts=0`, and since 2026-12-23 `--structexcl=0 --factortwin=0 --structpartscut=0 --freewalkswap=0 --carddemandcover=0`, since 2026-12-24 `--structrelax=0 --structtensor=0 --structpartsequiv=0 --freewalkrel=0`, since 2026-12-26 `--structdouble=0`, since 2026-12-27 `--structmatchtight=0`, since 2026-12-28 `--structmatchlift=0 --structcancel=0`, and since 2026-12-30 `--structexclclique=0`), which `tools/parity.py` passes unless
 told `--structure`, and the test helpers' `run` too
 (`tests/common/mod.rs`, `STOCK_PATH`). A promoted configuration is
 exactly the measured one:
@@ -30207,7 +30212,7 @@ Files, in `log/cancel-unread-2026-12-29/` (not in the repository):
   and `damaged/` (the damaged copies), and `toy/` (the toy, the
   search that found it, and the default's line).
 
-## The third cover: columns as the largest cliques (2026-12-30; bead `SAT-playground-d96.134.4`; `--structexclclique`, off by default)
+## The third cover: columns as the largest cliques (2026-12-30; bead `SAT-playground-d96.134.4`; `--structexclclique`, on by default since 2026-12-30)
 
 **The question.** The census of the section before found three unsolved formulas of 2021,
 `satch2ways17w`, `18u` and `18wu`, that fall to the matching pass's own argument once its columns
@@ -30300,7 +30305,8 @@ and C as above, and three clauses of the file across holes, (¬4B ∨ ¬1A), (¬
    unit of the solver's work clock). The rank rule (partners taken by the most partners) finds
    nothing. The rule above, with the tie of step 4 broken by grown order alone, refutes all four, in
    78.6M to 84.4M ticks. It was kept.
-2. *The option.* `--structexclclique` (0 or 1, off by default) and its own limit
+2. *The option.* `--structexclclique` (0 or 1; built off by default, on by default since 2026-12-30,
+   "On by default since 2026-12-30" below) and its own limit
    `--structexclcliqueticks` (100,000K ticks). The third cover runs only when the first cover's
    matching leaves no row out, and before the second cover. Its room is its own: after it the step
    has the room it had, moved on by what the third cover did, so that the second cover does exactly
@@ -30487,6 +30493,76 @@ Files, in `log/excl3-2026-12-30/` (not in the repository):
   `rules3-others.txt`), `hallmap3.py`, `whysplit3.py` and `whymiss3.py`.
 - `suite.sh`, `suite-r1.sh`, `after.sh`, `after-r1.sh`, `r1.sh` and their logs; `sample2/` and
   `sample3/` (as_baseline of j244 and j245).
+
+### On by default since 2026-12-30 (bead `SAT-playground-d96.134.6`)
+
+The owner's answer of 2026-12-30 to the decision above: "On by default". So the third cover is on
+(`structexclclique` 1, with its limit `structexclcliqueticks` 100,000K). What follows is a check of the
+wiring, not a new measurement: the measurement is the clock run above (`clock-r1.sh`, the build j245
+given `--structexclclique=1`, arms `c7` to `c9`), and the new default has to be that arm.
+
+What was done, in order:
+
+1. `structexclclique` 1 in `src/options.rs`, its comment with the measured numbers;
+   `the_implied_pairs_are_on_by_default` there asserts 1 with the cover's limit.
+2. `--structexclclique=0` was added to every stock option list, after `--structcancel=0`:
+   `tools/parity.py` (the list and its help text), the test helpers' `STOCK_PATH`, the one test list
+   that means "everything off" without `STOCK_PATH` (`tests/room_steps.rs`), and the eighteen tools at
+   the repository root that hold the list (`log/exclcliqueon-2026-12-30/patch_lists.py`; run a second
+   time it changes nothing). `tools/as_baseline.py selftest` names the zero. The one other list that
+   ends in `--structcancel=0` (in `tests/structpair.rs`) names `--structexcl=0`, which turns the whole
+   step off, and was left as it was.
+3. The helper solvers of the control split, the clique-cover step and the arithmetic, divider, sorter,
+   cutting-planes, parts and tensor passes name it 0, next to `structcancel`. The stage runs only in the
+   main run, so this changes no run today; it keeps the lists complete. The test mode with assumptions
+   (`--inccnf`) turns the whole step off already.
+4. The step's own tests (`tests/structexcl.rs`). The helper `solve` now names `--structexclclique=0`
+   beside `--structexcl=0` on the shipped defaults, so `--structexcl=1` is still the step without its
+   third cover, and `THIRD` turns the cover on (the later option wins). The third cover's first test no
+   longer checks that a run with no option has no field of it. A new test,
+   `the_third_cover_is_on_by_default`, runs the binary with no option on the toy above (four pigeons in
+   three holes whose at-most-one constraints are written through code bits, with the four "not both"
+   clauses that lead the first two covers across the holes), on six pigeons in five such holes and on
+   four pigeons in four. The two toys without a model are refuted by the third cover with no conflict,
+   and the run is the run given `--structexclclique=1` (the step's line, the answer, the work-clock line
+   and the proof files; the proof through the gate); the run given 0 has no field of the third cover and
+   is answered after the step. On the toy with a model the run is the run given 0 with the third cover's
+   work on top.
+5. The tests of other steps. The whole suite was run once from a work copy
+   (`solver/13-j247-excllog-work`) that writes a line for every run in which the third cover ran, with
+   the solver's command line (`log/exclcliqueon-2026-12-30/answers.log`, read by `answers_read.py`):
+   747 runs. In 37 of them the third cover's matching left a row out, all in its own tests: 29 are
+   refutations finished with their check and their proof (12 on the toys, 8 under memory limits, 5 in
+   the sweep of its own limit and 4 in the new test of the default), and 8 are runs of that sweep cut
+   at the limit after the matching and before the check (the step's status `limit`). In the other 710
+   runs its matching took every row: 45 of them in its own tests and 665 in the tests of 28 other
+   files. So no test of another step is now answered by the third cover without saying so, and no
+   other test needed a change.
+6. The checks, on the frozen build `solver/13-j246-exclcliqueon-snapshot` (j246) against j245, in
+   every exact field, with the lines that say an option differs from its default left out
+   (`log/exclcliqueon-2026-12-30/check.sh`):
+   - j246 with no option on the 24 formulas of the clock run at seeds 7 to 9, through the harness with
+     every answer checked: **72 of 72 rows of the arms `c7` to `c9` reproduced** (the answer, the
+     conflicts, decisions and propagations, the work, and the lines of the matching pass, the step,
+     the stage's passes and the work clock; `repro.py`). The four `satch2ways` formulas are refuted in
+     3.7 to 6.0 s with no conflict, and all 72 refutations pass the gate.
+   - On the 100 medium formulas under work limits (`tools/as_baseline.py`): j245 given
+     `--structexclclique=1` against j246 with no option, **100 of 100 identical**; j246 given
+     `--structexclclique=0` against j245 with no option, **100 of 100**; the stock path **9 of 9**. In
+     every row the text differs only in the line that says an option differs from its default. The
+     peak-memory notes (1 and 4) are the run-to-run variation known for this tool: `TT7F-33-24B` reads
+     449 MB in one run and 413 to 414 MB in another, with the option on and with it off.
+7. The gates. The whole suite of j246 (`cargo test --release`, 47 files, every integration test a
+   process of its own and the unit tests in one):
+   993 passed, none failed, 3 ignored; the smoke test 9 of 9. The third cover's integration tests
+   (with the new test) and the unit tests of the defaults ran once without `--release`, with the
+   solver's assertions compiled in: the five tests of the third cover passed (182 s), and the 16 unit
+   tests of the defaults. Codex (GPT-6-Astra, maximum effort) reviewed the
+   flip in two rounds and found nothing in the code. Round 2 read the documents against the logs and
+   found one fault in item 5: the first text called all 37 short matchings refutations, and 8 of them
+   were cut at the limit. It is corrected above, and the counts were checked again by hand.
+
+Not done: no track was run on the clock with the new default, and the 2026 holdout was not read.
 
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 

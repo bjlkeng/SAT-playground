@@ -92,7 +92,7 @@ work is **solver 13** and the RL scheduler on top of it.
   (`structsym` and `structparity` are on by default since 2026-10-10,
   `structcount` since 2026-10-13, `gauss` since 2026-10-18, `structarith`
   since 2026-10-20, `structsort` since 2026-10-27, `structdiv` since
-  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11, wide gates `structenumwide` and subsumed XOR clauses `gausssubsumed` since 2026-12-14, the parts pass `structparts` since 2026-12-20, the five steps of 2026-12-21, `structexcl`, `factortwin`, `structpartscut`, `freewalkswap` and `carddemandcover`, since 2026-12-23, the four steps of 2026-12-24, `structrelax`, `structtensor`, `structpartsequiv` (with the split bound's limit `structpartscutticks` at 60,000,000K) and `freewalkrel` (with a budget of its own, `freewalkrelticks`), since 2026-12-24, the double-counting pass `structdouble` since 2026-12-26, the tight sets of the matching pass `structmatchtight` (option 1) since 2026-12-27, the units of their column clauses `structmatchlift` (option 2) and the cancellation pass `structcancel` since 2026-12-28; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
+  2026-10-28, `structdd` since 2026-10-31, `card` since 2026-11-02, `structpoints` since 2026-11-06, `freewalk` since 2026-11-12, `ctlsplit` (the control split, in two stages) since 2026-11-18, the two steps behind the arithmetic pass, `structarithunfuse` and `structkara`, since 2026-12-04, the pairing pass `structpair` since 2026-12-05, the count engine's read of counts as rows `carddemand` since 2026-12-06, the matching pass `structmatch` since 2026-12-07, the cutting-planes pass `structplanes` and the input enumeration `structenum` since 2026-12-11, wide gates `structenumwide` and subsumed XOR clauses `gausssubsumed` since 2026-12-14, the parts pass `structparts` since 2026-12-20, the five steps of 2026-12-21, `structexcl`, `factortwin`, `structpartscut`, `freewalkswap` and `carddemandcover`, since 2026-12-23, the four steps of 2026-12-24, `structrelax`, `structtensor`, `structpartsequiv` (with the split bound's limit `structpartscutticks` at 60,000,000K) and `freewalkrel` (with a budget of its own, `freewalkrelticks`), since 2026-12-24, the double-counting pass `structdouble` since 2026-12-26, the tight sets of the matching pass `structmatchtight` (option 1) since 2026-12-27, the units of their column clauses `structmatchlift` (option 2) and the cancellation pass `structcancel` since 2026-12-28, the third cover of the implied exclusions `structexclclique` since 2026-12-30; the divider pass asks one solver since 2026-11-18, `structdivassume`, which needs no stock option; solver README "The structure pass" and "The parity
   engine"), as do the test helpers. **One kissat option has a default
   that is not kissat's: since 2026-12-06 `factoreffort` is 0 (kissat: 50),
   so variable addition runs in its first round only, on clauses of kissat's
@@ -107,7 +107,7 @@ work is **solver 13** and the RL scheduler on top of it.
   --structpartscut=0 --freewalkswap=0 --carddemandcover=0` since
   2026-12-23, `--structrelax=0 --structtensor=0 --structpartsequiv=0
   --freewalkrel=0` since 2026-12-24, `--structdouble=0` since 2026-12-26, `--structmatchtight=0`
-  since 2026-12-27, and `--structmatchlift=0 --structcancel=0` since 2026-12-28). Keep
+  since 2026-12-27, `--structmatchlift=0 --structcancel=0` since 2026-12-28, and `--structexclclique=0` since 2026-12-30). Keep
   those options in every stock list, including tests that turn one parent
   option back on. Search the tools for `--factorsize=5`.
 - **Netlist recovery (epic `SAT-playground-skz`, 2026-10-19)** — the next
@@ -2048,8 +2048,8 @@ work is **solver 13** and the RL scheduler on top of it.
   (three of the four sums were an argument the solver already makes, with other columns); **pin
   the waiting parent of a pool too, not only its workers**.
   *The third cover: columns as the largest cliques* (2026-12-30; bead `d96.134.4`; solver README,
-  the section of that name; option `structexclclique`, **off by default**, with a limit of its own,
-  `structexclcliqueticks`, 100,000K). The owner's answers: "1. Yes but measure", "2. No" (no LP
+  the section of that name; option `structexclclique`, **on by default since 2026-12-30, the owner's
+  call**, with a limit of its own, `structexclcliqueticks`, 100,000K). The owner's answers: "1. Yes but measure", "2. No" (no LP
   pass). In the step with implied exclusions, when the first cover's matching leaves no row out, a
   clique is grown from every row literal that is not failed (its partners taken by the partners
   they share with it), and the cliques make the columns, the largest first; of one size, the one
@@ -2068,8 +2068,19 @@ work is **solver 13** and the RL scheduler on top of it.
   literals and 3 literals with 569 to 591 partners tied with the hole and was grown first. In the
   three copies the final rule misses, the matching pass's choice of rows (the shortest first, of
   one length in the file's order) leaves out a row of the Hall set (bead `d96.134.5`). Codex: one
-  finding in round 1 (a scan not paid before it skipped), none in rounds 2 and 3. The owner's call:
-  on by default (recommended). Rules: **a rule that picks among equal choices is tested on renamed
+  finding in round 1 (a scan not paid before it skipped), none in rounds 2 and 3. **The owner's
+  answer of 2026-12-30: "On by default"** (I had recommended it). *The flip* (bead `d96.134.6`;
+  README, "On by default since 2026-12-30"): `structexclclique` 1 in `src/options.rs`;
+  `--structexclclique=0` in every stock option list and in the helper solvers' lists; the step's
+  test helper names the 0. With no option the new build reproduces all 72 rows of the clock run's
+  arm with the option (answer, conflicts, work, the step's line; every refutation through the
+  gate). Under work limits, every exact field: the build before given the option against the new
+  build with no option, 100 of the 100 medium formulas identical; the new build given the 0
+  against the build before, 100 of 100; the stock path 9 of 9. The suite: 993 passed, none failed (3 ignored); and a run
+  of it that logs every run where the third cover runs: its matching leaves a row out only in its
+  own tests (37 of 747 runs: 29 refutations, 8 cut at its own limit before the check), and takes
+  every row in 665 runs of 28 other test files. A check of the wiring, not a new
+  measurement; no track and not the 2026 holdout was run with it. Rules: **a rule that picks among equal choices is tested on renamed
   copies of its targets before it is believed** (the tie-break of the first build was the literals'
   numbers in effect); **when copies fail, dump the step's graph from a scratch build and replay the
   rule outside the solver** (the replay matched the solver on all 44 files and compared four tie
