@@ -957,6 +957,50 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   every proof through `tools/proof_gate.py`, the census of the 1,146
   formulas (`log/implied-2026-12-21/census.py`), and the same search where
   the step refutes nothing on a frozen build.
+- **The step's third cover** (`src/structmatch.rs` `cover_cliques` and
+  `third_cover`; option `structexclclique`, off by default, with its own
+  limit `structexclcliqueticks`; bead `SAT-playground-d96.134.4`; README,
+  "The third cover: columns as the largest cliques"). (1) *Where it runs*:
+  only when the first cover's matching leaves no row out, and before the
+  second cover. Its room is its own, on top of the step's and within the
+  run's own limit; after it the step's room is what it was, moved on by
+  what the cover did (`room_from_here(saved, cap)`), so that the second
+  cover does exactly what it does without it. At its own limit, or at a size
+  its 32-bit tables do not hold, the step goes on to the second cover
+  (`end3=limit|size`); a stop flag or a "no" about memory ends the step, as
+  anywhere in it. Never let the third cover take room from the step's own
+  limit: on the formulas it is for, the second cover uses the step's whole
+  limit. (2) *What makes "refuted" right* is not the cover: it only chooses
+  the columns, and the witness, its check from the file and `recheck` are
+  the step's own (above). A cover that puts two literals that do not
+  exclude each other into one column cannot make a wrong refutation; the
+  check turns the claim down. Keep it that way. (3) *Its rule*: the
+  partners every two partners share are counted once a pair (the count
+  stored at both places of the pair); every row literal that is not failed
+  is a seed, most partners first; its partners are taken by most partners
+  shared with the seed, then most partners, then the literal, each one
+  joining when it excludes every member so far; the cliques make the
+  columns largest first (of one size, the one whose members have the
+  fewest partners in all, then the one grown first), a literal in the
+  first clique that holds it. Two other rules were measured and lost on
+  the `satch2ways` formulas (README). Grown order alone broke ties by the
+  literals' numbers in effect: it refuted 12 of 40 renamed copies of the
+  four `satch2ways` targets, the partner sums 37 (the other three lose a
+  row of the Hall set in the matching pass's choice of rows). A tie rule
+  is tested on renamed copies (`log/excl3-2026-12-30/rules3.py` replays a
+  rule on the step's graph; `variants3.py` runs the copies). (4) *Work and memory*: every table asked of `room` before it is
+  made, the members' list grown through `grow`; the shared counts paid by
+  pair, `deg(z) + 2 + log`; a seed its sort and two looks at each partner; a
+  member its partners and the candidates left. (5) *Its line*: the step's
+  line gains `columns3`, `largest_column3`, `matched3`, `end3` and `work3`
+  (its ticks) between `matched` and `columns2`, only where it ran; the
+  step's `work` includes its work. With the option off the build is the
+  build before. After any change: `cargo test --bin sat-solver
+  third_cover coded_holes` (once without `--release` too), `cargo test
+  --test structexcl third short_of_memory`, the four `satch2ways` targets
+  with every proof through `tools/proof_gate.py`, the census of the 1,850
+  formulas of 2021 to 2025 in both arms (`log/excl3-2026-12-30/census3.py`)
+  and the same search where it finds nothing (`samesearch3.py`).
 - **Cancellation of sums over cliques** (`src/structcancel.rs`,
   `structcancel`, on by default since 2026-12-28, the owner's call, bead
   `SAT-playground-d96.134`, the flip `d96.134.2`). It runs

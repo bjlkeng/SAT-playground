@@ -30207,6 +30207,287 @@ Files, in `log/cancel-unread-2026-12-29/` (not in the repository):
   and `damaged/` (the damaged copies), and `toy/` (the toy, the
   search that found it, and the default's line).
 
+## The third cover: columns as the largest cliques (2026-12-30; bead `SAT-playground-d96.134.4`; `--structexclclique`, off by default)
+
+**The question.** The census of the section before found three unsolved formulas of 2021,
+`satch2ways17w`, `18u` and `18wu`, that fall to the matching pass's own argument once its columns
+are the largest cliques of the exclusions that unit propagation gives. The step with implied
+exclusions reads those exclusions already, but both of its covers cut across the at-most-one
+constraints that the formulas hide. On 2026-12-30 the owner answered that section's first decision
+with "Yes but measure": build a third cover as an option that is off, measure what it gains and what
+it costs where it finds nothing, and the owner decides on the default. The answer to the second
+decision, a pass that adds bounds with weights from a linear program, was "No".
+
+Terms used below, as in the sections before. A **row** is a clause the matching pass takes, all of
+whose literals have a "not both" partner. A **column** is a clique of literals that exclude each other
+pairwise, so an at-most-one constraint. A **Hall set** is k rows whose literals lie in k − 1 columns:
+some row has no true literal, so there is no model. A literal's **partners** are the row literals it
+excludes, by a two-literal clause of the file or by unit propagation from the root. The step with
+implied exclusions (`structexcl`, section "Implied "not both" clauses for the matching pass") finds
+them by setting each row literal true and propagating over every clause but the rows of three or more
+literals; a literal whose propagation runs into a conflict is a **failed literal** and is left out.
+Its first cover takes the columns by a rank rule, and its second cover grows a column from the
+literal with the most partners (the toy of the section before shows it). New here:
+- **The third cover** grows a clique from every row literal that is not failed (its **seed**), and
+  then takes the cliques as the columns, the largest first.
+- The **partners shared** by two partners x and z: the literals that are partners of both.
+- A clique's **partner sum**: the partners of its members, added up.
+
+**The rule, on the toy of the section before** (`orch/toy/trap43b.cnf` there: four pigeons in three
+holes A, B and C, written pA, pB, pC; each hole's at-most-one constraint through two code bits, so
+that only unit propagation sees it; and the four clauses across holes (¬1B ∨ ¬2A), (¬1B ∨ ¬3C),
+(¬2A ∨ ¬3C) and (¬3C ∨ ¬4B)).
+1. *The partners.* Every literal has the three other literals of its hole, and the clauses across
+   holes add to four of them: 3C has 6 partners (1C, 2C, 4C, 1B, 2A, 4B), 2A and 1B have 5, 4B has
+   4, and the other eight literals have 3. No literal is failed (the pigeons' rows are left out of
+   the propagation).
+2. *The seeds*, the most partners first and then by number: 3C, 2A, 1B, 4B, then the eight with 3.
+3. *A clique from each seed.* The seed's partners are taken in the order of the partners they share
+   with the seed, the most first (then by the seeds' order). A partner joins when it excludes every
+   member so far; when one joins, the partners that do not exclude it can no longer join.
+
+   | seed | its partners, with the number of partners each shares with the seed | the clique grown | size |
+   |---|---|---|---|
+   | 3C | 1B 2, 1C 2, 2C 2, 4C 2, 2A 1, 4B 1 | 3C, 1B, 2A (1C, 2C and 4C leave when 1B joins, 4B when 2A joins) | 3 |
+   | 2A | 1A 2, 3A 2, 4A 2, 3C 1, 1B 1 | 2A, 1A, 3A, 4A: hole A (3C and 1B leave when 1A joins) | 4 |
+   | 1B | 4B 3, 3C 2, 2B 2, 3B 2, 2A 1 | 1B, 4B, 3C (2A leaves when 4B joins, 2B and 3B when 3C joins) | 3 |
+   | 4B | 1B 3, 2B 2, 3B 2, 3C 1 | 4B, 1B, 2B, 3B: hole B (3C leaves when 2B joins) | 4 |
+   | each of the other eight | the three others of its hole, 2 each | its hole | 4 |
+
+4. *The columns.* The cliques, the largest first, each make a column of their literals that have
+   none yet; of one size, the clique with the smaller partner sum comes first, and then the one grown
+   first. The cliques of four are the holes (partner sums 14, 15 and 15), so the columns are holes
+   A, B and C; the cliques of three add nothing.
+5. *The matching.* Four rows in three columns leave a row out: a Hall set of 4 rows in 3 columns,
+   and the step writes the matching pass's proof.
+
+The default's second cover takes 3C first, then 1B and 2A, and its four columns match every row
+(the section before). With the option, the final build prints on that file
+`structexcl status=refuted ... columns=4 largest_column=3 matched=4 columns3=3 largest_column3=4 matched3=3 work3=138 witness_rows=4 witness_columns=3 ... proof_lines=26`,
+and the proof gate accepts its proof. (Its first cover, too, matched every row, with four columns
+of at most three literals.)
+
+**Why the partner sum breaks a tie, on a second toy** (the unit test
+`the_third_cover_takes_a_hole_before_a_clique_of_its_size_that_cuts_it`: four pigeons in holes A, B
+and C as above, and three clauses of the file across holes, (¬4B ∨ ¬1A), (¬4B ∨ ¬2A) and
+(¬4B ∨ ¬3A)).
+1. *The partners.* 4B has 6 (1B, 2B, 3B, 1A, 2A, 3A); 1A, 2A and 3A have 4; the other eight have 3.
+2. *The seeds:* 4B, then 1A, 2A, 3A, then the eight with 3 (4A, 1B, 2B, 3B, then hole C).
+3. *The cliques.* From 4B: its six partners share 2 partners each with it, so the seeds' order
+   decides, and 1A, 2A and 3A come first (4 partners against 3). When 1A joins, 1B, 2B and 3B can no
+   longer join: the clique {4B, 1A, 2A, 3A}, four literals, as many as a hole. 1A, 2A and 3A grow
+   the same clique (4B joins before 4A, and then 4A cannot). 4A grows hole A, 1B to 3B hole B, the
+   literals of hole C hole C.
+4. *Two ways to take the cliques of four.*
+
+   | order of the cliques of four | the columns | the matching |
+   |---|---|---|
+   | grown first (the rule as first built): {4B, 1A, 2A, 3A}, hole A, hole B, hole C | {4B, 1A, 2A, 3A}, {4A}, {1B, 2B, 3B}, hole C | pigeon 4 takes {4A}: every pigeon has a column, nothing found |
+   | the smaller partner sum: hole C 12, hole A 15 (4 + 4 + 4 + 3), hole B 15 (3 + 3 + 3 + 6), the clique across 18 (6 + 4 + 4 + 4) | holes C, A and B; the clique across adds nothing | four pigeons, three columns: refuted |
+
+   The clique across holds literals that exclude much of the graph (4B), and the hole's own members
+   exclude little else. Both rules give the same answer in any numbering of this toy; what the
+   partner sum takes away is a tie broken by the literals' numbers, which is what happened on the
+   renamed `satch2ways` copies (below).
+5. The rule as first built (`solver/13-j244-excl3-snapshot`) prints `columns3=4 matched3=4` on this
+   file and on a renamed copy; the final build prints `status=refuted columns3=3 matched3=3
+   witness_rows=4 witness_columns=3` on the file and three renamed copies.
+
+**What was done**, in order:
+1. *Three rules* were tried in an experimental build on the four large `satch2ways` formulas. The
+   rule of the census's prototype (the candidate that excludes the most other candidates joins next)
+   refutes `17w`, `18u` and `18wu`, and not `19u`, in 236M ticks of the cover on `18u` (a tick is a
+   unit of the solver's work clock). The rank rule (partners taken by the most partners) finds
+   nothing. The rule above, with the tie of step 4 broken by grown order alone, refutes all four, in
+   78.6M to 84.4M ticks. It was kept.
+2. *The option.* `--structexclclique` (0 or 1, off by default) and its own limit
+   `--structexclcliqueticks` (100,000K ticks). The third cover runs only when the first cover's
+   matching leaves no row out, and before the second cover. Its room is its own: after it the step
+   has the room it had, moved on by what the third cover did, so that the second cover does exactly
+   what it does without the option (on the formulas it is for, the second cover uses the step's
+   whole limit). At its own limit the step goes on without it; a stop or a "no" about memory ends the
+   step, as anywhere in it. The refutation rests on the step's own witness, its check from the file
+   and the second derivation of every pair it uses, not on the cover. With the option off the build
+   is the build before.
+3. *Tests* (unit tests in `src/structmatch.rs`; four integration tests in `tests/structexcl.rs`): toys like
+   the one above at two sizes refuted with a proof through the gate, four renamed copies of each; the
+   same search where the third cover finds nothing, with and without a proof file, on the stock path
+   and with the shipped options; its own limit swept tick by tick and the run's limit in 23 steps;
+   and the memory sweep, a megabyte apart, with the option on.
+4. *The census*, on the build before the review's fix (below): the 1,850 formulas of 2021 to 2025,
+   each in two arms (the option on and off), with `-n --conflicts=0`, the stock list with the
+   matching pass, its tight sets and the step on, and the third cover's limit at 2,000,000K so that
+   nothing cut it. The third cover runs on 1,061 of them; it found a short matching on 24.
+5. *The Codex review.* Round 1 found one fault: the count of shared partners skipped a literal
+   without partners before it charged the clock, so a formula with many such literals did work the
+   limit did not see. The scan is now paid first, with a unit test that a room too small for it ends
+   the cover. Round 2 found nothing.
+6. *The first frozen build* (`solver/13-j244-excl3-snapshot`, ties by grown order): the clock run on
+   the 24 formulas, the same-search check, the census again at the shipped limit, renamed copies of
+   the six formulas it adds, and the gates.
+7. *Renamed copies.* Ten copies of each of the six formulas (five with the variables renamed and the
+   clauses and their literals shuffled, five with half of the variables' signs flipped as well;
+   `variants3.py`). The rule as first built refuted every copy of `huck.col.11` and `k2fix`, and only
+   12 of the 40 copies of the four `satch2ways` formulas (3, 3, 5 and 1 of 10).
+8. *The cause, read off the step's graph.* A scratch build (`dumpbuild/`, never committed) wrote the
+   step's rows, failed literals and partners after the third cover, for the four formulas and their
+   40 copies; a replay of the rule in Python (`analyze3.py`) gives the solver's columns exactly on
+   all 44. On `17w` the original's Hall set is 18 rows in 17 holes of 20 literals each. In a copy
+   that is not refuted, `17w.perm0`, all 18 rows are rows and all 340 literals of the 17 holes are
+   live and pairwise partners, but the cover cuts 7 of the 17 holes into 17 + 3: a literal with 591
+   partners, outside the hole, grows a clique of 17 of the hole's literals and 3 such literals (569
+   to 591 partners; the hole's literals have 222 to 591, 321 in the middle). That clique has 20
+   literals, as many as the hole, and it is grown first (two of the hole's 20 seeds grow the hole
+   whole, later), so by grown order it is taken first. In the original numbering the cover takes all
+   17 holes whole.
+9. *Four tie rules replayed on the 44 files* (`rules3.py`, `rules3-all.txt`): grown order alone 16
+   refuted (the 4 originals and 12 copies), the smaller partner sum first 41, seeds by the fewest
+   partners first 23, both changes 40. The partner sums keep the 23 files of the other formulas
+   (`huck.col.11`, `k2fix`, their 20 copies, and the toy): 23 of 23 with every rule. In the three
+   files the partner sums miss (`18u.sign1`, `19u.perm0`, `19u.perm4`) one or two of the original's
+   Hall rows are not rows of the copy (`whymiss3.py`): the matching pass takes rows the shortest
+   first and, of one length, in the file's order, and a row shares no literal with a row taken
+   before. In `17w.perm0` it took 111 rows of three literals where the original numbering gives 70,
+   and 877 of the 967 clauses of 17 literals where it gives 958. No column rule brings those rows
+   back.
+10. *The final build* (`solver/13-j245-excl3tie-snapshot`): the tie broken by the smaller partner sum,
+    then by grown order (the partner sums cost one look at each member of every clique); the second
+    toy above as a unit test, with 19 renamed copies; Codex round 3 found nothing ("No actionable
+    defects were found"). Then the census, the renamed copies, the clock run, the same-search check
+    and the gates again, on this build.
+
+**The result.** The third cover refutes the four `satch2ways` formulas, which no entrant of 2021
+answered in 5,000 s and the default leaves unsolved, in 4 to 5 s with no conflict, and with the tie
+broken by partner sums it also refutes 37 of 40 renamed copies of them (the rule as first built 12).
+
+The clock run of the final build (seeds 7 to 9, 1,800 s, beside the default; the default is the same
+build with the option off):
+
+| formula | the default: conflicts in 1,800 s, no answer | with the option: seconds at seeds 7, 8 and 9, no conflict | Hall set | the third cover's work |
+|---|---|---|---|---|
+| `satch2ways17w` | 19.0M to 22.8M | 3.9, 4.0, 4.0 | 18 rows in 17 columns | 84.4M ticks |
+| `satch2ways18u` | 20.2M to 23.7M | 4.9, 4.9, 5.1 | 19 rows in 18 columns | 78.7M ticks |
+| `satch2ways18wu` | 25.5M to 26.9M | 4.7, 4.7, 4.7 | 19 rows in 18 columns | 78.7M ticks |
+| `satch2ways19u` | 20.4M to 21.3M | 5.1, 5.1, 5.1 | 20 rows in 19 columns | 83.0M ticks |
+
+On the other 20 formulas both arms answer every run. `huck.col.11` takes 0.2 s in both (the
+default's answer is the cutting-planes pass's, before the search), `k2fix` 13.3 to 13.9 s without
+the option (again the cutting-planes pass) and 11.4 to 12.0 s with it (the step comes earlier in
+the stage), and the 18 `mchess` and `php` mixed formulas 0.07 s in the middle and at most 0.23 s in
+both. Of the 144 runs, 132 answered, every answer through its check (60 and 72); the 12 others are
+the default's runs on the targets; no contradiction. With the option the targets' peak memory is
+101 to 116 MB (without it 113 to 179 MB, the search's). The run of the first frozen build, ties by
+grown order, gave the same answers in the same times (3.8 to 5.1 s on the targets).
+
+The renamed copies (ten of each, run to the end of the stage before the search, `-n --conflicts=0`,
+600 s; every refutation through the proof gate, 57 of 57 with the final build):
+
+| formula | the default | grown order (j244) | partner sums (j245) |
+|---|---|---|---|
+| `satch2ways17w` | 0 of 10 | 3 of 10 | 10 of 10 |
+| `satch2ways18u` | 0 of 10 | 3 of 10 | 9 of 10 |
+| `satch2ways18wu` | 0 of 10 | 5 of 10 | 10 of 10 |
+| `satch2ways19u` | 0 of 10 | 1 of 10 | 8 of 10 |
+| `huck.col.11` | 10 of 10 (cutting-planes pass) | 10 of 10 | 10 of 10 |
+| `k2fix_gr_rcs_w8.used-as.sat04-353` | 9 of 10 (the step 5, another step of the stage 4) | 10 of 10 | 10 of 10 |
+
+(The default column is the same build without the option; "the step" is its second cover. The copies'
+records do not say which other step refuted the four.)
+
+What the census of the final build says (the 1,850 formulas of 2021 to 2025 as in step 4, the third
+cover at its shipped limit, on the 1,061 where it runs):
+- It finds a short matching on 20: the four targets, `huck.col.11`, `k2fix`, and 14 of the 18
+  `mchess` and `php` mixed formulas that the step refutes without it. On the four
+  `mchess…-45percent-blocked` formulas the partner sums match every row where grown order found a
+  Hall set, and the step's second cover refutes them, as it does without the option. The step
+  refutes the same 24 formulas with either rule.
+- `huck.col.11` and `k2fix` are refuted in the default too, by the cutting-planes pass in the stage
+  before the search, so the formulas gained are the four targets.
+- With the option off the step's line is the first frozen build's on all 1,061 formulas.
+
+**What it costs where it finds nothing** (the census of the final build: 1,041 formulas, the 25
+where it ends at its own limit among them):
+- Work: 422K ticks in the middle, 30.3M at the 90th percentile, its limit of 100M at the 99th; 8.53G
+  ticks in all, 2.50G of them on the 25 formulas cut at its limit (16 easy, 6 unsolved, 3 hard). That
+  is 0.020% of the default's tick PAR-2 sum on the five years (42.1T: 19.0T on 2023 to 2025, 14.7T on
+  2021, 8.3T on 2022, seed 0, 1,800 s).
+- Time, the step's own milliseconds with the option less without: 6 ms in the middle, 356 ms at the
+  90th percentile, 877 ms at the 99th, 2.2 s at the most; 89.8 s in all over the 1,041. A tick of the
+  third cover costs 10.3 ns in the middle (7.0 to 15.0 between the 10th and 90th percentiles, on the
+  192 formulas where it does 10M ticks or more); a tick of the search costs about 54 ns.
+- The search: each of the 1,061 formulas run under the shipped defaults to 2,000 conflicts, with
+  the option and without it, one arm after the other on one core (`samesearch3.py`, the final
+  build). None differs. On 69 a step before had built a model, so the step does not run; the third
+  cover runs on the other 992 and finds nothing on 972. On 968 of those the search is the same in
+  every exact field (the answer, conflicts, decisions, propagations, the other steps' lines), and
+  the step's work is higher by the third cover's to the tick (one tick more on 436 of them, from
+  rounding work units down to ticks); the other four are the `mchess…-45percent-blocked`
+  formulas, which the step's second cover refutes in both arms. On the other 20 it finds a short
+  matching: 6 are answered by it (the four targets, and `huck.col.11` and `k2fix`, which the
+  cutting-planes pass refutes later in the stage without it) and 14 are refuted by the step in both
+  arms. With the option a run takes 0.01 s longer in the middle, 0.35 s at the 90th percentile and
+  2.69 s at the most (`lockchart-group3-L11-K23-p4d3j1`, 354.5 against 357.2 s, with 2.4M ticks of
+  the cover: placement and load); on the 25 formulas where the cover reaches its limit, 0.64 s in
+  the middle and 2.41 s at the most (`g2-ak128astepbg2asisc`). In these short runs the cover's
+  work is 1.2% of the arm's work; over whole runs it is the 0.020% above. Summed over the 968, the
+  arm with the option took 251 s less: the largest formulas run first, so their first arm (without
+  the option) ran beside eleven other large runs and their second beside fewer
+  (`sin_depth_miter_8`: 896 against 689 s, the same search).
+- The partner sums cost 1,737 ticks more than grown order in the middle (176K at the most; 13.5M
+  in all over the 1,061, 0.16%).
+
+**The checks.** Codex round 3 found nothing. The ten unit tests of the third cover and the one that
+counts the toys' models pass in the release and the debug build, and the four integration tests in
+the debug build (681 s). The whole suite: 992 passed, 0 failed, 3 ignored (one process and one core a
+test); the smoke test 9 of 9. With no option the final build is the default before
+(`solver/13-j243-liftcancelon-snapshot`) on the 100 medium formulas under work limits and on the 9 of
+the stock path, in every exact field (`tools/as_baseline.py`; 3 notes of peak memory, run
+variation). On the census, the arm without the option gives the first frozen build's line of the
+step on all 1,061 formulas.
+
+**Caveats.**
+- The tie rule was chosen on the renamed `satch2ways` copies, one generator's formulas. It was
+  checked on the other formulas the cover answers (23 of 23 files), on the census (the same 24
+  refutations by the step, four of them now by its second cover), and on the second toy. Ties of
+  other kinds were not looked for.
+- Three of the 40 copies stay unrefuted because of the matching pass's choice of rows, which depends
+  on the order of the clauses. That choice is the default's too; it was not changed.
+- The clock run is one set of three seeds; the targets' refutations need no conflict, so the seed
+  does not reach them.
+- The memory sweep of the tests never saw a table of the third cover refused.
+- The census's time is that of a run with other runs beside it; the work is exact.
+- The 2026 holdout was not read.
+
+**What it means for the two hypotheses** (2026-12-17). For the second, better technique: four
+unsolved formulas fall to an argument the solver already makes, the matching pass's Hall set, with
+a better choice of columns. No new theory is involved.
+
+**The decision for the owner.** *Turn `structexclclique` on by default?* It refutes the four
+`satch2ways` formulas, which no entrant of 2021 answered in 5,000 s and our default leaves unsolved,
+in 4 to 5 s, and 37 of 40 renamed copies of them. Where it finds nothing it hands nothing, the
+search is the default's, and it costs 0.02% of the tick PAR-2 sum (6 ms a formula in the middle, 2.2
+s at the most). Its gain is one generator's formulas, from an argument that is general (columns as
+the largest cliques, ties to the cliques whose literals exclude least elsewhere), and it sits in
+the matching pass's framework. The owner's condition of 2026-12-08, no cost where the structure is
+not found, holds for the search and nearly for the work: 0.02% and 6 ms in the middle, not zero. I
+recommend turning it on: the cost is small, and the default would then answer four formulas that no
+solver of their year answered. Leaving it off loses nothing else we know of. The flip would follow
+the usual checklist (the stock option lists get `--structexclclique=0`).
+
+Files, in `log/excl3-2026-12-30/` (not in the repository):
+- `EXPECT.md`, written before each clock run; `clock.sh`, `clock-r1.sh` and `read_clock.py` (the two
+  clock runs; `clock.path`, `clock-r1.path` name their folders).
+- `census3.py` and `read_census.py`; `census-on/off.jsonl` (the first build, its limit at
+  2,000,000K), `census2-on/off.jsonl` (j244) and `census4-on/off.jsonl` (j245); `ran.txt`, the 1,061
+  formulas where the third cover runs; `found.txt`.
+- `samesearch3.py` and `read_same.py`; `same.jsonl` (j244) and `same-r1.jsonl` (j245).
+- `variants3.py` and `gen3.py`; `variants.jsonl` (j244) and `variants-r1.jsonl` (j245).
+- `dumpbuild/` (the scratch build that writes the step's graph; never to be committed),
+  `dumpall.sh` and `dumpall2.sh`; `analyze3.py`, `rules3.py` (with `rules3-all.txt` and
+  `rules3-others.txt`), `hallmap3.py`, `whysplit3.py` and `whymiss3.py`.
+- `suite.sh`, `suite-r1.sh`, `after.sh`, `after-r1.sh`, `r1.sh` and their logs; `sample2/` and
+  `sample3/` (as_baseline of j244 and j245).
+
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
 **The question.** Our steps before the search cost time also where they find

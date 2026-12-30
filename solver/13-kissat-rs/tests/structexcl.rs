@@ -17,6 +17,12 @@
 //! (the work clock higher by the step's own work and by nothing else); the
 //! work limit cuts the step at any point without harm; short of memory the
 //! step steps aside; a proof that cannot be written is no refutation.
+//!
+//! The step's third cover (`--structexclclique`, off by default; bead
+//! SAT-playground-d96.134.4) has tests of its own at the end: it refutes
+//! toys the other two covers do not, with a checked proof; where it finds
+//! nothing, or is cut at its own limit, the step and the search are the
+//! ones without it, with its work on top; and short of memory it steps aside.
 
 mod common;
 
@@ -641,6 +647,275 @@ fn the_same_run_gives_the_same_line_every_time() {
     }
 }
 
+// ---------------------------------------------------------------------------
+// The third cover (option structexclclique, off by default; bead
+// SAT-playground-d96.134.4): when the first cover's matching leaves no row
+// out, a clique is grown from every row literal, its partners taken in the
+// order of how many partners they share with it, and the cliques make the
+// columns, the largest first, before the second cover and in a room of its
+// own. The toys: pigeons whose "at most one pigeon in this hole" is written
+// with code bits (pigeon p in hole h sets the hole's bits to p's number), so
+// that only unit propagation sees that two pigeons exclude each other in a
+// hole, and "not both" clauses across the holes that lead the first two
+// covers to make columns across the holes.
+// ---------------------------------------------------------------------------
+
+/// `pigeons` pigeons in `holes_n` holes, each hole's "at most one" through
+/// code bits, and "not both" for the pairs of `cross`, (pigeon, hole, pigeon,
+/// hole). The variable of pigeon p in hole h is 1 + h * pigeons + p (as in
+/// src/structmatch.rs `coded`). Returns the variables and the clauses.
+fn coded(pigeons: usize, holes_n: usize, cross: &[(usize, usize, usize, usize)]) -> (usize, Vec<Vec<i64>>) {
+    let x = |p: usize, h: usize| (1 + h * pigeons + p) as i64;
+    let bits = (usize::BITS - (pigeons - 1).max(1).leading_zeros()) as usize;
+    let bit = |h: usize, j: usize| (1 + pigeons * holes_n + h * bits + j) as i64;
+    let mut clauses: Vec<Vec<i64>> = (0..pigeons).map(|p| (0..holes_n).map(|h| x(p, h)).collect()).collect();
+    for h in 0..holes_n {
+        for p in 0..pigeons {
+            for j in 0..bits {
+                clauses.push(vec![-x(p, h), if (p >> j) & 1 == 1 { bit(h, j) } else { -bit(h, j) }]);
+            }
+        }
+    }
+    for &(p, h, q, g) in cross {
+        clauses.push(vec![-x(p, h), -x(q, g)]);
+    }
+    (pigeons * holes_n + holes_n * bits, clauses)
+}
+
+/// The toy of the solver README: four pigeons, three holes (A, B, C), and
+/// "not both" for 1B-2A, 1B-3C, 2A-3C and 3C-4B.
+const TRAP: [(usize, usize, usize, usize); 4] = [(0, 1, 1, 0), (0, 1, 2, 2), (1, 0, 2, 2), (2, 2, 3, 1)];
+
+/// Six pigeons, five holes, and pairs across them on which the first two
+/// covers make columns across the holes too.
+const LARGER: [(usize, usize, usize, usize); 9] = [(1, 3, 3, 1), (1, 3, 4, 1), (4, 0, 2, 1), (2, 1, 1, 3), (4, 4, 2, 1), (1, 2, 0, 3), (5, 1, 0, 4), (4, 4, 1, 3), (1, 3, 5, 1)];
+
+/// The step with its third cover.
+const THIRD: [&str; 2] = ["--structexcl=1", "--structexclclique=1"];
+
+/// The third cover's fields in the step's line.
+const THIRD_FIELDS: [&str; 5] = ["columns3", "largest_column3", "matched3", "end3", "work3"];
+
+/// The step's line less the third cover's fields and the step's work.
+fn without_third(o: &Outcome) -> BTreeMap<String, String> {
+    let mut m = o.line().unwrap_or_else(|| panic!("no line of the step:\n{}", o.stdout));
+    for k in THIRD_FIELDS.iter().chain(["work"].iter()) {
+        m.remove(*k);
+    }
+    m
+}
+
+/// The run `on` is the run `off` with the third cover's work on top: its
+/// line is `off`'s but for the third cover's fields and the work, the work
+/// higher by the third cover's ticks (or one more, the units below a tick
+/// added up), and the search the same.
+fn assert_third_on_top(on: &Outcome, off: &Outcome, what: &str) {
+    assert_eq!(without_third(on), without_third(off), "{}", what);
+    let (work3, extra) = (on.number("work3"), on.number("work") - off.number("work"));
+    assert!(extra == work3 || extra == work3 + 1, "{}: the step's work {} against {}, the third cover's {}", what, on.number("work"), off.number("work"), work3);
+    assert_same_search(on, off, extra, what);
+}
+
+#[test]
+fn the_third_cover_refutes_the_holes_the_other_two_cut_across() {
+    let fx = Fixture::new("excl3-toys");
+    for (name, pigeons, holes_n, cross) in [("the toy", 4usize, 3usize, &TRAP[..]), ("six pigeons, five holes", 6, 5, &LARGER[..])] {
+        let (vars, clauses) = coded(pigeons, holes_n, cross);
+        let cnf = fx.path(&format!("p{}.cnf", pigeons));
+        write_cnf(&cnf, vars, &clauses);
+        let proof = fx.path(&format!("p{}.drat", pigeons));
+        // without the third cover the step finds nothing (the search refutes
+        // the toy)
+        let off = solve(&cnf, &["--structexcl=1"], true, with_proof(&proof));
+        assert_eq!((off.field("status").as_str(), off.answer()), ("none", "UNSATISFIABLE"), "{}: {:?}", name, off.line());
+        assert!(off.line().unwrap().contains_key("matched2"), "{}: {:?}", name, off.line());
+        // the option is off by default: with no option at all the step's
+        // line has no field of the third cover
+        let plain = shipped(&cnf, &fx.path("plain.drat"), &[]);
+        let line = plain.line().unwrap_or_else(|| panic!("{}: no line of the step with no option", name));
+        assert!(THIRD_FIELDS.iter().all(|k| !line.contains_key(*k)), "{}: {:?}", name, line);
+        // with it: refuted with no search, a hole a column, and the proof
+        // through the gate
+        let on = solve(&cnf, &THIRD, true, with_proof(&proof));
+        assert_refuted(&on, &cnf, &proof, name);
+        assert_eq!((on.number("witness_rows"), on.number("witness_columns")), (pigeons as u64, holes_n as u64), "{}", name);
+        assert_eq!((on.number("columns3"), on.number("largest_column3"), on.number("matched3")), (holes_n as u64, pigeons as u64, holes_n as u64), "{}: {:?}", name, on.line());
+        let fields = on.line().unwrap();
+        assert!(!fields.contains_key("columns2") && !fields.contains_key("end3"), "{}: {:?}", name, fields);
+        // up to the first matching it is the step without it
+        for k in ["vars", "clauses", "pairs", "rows", "row_literals", "probes", "failed", "implied", "edges", "new_edges", "columns", "largest_column", "matched"] {
+            assert_eq!(on.field(k), off.field(k), "{}: {}", name, k);
+        }
+        let pbp = fs::read_to_string(format!("{}.pbp", proof.display())).unwrap();
+        assert_eq!(pbp.lines().count() as u64, on.number("proof_lines") + 4, "{}: the lines in the file", name);
+        assert_eq!(on.number("work"), on.workclock()["work"], "{}: the step's work is the run's", name);
+        // renamed copies: the same refutation
+        for seed in 0..4u64 {
+            let what = format!("{}, copy {}", name, seed);
+            let dressed = fx.path(&format!("p{}-{}.cnf", pigeons, seed));
+            write_cnf(&dressed, vars, &shuffled(vars, &clauses, seed));
+            let o = solve(&dressed, &THIRD, true, with_proof(&proof));
+            assert_refuted(&o, &dressed, &proof, &what);
+            assert_eq!((o.number("witness_rows"), o.number("witness_columns"), o.number("columns3")), (pigeons as u64, holes_n as u64, holes_n as u64), "{}", what);
+        }
+        // with the shipped defaults around it: the step refutes it
+        let o = solve(&cnf, &THIRD, false, with_proof(&proof));
+        assert_eq!((o.field("status").as_str(), o.answer(), o.code), ("refuted", "UNSATISFIABLE", 20), "{}, the shipped defaults: {:?}", name, o.line());
+        assert_eq!(gate(&cnf, &proof), "ok", "{}, the shipped defaults", name);
+    }
+}
+
+#[test]
+fn where_the_third_cover_finds_nothing_the_search_is_the_same() {
+    let fx = Fixture::new("excl3-nothing");
+    let mut cases: Vec<(String, usize, Vec<Vec<i64>>)> = Vec::new();
+    for n in [4usize, 8] {
+        let (vars, clauses) = coded(n, n, &TRAP);
+        cases.push((format!("{} pigeons, {} coded holes", n, n), vars, clauses));
+    }
+    for n in [4usize, 7] {
+        let (vars, clauses) = mixed(n, n);
+        cases.push((format!("{} pigeons, {} holes", n, n), vars, clauses));
+    }
+    // nine pigeons, ten holes, and a second copy in other variables: the
+    // search needs conflicts for it
+    let (vars, clauses) = mixed(9, 10);
+    let mut two = clauses.clone();
+    two.extend(clauses.iter().map(|c| c.iter().map(|&l| l + l.signum() * vars as i64).collect::<Vec<i64>>()));
+    cases.push(("two copies of nine pigeons in ten holes".to_string(), 2 * vars, two));
+    for (what, vars, clauses) in &cases {
+        let cnf = fx.path("case.cnf");
+        write_cnf(&cnf, *vars, clauses);
+        for stock in [true, false] {
+            for proof in [None, Some(fx.path("case.drat"))] {
+                let here = format!("{} ({}, {})", what, if stock { "the step alone" } else { "the shipped defaults" }, if proof.is_some() { "with a proof file" } else { "no proof file" });
+                let limits = proof.as_deref().map_or(Limits::default(), with_proof);
+                let on = solve(&cnf, &THIRD, stock, limits);
+                let off = solve(&cnf, &["--structexcl=1"], stock, limits);
+                assert_eq!(on.field("status"), "none", "{}: {:?}", here, on.line());
+                // the third cover ran, and its matching took every row
+                assert_eq!((on.field("matched3"), on.field("end3")), (on.field("rows"), String::new()), "{}: {:?}", here, on.line());
+                assert_third_on_top(&on, &off, &here);
+                assert_model(&on, clauses, &here);
+            }
+        }
+    }
+    // where the first cover refutes, or the step has no rows, the third
+    // cover does not run: the same line, the same work and the same proof
+    let mut first: Vec<(String, usize, Vec<Vec<i64>>)> = Vec::new();
+    for (pigeons, holes_n) in [(5usize, 4usize), (8, 7)] {
+        let (vars, clauses) = mixed(pigeons, holes_n);
+        first.push((format!("{} pigeons, {} holes", pigeons, holes_n), vars, clauses));
+    }
+    let (vars, clauses) = holes(6, &[1, 1, 2, 2, 1]);
+    first.push(("six pigeons, five counters and splits".to_string(), vars, clauses));
+    let random = fx.path("random.cnf");
+    common::random_3sat(200, 4.2, 11, &random);
+    for (what, vars, clauses) in &first {
+        let cnf = fx.path("first.cnf");
+        write_cnf(&cnf, *vars, clauses);
+        for stock in [true, false] {
+            let here = format!("{} (stock {})", what, stock);
+            let (a, b) = (fx.path("a.drat"), fx.path("b.drat"));
+            let on = solve(&cnf, &THIRD, stock, with_proof(&a));
+            let off = solve(&cnf, &["--structexcl=1"], stock, with_proof(&b));
+            assert_eq!(on.line(), off.line(), "{}", here);
+            assert_same_search(&on, &off, 0, &here);
+            for tail in ["", ".pbp", ".derived.cnf"] {
+                let file = |p: &Path| fs::read(format!("{}{}", p.display(), tail)).ok();
+                assert_eq!(file(&a), file(&b), "{}: proof file {:?}", here, tail);
+            }
+        }
+    }
+    for stock in [true, false] {
+        let here = format!("random 3-SAT (stock {})", stock);
+        let on = solve(&random, &THIRD, stock, Limits::default());
+        let off = solve(&random, &["--structexcl=1"], stock, Limits::default());
+        assert_eq!(on.line(), off.line(), "{}", here);
+        assert_same_search(&on, &off, 0, &here);
+    }
+}
+
+#[test]
+fn the_third_covers_own_limit_cuts_it_at_any_point() {
+    let fx = Fixture::new("excl3-sweep");
+    // 13 pigeons in 12 coded holes: the third cover refutes it, and where it
+    // is cut the second cover refutes it (with as many columns); 12 in 12:
+    // nothing is found, and the search finds a model
+    for (name, pigeons, holes_n) in [("13 pigeons in 12 holes", 13usize, 12usize), ("12 pigeons in 12 holes", 12, 12)] {
+        let refuted = pigeons > holes_n;
+        let (vars, clauses) = coded(pigeons, holes_n, &TRAP);
+        let cnf = fx.path("sweep.cnf");
+        write_cnf(&cnf, vars, &clauses);
+        let (p_off, p_on) = (fx.path("off.drat"), fx.path("on.drat"));
+        let off = solve(&cnf, &["--structexcl=1"], true, with_proof(&p_off));
+        let free = solve(&cnf, &THIRD, true, with_proof(&p_on));
+        let whole = free.line().unwrap();
+        let full = free.number("work3");
+        assert!(full >= 3000 && free.field("end3").is_empty(), "{}: {:?}", name, whole);
+        let pbp = |p: &Path| fs::read(format!("{}.pbp", p.display())).ok();
+        let off_pbp = pbp(&p_off);
+        if refuted {
+            assert_refuted(&free, &cnf, &p_on, name);
+            assert_eq!((off.field("status").as_str(), free.field("columns2").as_str()), ("refuted", ""), "{}: {:?} {:?}", name, off.line(), whole);
+        } else {
+            assert_eq!(free.field("status"), "none", "{}: {:?}", name, whole);
+            assert_third_on_top(&free, &off, name);
+        }
+        // every limit of the third cover from none to past its whole work, in
+        // the option's unit (1,000 ticks)
+        let top = full / 1000 + 2;
+        let mut whole_from: Option<u64> = None;
+        for limit in 0..=top {
+            let o = solve(&cnf, &[THIRD[0], THIRD[1], &format!("--structexclcliqueticks={}", limit)], true, with_proof(&p_on));
+            let here = format!("{}: a limit of {}K (the third cover takes {})", name, limit, full);
+            assert!(o.number("work3") <= limit * 1000, "{}: the third cover ran to {}", here, o.number("work3"));
+            if o.field("end3") == "limit" {
+                assert!(whole_from.is_none(), "{}: cut after a smaller limit sufficed", here);
+                assert!(limit * 1000 <= full, "{}: cut with room for all of it", here);
+                // the step without the third cover, with the cut cover's work
+                assert_third_on_top(&o, &off, &here);
+                if refuted {
+                    assert_eq!(pbp(&p_on), off_pbp, "{}: the proof of the run without it", here);
+                } else {
+                    assert_model(&o, &clauses, &here);
+                }
+            } else {
+                assert_eq!(o.line().unwrap(), whole, "{}: every count of the whole run", here);
+                whole_from.get_or_insert(limit);
+            }
+        }
+        let first = whole_from.unwrap_or_else(|| panic!("{}: never the whole result", name));
+        assert!(first * 1000 >= full && (first - 1) * 1000 <= full, "{}: whole from {}K, the work is {}", name, first, full);
+        // the step's own limit does not count the third cover's work: with
+        // the room the step takes without it, it does all of it with it
+        let room = off.number("work") / 1000 + 1;
+        let o = solve(&cnf, &[THIRD[0], THIRD[1], &format!("--structexclticks={}", room)], true, with_proof(&p_on));
+        assert_eq!(o.line().unwrap(), whole, "{}: a step limit of {}K", name, room);
+        // and the run's own limit (SAT_LIMIT_TICKS) holds through it, tick
+        // by tick
+        let total = free.number("work");
+        let step = (total / 23).max(1);
+        let mut ticks = 0;
+        while ticks <= total + step {
+            let o = solve(&cnf, &THIRD, true, Limits { ticks: Some(ticks), proof: with_proof(&p_on).proof, ..Limits::default() });
+            let here = format!("{}: a tick limit of {} (the step takes {})", name, ticks, total);
+            assert!(o.number("work") <= ticks, "{}: the step ran to {}", here, o.number("work"));
+            // (at exactly `total` ticks either: the units below a tick)
+            if ticks > total || (ticks == total && o.field("status") != "limit") {
+                assert_eq!(o.line().unwrap(), whole, "{}", here);
+            } else {
+                assert_eq!(o.field("status"), "limit", "{}: {:?}", here, o.line());
+                assert!(o.code != 20 || refuted, "{}: a refutation of a formula with a model", here);
+                if o.code == 10 {
+                    assert_model(&o, &clauses, &here);
+                }
+            }
+            ticks += step;
+        }
+    }
+}
+
 /// True when this process has no address-space limit of its own (the sweeps
 /// below set one for the solver).
 fn no_limit_of_our_own() -> bool {
@@ -672,7 +947,8 @@ fn least_limit(run: &dyn Fn(u64) -> Outcome, code: i32, what: &str) -> u64 {
 /// tests/room_steps.rs: within an eighth and a megabyte of what that run
 /// needs); the step's line says what it says with all the room it wants, or
 /// `no-room`; and `refuted` comes with no search. Both outcomes must be seen.
-fn sweep_limits(fx: &Fixture, name: &str, vars: usize, clauses: &[Vec<i64>], whole: &str, has_model: bool) {
+/// `options` turn the step on (and its third cover, where they say so).
+fn sweep_limits(fx: &Fixture, name: &str, vars: usize, clauses: &[Vec<i64>], whole: &str, has_model: bool, options: &[&str]) {
     let cnf = fx.path(&format!("{}.cnf", name));
     write_cnf(&cnf, vars, clauses);
     let one = fx.path("one.cnf");
@@ -681,7 +957,7 @@ fn sweep_limits(fx: &Fixture, name: &str, vars: usize, clauses: &[Vec<i64>], who
     let under = |bytes: u64| Limits { address_space: Some(bytes), ..Limits::default() };
     for stock in [true, false] {
         let what = format!("{} ({})", name, if stock { "the step alone" } else { "the shipped defaults" });
-        let free = solve(&cnf, &["--structexcl=1"], stock, Limits::default());
+        let free = solve(&cnf, options, stock, Limits::default());
         assert_eq!((free.field("status").as_str(), free.code), (whole, right), "{}, no limit: {:?}", what, free.line());
         let start = least_limit(&|bytes| solve(&one, &[], stock, under(bytes)), 10, "a formula of one clause");
         let floor = least_limit(&|bytes| solve(&cnf, &[], stock, under(bytes)), right, &format!("{}, the step off", what));
@@ -689,7 +965,7 @@ fn sweep_limits(fx: &Fixture, name: &str, vars: usize, clauses: &[Vec<i64>], who
         let (mut mb, mut quiet) = (start, 0);
         while quiet < 3 {
             assert!(mb < 4096, "{}: still short of room at 4 GB: {:?}", what, seen);
-            let o = solve(&cnf, &["--structexcl=1"], stock, under(mb << 20));
+            let o = solve(&cnf, options, stock, under(mb << 20));
             let here = format!("{}, a real limit of {} MB (the run without the step needs {})", what, mb, floor);
             mb += 1;
             if o.code != right {
@@ -739,8 +1015,25 @@ fn short_of_memory_the_step_steps_aside() {
     // literal, megabytes, for a formula of a hundred clauses)
     let (vars, mut clauses) = mixed(6, 5);
     clauses.push(vec![vars as i64 + 300_000, vars as i64 + 300_001]);
-    sweep_limits(&fx, "high", vars + 300_001, &clauses, "refuted", false);
+    sweep_limits(&fx, "high", vars + 300_001, &clauses, "refuted", false, &["--structexcl=1"]);
     let (vars, mut clauses) = mixed(5, 5);
     clauses.push(vec![vars as i64 + 300_000, vars as i64 + 300_001]);
-    sweep_limits(&fx, "high-fits", vars + 300_001, &clauses, "none", true);
+    sweep_limits(&fx, "high-fits", vars + 300_001, &clauses, "none", true, &["--structexcl=1"]);
+}
+
+#[test]
+fn short_of_memory_the_third_cover_steps_aside() {
+    // the same sweep with the third cover: its tables by literal are asked
+    // for as the step's are, and a "no" ends the step
+    if !no_limit_of_our_own() {
+        eprintln!("skipped: this process runs under an address-space limit");
+        return;
+    }
+    let fx = Fixture::new("excl3-room");
+    let (vars, mut clauses) = coded(4, 3, &TRAP);
+    clauses.push(vec![vars as i64 + 300_000, vars as i64 + 300_001]);
+    sweep_limits(&fx, "high", vars + 300_001, &clauses, "refuted", false, &THIRD);
+    let (vars, mut clauses) = coded(4, 4, &TRAP);
+    clauses.push(vec![vars as i64 + 300_000, vars as i64 + 300_001]);
+    sweep_limits(&fx, "high-fits", vars + 300_001, &clauses, "none", true, &THIRD);
 }

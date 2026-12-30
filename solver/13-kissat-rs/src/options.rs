@@ -700,6 +700,19 @@ kissat_options! {
     // limit, counted from where the earlier passes stopped. The stock path
     // gives --structexcl=0
     (structexcl, 1, 0, 1, "structure pass: the matching with exclusions implied by propagation"),
+    // Not in kissat. The implied pairs' third cover (bead
+    // SAT-playground-d96.134.4, 2026-12-30; src/structmatch.rs
+    // `cover_cliques`): when the first cover's matching leaves no row out, a
+    // clique is grown from every row literal that is not failed (the seed),
+    // taking the seed's partners in the order of how many partners they
+    // share with it, each one that excludes every member so far; the
+    // cliques are taken largest first as the columns, before the second
+    // cover. It has a room of its own, structexclcliqueticks, on top of the step's:
+    // after it the step has the room it had, moved on by what the cover
+    // did, and at its own limit the step goes on without it. Off by
+    // default: built to be measured (the owner's "Yes but measure")
+    (structexclclique, 0, 0, 1, "structure pass: the implied pairs' third cover, the largest cliques first"),
+    (structexclcliqueticks, 100_000, 0, i32::MAX, "structure pass: the implied pairs' third cover's work limit (K)"),
     (structexclticks, 20_000, 0, i32::MAX, "structure pass: implied-pairs work limit (K)"),
     (structkara, 1, 0, 1, "structure pass: a Karatsuba side for the arithmetic pass"),
     // the matching pass (bead SAT-playground-d96.24, 2026-12-06,
@@ -1518,7 +1531,9 @@ mod tests {
         // (2026-12-26, bead d96.52)
         // structmatchlift, structmatchliftticks (2026-12-28, bead d96.134)
         // structcancel, structcancelticks (2026-12-28, bead d96.134)
-        assert_eq!(OPTION_TABLE.len(), 158 + 163);
+        // structexclclique, structexclcliqueticks (2026-12-30, bead
+        // d96.134.4)
+        assert_eq!(OPTION_TABLE.len(), 158 + 165);
     }
 
     #[test]

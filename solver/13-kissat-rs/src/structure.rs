@@ -1209,8 +1209,15 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
                 println!("c structexcl status={} where=start", if pass.short() { "no-room" } else { "stopped" });
             } else {
                 let own = cap((solver.options.structexclticks as u64).saturating_mul(1000), solver);
+                // its third cover (bead SAT-playground-d96.134.4, off by
+                // default): a room of its own on top of the step's, within
+                // the run's own limit
+                let third = (solver.options.structexclclique != 0).then(|| crate::structmatch::Third {
+                    units: (solver.options.structexclcliqueticks as u64).saturating_mul(1000).saturating_mul(crate::structpair::UNITS_PER_TICK),
+                    cap: cap(u64::MAX, solver),
+                });
                 let guard = crate::room::pass(crate::room::Step::Structure, &solver.termination.flagged, &solver.termination.stopped);
-                crate::structmatch::excl_run(&formula, &mut derived, own, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
+                crate::structmatch::excl_run(&formula, &mut derived, own, third, &mut solver.statistics.ticks, stop_ref, &|| guard.short());
                 drop(guard);
             }
         }

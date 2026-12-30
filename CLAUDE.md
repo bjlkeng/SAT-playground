@@ -2047,6 +2047,34 @@ work is **solver 13** and the RL scheduler on top of it.
   here only the second found anything**; **read a refuting sum before proposing a pass for it**
   (three of the four sums were an argument the solver already makes, with other columns); **pin
   the waiting parent of a pool too, not only its workers**.
+  *The third cover: columns as the largest cliques* (2026-12-30; bead `d96.134.4`; solver README,
+  the section of that name; option `structexclclique`, **off by default**, with a limit of its own,
+  `structexclcliqueticks`, 100,000K). The owner's answers: "1. Yes but measure", "2. No" (no LP
+  pass). In the step with implied exclusions, when the first cover's matching leaves no row out, a
+  clique is grown from every row literal that is not failed (its partners taken by the partners
+  they share with it), and the cliques make the columns, the largest first; of one size, the one
+  whose literals have the fewest partners in all, then the one grown first. **It refutes
+  `satch2ways17w`, `18u`, `18wu` and `19u` (2021; no entrant answered them in 5,000 s, the default
+  none in 1,800 s) at 3 of 3 seeds in 3.9 to 5.1 s with no conflict**, every proof through the
+  gate, and 37 of 40 renamed copies of them. It also refutes `huck.col.11`, `k2fix` (both refuted
+  by default by the cutting-planes pass) and 14 `mchess`/`php` mixed formulas that the step
+  refutes anyway. Where it finds nothing (1,041 of the 1,061 formulas of 2021 to 2025 where it
+  runs) it hands nothing: under the shipped defaults to 2,000 conflicts it finds nothing on 972
+  formulas, and the search is the default's on 968 of them with the work higher by its own
+  exactly (the other four are refuted by the step's second cover in both arms); it costs 8.53G
+  ticks in all, 0.020% of the default's
+  tick PAR-2 sum on the five years, 6 ms a formula in the middle and 2.2 s at the most. The first
+  build broke ties by grown order and refuted 12 of the 40 copies: a clique of 17 of a hole's 20
+  literals and 3 literals with 569 to 591 partners tied with the hole and was grown first. In the
+  three copies the final rule misses, the matching pass's choice of rows (the shortest first, of
+  one length in the file's order) leaves out a row of the Hall set (bead `d96.134.5`). Codex: one
+  finding in round 1 (a scan not paid before it skipped), none in rounds 2 and 3. The owner's call:
+  on by default (recommended). Rules: **a rule that picks among equal choices is tested on renamed
+  copies of its targets before it is believed** (the tie-break of the first build was the literals'
+  numbers in effect); **when copies fail, dump the step's graph from a scratch build and replay the
+  rule outside the solver** (the replay matched the solver on all 44 files and compared four tie
+  rules in a minute); **a step that reads another pass's rows inherits that pass's dependence on
+  the order of the clauses**.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode

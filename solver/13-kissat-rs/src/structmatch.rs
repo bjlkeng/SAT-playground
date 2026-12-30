@@ -3905,6 +3905,17 @@ pub struct ExclRes {
     pub columns: Option<usize>,
     pub largest_column: Option<usize>,
     pub matched: Option<usize>,
+    /// the third cover (option `structexclclique`, the largest cliques
+    /// first), which runs before the second: its columns and matching, why
+    /// it ended early when it did (`limit`, `size`; the step then went on
+    /// without it), and its own work in ticks, its matching's included
+    pub columns3: Option<usize>,
+    pub largest_column3: Option<usize>,
+    pub matched3: Option<usize>,
+    pub end3: Option<&'static str>,
+    pub work3: Option<u64>,
+    /// the same in units (0 when the third cover did not run)
+    pub units3: u64,
     /// the second cover (the most neighbours among the open candidates)
     pub columns2: Option<usize>,
     pub largest_column2: Option<usize>,
@@ -3943,6 +3954,11 @@ impl ExclRes {
         add("columns", self.columns.map(|v| v.to_string()));
         add("largest_column", self.largest_column.map(|v| v.to_string()));
         add("matched", self.matched.map(|v| v.to_string()));
+        add("columns3", self.columns3.map(|v| v.to_string()));
+        add("largest_column3", self.largest_column3.map(|v| v.to_string()));
+        add("matched3", self.matched3.map(|v| v.to_string()));
+        add("end3", self.end3.map(|v| v.to_string()));
+        add("work3", self.work3.map(|v| v.to_string()));
         add("columns2", self.columns2.map(|v| v.to_string()));
         add("largest_column2", self.largest_column2.map(|v| v.to_string()));
         add("matched2", self.matched2.map(|v| v.to_string()));
@@ -4156,22 +4172,250 @@ fn cover_grow(f: &Formula, rows: &[u32], row_of: &[u32], row_literals: u64, fail
     Ok((col_of, columns as usize, largest))
 }
 
+/// The third cover's own room (option `structexclclique`): `units` of work
+/// (`structexclcliqueticks` in units), and the solver's clock may not pass
+/// `cap`, the run's own limit.
+#[derive(Clone, Copy, Debug)]
+pub struct Third {
+    pub units: u64,
+    pub cap: u64,
+}
+
+/// The step's third cover (option `structexclclique`, bead
+/// SAT-playground-d96.134.4): a clique grown from every row literal that is
+/// not failed, and the cliques taken largest first. First, for every pair
+/// of partners, how many partners they share. The clique of x starts as
+/// {x}; x's partners are then taken in turn, the one that shares the most
+/// partners with x first (then the one with the most partners in the
+/// graph, then the smaller literal), and each joins the clique when it
+/// excludes every member so far. Then the cliques, the largest first (of
+/// one size, the one whose members have the fewest partners in all, then
+/// the one grown first), each make a column of their literals
+/// that have none yet: a column is part of a clique, and every literal is
+/// in its own clique. The other two covers start a column from one literal
+/// and grow it, so a literal that a large at-most-one constraint holds can
+/// go first into a smaller clique that cuts across that constraint; here
+/// every literal's clique is known before a column is made. Returns, by
+/// literal, its column + 1, the number of columns and the size of the
+/// largest.
+#[allow(clippy::too_many_arguments)]
+fn cover_cliques(f: &Formula, rows: &[u32], row_of: &[u32], row_literals: u64, failed: &[bool], start: &[u32], nbr: &[(u32, u32)], most: usize, clock: &mut Clock) -> Result<(Table<u32>, usize, usize), End> {
+    let nl = row_of.len();
+    let range = |x: usize| (start[x] as usize, start[x + 1] as usize);
+    let deg = |x: usize| (start[x + 1] - start[x]) as u64;
+    // the seeds: the rows' literals that are not failed, the one with the
+    // most partners first (their rank breaks ties)
+    let mut order: Table<u32> = table(clock, row_literals as usize)?;
+    clock.pay(sort_cost(row_literals as usize) + 3 * row_literals)?;
+    for &i in rows.iter() {
+        for &l in f.clause(i as usize) {
+            if !failed[code(l)] {
+                order.push(code(l) as u32);
+            }
+        }
+    }
+    order.sort_unstable_by_key(|&x| (std::cmp::Reverse(start[x as usize + 1] - start[x as usize]), x));
+    let mut rank: Table<u32> = table_of(clock, nl, 0)?;
+    for (k, &x) in order.iter().enumerate() {
+        rank[x as usize] = k as u32;
+    }
+    // for every pair of partners, the partners they share, at both places
+    // of the pair in the lists (each pair counted once)
+    let mut stamp: Table<u32> = table_of(clock, nl, 0)?;
+    let mut round = 0u32;
+    let mut shared: Table<u32> = table_of(clock, nbr.len(), 0)?;
+    // (the scan over every literal is paid first: most literals of a formula
+    // can have no partner, and the loop skips them)
+    clock.pay(nl as u64 + 1)?;
+    for x in 0..nl {
+        let (s, e) = range(x);
+        if s == e {
+            continue;
+        }
+        clock.pay(deg(x) + 1)?;
+        round += 1;
+        for &(z, _) in &nbr[s..e] {
+            stamp[z as usize] = round;
+        }
+        for k in s..e {
+            let z = nbr[k].0 as usize;
+            if z <= x {
+                continue;
+            }
+            let (zs, ze) = range(z);
+            clock.pay(deg(z) + 2 + (usize::BITS - (ze - zs).leading_zeros()) as u64)?;
+            let c = nbr[zs..ze].iter().filter(|&&(w, _)| stamp[w as usize] == round).count() as u32;
+            shared[k] = c;
+            // (x is in z's list: a pair is in the lists of both its literals)
+            if let Ok(at_x) = nbr[zs..ze].binary_search_by_key(&(x as u32), |p| p.0) {
+                shared[zs + at_x] = c;
+            }
+        }
+    }
+    // by literal: the clique it may still join (the seed's turn, a number
+    // that only grows, so that an old turn is never taken for this one)
+    let mut open_for: Table<u32> = table_of(clock, nl, 0)?;
+    let mut sorted: Table<(u32, u32, u32)> = table(clock, most)?;
+    // the cliques, one after the other: clique k is members[at[k]..at[k + 1]]
+    let mut members: Table<u32> = table(clock, order.len())?;
+    let mut at: Table<u32> = table(clock, order.len() + 1)?;
+    at.push(0);
+    let mut turn = 0u32;
+    for &x in order.iter() {
+        let x = x as usize;
+        // (the places in `at` are 32 bits wide)
+        if members.len() >= (u32::MAX / 4) as usize {
+            return Err(clock.end(Why::Size));
+        }
+        if members.len() == members.capacity() {
+            grow(clock, &mut members, 1)?;
+        }
+        members.push(x as u32);
+        let (s, e) = range(x);
+        clock.pay(sort_cost(e - s) + 2 * deg(x) + 1)?;
+        turn += 1;
+        sorted.clear();
+        for k in s..e {
+            let z = nbr[k].0;
+            sorted.push((u32::MAX - shared[k], rank[z as usize], z));
+            open_for[z as usize] = turn;
+        }
+        sorted.sort_unstable();
+        let mut i = 0usize;
+        while i < sorted.len() {
+            let z = sorted[i].2;
+            i += 1;
+            if open_for[z as usize] != turn {
+                continue;
+            }
+            if members.len() == members.capacity() {
+                grow(clock, &mut members, 1)?;
+            }
+            members.push(z);
+            open_for[z as usize] = 0;
+            // the partners of x that z does not exclude cannot join
+            round += 1;
+            let (zs, ze) = range(z as usize);
+            clock.pay(deg(z as usize) + (sorted.len() - i) as u64 + 1)?;
+            for &(w, _) in &nbr[zs..ze] {
+                stamp[w as usize] = round;
+            }
+            for &(_, _, w) in &sorted[i..] {
+                if open_for[w as usize] == turn && stamp[w as usize] != round {
+                    open_for[w as usize] = 0;
+                }
+            }
+        }
+        at.push(members.len() as u32);
+    }
+    drop(sorted);
+    drop(open_for);
+    drop(shared);
+    drop(stamp);
+    drop(rank);
+    // the cliques, the largest first; of one size, the one whose members
+    // have the fewest partners in all, then the one grown first. Two
+    // cliques of one size can share members: a hole of the formula and a
+    // clique of most of the hole and a few literals that exclude much of
+    // the graph. The hole's members have fewer partners, and it comes
+    // first whatever the literals' numbers (by grown order alone, the
+    // other came first when its seed had the most partners; the README,
+    // "The third cover", renamed copies)
+    let cliques = at.len() - 1;
+    let mut by_size: Table<u32> = table(clock, cliques)?;
+    let mut weight: Table<u64> = table(clock, cliques)?;
+    clock.pay(sort_cost(cliques) + 2 * cliques as u64 + members.len() as u64)?;
+    for k in 0..cliques {
+        by_size.push(k as u32);
+        weight.push(members[at[k] as usize..at[k + 1] as usize].iter().map(|&x| deg(x as usize)).sum());
+    }
+    by_size.sort_unstable_by_key(|&k| (std::cmp::Reverse(at[k as usize + 1] - at[k as usize]), weight[k as usize], k));
+    drop(weight);
+    let mut col_of: Table<u32> = table_of(clock, nl, 0)?;
+    let mut columns = 0u32;
+    let mut largest = 0usize;
+    for &k in by_size.iter() {
+        let m = &members[at[k as usize] as usize..at[k as usize + 1] as usize];
+        clock.pay(m.len() as u64 + 1)?;
+        let mut size = 0usize;
+        for &x in m {
+            if col_of[x as usize] == 0 {
+                if size == 0 {
+                    columns += 1;
+                }
+                col_of[x as usize] = columns;
+                size += 1;
+            }
+        }
+        largest = largest.max(size);
+    }
+    Ok((col_of, columns as usize, largest))
+}
+
+/// The third cover and its matching, with a room of their own: from here
+/// they may do `third.units` units of work, and the solver's clock may not
+/// pass `third.cap`. After them the step has the room it had, moved on by
+/// what they did, so that the second cover does what it does without them.
+/// Returns the matching when it leaves a row out (and `net` has the third
+/// cover's columns), None when it leaves none out or the cover ended at its
+/// own limit (`end3`): the step then goes on to the second cover. A stop
+/// flag or a "no" about memory ends the step, as anywhere in it.
+#[allow(clippy::too_many_arguments)]
+fn third_cover(f: &Formula, net: &mut Net, row_of: &[u32], row_literals: u64, failed: &[bool], most: usize, third: Third, clock: &mut Clock, res: &mut ExclRes) -> Result<Option<Table<u32>>, End> {
+    // (a stop flag that is up already ends the step here)
+    clock.poll()?;
+    let saved = clock.room.saturating_sub(clock.work);
+    let mark = clock.work;
+    clock.room_from_here(third.units, third.cap);
+    let outcome = (|| -> Result<Option<Table<u32>>, End> {
+        clock.step("columns3");
+        let (col_of, columns, largest) = cover_cliques(f, &net.rows, row_of, row_literals, failed, &net.start, &net.nbr, most, clock)?;
+        (res.columns3, res.largest_column3) = (Some(columns), Some(largest));
+        (net.col_of, net.columns) = (col_of, columns);
+        clock.step("matching3");
+        let (of_col, matched) = matching(f, net, clock)?;
+        res.matched3 = Some(matched);
+        Ok((matched < net.rows.len()).then_some(of_col))
+    })();
+    res.units3 = clock.work - mark;
+    res.work3 = Some(res.units3 / crate::structpair::UNITS_PER_TICK);
+    match outcome {
+        Ok(found) => {
+            clock.room_from_here(saved, third.cap);
+            Ok(found)
+        }
+        Err(end) => match clock.over {
+            Some(Why::Limit) | Some(Why::Size) => {
+                // its own limit, or a size its numbers do not hold: the step
+                // goes on without it
+                res.end3 = Some(if clock.over == Some(Why::Size) { "size" } else { "limit" });
+                clock.over = None;
+                clock.at = "";
+                clock.room_from_here(saved, third.cap);
+                Ok(None)
+            }
+            _ => Err(end),
+        },
+    }
+}
+
 /// The step of option `structexcl` on the formula `f`, up to the tick count
 /// `budget`: the matching pass's rows, every row literal probed by unit
 /// propagation (src/structexcl.rs), the columns from the file's pairs and the
-/// implied ones, two covers, and the matching pass's witness, check and
-/// proof. Returns what it found; when that is `refuted`, the empty clause is
-/// in `derived` and every line of its proof is in the stage's stream.
-pub fn excl_work(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, stop: &AtomicBool, short: &dyn Fn() -> bool) -> ExclRes {
+/// implied ones, two covers (three with `third`, the room of option
+/// `structexclclique`), and the matching pass's witness, check and proof.
+/// Returns what it found; when that is `refuted`, the empty clause is in
+/// `derived` and every line of its proof is in the stage's stream.
+pub fn excl_work(f: &Formula, derived: &mut Derived, budget: u64, third: Option<Third>, ticks: &mut u64, stop: &AtomicBool, short: &dyn Fn() -> bool) -> ExclRes {
     let mut clock = Clock::new(ticks, stop, short, budget);
-    excl_go(f, derived, &mut clock)
+    excl_go(f, derived, third, &mut clock)
 }
 
 /// `excl_work`, on a clock that is already made.
-fn excl_go(f: &Formula, derived: &mut Derived, clock: &mut Clock) -> ExclRes {
+fn excl_go(f: &Formula, derived: &mut Derived, third: Option<Third>, clock: &mut Clock) -> ExclRes {
     let mut res = ExclRes { status: "none", vars: f.vars.max(0) as usize, clauses: f.len(), ..ExclRes::default() };
     let started = std::time::Instant::now(); // for the debug report alone
-    let outcome = excl_steps(f, derived, clock, &mut res);
+    let outcome = excl_steps(f, derived, third, clock, &mut res);
     clock.publish();
     if outcome.is_err() {
         res.status = match clock.over {
@@ -4197,7 +4441,7 @@ fn excl_go(f: &Formula, derived: &mut Derived, clock: &mut Clock) -> ExclRes {
     res
 }
 
-fn excl_steps(f: &Formula, derived: &mut Derived, clock: &mut Clock, res: &mut ExclRes) -> Result<(), End> {
+fn excl_steps(f: &Formula, derived: &mut Derived, third: Option<Third>, clock: &mut Clock, res: &mut ExclRes) -> Result<(), End> {
     // 1 and 2: the matching pass's pairs and rows
     let mut first = Res::default();
     let read = rows(f, clock, &mut first)?;
@@ -4232,19 +4476,30 @@ fn excl_steps(f: &Formula, derived: &mut Derived, clock: &mut Clock, res: &mut E
     let (mut of_col, matched) = matching(f, &net, clock)?;
     res.matched = Some(matched);
     if matched >= net.rows.len() {
-        // the second cover, and its matching
         drop(of_col);
-        clock.step("columns2");
-        let (col_of, columns, largest) = cover_grow(f, &net.rows, &row_of, row_literals, &failed, &net.start, &net.nbr, most, clock)?;
-        (res.columns2, res.largest_column2) = (Some(columns), Some(largest));
-        (net.col_of, net.columns) = (col_of, columns);
-        clock.step("matching2");
-        let (again, matched) = matching(f, &net, clock)?;
-        res.matched2 = Some(matched);
-        if matched >= net.rows.len() {
-            return Ok(());
+        // the third cover (option `structexclclique`), with a room of its
+        // own; where its matching leaves no row out, or it ends at its own
+        // limit, the second cover follows as without it
+        let found = match third {
+            Some(third) => third_cover(f, &mut net, &row_of, row_literals, &failed, most, third, clock, res)?,
+            None => None,
+        };
+        if let Some(found) = found {
+            of_col = found;
+        } else {
+            // the second cover, and its matching
+            clock.step("columns2");
+            let (col_of, columns, largest) = cover_grow(f, &net.rows, &row_of, row_literals, &failed, &net.start, &net.nbr, most, clock)?;
+            (res.columns2, res.largest_column2) = (Some(columns), Some(largest));
+            (net.col_of, net.columns) = (col_of, columns);
+            clock.step("matching2");
+            let (again, matched) = matching(f, &net, clock)?;
+            res.matched2 = Some(matched);
+            if matched >= net.rows.len() {
+                return Ok(());
+            }
+            of_col = again;
         }
-        of_col = again;
     }
     // 5: the witness, its check from the file, and every implied pair and
     // failed literal it uses derived again by propagation over the input
@@ -4282,8 +4537,8 @@ fn excl_steps(f: &Formula, derived: &mut Derived, clock: &mut Clock, res: &mut E
 }
 
 /// The step as the stage calls it: `excl_work`, and its line.
-pub fn excl_run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, stop: &AtomicBool, short: &dyn Fn() -> bool) {
-    let res = excl_work(f, derived, budget, ticks, stop, short);
+pub fn excl_run(f: &Formula, derived: &mut Derived, budget: u64, third: Option<Third>, ticks: &mut u64, stop: &AtomicBool, short: &dyn Fn() -> bool) {
+    let res = excl_work(f, derived, budget, third, ticks, stop, short);
     if res.status != "refuted" {
         // what the step cost where it refuted nothing, for the reports
         derived.notes.push(format!("implied pairs: nothing refuted ({}), work {}K", res.status, res.work / 1000));
@@ -4878,6 +5133,11 @@ mod tests {
 
     /// The step on `clauses` with `room` units of work at the most.
     fn excl_units(clauses: &[Vec<i32>], room: u64, proof: Option<Writer>) -> (ExclRes, Derived) {
+        excl_third(clauses, room, proof, None)
+    }
+
+    /// `excl_units`, with the third cover's room (option `structexclclique`).
+    fn excl_third(clauses: &[Vec<i32>], room: u64, proof: Option<Writer>, third: Option<Third>) -> (ExclRes, Derived) {
         let f = formula(clauses);
         let mut derived = nothing_derived(proof);
         let stop = AtomicBool::new(false);
@@ -4886,10 +5146,12 @@ mod tests {
         let mut clock = Clock::new(&mut ticks, &stop, &short, u64::MAX);
         clock.room = room;
         clock.next = STEP.min(room.saturating_add(1));
-        let res = excl_go(&f, &mut derived, &mut clock);
+        let res = excl_go(&f, &mut derived, third, &mut clock);
         assert_eq!(ticks, 1000 + res.work, "the solver's clock shows the step's work and nothing else");
         assert_eq!(res.work, res.units / UNITS_PER_TICK);
-        assert!(res.units <= room, "{} units of work past a limit of {}", res.units, room);
+        // (the third cover's room is on top of the step's)
+        let most = room.saturating_add(third.map_or(0, |t| t.units));
+        assert!(res.units <= most, "{} units of work past a limit of {}", res.units, most);
         assert_eq!(derived.refuted, res.status == "refuted");
         if res.status == "refuted" {
             assert_eq!(derived.clauses, vec![Vec::<i32>::new()], "the empty clause and nothing else");
@@ -5280,7 +5542,7 @@ mod tests {
             let stop = AtomicBool::new(true);
             let mut ticks = 0u64;
             let short = move || memory;
-            let res = excl_work(&f, &mut derived, u64::MAX, &mut ticks, &stop, &short);
+            let res = excl_work(&f, &mut derived, u64::MAX, None, &mut ticks, &stop, &short);
             assert_eq!(res.status, want);
             assert!(!derived.refuted && derived.clauses.is_empty());
             assert!(res.units <= 2 * STEP, "ended {} units after the flag went up", res.units);
@@ -5305,6 +5567,457 @@ mod tests {
         assert_eq!(res.status, "root-conflict", "{}", res.line());
         let (res, _) = excl(&[vec![1, 2, 3], vec![-1, -2], vec![4], vec![-4]]);
         assert_eq!((res.status, res.rows), ("none", None), "{}", res.line());
+    }
+
+    // -----------------------------------------------------------------------
+    // the third cover (option structexclclique, bead d96.134.4)
+    // -----------------------------------------------------------------------
+
+    /// The third cover with a room of `units` and no run limit.
+    fn third_units(units: u64) -> Option<Third> {
+        Some(Third { units, cap: u64::MAX })
+    }
+
+    /// The step with the third cover, with no limit on either.
+    fn excl3(clauses: &[Vec<i32>]) -> (ExclRes, Derived) {
+        excl_third(clauses, u64::MAX, None, third_units(u64::MAX))
+    }
+
+    /// The result less what the third cover added: its fields and its work.
+    fn without_third(res: &ExclRes) -> ExclRes {
+        let mut r = res.clone();
+        r.units -= r.units3;
+        r.work = r.units / UNITS_PER_TICK;
+        (r.columns3, r.largest_column3, r.matched3, r.end3, r.work3, r.units3) = (None, None, None, None, None, 0);
+        r
+    }
+
+    /// `pigeons` pigeons in `holes_n` holes: "pigeon p is in some hole" for
+    /// every pigeon (first in the file), and each hole's "at most one
+    /// pigeon" through code bits: pigeon p in hole h sets the hole's bits to
+    /// p's number, so that only unit propagation sees that two pigeons
+    /// exclude each other there. `cross` adds "not both" clauses across
+    /// holes, (pigeon, hole, pigeon, hole). The variable of pigeon p in hole
+    /// h is 1 + h * pigeons + p. Returns the clauses and the variables.
+    fn coded(pigeons: usize, holes_n: usize, cross: &[(usize, usize, usize, usize)]) -> (Vec<Vec<i32>>, usize) {
+        let x = |p: usize, h: usize| (1 + h * pigeons + p) as i32;
+        let bits = (usize::BITS - (pigeons - 1).max(1).leading_zeros()) as usize;
+        let bit = |h: usize, j: usize| (1 + pigeons * holes_n + h * bits + j) as i32;
+        let mut clauses: Vec<Vec<i32>> = (0..pigeons).map(|p| (0..holes_n).map(|h| x(p, h)).collect()).collect();
+        for h in 0..holes_n {
+            for p in 0..pigeons {
+                for j in 0..bits {
+                    clauses.push(vec![-x(p, h), if (p >> j) & 1 == 1 { bit(h, j) } else { -bit(h, j) }]);
+                }
+            }
+        }
+        for &(p, h, q, g) in cross {
+            clauses.push(vec![-x(p, h), -x(q, g)]);
+        }
+        (clauses, pigeons * holes_n + holes_n * bits)
+    }
+
+    /// Whether `coded` has a model: a hole for every pigeon, no two pigeons
+    /// in one hole, no pair of `cross` both taken (a pigeon in two holes
+    /// can leave one of them, so one hole a pigeon is enough).
+    fn coded_model(pigeons: usize, holes_n: usize, cross: &[(usize, usize, usize, usize)]) -> bool {
+        fn place(p: usize, pigeons: usize, holes_n: usize, at: &mut Vec<usize>, cross: &[(usize, usize, usize, usize)]) -> bool {
+            if p == pigeons {
+                return true;
+            }
+            for h in 0..holes_n {
+                if at.contains(&h) || cross.iter().any(|&(a, b, c, d)| (a == p && b == h && c < p && at[c] == d) || (c == p && d == h && a < p && at[a] == b)) {
+                    continue;
+                }
+                at.push(h);
+                if place(p + 1, pigeons, holes_n, at, cross) {
+                    return true;
+                }
+                at.pop();
+            }
+            false
+        }
+        place(0, pigeons, holes_n, &mut Vec::new(), cross)
+    }
+
+    /// The toy of the solver README: four pigeons, three holes, and the
+    /// pairs across the holes 1B-2A, 1B-3C, 2A-3C and 3C-4B.
+    const TRAP: [(usize, usize, usize, usize); 4] = [(0, 1, 1, 0), (0, 1, 2, 2), (1, 0, 2, 2), (2, 2, 3, 1)];
+
+    /// Six pigeons, five holes, pairs across them that the first two covers
+    /// cut across too (found by a search over random pairs).
+    const LARGER: [(usize, usize, usize, usize); 9] = [(1, 3, 3, 1), (1, 3, 4, 1), (4, 0, 2, 1), (2, 1, 1, 3), (4, 4, 2, 1), (1, 2, 0, 3), (5, 1, 0, 4), (4, 4, 1, 3), (1, 3, 5, 1)];
+
+    #[test]
+    fn the_models_of_the_coded_holes_are_counted_right() {
+        let mut dice = Dice(7);
+        for _ in 0..300 {
+            let holes_n = 2 + dice.below(2);
+            let pigeons = holes_n + dice.below(2);
+            let mut cross = Vec::new();
+            for _ in 0..dice.below(3 * pigeons) {
+                let (p, q, h, g) = (dice.below(pigeons), dice.below(pigeons), dice.below(holes_n), dice.below(holes_n));
+                if p != q && h != g {
+                    cross.push((p, h, q, g));
+                }
+            }
+            let (clauses, vars) = coded(pigeons, holes_n, &cross);
+            assert_eq!(coded_model(pigeons, holes_n, &cross), has_model(vars, &clauses), "{} pigeons, {} holes, {:?}", pigeons, holes_n, cross);
+        }
+    }
+
+    #[test]
+    fn the_third_cover_takes_the_holes_the_other_two_cut_across() {
+        let (clauses, vars) = coded(4, 3, &TRAP);
+        assert!(!has_model(vars, &clauses));
+        // both covers start a column at 3C, which has the most partners, and
+        // take 1B and 2A into it: every pigeon then has a column of its own
+        let (off, _) = excl(&clauses);
+        assert_eq!((off.status, off.columns, off.largest_column, off.matched, off.matched2, off.columns3), ("none", Some(4), Some(3), Some(4), Some(4), None), "{}", off.line());
+        // the clique of 1A is hole A, four literals; of 3C, the three across;
+        // the holes come first, and four pigeons have three columns
+        let (on, derived) = excl3(&clauses);
+        assert_eq!((on.status, on.columns3, on.largest_column3, on.matched3, on.witness), ("refuted", Some(3), Some(4), Some(3), Some((4, 3))), "{}", on.line());
+        assert_eq!((on.columns2, on.matched2, on.end3), (None, None, None), "{}", on.line());
+        assert_eq!(derived.clauses, vec![Vec::<i32>::new()]);
+        assert_eq!(on.work3, Some(on.units3 / UNITS_PER_TICK));
+        // up to the first matching it is the step without it
+        assert_eq!(
+            (on.pairs, on.rows, on.row_literals, on.probes, on.failed, on.implied, on.edges, on.new_edges, on.columns, on.largest_column, on.matched),
+            (off.pairs, off.rows, off.row_literals, off.probes, off.failed, off.implied, off.edges, off.new_edges, off.columns, off.largest_column, off.matched)
+        );
+        let line = on.line();
+        assert!(line.contains(" matched=4 columns3=3 largest_column3=4 matched3=3 work3="), "{}", line);
+        assert!(!line.contains("end3=") && !line.contains("columns2="), "{}", line);
+        // with as many pigeons as holes there is a model, and nothing is found
+        let (fits, vars) = coded(3, 3, &TRAP[2..3].iter().map(|&(p, h, q, g)| (p.min(2), h, q.min(2), g)).collect::<Vec<_>>());
+        assert!(has_model(vars, &fits));
+        let (on, _) = excl3(&fits);
+        assert_eq!(on.status, "none", "{}", on.line());
+        assert_eq!(on.matched3, on.rows);
+    }
+
+    #[test]
+    fn the_third_cover_pays_for_every_literal_it_looks_at() {
+        // the toy and one more clause over two variables numbered 300,000
+        // higher: most literals have no partner, and the scan over them is
+        // paid all the same, so a room smaller than the literals cuts the
+        // cover there (the Codex review of 2026-12-30)
+        let (mut clauses, vars) = coded(4, 3, &TRAP);
+        let high = vars as i32 + 300_000;
+        clauses.push(vec![high, high + 1]);
+        let (full, _) = excl3(&clauses);
+        assert_eq!((full.status, full.end3), ("refuted", None), "{}", full.line());
+        assert!(full.units3 > 600_000, "{} units", full.units3);
+        let (cut, derived) = excl_third(&clauses, u64::MAX, None, third_units(300_000));
+        assert_eq!((cut.end3, cut.columns3), (Some("limit"), None), "{}", cut.line());
+        assert!(cut.units3 <= 300_000 && derived.clauses.is_empty(), "{}", cut.line());
+    }
+
+    #[test]
+    fn the_third_cover_refutes_only_what_has_no_model_and_loses_nothing() {
+        // random pairs across holes whose "at most one" only propagation
+        // sees, with one pigeon more than holes or as many. The step with the
+        // third cover refutes whatever it refutes without it, never a
+        // formula with a model, and where the third cover finds nothing it
+        // is the step without it with the cover's work on top
+        let mut dice = Dice(31);
+        let (mut by_three, mut by_others, mut nothing, mut with_model) = (0, 0, 0, 0);
+        for round in 0..2400 {
+            let holes_n = 2 + round % 4;
+            let pigeons = holes_n + if round % 5 == 0 { 0 } else { 1 };
+            let mut cross = Vec::new();
+            for _ in 0..dice.below(4 * pigeons) {
+                let (p, q, h, g) = (dice.below(pigeons), dice.below(pigeons), dice.below(holes_n), dice.below(holes_n));
+                if p != q && h != g {
+                    cross.push((p, h, q, g));
+                }
+            }
+            let (mut clauses, _) = coded(pigeons, holes_n, &cross);
+            if round % 2 == 1 {
+                // the clauses in another order
+                for i in (1..clauses.len()).rev() {
+                    clauses.swap(i, dice.below(i + 1));
+                }
+            }
+            let model = coded_model(pigeons, holes_n, &cross);
+            let (off, _) = excl(&clauses);
+            let (on, derived) = excl3(&clauses);
+            assert!(matches!(on.status, "refuted" | "none" | "root-conflict"), "{}", on.line());
+            if on.status == "refuted" {
+                assert!(!model, "refuted, and it has a model: {} pigeons, {} holes, {:?}\n{}", pigeons, holes_n, cross, on.line());
+                assert_eq!(derived.clauses, vec![Vec::<i32>::new()]);
+            }
+            if off.status == "refuted" {
+                assert_eq!(on.status, "refuted", "lost: {:?}\n{}\n{}", cross, off.line(), on.line());
+            }
+            if on.matched3.is_some_and(|m| Some(m) >= on.rows) {
+                // the third cover found nothing: the step without it
+                assert_eq!(without_third(&on), off, "{:?}", cross);
+                nothing += 1;
+            } else if on.matched3.is_some() {
+                assert_eq!((on.status, on.columns2), ("refuted", None), "{}", on.line());
+                if off.status != "refuted" {
+                    by_three += 1;
+                } else {
+                    by_others += 1;
+                }
+            }
+            with_model += model as usize;
+        }
+        // (2,400 rounds: 7, 1,053, 477 and 457 on 2026-12-30)
+        assert!(by_three >= 5 && by_others > 500 && nothing > 300 && with_model > 300, "refuted by the third cover alone {}, by it and another {}, found nothing {}, with a model {}", by_three, by_others, nothing, with_model);
+    }
+
+    #[test]
+    fn the_third_cover_leaves_the_second_its_refutations() {
+        // the chessboard pairs of `pairs_between_columns_do_not_split_them`,
+        // which the second cover refutes where the first does not: with the
+        // third cover each is refuted still, and never one with a model
+        let mut dice = Dice(5);
+        let (mut refuted, mut by_second) = (0, 0);
+        for round in 0..600 {
+            let chairs = 3 + round % 3;
+            let guests = chairs + if round % 4 == 0 { 0 } else { 1 };
+            let x = |g: usize, c: usize| (1 + g * chairs + c) as i32;
+            let mut clauses = everyone_anywhere(guests, chairs);
+            for _ in 0..1 + dice.below(2 * guests) {
+                let (g, h) = (dice.below(guests), dice.below(guests));
+                let (c, d) = (dice.below(chairs), dice.below(chairs));
+                if g != h && c != d {
+                    clauses.push(vec![-x(g, c), -x(h, d)]);
+                }
+            }
+            let vars = guests * chairs;
+            let (off, _) = excl(&clauses);
+            let (on, _) = excl3(&clauses);
+            if off.status == "refuted" {
+                assert_eq!(on.status, "refuted", "{:?}", clauses);
+                refuted += 1;
+                by_second += off.columns2.is_some() as usize;
+            }
+            if on.status == "refuted" && vars <= 22 {
+                assert!(!has_model(vars, &clauses), "refuted with a model: {:?}", clauses);
+            }
+            if on.status != "refuted" && on.matched3.is_some() {
+                assert_eq!(without_third(&on), off, "{:?}", clauses);
+            }
+        }
+        assert!(refuted > 300 && by_second > 10, "{} refuted, {} of them by the second cover", refuted, by_second);
+    }
+
+    /// Every room of the third cover from nothing to its whole work,
+    /// `stride` units apart: the step's whole result with it, or the cover
+    /// ended at its limit (`end3`) and the step is the step without it, with
+    /// the cut cover's work on top.
+    fn third_sweep(clauses: &[Vec<i32>], stride: u64, what: &str) {
+        let (off, _) = excl(clauses);
+        let (full, _) = excl3(clauses);
+        assert!(full.matched3.is_some() && full.end3.is_none(), "{}: {}", what, full.line());
+        let (mut cut, mut whole) = (0, 0);
+        let mut room = 0u64;
+        loop {
+            let (res, derived) = excl_third(clauses, u64::MAX, None, third_units(room));
+            if res.end3.is_some() {
+                assert_eq!(res.end3, Some("limit"), "{}: {}", what, res.line());
+                assert!(res.units3 <= room && room < full.units3, "{}: cut with room for all of it ({} of {})", what, room, full.units3);
+                assert_eq!(without_third(&res), off, "{}: a room of {} units", what, room);
+                assert_eq!(derived.refuted, off.status == "refuted", "{}", what);
+                cut += 1;
+            } else {
+                assert_eq!(res, full, "{}: a room of {} units", what, room);
+                assert!(room >= full.units3, "{}", what);
+                whole += 1;
+            }
+            if room > full.units3 + stride {
+                break;
+            }
+            room += stride;
+        }
+        assert!(cut > 0 && whole > 0, "{}: {} cut, {} whole", what, cut, whole);
+    }
+
+    #[test]
+    fn every_room_of_the_third_cover_gives_its_limit_or_its_whole_result() {
+        let (trap, _) = coded(4, 3, &TRAP);
+        third_sweep(&trap, 1, "the toy");
+        let (fits, _) = coded(4, 4, &TRAP);
+        third_sweep(&fits, 1, "four pigeons, four holes");
+        let (counter, _) = holes(4, &[0, 1, 2]);
+        // (the first cover refutes this one: the third does not run)
+        assert_eq!(excl3(&counter).0.matched3, None);
+        let (larger, vars) = coded(6, 5, &LARGER);
+        assert!(!coded_model(6, 5, &LARGER) && vars > 22);
+        assert_eq!((excl(&larger).0.status, excl3(&larger).0.status), ("none", "refuted"));
+        third_sweep(&larger, 7, "six pigeons, five holes");
+    }
+
+    #[test]
+    fn every_limit_of_the_step_with_the_third_cover_gives_its_limit_or_its_whole_result() {
+        // the step's own room swept, the third cover's room unlimited: the
+        // step's limit holds before and after the third cover
+        for (clauses, what) in [(coded(4, 3, &TRAP).0, "the toy"), (coded(4, 4, &TRAP).0, "four pigeons, four holes")] {
+            let (full, _) = excl3(&clauses);
+            let mut whole_from = None;
+            for room in 0..=full.units - full.units3 + 2 {
+                let (res, derived) = excl_third(&clauses, room, None, third_units(u64::MAX));
+                if res.status == "limit" {
+                    assert!(whole_from.is_none(), "{}: cut at {} units after {:?} sufficed", what, room, whole_from);
+                    assert!(!derived.refuted && derived.clauses.is_empty(), "{}", what);
+                } else {
+                    assert_eq!(res, full, "{}: a limit of {} units", what, room);
+                    whole_from.get_or_insert(room);
+                }
+            }
+            assert_eq!(whole_from, Some(full.units - full.units3), "{}", what);
+        }
+    }
+
+    /// The step up to its first matching, by hand, on a clock with a stop
+    /// flag of the test's: then `third_cover` with `units` of room.
+    fn up_to_third(clauses: &[Vec<i32>], units: u64, stop_before: bool, memory: bool) -> (Result<Option<Table<u32>>, End>, Option<Why>, u64, u64, ExclRes) {
+        let f = formula(clauses);
+        let stop = AtomicBool::new(false);
+        let mut ticks = 0u64;
+        let short = move || memory;
+        let mut clock = Clock::new(&mut ticks, &stop, &short, 1_000_000);
+        let mut first = Res::default();
+        let Rows { rows, row_of, row_literals, deg } = rows(&f, &mut clock, &mut first).unwrap().unwrap();
+        drop(deg);
+        let probed = crate::structexcl::probe(&f, &rows, &row_of, &mut clock).unwrap().unwrap();
+        let (start, nbr, most, _, _) = graph(&f, &row_of, &probed, &mut clock).unwrap();
+        let Probed { failed, .. } = probed;
+        let scratch: Table<u32> = table_of(&mut clock, row_of.len(), 0).unwrap();
+        let (col_of, columns, _) = cover(&f, &rows, &row_of, row_literals, scratch, &start, &nbr, most, Some(&failed[..]), &mut clock).unwrap();
+        let mut net = Net { rows, col_of, columns, start, nbr };
+        let (_, matched) = matching(&f, &net, &mut clock).unwrap();
+        assert_eq!(matched, net.rows.len(), "the first cover matches every row");
+        let left = clock.room - clock.work;
+        if stop_before {
+            stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+        let mut res = ExclRes::default();
+        let out = third_cover(&f, &mut net, &row_of, row_literals, &failed, most, Third { units, cap: u64::MAX }, &mut clock, &mut res);
+        let over = clock.over;
+        // what the step has left after it
+        let after = clock.room.saturating_sub(clock.work);
+        (out, over, left, after, res)
+    }
+
+    #[test]
+    fn the_third_cover_hands_the_step_its_room_back() {
+        let (trap, _) = coded(4, 3, &TRAP);
+        // with room for all of it: the matching, and the step's room as it was
+        let (out, over, left, after, res) = up_to_third(&trap, u64::MAX, false, false);
+        assert!(matches!(out, Ok(Some(_))) && over.is_none());
+        assert_eq!((after, res.end3), (left, None));
+        // at its own limit: the step goes on, with its room as it was
+        let (out, over, left, after, res) = up_to_third(&trap, 40, false, false);
+        assert!(matches!(out, Ok(None)) && over.is_none());
+        assert_eq!((after, res.end3), (left, Some("limit")));
+        assert!(res.units3 <= 40);
+        // a stop flag, or a stop for memory: the step ends
+        let (out, over, _, _, res) = up_to_third(&trap, u64::MAX, true, false);
+        assert!(out.is_err() && over == Some(Why::Stopped) && res.end3.is_none());
+        let (out, over, _, _, _) = up_to_third(&trap, u64::MAX, true, true);
+        assert!(out.is_err() && over == Some(Why::NoRoom));
+    }
+
+    #[test]
+    fn the_third_cover_writes_its_proof_only_for_a_refutation() {
+        let path = scratch_file("excl3-refuted");
+        let (trap, _) = coded(4, 3, &TRAP);
+        let w = Writer::create(path.to_str().unwrap(), trap.len() as u64).unwrap();
+        let (res, mut derived) = excl_third(&trap, u64::MAX, Some(w), third_units(u64::MAX));
+        assert_eq!(res.status, "refuted");
+        drop(derived.proof.take());
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(text.lines().count() as u64, 1 + res.proof_lines.unwrap(), "{}", text);
+        assert_eq!(text.lines().last(), Some("rup >= 1 ;"));
+        // the same work with a proof file and without
+        let (plain, _) = excl3(&trap);
+        assert_eq!((res.units, res.units3, res.witness), (plain.units, plain.units3, plain.witness));
+        // cut at its own limit, or finding nothing: only the heading
+        let (fits, _) = coded(4, 4, &TRAP);
+        for (clauses, units) in [(trap.clone(), 40u64), (fits, u64::MAX)] {
+            let w = Writer::create(path.to_str().unwrap(), clauses.len() as u64).unwrap();
+            let (res, mut derived) = excl_third(&clauses, u64::MAX, Some(w), third_units(units));
+            assert_ne!(res.status, "refuted", "{}", res.line());
+            drop(derived.proof.take());
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), "pseudo-Boolean proof version 3.0\n", "{}", res.line());
+        }
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn the_third_cover_costs_the_same_every_time() {
+        let (clauses, _) = coded(6, 5, &LARGER);
+        let (a, _) = excl3(&clauses);
+        for _ in 0..3 {
+            assert_eq!(excl3(&clauses).0, a);
+        }
+    }
+
+    /// Four pigeons, three holes, and pigeon 3's literal in hole 1 excludes
+    /// pigeons 0 to 2 in hole 0 by clauses of the file: the clique of that
+    /// literal is pigeons 0 to 2 of hole 0 and itself, four literals, as
+    /// many as hole 0, and it is grown first (its seed has the most
+    /// partners, six).
+    const TIE: [(usize, usize, usize, usize); 3] = [(3, 1, 0, 0), (3, 1, 1, 0), (3, 1, 2, 0)];
+
+    /// `clauses` with the variables renamed, about half of them flipped, and
+    /// the clauses and their literals in another order.
+    fn renamed(vars: usize, clauses: &[Vec<i32>], dice: &mut Dice) -> Vec<Vec<i32>> {
+        let mut perm: Vec<i32> = (1..=vars as i32).collect();
+        for i in (1..vars).rev() {
+            perm.swap(i, dice.below(i + 1));
+        }
+        let sign: Vec<i32> = (0..vars).map(|_| if dice.below(2) == 0 { -1 } else { 1 }).collect();
+        let mut out: Vec<Vec<i32>> = clauses
+            .iter()
+            .map(|c| {
+                let mut d: Vec<i32> = c
+                    .iter()
+                    .map(|&l| {
+                        let v = l.unsigned_abs() as usize - 1;
+                        perm[v] * sign[v] * l.signum()
+                    })
+                    .collect();
+                for i in (1..d.len()).rev() {
+                    d.swap(i, dice.below(i + 1));
+                }
+                d
+            })
+            .collect();
+        for i in (1..out.len()).rev() {
+            out.swap(i, dice.below(i + 1));
+        }
+        out
+    }
+
+    #[test]
+    fn the_third_cover_takes_a_hole_before_a_clique_of_its_size_that_cuts_it() {
+        // taken first, the clique across would cut hole 0, and every pigeon
+        // would have a column (the rule of grown order alone did that); the
+        // hole's members have 15 partners in all and the clique's 18, so the
+        // holes are taken first, in every renamed copy (bead d96.134.4)
+        let (clauses, vars) = coded(4, 3, &TIE);
+        assert!(!has_model(vars, &clauses));
+        let (off, _) = excl(&clauses);
+        assert_eq!((off.status, off.matched, off.matched2), ("none", Some(4), Some(4)), "{}", off.line());
+        let mut dice = Dice(11);
+        for copy in 0..20 {
+            let dressed = if copy == 0 { clauses.clone() } else { renamed(vars, &clauses, &mut dice) };
+            let (on, derived) = excl3(&dressed);
+            assert_eq!(
+                (on.status, on.columns3, on.largest_column3, on.matched3, on.witness),
+                ("refuted", Some(3), Some(4), Some(3), Some((4, 3))),
+                "copy {}: {}",
+                copy,
+                on.line()
+            );
+            assert_eq!(derived.clauses, vec![Vec::<i32>::new()], "copy {}", copy);
+        }
     }
 
     // -----------------------------------------------------------------------
