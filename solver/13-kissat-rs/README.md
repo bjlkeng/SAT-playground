@@ -29905,6 +29905,7 @@ I recommend not doing it now: nothing points to such bounds on the unsolved form
 counting and cutting-planes passes already reason over the recovered at-most-one and cardinality
 constraints, each in its own way; and the relaxation shows that the bounds the pass reads, with
 every input clause added, refute none of them.
+The owner said yes to that census on 2026-12-29; it is the next section.
 
 Files, in `log/cancel-lp-2026-12-29/` (not in the repository): `REPORT-census.md` (the agent's
 report, with the commands to rerun every step), `tables.py` (recounts every number of it from the
@@ -29914,6 +29915,297 @@ files), `lp-t20.tsv` (one row a formula), `runs-t20/` (the dumps), `lp-toys.tsv`
 `dump.patch` (the census build's change), and in `orch/` my checks. Census binary
 `bin/sat-solver-dump`, sha256 `a1d42888…`, built from the frozen default's sources (source hash
 `93b89f06…`) and `dump.patch` (source hash `4251ecb8…`).
+
+## Bounds the cancellation pass does not read: a census (2026-12-29/30; bead `SAT-playground-d96.134.3`; measured, no solver code)
+
+**The question.** The census of the section before found that the cancellation pass is limited
+on the tracks by which bounds it reads, not by how it chooses among them. On 2026-12-29 the owner
+said yes to the next question: do bounds of the same form, ΣG ≤ ΣR, that the pass does not read
+yet refute any hard or unsolved formula of 2021 to 2025, beyond what unit propagation and failed
+literals give? Two uses of the bounds were asked about: added up alone, as the pass does, and added
+up together with the input clauses. A delegated agent did the work (2026-12-29 19:00 to 12-30
+04:05, on cores 0 to 25), and I checked its key numbers. Nothing was built and no default changed.
+
+Terms used below. A bound, the balance, the reduction, a failed literal, VeriPB and the proof gate
+are as in the section before.
+- **R0** is what the pass reads today. Its exclusions come only from the file's two-literal
+  clauses, and its implications only from the file's own clauses (¬g ∨ R). The members are grouped
+  by equal R and split into cliques by the pass's greedy rule.
+- **The kinds the pass does not read**, each read on top of R0:
+  - **A, exclusions by unit propagation.** a and b exclude each other when setting a true makes b
+    false by unit propagation, with no clause (¬a ∨ ¬b) in the file.
+  - **B, right sides by unit propagation.** When setting g true leaves a clause with no true
+    literal and some false ones, g implies the clause R of the literals still open.
+  - **C, other cliques.** A clique is grown from every member of a group, not only from the
+    members the greedy rule leaves over (C1). A member whose right side is R less one literal joins
+    R's group, since it implies R too (C2).
+  - **D, the implications the pass's filter drops**, because a literal of R excludes nothing. Such
+    a bound weighs 0 in every sum of bounds alone, so D counts only with the clauses.
+- **"All"** is R0 with A, B and C read together. Some bounds are found only that way, for example
+  a clique of A joined to a group by an implication of B.
+- **The relaxation** here holds every input clause (Σ ≥ 1), every bound (ΣG − ΣR ≤ 0) and every
+  clique's at-most-one constraint (ΣG ≤ 1), with every variable in [0, 1]. It has no solution
+  exactly when a nonnegative combination of these rows adds up to 0 ≥ 1 (Farkas' lemma): a
+  refutation by addition, with the clauses.
+- **A Hall set** is the matching pass's argument (section "The matching pass"): k clauses that
+  share no literal (rows), whose literals all lie in k − 1 at-most-one constraints (columns). Each
+  column holds at most one true literal, so some row has none, and there is no model.
+- **A column cover** is the choice of the columns: every literal of a row goes into one column, a
+  clique of literals that exclude each other. The matching pass's step with implied exclusions
+  (`structexcl`, on by default since 2026-12-23; section "Implied "not both" clauses for the
+  matching pass") reads kind A's exclusions and tries two covers. A literal's **partners** are the
+  literals it excludes. The second cover starts a column at the uncovered literal with the most
+  partners. Then it adds, again and again, the candidate (a literal that excludes every member so
+  far) that excludes the most other candidates, ties broken by the most partners.
+
+**A toy: four pigeons, three holes, and a column across the holes** (`orch/toy/trap43b.cnf`). The
+variable "pigeon p is in hole h" is written pA, pB, pC for p = 1 to 4. Each hole has two code
+bits. The 32 clauses over 18 variables:
+- four rows, one for each pigeon: (1A ∨ 1B ∨ 1C), (2A ∨ 2B ∨ 2C), (3A ∨ 3B ∨ 3C) and
+  (4A ∨ 4B ∨ 4C);
+- each hole's at-most-one constraint through its code bits: pA sets hole A's bits to pigeon p's
+  code (00, 01, 10 or 11), with two clauses for each of the 12 literals, so no two pigeons fit one
+  hole, and no clause such as (¬1A ∨ ¬2A) is in the file;
+- four "not both" clauses across holes: (¬1B ∨ ¬2A), (¬1B ∨ ¬3C), (¬2A ∨ ¬3C) and (¬3C ∨ ¬4B).
+
+1. **Kind A.** Setting 1A true sets hole A's bits to 00. Then 2A, 3A and 4A are false, since each
+   needs a bit true. The same holds for every literal of every hole, so the holes are three cliques
+   of four literals, with 18 pairs found by unit propagation. With the four clauses across holes,
+   the graph of exclusions has 22 pairs.
+2. **The second cover, as the step builds it:**
+
+   | step | the column so far | its candidates | other candidates each one excludes | taken |
+   |---|---|---|---|---|
+   | 1 | 3C (6 partners, the most) | 1C, 2C, 4C, 1B, 2A, 4B | 1C 2, 2C 2, 4C 2, 1B 2, 2A 1, 4B 1 | 1B (four tie at 2; it has 5 partners, the others 3) |
+   | 2 | 3C, 1B | 2A, 4B (1C, 2C and 4C leave: they do not exclude 1B) | 2A 0, 4B 0 | 2A (5 partners against 4) |
+   | 3 | 3C, 1B, 2A | none (4B does not exclude 2A) | | the column ends |
+
+   The other columns are what is left of the holes: {2B, 3B, 4B}, {1A, 3A, 4A} and {1C, 2C, 4C}.
+   That makes four columns for four rows: pigeon 1 takes {1A, 3A, 4A}, pigeon 2 {2B, 3B, 4B},
+   pigeon 3 {3C, 1B, 2A} and pigeon 4 {1C, 2C, 4C}. Every row is matched, and nothing is found.
+   Today's default prints exactly that:
+   `structexcl status=none ... edges=22 new_edges=18 columns=4 largest_column=3 matched=4 columns2=4 largest_column2=3 matched2=4`.
+3. **Columns as the largest cliques first.** A clique is grown from every literal, and the
+   largest cliques are taken first. The holes are the only cliques of four; the clique across the
+   holes, {1B, 2A, 3C}, has three. So the columns are the three holes, and four rows in three
+   columns leave one row out: no model.
+
+The toy is so small that failed literals refute it as well. Setting 3C true puts pigeon 1 into
+hole A and pigeon 2 into hole B, and leaves pigeon 4 no hole. On the real formulas below, probing
+gives no conflict.
+
+**What was done**, in order:
+1. The predictions were written down first (`EXPECT.md`), before the census build ran on anything.
+2. **The census build.** It is a copy of the frozen default (j243) with 1,716 lines added
+   (`src/cancelcensus.rs`, called at the end of the pass; in the agent's worktree, never
+   committed). It reads R0 again with code of its own, probes every literal once, then reads A, B,
+   C, "all" and D, and writes every bound with its kind to a file. Each step has a limit of
+   2,000,000K ticks, 100 times the pass's. A formula's census has 600 s. A reads at most 200
+   million exclusions, and B and D at most 30 million implications each.
+3. **Toys.** Seven small pigeonhole formulas, each hiding one column's bound from R0 so that one
+   kind gets it back, with a variant with a model of each, and two older toys. Every prediction
+   held but two, and both were explained. VeriPB and the gate accept all 17 refutations and reject
+   all 63 damaged copies.
+4. **The census on the tracks.** It ran on the 1,600 formulas of 2021 to 2025 within the stage's
+   limit of 10 million clauses: 280 unsolved, 184 hard (an answer only after 600 s) and 1,136
+   easy. Each formula had one core, 16,000,000,000 bytes and 900 s, and ran as
+   `-n --seed=0 --conflicts=0` with every other structure pass off. The 9 formulas that died on
+   memory ran again with a memory guard in the census. 12 formulas whose reading the wall cut ran
+   again with 3,600 s.
+5. **The analysis**, formula by formula. The baselines are unit propagation of the input and the
+   failed literals of the probing. For each configuration (R0, R0+A, R0+B, R0+C and "all") it does
+   the reduction, then an LP for the set of literals that some weighting forces false, then a check
+   for a conflict. It reached every hard and unsolved formula, and 816 of the 1,136 easy ones,
+   smallest first.
+6. **Models.** On 42 formulas with a model, the default's model satisfies every bound of every
+   kind and every clique's at-most-one constraint: 165,897,645 bounds, none false.
+7. **The relaxation.** It ran on the 299 hard and unsolved formulas whose answer in GBD is not "a
+   model" (185 unsolved, 114 hard), with 25 formulas that have a model as controls. Where a
+   configuration was too large (more than 3 million bounds or 80 million nonzeros) it ran on
+   subsets. A subset without a solution decides the question; a subset with a solution does not.
+8. **Proofs.** Every refutation was made a VeriPB proof (119 in all), run through the gate, and
+   checked against up to four damaged copies of its formula.
+9. **The `satch2ways` formulas looked at again.** The agent looked at what the default's stage
+   does on them, ran the step with implied exclusions at 10 and 100 times its limit, and tried
+   covers in Python.
+10. My checks (below).
+
+**The result: added up with weight 1, the way the pass adds them, the bounds it does not read
+refute no hard or unsolved formula. With weights found by a linear program, the three kinds
+together refute two hard formulas. With the input clauses in the sum, four unsolved formulas are
+refuted, each by a checked proof: three by the matching pass's own argument with another choice of
+columns, and one by a sum whose weights differ by a factor of up to 193.**
+
+| kind | the bounds alone, on the 464 hard and unsolved formulas | with the input clauses (the relaxation, 299 targets) |
+|---|---|---|
+| A, exclusions by unit propagation | nothing beyond R0's two (`php12e12`, `php14e14`, which the pass refutes already) | 2 hard formulas (`reconf20_20_grid10_1_6141`, `_4_4957`) and 1 unsolved (`openstacks-…-p30_3.025`) |
+| B, right sides by unit propagation | nothing; it forces 90, 95 and 105 literals on the three `rphp` formulas, with no conflict | the same 2 hard formulas |
+| C, other cliques | nothing | nothing |
+| A, B and C together | the same 2 hard formulas, with weights of 14,272 digits | 3 unsolved formulas more: `satch2ways17w`, `18u` and `18wu` (A and C together are needed) |
+| D, the implications the filter drops | (weighs 0) | nothing more |
+
+The four unsolved formulas:
+
+| formula | year | answer known before | the sum the census found | the proof | answered in its competition (5,000 s) |
+|---|---|---|---|---|---|
+| `satch2ways17w` | 2021 | none (GBD: unknown) | 19 clauses and 102 bounds (A 85, C 17), every weight 1; a Hall set of 18 rows in 17 columns | 890 lines, the gate 0.7 s | by none of the 46 entrants |
+| `satch2ways18u` | 2021 | none | 19 clauses and 108 bounds (A 90, C 18), every weight 1; 19 rows in 18 columns | 942 lines, 0.7 s | by none |
+| `satch2ways18wu` | 2021 | none | as `18u` | 942 lines, 0.6 s | by none |
+| `openstacks-sequencedstrips-nonadl-nonnegated-os-sequencedstrips-p30_3.025-NOTKNOWN` | 2024 | no model (GBD) | 1,063 clauses, 995 bounds (A 687, R0 308) and 13,188 literals that unit propagation sets; weights of 260 digits over one denominator | 623,985 lines, VeriPB 279 s, the gate 245 s | by 7 entrants, the fastest in 2,285 s, kissat-sc2024 in 2,691 s; our default and the stock path: no answer in 1,800 s |
+
+What it means, in the toy's terms:
+- **The three `satch2ways` formulas are the toy at scale.** In `satch2ways18u` the Hall set is
+  19 rows of 18 literals in 18 holes of 19 literals. Every literal of a long row is an AND gate of
+  two base variables, so the holes are at-most-one constraints that only unit propagation sees
+  (kind A).
+  The census's sum of bounds is that Hall set written as bounds. The step with implied exclusions
+  reads the same 1.83 million pairs as kind A, about 200 for each row literal, most of them across holes
+  like the toy's (¬1B ∨ ¬3C). Its covers then cut across the holes as column {3C, 1B, 2A} does.
+  Its largest column holds 17 literals, so no column holds a whole hole, and all 1,376 of its rows
+  are matched. Columns as the largest cliques first find the 18 holes of 19 literals, and the
+  matching leaves a row out. On these formulas the default stops at the step's limit (20,000K
+  ticks) inside its second cover. At 10 and 100 times the limit the step ends at 31M to 33M ticks,
+  with the same columns. `satch2ways15u` and `16w`, the smaller formulas of the family, are
+  refuted by the step since 2026-12-23. The fourth large one, `satch2ways19u`, has 19 holes for
+  its 19 long rows, and nothing here refutes it.
+- **`openstacks-…-p30_3.025` needs weights.** The bounds of A with input clauses add up to 0 ≥ 1
+  only with weights that differ by a factor of up to 193. No pass of ours gives a row a weight
+  other than 1: the cancellation pass, the matching pass and the counting pass all add rows with
+  weight 1. What the sum says about the planning encoding was not worked out. The two reconfiguration
+  formulas fall the same way, to 251 bounds of A and 930 clauses with weights 1 to 3, found by an
+  LP in 12 s. The default refutes them in 1,313 s and 1,131 s.
+- **The cancellation pass itself would gain nothing.** On the hard and unsolved formulas, no kind
+  refutes anything by the bounds alone with weight 1, which is what the pass does. On the easy
+  formulas the bounds alone refute 89 (B alone 64), and the default refutes each of those in at
+  most 8.5 s.
+
+**What it costs where it finds nothing.** The table gives median ticks on the hard and the
+unsolved formulas. The census reads everything once and was not written to be fast, so these are
+upper bounds of what a pass would pay for the same reading.
+
+| step | hard | unsolved | past the pass's limit of 20M ticks (all classes) |
+|---|---:|---:|---|
+| the pass as shipped | 1.62M | 1.08M | 29 of 1,280 |
+| probing every literal once (A and B stand on it) | 2.08M | 2.75M | 170 of 1,280 |
+| A | 4.2M | 8.4M | 262 of 1,280 |
+| B | 31.7M | 46.4M | 431 of 1,204 |
+| A, B and C together | 166M | 128M | 556 of 1,166 |
+
+**Soundness.**
+1. R0 is the pass's reading. Where the pass read to the end, R0 has exactly its bounds (1,230
+   formulas, 2 of them refuted by the pass). Where the pass stopped at its limit, R0 holds its
+   bounds and more (50).
+2. On 42 formulas with a model, every bound of every kind holds in the default's model (step 6),
+   and no literal that an LP forces false is true in it.
+3. VeriPB and the gate accept all 119 proofs. Both checkers rejected 375 of the 379 damaged copies.
+   The 4 they accepted each have a weakened pair clause where the sum has room to spare (it forces
+   more literals false than the conflict needs). Each of those 4 proofs has another damaged copy
+   that both checkers reject.
+4. The toys: 17 refutations accepted, 63 damaged copies rejected.
+
+**My checks.**
+1. The 11 key proofs ran through the gate again against the competition's own files, on cores 0 to
+   5: the three `satch2ways` sums, their three Hall-set proofs, the two reconfiguration sums of A
+   with clauses, the two reconfiguration sums of the bounds alone, and the `openstacks` sum. All 11
+   were accepted, in 0.6 s to 151 s.
+2. Two damaged copies of `satch2ways18u` have one row of the Hall set weakened by a fresh literal.
+   All 4 runs were rejected (the Hall-set proof and the sum on each copy).
+3. An independent check of the Hall sets (`orch/hall_indep.py`: my own reader and unit
+   propagator, no VeriPB). On each of the three formulas the rows share no literal, and every row
+   literal lies in a column. Every two literals of a column exclude each other by unit propagation
+   from the root: 6,156, 6,156 and 5,202 ordered pairs, none of which needed both literals set. And
+   rows outnumber columns: 19 in 18, 19 in 18 and 18 in 17. So none of the three has a model.
+4. An independent check of the `openstacks` certificate (`orch/farkas_indep.py`). I added up its
+   15,246 rows with their weights in exact integer arithmetic: the sum's margin is a positive
+   integer of 260 digits. Then I checked its premises from the input file. Unit propagation at the
+   root sets all 13,188 of its units. In each of its 995 bounds, every two members exclude each
+   other by unit propagation (742,045 pairs; none needed both set). And each of the 29,414 members
+   makes a literal of its right side true. So the formula has no model.
+5. A control on both sides of that sum's margin. The clause with the median weight (clause 89,422
+   counted from 0, 32 literals) has a weight of 1/6.5 of the margin. With 6 fresh literals added
+   to it, the gate accepts the unchanged proof (148 s). With 7, VeriPB rejects it (143 s). So the
+   proof stands on the exact sum.
+6. `tables.py` run again gives the report's tables unchanged.
+7. Today's default on `satch2ways18u` with `--conflicts=0` prints
+   `structexcl status=limit where=columns2 ... largest_column=17 matched=1376`, and 1,376 is the
+   number of rows.
+8. The competition facts: none of the 46 entrants of 2021 answered `satch2ways17w`, `18u`, `18wu`
+   or `19u` in 5,000 s. Seven entrants of 2024 refuted the `openstacks` formula, the fastest in
+   2,285 s. The copy in the blind-spots folder is the competition's file, byte for byte.
+9. The toy: the default's line above, from the file in `orch/toy/`.
+
+**Caveats.**
+- Not reached:
+  - the 249 formulas of more than 10 million clauses (46 unsolved, 40 hard);
+  - one easy formula, with no line of the pass;
+  - 319 easy formulas, the largest, when the time given ran out.
+- With the clauses, the relaxation of "all" was too large or did not finish on 105 of the 185
+  unsolved targets and 67 of the 114 hard ones. For R0+A, R0+B and R0+C it was not reached on 24,
+  32 and 25 unsolved and 25, 29 and 24 hard ones.
+- The census's reading of a kind stopped at its limit on some formulas, and their verdicts are over
+  the bounds read: A on 41 unsolved and 29 hard formulas, B on 27 and 9, "all" on 69 and 51. On
+  four unsolved sudoku formulas A read no bound even with 3,600 s (the 200 million exclusions were
+  used up).
+- An LP's "a solution" is a point checked in floating point. A "no solution" counts only with its
+  proof.
+- The classes are those of the hard-patterns report (the default's runs at seed 0 before
+  2026-12-28). Since then the default refutes five of the 280 unsolved formulas (`php12e12`,
+  `php14e14` and the three `rphp`), and none of them is gained here.
+- Bounds of other shapes were not looked for beyond A to D: right sides that no clause gives, or
+  several clauses as one right side.
+- What a cover of the largest cliques first costs where it finds nothing was not measured. The
+  prototype of 2026-12-21 took 200 to 280 s of Python for that cover on `satch2ways15u` and `16w`.
+  The census's Python script, which probes and builds both covers, took 95 to 106 s on each of the
+  four large formulas.
+- Rules broken:
+  - The delegate started three Python parent processes of a pool without pinning; they waited on
+    cores 26, 54 and 65, outside its cores, for up to 8 minutes, and 54 and 65 are second hardware
+    threads.
+  - It renamed one file with `mv` in its folder, and started two runs with a mistyped hash, which
+    ran nothing.
+  - The waiting parent of my last gate pool sat on core 69 for about a minute before I pinned it.
+- The 2026 holdout was not read.
+
+**What it means for the two hypotheses** (2026-12-17). For the first, a stronger theory: sums of
+these bounds alone, with any weights, refute nothing new among the hard and unsolved formulas. A
+sum with weights and input clauses refutes one (`openstacks`); a linear program finds it, and no
+pass of ours makes it. For the second, better technique: three unsolved formulas fall to an
+argument the solver already makes, the matching pass's, once its columns are chosen as the largest
+cliques.
+
+**The decisions for the owner.**
+1. *A third cover in the step with implied exclusions: columns as the largest cliques first.* It
+   would be an option, off at first, that runs only when the step's two covers match every row. It
+   would refute `satch2ways17w`, `18u` and `18wu`, which no entrant of 2021 answered, with the
+   proof the matching pass writes already, and it sits in the matching pass's framework. It is not
+   free where it finds nothing. The two covers match every row on 601 of the 1,146 formulas of 2023
+   to 2025 (the step's census of 2026-12-21), so its cost there comes first. The step's limit
+   would also have to rise: on the three formulas its first two covers take 31M to 33M ticks
+   against the limit of 20M. I recommend building it and measuring its cost first.
+2. *A pass that adds bounds of kind A and input clauses with weights found by a linear program.*
+   It would gain one formula, `openstacks-…-p30_3.025`, which seven entrants of 2024 refuted in 38
+   minutes or more. It would also refute the two reconfiguration formulas in about 12 s, where the
+   search takes about 20 minutes. It needs an LP solver inside the solver and exact arithmetic on
+   numbers of hundreds of digits. On `openstacks`, reading A alone costs 22 times the pass's whole
+   limit (438M ticks, 21 s), the LP's verdict 71 s, and the certificate about 12 minutes more. I
+   recommend not now. It is noted on bead `d96.54`, the linear relaxation at the root.
+
+Files, in `log/cancel-unread-2026-12-29/` (not in the repository):
+- `REPORT.md` is the agent's report, with every step's command; `EXPECT.md`, `NOTES.md` and
+  `post-census.log` (every unit started or stopped) go with it.
+- `tables.py` recounts every table from the records; its output is `tables-final.out`.
+- `census-*.tsv` are the tables.
+- `analyse.py`, `relax_census.py`, `relax_sub.py` and `relax_kind.py` are the analysis.
+- `farkas3b.py` and `farkas_units.py` make the certificates; `certify3.py` and `hall_proof.py`
+  write the proofs; `match_cover.py` tries the covers.
+- `farkas-full/`, `farkas-full-b/`, `farkas-reconf/`, `farkas-os-units/`, `proofs-full/`,
+  `proofs-full2/` and `hall-proofs2/` hold the proofs and their controls.
+- `census-source/` has the census build's diff and its `src/cancelcensus.rs`; the binaries are
+  `bin/sat-solver-census3` (sha256 `7d53c12b…`) and `bin/sat-solver-census4` (`ec2e4ea9…`).
+- `orch/` holds my checks: `gate_check.py` and `gate-results*.tsv` (the gate runs),
+  `hall_indep.py` with `hall-indep.out`, `farkas_indep.py` with `farkas-indep.out`, `weaken.py`
+  and `damaged/` (the damaged copies), and `toy/` (the toy, the
+  search that found it, and the default's line).
 
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 

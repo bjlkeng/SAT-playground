@@ -2023,6 +2023,30 @@ work is **solver 13** and the RL scheduler on top of it.
   emptied the choice on 680 of 684 formulas in seconds); **a census over the formulas where a pass
   reads something leaves out those where it stopped at its limit before it read anything: list
   them as well**.
+  *The bounds the pass does not read, a census* (2026-12-29/30; bead `d96.134.3`; solver README,
+  "Bounds the cancellation pass does not read: a census"; measured, no solver code). The owner said
+  yes to it. A census build read four kinds on top of the pass's own bounds: exclusions by unit
+  propagation (A), right sides by unit propagation (B), other cliques (C), and the implications its
+  filter drops (D, with the clauses only). It ran on the 1,600 formulas of 2021 to 2025 within the
+  stage's limit (a delegated agent, checked by me). **Added up with weight 1, the way the pass adds
+  them, these bounds refute no hard or unsolved formula: nothing to build for the pass.** With
+  weights from an LP, A, B and C together refute two hard reconfiguration formulas of 2022. With
+  the input clauses in the sum (the LP relaxation), four unsolved formulas are refuted, every proof
+  through the gate and each checked again with code of my own. `satch2ways17w`, `18u` and `18wu`
+  (2021; no entrant answered them in 5,000 s) fall to the matching pass's own Hall set, over
+  at-most-one constraints written through AND gates that only unit propagation sees. The step with
+  implied exclusions reads those pairs (1.83 million on `18u`) but its covers cut across the holes
+  (largest column 17, holes of 19), and columns as the largest cliques first find them.
+  `openstacks-…-p30_3.025` (2024; seven entrants refuted it, the fastest in 2,285 s) falls to a sum
+  of bounds of A, clauses and root units whose weights differ by up to 193 times. Its exact sum and
+  its premises check, and the gate accepts the proof with 6 fresh literals in the median clause and
+  rejects it with 7. The owner's call: a third cover in the step, as an option measured first where
+  it finds nothing (recommended; the two covers match every row on 601 of the 1,146 formulas of
+  2023 to 2025), and an LP pass (not now; noted on bead `d96.54`). Rules: **a census of the inputs
+  a pass does not read asks both the pass's own rule and the relaxation with the input clauses;
+  here only the second found anything**; **read a refuting sum before proposing a pass for it**
+  (three of the four sums were an argument the solver already makes, with other columns); **pin
+  the waiting parent of a pool too, not only its workers**.
 - **Assumptions (epic `SAT-playground-bp3`, 2026-11-15, closed 2026-11-18)** —
   one solver can be asked again and again under temporary values ("assume
   these bits for now"), keeping what it learned (`src/assume.rs`; test mode
