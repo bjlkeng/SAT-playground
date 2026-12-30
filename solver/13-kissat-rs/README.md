@@ -30564,6 +30564,141 @@ What was done, in order:
 
 Not done: no track was run on the clock with the new default, and the 2026 holdout was not read.
 
+## Proofs as the SAT Competition reads them (2026-12-30; bead `SAT-playground-m6x`; measured, no solver code)
+
+The owner asked whether everything we built follows the SAT Competition's rules, and in particular
+whether it writes valid proofs. **Models follow the rules, and so do refutations whose proof needs no
+clause that a step of ours derived. A refutation whose proof uses such a clause does not: the proof
+the competition reads is then not a refutation of the input, and under the rules one proof the
+checker rejects disqualifies the solver.**
+
+*What the rules say.* The 2025 and 2026 rules agree on proofs (`satcompetition.github.io/2026/`,
+pages `output.html`, `rules.html`, `tracks.html`):
+- A main-track solver writes its proof of unsatisfiability to a file called `proof.out`. "Depending
+  on which of the proof checkers DPR, GRAT or VeriPB is selected, proof.out is input to dpr-trim,
+  gratgen or veripb respectively." The team names one checker when it registers.
+- "A solver will be disqualified if it produces a wrong answer or a wrong certificate. Specifically,
+  if an UNSAT proof is found to be incorrect by the proof checker you selected ..."
+- "If your solver uses techniques that are not yet supported by certificate generation, you can
+  submit it to the Experimental Track."
+- The pages do not state the checker's time or memory limit. They do not say how a missing proof or
+  a checker that runs out of time is scored. Earlier sections quote 40,000 s as the competition's
+  limit; that is drat-trim's own default limit, not a rule.
+
+*What we write* (bead `1v2.1`, 2026-10-08). Every structure pass, the parity engine and the count
+engine can derive clauses. When one does, it writes its reasoning as a VeriPB proof in
+`proof.out.pbp` and the clauses in `proof.out.derived.cnf`. VeriPB is a proof format for
+pseudo-Boolean reasoning: cutting planes, plus redundance with a witness, which covers symmetry
+breaking. The search's DRAT proof in `proof.out` is then a proof for the input together with those
+clauses. `tools/proof_gate.py` checks VeriPB from the input to the input plus the derived clauses,
+then drat-trim on `proof.out` against that formula. When the VeriPB proof ends in `conclusion UNSAT`
+(a step refuted the formula), VeriPB's verdict alone decides and drat-trim is not run. The
+competition's checker reads the input and `proof.out`, and nothing else.
+
+*A toy formula.* Pigeonhole, 3 pigeons in 2 holes. p11 and p12 say pigeon 1 sits in hole 1 or hole
+2, and so on. The clauses are (p11 ∨ p12), (p21 ∨ p22), (p31 ∨ p32), and for each hole the three
+pairs "not both", such as (¬p11 ∨ ¬p21). Today's default refutes it with the symmetry pass and writes
+three files:
+
+| file | what it holds | our gate | the competition's checker |
+|---|---|---|---|
+| `proof.out.pbp` | (p11 ∨ ¬p12) by redundance, with the witness "swap holes 1 and 2 for every pigeon"; then the units p11, ¬p21, ¬p31, p22, p32, ¬p12, ¬p32 by unit propagation; then the empty clause, and `conclusion UNSAT` | VeriPB accepts it, and that decides | not read |
+| `proof.out.derived.cnf` | the 7 units and the empty clause | not needed here | not read |
+| `proof.out` | the empty clause, then the deletion of 8 of the 9 input clauses | not run here | drat-trim on the input alone: the input has no unit clause, so unit propagation sets nothing, the empty clause is not confirmed, and the proof is **rejected** |
+
+The stock path writes the units ¬p12, p11, ¬p21, ¬p31, p22, p32 and then the empty clause. Unit
+propagation confirms each one over the input and the lines before it, and drat-trim accepts that
+proof alone. On this toy two lines would do: p11 (setting p11 false forces a conflict by unit
+propagation), then the empty clause.
+
+*What was done* (`log/proofrules-2026-12-30/`, frozen build j246, today's default):
+1. Five small formulas: the toy, `php12e12`, `satch2ways17w`, a Tseitin formula on 16 vertices, and
+   two colours on K6 with no one-coloured triangle. On all five, drat-trim on the input with
+   `proof.out` alone rejects the default's proof, and the gate accepts it. The stock path's proofs of
+   the toy, the Tseitin formula and the K6 formula pass drat-trim alone. It did not refute the other
+   two within the demo's 110 s.
+2. A census (`census.py`, `census.tsv`). It took the 865 distinct formulas the default refuted in the
+   runs of 2026-12-26: 2021 and 2022 with j211, and 2023 to 2025 from arm `double` with j210. Each was
+   run to its first conflict with a proof file, and the census recorded whether the second file was
+   written and how many clauses it held.
+3. End to end on a sample (`sample.py`, `sample.tsv`). The sample was 60 of the 503 census formulas
+   that the earlier runs refuted in 100 s or less. Each was run to the end, and drat-trim checked the
+   input with `proof.out` alone (1,200 s). The 24 proofs that this check rejected and that had derived
+   clauses were checked once more, with those clauses written as DRAT lemmas in front of `proof.out`.
+   That second check tests the cheap repair.
+
+*Result.* **In the sample, 24 of the 60 refutations are rejected by the competition's check, and the
+cheap repair repairs none of them. Among the 503 formulas refuted in 100 s or less that is about 380,
+and at least 309 at 95% confidence. If the 362 slower refutations behave the same, it is about 540 of
+the 865.**
+
+| at the first conflict | formulas | refuted in 100 s or less | sampled | `proof.out` alone | derived clauses in front |
+|---|---|---|---|---|---|
+| refuted at the root with clauses our steps derived | 299 | 392 for these two rows | 19 | 18 rejected, 1 accepted | 18 of 18 rejected |
+| derived clauses handed to the search | 260 | | 5 | 5 rejected | 5 of 5 rejected |
+| our proof stream open, no clause derived yet | 166 | 74 | 24 | 20 end with no derived clause: 19 accepted, 1 timeout. 4 end with clauses from the engines: 3 accepted, 1 rejected | 1 of 1 rejected |
+| no second file | 139 | 37 | 12 | 10 accepted, 2 timeouts | - |
+| cut at 900 s before the first conflict | 1 | 0 | 0 | - | - |
+
+The last row is `sin_depth_miter_8`. By the census's limit its VeriPB stream was past 230 MB, and its
+file of derived clauses was not written yet.
+
+What it means:
+- A refutation is rejected when its proof uses a clause a step derived, not merely because a step
+  derived one. Four sampled proofs had derived clauses and passed alone, because the search's own
+  refutation did not use them: `arles_thres10_p10_r8185` (1,039 derived clauses), and three circuits
+  that the engines gave 1 to 6 clauses during the search.
+- Of the 23 rejected proofs of the first two rows, 14 are refutations by a named pass: symmetry 4,
+  parity 3, matching 2, counting 2, implied pairs 2 and pairing 1. The other 9 include divider,
+  square-root and multiplier miters. Their derived clauses, placed in front of the DRAT proof as
+  they are, are lemmas drat-trim cannot confirm.
+- The three timeouts are proofs on `REGRandom-K4` formulas, where the twin-block step writes blocks
+  (it wrote 334 and 654 on two of them). This check did not confirm them: drat-trim did not finish in
+  1,200 s, and they were not run through `tools/twin_gate.py`, which checks such proofs faster.
+- The default's models are valid as the competition reads them. The walks, the input enumeration and
+  the parts pass check a model against every clause before they answer with it, and every model in
+  the harness runs passed the model check.
+
+Caveats:
+1. The sample holds only formulas refuted in 100 s or less. A longer run gives the engines more time
+   to add clauses, so the open row may be rejected more often than 1 in 24.
+2. The runs were at seed 0 of j246. The formulas were named by the runs of j210 and j211.
+3. Some valid DRAT proofs may not be checked in time, and the rules do not say how that is scored.
+   The control split's proofs on the oisc formulas got no verdict from drat-trim in 24 hours (bead
+   `d96.8.9`). The twin-block proofs, and the 52 to 55 refutations that a full run leaves unfinished
+   in the harness's 3,600 s, may be slow too.
+
+*The other rules.* The rest are met. The main track is "for sequential SAT solvers", and the solver
+has one thread: the helper solvers run inside the same process (the fork in `src/policy_fork.rs`
+belongs to the RL mode, which is off). The `s` and `v` lines follow the output format. No rule
+forbids reading the formula's structure. The solver looks at the file's name only for its suffix:
+for a compressed file it starts the decompression program through a pipe, as kissat does. The RL
+logger also reads the name. The rule against portfolios concerns "two or more (core) SAT solvers
+developed by different groups of authors"; ours is one code base, a Rust port of kissat 4.0.4 with
+our steps, and its helpers are copies of it. Two rules of 2026 concern us:
+- The system description must state "which code base, including the version, was used", how many
+  changes were made, "how many changes are due to AI (also if it is zero)", and "List all
+  heuristics that have been tuned by AI". For us that is nearly all of them. It is a disclosure, not
+  a ban.
+- The limits are 5,000 s and 32 GB. The memory guard (`src/room.rs`) reads the address-space limit
+  or `--memlimit`. If the cluster sets its limit through a cgroup, the guard does not see it, and a
+  step could run past the limit where it would have stopped (bead `SAT-playground-56w`).
+
+*The routes to a valid proof* (the owner's call):
+- (a) One VeriPB proof in `proof.out`, with VeriPB registered. It holds the stage's VeriPB lines,
+  then the search's DRAT lemmas as `rup` lines, RAT lemmas as `red` lines with the pivot as witness,
+  the deletions, and `conclusion UNSAT`. Measure first how long VeriPB takes on such proofs against
+  drat-trim on the DRAT part. VeriPB checks every line forward; drat-trim checks backward and only the
+  lemmas it needs.
+- (b) Keep DRAT, and give every derived clause a DRAT or PR derivation inside `proof.out`. The repair
+  test shows only that the clauses, as they are, are not confirmed by unit propagation. What a
+  derivation of each argument would cost was not measured. For the counting and parity arguments of
+  pigeonhole and Tseitin formulas, resolution alone needs proofs of exponential length; DRAT with new
+  variables, and PR, have short ones.
+- (c) A competition setting with every step off that writes the second file. It is valid at once and
+  loses those steps' refutations.
+- (d) The Experimental Track for the default as it is.
+
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
 **The question.** Our steps before the search cost time also where they find

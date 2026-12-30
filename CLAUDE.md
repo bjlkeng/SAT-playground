@@ -2346,6 +2346,21 @@ proof, or a premature non-budget `UNKNOWN` fails the gate always, no trade,
 and must be debugged before tuning continues. Honest timeouts and
 budget-consuming `UNKNOWN`s are priced into the metric and are not bugs.
 
+**Our gate is not the competition's check (2026-12-30; bead `SAT-playground-m6x`; solver README,
+"Proofs as the SAT Competition reads them").** The SAT Competition checks a refutation with the one
+checker the team registers (dpr-trim, GRAT or VeriPB). That checker reads the input and `proof.out`
+alone, and a proof it rejects disqualifies the solver. Where a step of ours derives a clause, our
+proof is three files: `proof.out` is DRAT for the input plus the derived clauses, `proof.out.pbp` is
+the VeriPB proof of those clauses, and `proof.out.derived.cnf` holds them. `tools/proof_gate.py`
+checks VeriPB first, then drat-trim on `proof.out` against the input plus those clauses; when a
+step refuted the formula, VeriPB's verdict alone decides. In a sample of 60 refutations by the
+default solved in 100 s or less, drat-trim on the input with `proof.out` alone rejected 24 (23 of
+the 24 with clauses derived before the first conflict), and writing those clauses in front of
+`proof.out` repaired none. If the slower refutations behave the same, about 540 of the default's
+865 refutations of 2021 to 2025 would be rejected. Models are valid, and so are refutations whose
+proof uses no clause a step of ours derived. Never call a default run's refutations "valid as the
+competition checks them". The route to a valid proof is the owner's call.
+
 ## Benchmarking operations
 
 **Resource cap: at most 32 concurrent solver processes and 16 GB per
