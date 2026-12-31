@@ -578,7 +578,7 @@ fn the_wrapper_counts_only_without_an_output_directory() {
     // a role file among the wrapper's own output files stays as it was
     let inside = fx.path("out3");
     std::fs::create_dir_all(&inside).unwrap();
-    for name in ["status.txt", "solver_stdout.tmp", "proof.out", "result.json", "model.txt"] {
+    for name in ["status.txt", "solver_stdout.tmp", "proof.out", "proof.out.drat", "proof.out.pbp", "proof.out.derived.cnf", "result.json", "model.txt"] {
         let own = inside.join(name);
         std::fs::write(&own, text).unwrap();
         let mut cmd = Command::new("bash");

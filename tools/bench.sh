@@ -344,26 +344,49 @@ print(f("status"), f("status_file"), f("model_check_result"), f("termination_rea
     elif [[ "$result" == "UNSAT" ]]; then
         # Verify DRAT proof
         if [[ -f "$proof_dir/proof.out" ]]; then
-            if [[ -n "$DRAT_TRIM" ]]; then
+            # Which checker: the route is chosen first, and drat-trim is
+            # needed only on the routes that run it
+            local gate_route=""
+            if cmp -s -n 20 "$proof_dir/proof.out" <(printf 'pseudo-Boolean proof'); then
+                # one VeriPB proof (run.sh passes --veripb=1 since
+                # 2026-12-30, bead SAT-playground-m6x): the gate checks it
+                # as the SAT Competition does, VeriPB with --elaborate and
+                # then CakePB
+                gate_route="veripb"
+            elif [[ -f "$proof_dir/proof.out.pbp" || -f "$proof_dir/proof.out.derived.cnf" ]]; then
+                # the structure pass left its sidecars: the two-stage gate
+                # (VeriPB on the pass's proof, drat-trim on the extended
+                # formula; plan section 11, 2026-10-07)
+                gate_route="sidecars"
+            fi
+            if [[ "$gate_route" == "veripb" || -n "$DRAT_TRIM" ]]; then
                 local checker_output=""
                 local checker_status=""
                 # Checker budget: 2x the solver time limit (matches feature_ablation.py's
                 # _verify_result policy; verification runs off the timed path).
-                if [[ -f "$proof_dir/proof.out.pbp" || -f "$proof_dir/proof.out.derived.cnf" ]]; then
-                    # the structure pass left its sidecars: the two-stage gate
-                    # (VeriPB on the pass's proof, drat-trim on the extended
-                    # formula; plan section 11, 2026-10-07)
-                    checker_output=$("$TIMEOUT_CMD" $((TIMEOUT * 2)) python3 "$REPO_ROOT/tools/proof_gate.py" "$solver_input" "$proof_dir/proof.out" --timeout $((TIMEOUT * 2)) 2>&1) || true
+                if [[ -n "$gate_route" ]]; then
+                    # (the outer limit a minute above the gate's own, so that the
+                    # gate can say "checker-timeout" itself)
+                    checker_output=$("$TIMEOUT_CMD" $((TIMEOUT * 2 + 60)) python3 "$REPO_ROOT/tools/proof_gate.py" "$solver_input" "$proof_dir/proof.out" --timeout $((TIMEOUT * 2)) 2>&1) || true
                 else
                     checker_output=$("$TIMEOUT_CMD" $((TIMEOUT * 2)) "$DRAT_TRIM" "$solver_input" "$proof_dir/proof.out" 2>&1) || true
                 fi
                 checker_status=$(printf '%s\n' "$checker_output" | tr -d '\r')
-                if echo "$checker_status" | grep -qx "s VERIFIED"; then
+                if [[ -z "$gate_route" ]] && echo "$checker_status" | grep -qx "s VERIFIED"; then
                     verified="ok"
-                elif echo "$checker_status" | grep -qx "s ACCEPTED"; then
+                elif [[ -z "$gate_route" ]] && echo "$checker_status" | grep -qx "s ACCEPTED"; then
                     verified="ok"
-                elif echo "$checker_status" | grep -qx "ok"; then
+                elif [[ -n "$gate_route" ]] && echo "$checker_status" | grep -qx "ok"; then
                     verified="ok"
+                elif [[ -n "$gate_route" ]] && echo "$checker_status" | grep -qx "no-checker"; then
+                    # the gate found no VeriPB or CakePB (tools/setup_checkers.sh installs no CakePB)
+                    verified="no-checker"
+                elif [[ -n "$gate_route" ]] && echo "$checker_status" | grep -qx "checker-timeout"; then
+                    # the gate ran out of its time: no verdict, not a rejection
+                    verified="checker-timeout"
+                elif [[ -n "$gate_route" ]] && echo "$checker_status" | grep -q "^checker-error"; then
+                    # a checker died (CakePB out of its heap, for one): no verdict
+                    verified="checker-error"
                 else
                     verified="FAIL"
                     {
@@ -450,6 +473,8 @@ print(json.dumps(record, sort_keys=True, separators=(",", ":")))' \
         FAIL)       verified_icon=" [VERIFY FAIL]" ;;
         no-checker) verified_icon=" [no checker]" ;;
         no-proof)   verified_icon=" [no proof]" ;;
+        checker-timeout) verified_icon=" [checker timeout]" ;;
+        checker-error)   verified_icon=" [checker error]" ;;
     esac
     printf "[%3d/%d] %s %8.2fs  %s%s\n" "$idx" "$TOTAL" "$status_icon" "$clamped_time" "$name" "$verified_icon"
 }

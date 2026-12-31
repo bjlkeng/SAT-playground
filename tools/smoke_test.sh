@@ -177,15 +177,25 @@ run_one_test() {
         # Log proof file info
         ls -la "$test_dir/proof.out" > "$test_dir/proof_info.log" 2>&1
 
-        # Run drat-trim
-        if [[ -n "$DRAT_TRIM" ]]; then
+        # Which checker: the route is chosen first, and drat-trim is needed
+        # only on the routes that run it
+        local gate_route=""
+        if cmp -s -n 20 "$test_dir/proof.out" <(printf 'pseudo-Boolean proof'); then
+            # one VeriPB proof (run.sh passes --veripb=1 since 2026-12-30,
+            # bead SAT-playground-m6x): the gate checks it as the SAT
+            # Competition does, VeriPB with --elaborate and then CakePB
+            gate_route="veripb"
+        elif [[ -f "$test_dir/proof.out.pbp" || -f "$test_dir/proof.out.derived.cnf" ]]; then
+            # the structure pass left its sidecars: the two-stage gate
+            # (VeriPB on the pass's proof, drat-trim on the extended
+            # formula; tools/proof_gate.py, plan section 11 2026-10-07)
+            gate_route="sidecars"
+        fi
+        if [[ "$gate_route" == "veripb" || -n "$DRAT_TRIM" ]]; then
             local checker_output=""
             local checker_exit=0
             local checker_status=""
-            if [[ -f "$test_dir/proof.out.pbp" || -f "$test_dir/proof.out.derived.cnf" ]]; then
-                # the structure pass left its sidecars: the two-stage gate
-                # (VeriPB on the pass's proof, drat-trim on the extended
-                # formula; tools/proof_gate.py, plan section 11 2026-10-07)
+            if [[ -n "$gate_route" ]]; then
                 checker_output=$(python3 "$REPO_ROOT/tools/proof_gate.py" "$cnf" "$test_dir/proof.out" 2>&1) || checker_exit=$?
             else
                 checker_output=$("$DRAT_TRIM" "$cnf" "$test_dir/proof.out" 2>&1) || checker_exit=$?
@@ -194,12 +204,24 @@ run_one_test() {
             echo "$checker_exit" > "$test_dir/checker_exit.log"
             checker_status=$(printf '%s\n' "$checker_output" | tr -d '\r')
 
-            if echo "$checker_status" | grep -qx "s VERIFIED"; then
+            if [[ -z "$gate_route" ]] && echo "$checker_status" | grep -qx "s VERIFIED"; then
                 log "  PASS  $name (proof verified by drat-trim)"
-            elif echo "$checker_status" | grep -qx "s ACCEPTED"; then
+            elif [[ -z "$gate_route" ]] && echo "$checker_status" | grep -qx "s ACCEPTED"; then
                 log "  PASS  $name (proof accepted by drat-trim)"
-            elif echo "$checker_status" | grep -qx "ok"; then
+            elif [[ "$gate_route" == "veripb" ]] && echo "$checker_status" | grep -qx "ok"; then
+                log "  PASS  $name (one VeriPB proof, checked by VeriPB and CakePB through the gate)"
+            elif [[ "$gate_route" == "sidecars" ]] && echo "$checker_status" | grep -qx "ok"; then
                 log "  PASS  $name (structure proof and extended-formula proof verified by the gate)"
+            elif [[ -n "$gate_route" ]] && echo "$checker_status" | grep -qx "no-checker"; then
+                # as without drat-trim: the checker is not installed (VeriPB, or
+                # CakePB, which tools/setup_checkers.sh does not install)
+                log "  WARN  $name — the proof gate found no checker (VeriPB or CakePB)"
+                log "  PASS  $name (proof.out exists, skipped verification)"
+            elif [[ -n "$gate_route" ]]; then
+                log "  FAIL  $name — the proof gate did not accept the proof: $(printf '%s\n' "$checker_status" | tail -1)"
+                echo "REASON: the proof gate did not accept the proof (route=$gate_route exit=$checker_exit)" > "$test_dir/failure.log"
+                FAIL=$((FAIL + 1))
+                return
             else
                 log "  FAIL  $name — drat-trim rejected proof"
                 echo "REASON: drat-trim rejected proof (exit=$checker_exit)" > "$test_dir/failure.log"

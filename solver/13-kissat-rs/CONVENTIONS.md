@@ -2164,7 +2164,7 @@ checks the assignment against every clause of the input.
   a relation read on a formula of another family is looked at before anything
   else, because the walk then runs for its whole budget before the search.
 
-## One VeriPB proof (`src/proofmerge.rs`; `veripb`, off by default) — BINDING
+## One VeriPB proof (`src/proofmerge.rs`; `veripb`, off in the binary, on in `run.sh`) — BINDING
 
 Not in kissat (bead `SAT-playground-m6x`, 2026-12-30; README, "One VeriPB proof in proof.out"). With
 `--veripb=1` the proof file is one VeriPB proof, the form the SAT Competition's VeriPB check reads
@@ -2177,7 +2177,8 @@ check, `log/veripb-2026-12-30/samecheck3.sh`).
   and its derived clauses in `PROOF.derived.cnf`. PROOF is made empty at the start. At an UNSAT
   answer the merge writes PROOF from the parts before the answer is printed and removes them. With any
   other answer PROOF stays empty, the DRAT part is removed, and the stage's two files stay, as they do
-  with the option at 0 (a run ended by a signal leaves the DRAT part too). At the start the proof's path is refused
+  with the option at 0 (a run ended by a signal leaves the DRAT part too). `run.sh` removes none of
+  them. At the start the proof's path is refused
   when it is `-`, has a compressed suffix, exists and is not a regular file, or is the input, the
   output or the role file. Each part's path is refused when it is the input, the output, the role
   file, the proof file, the policy log, `SAT_POLICY_LOG_RESERVED`, `SAT_POLICY`'s weights file or the
@@ -2221,6 +2222,15 @@ check, `log/veripb-2026-12-30/samecheck3.sh`).
   CakePB holds its whole heap from the start (4 GB by default; `--cakepb-heap`,
   `SAT_CAKEPB_HEAP_MB`), and a formula of more than about 10 million clauses can run out of it with any
   proof. Running out of heap is a checker error, not a rejection.
+- *The wrapper.* Since 2026-12-30 `run.sh` passes `--veripb=1` (the owner's route B), and the
+  binary's default stays 0. The wrapper removes no part: only the binary knows which files are its
+  own (two review rounds found files that a removal by name took). It passes
+  `SAT_POLICY_LOG_RESERVED` to every run, its own lines first and then any list the caller set, so
+  that the binary refuses a part or a sidecar that is one of the wrapper's files, the file behind its
+  stdout or stderr, or a file the caller reserved. Never list the parts there: the
+  binary checks its own parts against that list. A tool that reads
+  `run.sh`'s `proof.out` sends a file that begins with `pseudo-Boolean proof` to `tools/proof_gate.py`,
+  as `tools/smoke_test.sh` and `tools/bench.sh` do.
 - *After any change:* `cargo test --release --bin sat-solver proofmerge`, `cargo test --release --test
   veripb` (and once without `--release`), the same-search check (`log/veripb-2026-12-30/samecheck3.sh`
   with the new build), and a sample of the default's refutations through

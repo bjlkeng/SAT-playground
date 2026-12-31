@@ -30702,7 +30702,7 @@ our steps, and its helpers are copies of it. Two rules of 2026 concern us:
 The owner chose (a) on 2026-12-30. It is built as an option that is off, and measured: the next
 section.
 
-## One VeriPB proof in proof.out (2026-12-30; bead `SAT-playground-m6x`; `--veripb`, off by default)
+## One VeriPB proof in proof.out (2026-12-30; bead `SAT-playground-m6x`; `--veripb`, off in the binary, on in `run.sh`)
 
 The owner chose route (a) of the section before: one VeriPB proof in `proof.out`, which the
 competition's VeriPB check can read on its own. **With `--veripb=1` the solver writes that proof. On
@@ -30711,7 +30711,9 @@ them, rejected none. They accepted 478 and gave no verdict on 25: 21 ran out of 
 of 4 GB, and 4 were not finished in 7,200 s. The search is the same with the option as without it.
 Two costs are left. With its default heap, CakePB ran out on all 16 formulas of the sample with 10
 million clauses or more, one of them with a proof of 12 KB. The check takes about seven times as long
-as today's on the refutations the search finishes.** The option stays off until the owner decides.
+as today's on the refutations the search finishes.** **The owner's decision of 2026-12-30 ("Go with
+B for veripb"): the binary's default stays 0, and `run.sh`, the competition interface, passes
+`--veripb=1`** ("Route B: the wrapper asks for the proof", at the end of this section).
 
 *What the competition runs.* The 2026 documentation of VeriPB and CakePB gives two commands:
 - `veripb -u --cnf --elaborate KERNEL INPUT PROOF` checks the proof and writes it again in the
@@ -30895,17 +30897,71 @@ Caveats:
    with the default heap, no refutation of a formula with 10 million clauses or more got a verdict,
    one of them with a proof of 12 KB, so on such formulas the size of what we write does not decide
    it. The sample has 16 such formulas; whether every larger formula runs out was not tested.
-2. `tools/smoke_test.sh` runs drat-trim on `proof.out` when no part lies beside it. A VeriPB proof
-   there fails that check. A default with the option on needs a change to the smoke test, which needs
-   the owner's word.
+2. `tools/smoke_test.sh` ran drat-trim on `proof.out` when no part lay beside it, and a VeriPB proof
+   there failed that check. With route B (below) it sends a VeriPB proof to the gate.
 3. No track was run on the clock with the option on. The 503 are the default's quicker refutations;
    the 24 slower ones are the first look at longer proofs.
 4. The merge's piece for a stage proof that keeps going after a `conclusion` line is not tested; no
    step writes one.
 
-The decision on the default is the owner's (the report of 2026-12-30). A standalone prototype of the
-merge, from before it went into the solver, is in `log/veripb-2026-12-30/pbmerge-prototype/` and
-is not maintained.
+A standalone prototype of the merge, from before it went into the solver, is in
+`log/veripb-2026-12-30/pbmerge-prototype/` and is not maintained.
+
+*Route B: the wrapper asks for the proof* (2026-12-30; the owner: "Go with B for veripb"). The
+binary's default stays 0. So every tool that runs the binary itself (`tools/feature_ablation.py`,
+`tools/as_baseline.py`, `tools/parity.py`, the tests) writes the DRAT proof and its parts as before,
+unless it gives the option. What changed:
+1. `run.sh` passes `--veripb=1` before the words of `SAT_EXTRA_ARGS`; `--veripb=0` there gives the
+   DRAT proof back (the later option wins).
+2. `run.sh` passes its list of reserved files (`SAT_POLICY_LOG_RESERVED`: its own output files and
+   the files behind its stdout and stderr) to every run, not only to a run with a policy log. The
+   binary checks the proof's parts and the stage's sidecars against that list, and a caller's
+   `> OUT/proof.out.drat` is visible to it no other way: its own stdout is the pipe to `tee`. Such a
+   run is refused at the start, and the file stays. A list the caller set is kept, after the
+   wrapper's own lines. The wrapper removes only `proof.out` when the answer is not UNSAT, as
+   before. It removes none of the parts: which files are the binary's own
+   only the binary knows. The binary removes them at an UNSAT answer and the DRAT part at any other
+   end of its own; a binary stopped by a signal leaves its DRAT part, which can hold gigabytes.
+3. `tools/smoke_test.sh` and `tools/bench.sh` send a `proof.out` that begins with `pseudo-Boolean
+   proof` to `tools/proof_gate.py` (VeriPB with `--elaborate`, then CakePB). The route is chosen
+   before the check for drat-trim, which only the other routes need. They now take the gate's `ok`
+   only from the gate, and drat-trim's `s VERIFIED` or `s ACCEPTED` only from drat-trim.
+   `bench.sh` records the gate's `checker-timeout` and `checker-error` as such, not as a rejection,
+   and gives the gate a minute above its own time limit, so that it can say so itself.
+4. A test of the wrapper (`tests/veripb.rs`, `the_wrapper_writes_one_veripb_proof`) runs a copy of
+   `run.sh` beside the binary that cargo built for the test run. On 7 pigeons in 6 holes, refuted by
+   the symmetry pass with the shipped defaults and by the search on kissat's own path, `proof.out` is
+   one VeriPB proof with no part beside it, and the gate accepts it; so it is with a policy log
+   written beside the run. With `--veripb=0` it is the DRAT proof, and the gate accepts it. A model
+   leaves no proof and no DRAT part. An input named `proof.out.pbp`, `proof.out.derived.cnf` or
+   `proof.out.drat` (the binary refuses to run) and one named `proof.out.drat` with `--veripb=0` (the
+   binary answers) are left as they were, and so is a policy log named `proof.out.drat` with
+   `--veripb=0`. With the wrapper's stdout redirected to `proof.out.drat`, the binary refuses to start
+   and the file stays; so it does with a part named in a reserved list the caller set, and a
+   caller's list that names another file leaves the run as it is. 13 pigeons in 12 holes on kissat's
+   own path is stopped by SIGTERM while it searches, once its DRAT part exists: the answer is
+   UNKNOWN, and `proof.out` is gone.
+
+The Codex review found faults in the first two versions of step 2. The first version removed the
+parts with `proof.out` at any answer but UNSAT and listed them as reserved: it removed an input with
+a part's name, and every run with a policy log was refused (the binary checks its own parts against
+the reserved list). The second removed a part only when it was not the same file as the input, the
+policy log, the weights file or the wrapper's streams; the review then found files it still removed
+(a policy log named with spaces around it, the binary's `-o` output) and a stdout redirected to a
+part's path, which the binary itself removed at the start. Each was reproduced. Dropping the removal
+and passing the reserved list always removes the whole class. The third round found that the list,
+now always set, replaced one the caller had set, so that a part the caller had reserved was removed
+(reproduced); the caller's lines are now kept after the wrapper's. The review also found that the
+route was inside the check for drat-trim, that `bench.sh` called the gate's `no-checker` a rejection
+(the smoke test now warns and skips, as it does without drat-trim), and that the test ran
+`target/release/sat-solver` and not the binary cargo built.
+
+Checks: `tests/veripb.rs` and `tests/roles.rs`, 28 of 28 (the role-file test now lists the three
+parts among the wrapper's own files); the smoke test, 9 of 9, its five refutations checked by VeriPB
+and CakePB through the gate; `tools/bench.sh` on four small formulas, its two refutations accepted by
+the gate and one run at its limit. The model there is an ERROR, as it was before route B:
+`bench.sh` asks the result file for a field of solver 11's (`model_check_result`) that solver 13's
+`run.sh` has never written.
 
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 

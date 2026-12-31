@@ -500,3 +500,189 @@ fn the_gate_rejects_a_wrong_proof() {
     std::fs::write(&bad, format!("{}\ndel spec 1 x1 1 x2 1 x3 >= 1 ;\n{}", head, body)).unwrap();
     assert!(gate(&cnf, &bad).starts_with("FAIL:VeriPB rejected"), "{}", gate(&cnf, &bad));
 }
+
+/// The process `parent` started under the name `name`, if there is one: read
+/// from /proc, the field after the name in `/proc/PID/stat` is the parent.
+fn child_named(parent: u32, name: &str) -> Option<i32> {
+    for entry in std::fs::read_dir("/proc").ok()?.flatten() {
+        let Some(pid) = entry.file_name().to_str().and_then(|s| s.parse::<i32>().ok()) else {
+            continue;
+        };
+        let Ok(stat) = std::fs::read_to_string(format!("/proc/{}/stat", pid)) else {
+            continue;
+        };
+        let (Some(open), Some(close)) = (stat.find('('), stat.rfind(')')) else {
+            continue;
+        };
+        let comm = &stat[open + 1..close];
+        let ppid = stat[close + 1..].split_whitespace().nth(1).and_then(|s| s.parse::<u32>().ok());
+        if comm == name && ppid == Some(parent) {
+            return Some(pid);
+        }
+    }
+    None
+}
+
+/// The competition's wrapper, run.sh, passes `--veripb=1` (bead m6x, the
+/// owner's choice of 2026-12-30): an UNSAT answer leaves one VeriPB proof in
+/// proof.out and no part beside it, whether the stage or the search refuted
+/// the formula; `--veripb=0` in SAT_EXTRA_ARGS gives the DRAT proof back; a
+/// model and a run stopped by a signal leave no proof; and no file the run
+/// must not touch is removed or written over, even one with a part's name
+/// (Codex review of route B, rounds 1 and 2). The wrapper is a copy of
+/// run.sh in the fixture, beside the binary cargo built for this test run.
+#[test]
+fn the_wrapper_writes_one_veripb_proof() {
+    let fx = Fixture::new("veripb-wrapper");
+    let home = fx.path("wrapper");
+    std::fs::create_dir_all(home.join("target/release")).unwrap();
+    let script = home.join("run.sh");
+    std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("run.sh"), &script).unwrap();
+    std::os::unix::fs::symlink(solver_bin(), home.join("target/release/sat-solver")).unwrap();
+    let wrapper = |cnf: &Path, outdir: &Path, extra: &str, env: &[(&str, &Path)]| -> Command {
+        let mut cmd = Command::new("bash");
+        for key in common::SOLVER_ENV_VARS {
+            cmd.env_remove(key);
+        }
+        cmd.arg(&script).arg(cnf).arg(outdir).env("SAT_EXTRA_ARGS", extra);
+        for (k, v) in env {
+            cmd.env(k, v);
+        }
+        cmd
+    };
+    let answer = |o: &std::process::Output| -> String {
+        String::from_utf8_lossy(&o.stdout).lines().find_map(|l| l.strip_prefix("s ")).unwrap_or("").to_string()
+    };
+    let parts = |outdir: &Path| -> Vec<&str> {
+        ["proof.out.drat", "proof.out.pbp", "proof.out.derived.cnf"].into_iter().filter(|n| outdir.join(n).exists()).collect()
+    };
+    let status = |outdir: &Path| std::fs::read_to_string(outdir.join("status.txt")).unwrap_or_default().trim().to_string();
+    let stock = STOCK_PATH.join(" ");
+
+    // refuted by the stage (php(6) with the shipped defaults: the symmetry
+    // pass) and by the search (php(6) on kissat's own path)
+    let php6 = fx.path("php6.cnf");
+    common::php(6, &php6);
+    for (what, extra) in [("defaults", String::new()), ("stock", stock.clone())] {
+        let out = fx.path(&format!("out-{}", what));
+        let o = wrapper(&php6, &out, &extra, &[]).output().expect("run run.sh");
+        assert_eq!(answer(&o), "UNSATISFIABLE", "{}: {}", what, String::from_utf8_lossy(&o.stderr));
+        assert_eq!(status(&out), "UNSAT", "{}", what);
+        let proof = out.join("proof.out");
+        assert!(is_veripb(&proof), "{}: proof.out is not one VeriPB proof", what);
+        assert!(parts(&out).is_empty(), "{}: parts left: {:?}", what, parts(&out));
+        assert_eq!(gate(&php6, &proof), "ok", "{}: the gate", what);
+    }
+
+    // --veripb=0 after the wrapper's own option: the DRAT proof
+    let out = fx.path("out-drat");
+    let o = wrapper(&php6, &out, &format!("{} --veripb=0", stock), &[]).output().expect("run run.sh");
+    assert_eq!(answer(&o), "UNSATISFIABLE");
+    let proof = out.join("proof.out");
+    assert!(proof.exists() && !is_veripb(&proof), "--veripb=0: not the DRAT proof");
+    assert!(parts(&out).is_empty(), "--veripb=0: parts left: {:?}", parts(&out));
+    assert_eq!(gate(&php6, &proof), "ok", "--veripb=0: the gate");
+
+    // a policy log beside the run (the binary keeps the log off the parts by
+    // itself; listing the parts in SAT_POLICY_LOG_RESERVED made it refuse them)
+    let out = fx.path("out-log");
+    let log = fx.path("policy.log");
+    let o = wrapper(&php6, &out, &stock, &[("SAT_POLICY_LOG", &log)]).output().expect("run run.sh");
+    assert_eq!(answer(&o), "UNSATISFIABLE", "with a policy log: {}", String::from_utf8_lossy(&o.stderr));
+    assert!(is_veripb(&out.join("proof.out")) && parts(&out).is_empty());
+    assert_eq!(gate(&php6, &out.join("proof.out")), "ok", "with a policy log: the gate");
+    assert!(log.exists(), "the policy log was not written");
+
+    // a model: no proof, and the binary removes its DRAT part (the stage's
+    // two files stay, as they do with --veripb=0)
+    let sat = fx.path("sat.cnf");
+    common::random_3sat(60, 3.0, 1, &sat);
+    let out = fx.path("out-sat");
+    let o = wrapper(&sat, &out, "", &[]).output().expect("run run.sh");
+    assert_eq!(answer(&o), "SATISFIABLE");
+    assert_eq!(status(&out), "SAT");
+    assert!(!out.join("proof.out").exists(), "a model: proof.out is left");
+    assert!(!out.join("proof.out.drat").exists(), "a model: the DRAT part is left");
+
+    // files with a part's name that are not the run's own stay: the input
+    // (the binary refuses to run; with --veripb=0 it answers), and the policy
+    // log with --veripb=0 (the binary writes it there)
+    let sat_text = std::fs::read_to_string(&sat).unwrap();
+    for (what, part, extra) in [
+        ("pbp", "proof.out.pbp", ""),
+        ("derived", "proof.out.derived.cnf", ""),
+        ("drat", "proof.out.drat", ""),
+        ("drat-off", "proof.out.drat", "--veripb=0"),
+    ] {
+        let out = fx.path(&format!("out-input-{}", what));
+        std::fs::create_dir_all(&out).unwrap();
+        let input = out.join(part);
+        std::fs::write(&input, &sat_text).unwrap();
+        let o = wrapper(&input, &out, extra, &[]).output().expect("run run.sh");
+        assert_eq!(std::fs::read_to_string(&input).unwrap_or_default(), sat_text, "the input {} was touched ({:?})", part, answer(&o));
+    }
+    let out = fx.path("out-log-drat");
+    std::fs::create_dir_all(&out).unwrap();
+    let log = out.join("proof.out.drat");
+    let o = wrapper(&sat, &out, "--veripb=0", &[("SAT_POLICY_LOG", &log)]).output().expect("run run.sh");
+    assert_eq!(answer(&o), "SATISFIABLE", "{}", String::from_utf8_lossy(&o.stderr));
+    assert!(log.exists() && std::fs::metadata(&log).unwrap().len() > 0, "the policy log named proof.out.drat was removed");
+
+    // the wrapper's stdout redirected to a part's path: the binary cannot see
+    // it behind the pipe to tee; the wrapper names it, and the binary refuses
+    // to start rather than remove it
+    let out = fx.path("out-stdout");
+    std::fs::create_dir_all(&out).unwrap();
+    let captured = out.join("proof.out.drat");
+    let file = std::fs::File::create(&captured).unwrap();
+    let o = wrapper(&php6, &out, "", &[]).stdout(file).output().expect("run run.sh");
+    assert!(captured.exists(), "the wrapper's stdout file was removed");
+    assert_eq!(status(&out), "UNKNOWN", "a stdout file at a part's path: the run must not start");
+    assert!(String::from_utf8_lossy(&o.stderr).contains("wrapper-reserved"), "{}", String::from_utf8_lossy(&o.stderr));
+
+    // a list of reserved files set by the caller is kept beside the
+    // wrapper's own (Codex review of route B, round 3: replacing it removed
+    // a part the caller had reserved): a part named there is refused and
+    // stays, and a list that names another file leaves the run as it is
+    let out = fx.path("out-inherited");
+    std::fs::create_dir_all(&out).unwrap();
+    let kept = out.join("proof.out.drat");
+    std::fs::write(&kept, "the caller's file\n").unwrap();
+    let o = wrapper(&php6, &out, "", &[("SAT_POLICY_LOG_RESERVED", &kept)]).output().expect("run run.sh");
+    assert_eq!(std::fs::read_to_string(&kept).unwrap_or_default(), "the caller's file\n", "a part the caller reserved was touched");
+    assert_eq!(status(&out), "UNKNOWN", "a part the caller reserved: the run must not start");
+    assert!(String::from_utf8_lossy(&o.stderr).contains("wrapper-reserved"), "{}", String::from_utf8_lossy(&o.stderr));
+    let out = fx.path("out-inherited-other");
+    let elsewhere = fx.path("elsewhere.txt");
+    let o = wrapper(&php6, &out, "", &[("SAT_POLICY_LOG_RESERVED", &elsewhere)]).output().expect("run run.sh");
+    assert_eq!(answer(&o), "UNSATISFIABLE", "{}", String::from_utf8_lossy(&o.stderr));
+    assert!(is_veripb(&out.join("proof.out")) && parts(&out).is_empty(), "a caller's list that names another file: not one VeriPB proof");
+
+    // stopped by a signal while it searches (php(12) on kissat's own path
+    // takes about a minute): the answer is UNKNOWN and proof.out goes (the
+    // binary's DRAT part stays: nothing but the binary knows it is its own)
+    let php12 = fx.path("php12.cnf");
+    common::php(12, &php12);
+    let out = fx.path("out-signal");
+    let mut child = wrapper(&php12, &out, &stock, &[])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .expect("start run.sh");
+    let started = std::time::Instant::now();
+    let solver = loop {
+        if let Some(pid) = child_named(child.id(), "sat-solver") {
+            if out.join("proof.out.drat").exists() {
+                break pid;
+            }
+        }
+        assert!(started.elapsed().as_secs() < 60, "the solver did not start");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    };
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    assert_eq!(unsafe { libc::kill(solver, libc::SIGTERM) }, 0);
+    let code = child.wait().expect("wait for run.sh");
+    assert!(code.success(), "run.sh: {:?}", code);
+    assert_eq!(status(&out), "UNKNOWN");
+    assert!(!out.join("proof.out").exists(), "a signal: proof.out is left");
+}

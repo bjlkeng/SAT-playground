@@ -2257,7 +2257,9 @@ targets solver 13 by default; override with `SAT_TARGET_SOLVER`.
 Every iteration provides `build.sh` (no args) and `run.sh <cnf> <out_dir>`.
 `run.sh` prints exactly one `s` line — `s SATISFIABLE` (plus `v` lines of
 space-separated literals terminated by `0`, ≤4096 chars per line),
-`s UNSATISFIABLE` (plus a DRAT proof at `<out_dir>/proof.out`), or
+`s UNSATISFIABLE` (plus a proof at `<out_dir>/proof.out`: for solver 13 one VeriPB proof,
+which its `run.sh` asks for with `--veripb=1` since 2026-12-30; a DRAT proof for the earlier
+iterations and with `--veripb=0` in `SAT_EXTRA_ARGS`), or
 `s UNKNOWN`. `c` comments allowed anywhere; partial SAT assignments are fine
 if every original clause is satisfied.
 
@@ -2360,8 +2362,11 @@ the 24 with clauses derived before the first conflict), and writing those clause
 865 refutations of 2021 to 2025 would be rejected. Models are valid, and so are refutations whose
 proof uses no clause a step of ours derived. Never call a default run's refutations "valid as the
 competition checks them". **The owner chose one VeriPB proof in `proof.out` (route (a), 2026-12-30):
-`--veripb=1`, `src/proofmerge.rs`, off by default until the owner decides (README, "One VeriPB
-proof in proof.out"; CONVENTIONS, "One VeriPB proof").** On the default's 503 refutations in 100 s
+`--veripb=1`, `src/proofmerge.rs` (README, "One VeriPB proof in proof.out"; CONVENTIONS, "One
+VeriPB proof"). Route B, the owner's of 2026-12-30: the binary's default stays 0, and `run.sh`, the
+competition interface, passes `--veripb=1`; the smoke test and `tools/bench.sh` send such a proof to
+`tools/proof_gate.py`. Tools that run the binary itself (`feature_ablation.py`, `as_baseline.py`,
+`parity.py`) write the DRAT proof unless they give the option.** On the default's 503 refutations in 100 s
 or less, VeriPB and CakePB run as the competition runs them rejected none, accepted 478, and gave no
 verdict on 25: 21 ran out of CakePB's default heap of 4 GB (all 16 formulas of the sample with 10
 million clauses or more did, one of them with a proof of 12 KB) and 4 were not finished in 7,200 s.
