@@ -37,8 +37,26 @@ the passes themselves (plan/assumptions-plan.md, step 3). An empty core is
 the plain claim "the formula is unsatisfiable" and goes through both stages
 as always.
 
+One VeriPB proof (bead SAT-playground-m6x; the solver's `--veripb=1`): a
+`<proof>` whose first line is `pseudo-Boolean proof ...` is checked the way
+the SAT Competition checks a team that registered VeriPB, on the input and
+`<proof>` alone: `veripb -u --cnf --elaborate KERNEL INPUT PROOF`, then
+`cake_pb_cnf INPUT KERNEL` with CakePB's own default heap and stack (4 GB
+each), as the competition's documented command line has no flag for them.
+`--cakepb-heap MB` and `--cakepb-stack MB` (as a module: the environment
+variables SAT_CAKEPB_HEAP_MB and SAT_CAKEPB_STACK_MB) hand CakePB its
+`--CML_HEAP_SIZE` and `--CML_STACK_SIZE` instead: a larger proof needs a larger
+heap, and a check that runs out of it is checker-error, not a rejection.
+Sidecars next to such a proof are not read.
+
+A checker that dies is not a verdict (bead SAT-playground-n7e): an exit by
+signal, a failed allocation ("memory allocation of ... failed"), CakeML's
+"heap space exhausted" and a Rust panic are `checker-error:...` with the
+checker's own words, never FAIL. A rejection is FAIL. CakePB exits 0 when it
+rejects, so its verdict is read from its `s VERIFIED UNSAT` line alone.
+
 As a module: `check_unsat(cnf, proof, timeout) -> str` returns ok | FAIL:<why>
-| no-proof | no-checker | checker-timeout | checker-error.
+| no-proof | no-checker | checker-timeout | checker-error[:<why>].
 """
 from __future__ import annotations
 
@@ -51,6 +69,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -69,6 +88,157 @@ def find_veripb() -> str | None:
     if local.is_file() and os.access(local, os.X_OK):
         return str(local)
     return shutil.which("veripb")
+
+
+def find_cakepb() -> str | None:
+    local = CHECKERS / "cakepb" / "cnf" / "cake_pb_cnf"
+    if local.is_file() and os.access(local, os.X_OK):
+        return str(local)
+    return shutil.which("cake_pb_cnf")
+
+
+def is_veripb_proof(proof) -> bool:
+    """Whether the proof file is one VeriPB proof (the solver's `--veripb=1`):
+    its first line starts `pseudo-Boolean proof`. A DRAT proof never does: a
+    binary one starts with the byte 'a' or 'd', a text one with a literal."""
+    try:
+        with open(proof, "rb") as f:
+            head = f.read(64)
+    except OSError:
+        return False
+    return head.lstrip(b" \t").startswith(b"pseudo-Boolean proof")
+
+
+# what a checker prints when it dies for want of memory, or of its own fault
+_DIED = ("memory allocation of", "out of memory", "heap space exhausted", "stack space exhausted",
+         "Cannot allocate memory", "MemoryError", "panicked at", "not implemented")
+
+
+def checker_died(name, code, text) -> str:
+    """'' when the checker ended by itself with a verdict; else checker-error
+    with the reason (n7e): out of memory, a panic, killed by a signal (the
+    checker's own words first: a failed allocation aborts, signal 6)."""
+    low = (text or "")
+    for sign in _DIED:
+        if sign in low:
+            line = next((l.strip() for l in low.splitlines() if sign in l), sign)
+            return f"checker-error:{name} died ({line[:160]})"
+    if code is not None and code < 0:
+        return f"checker-error:{name} killed by signal {-code}"
+    if code == 101:                                # a Rust panic whose text was not found
+        return f"checker-error:{name} panicked (exit 101)"
+    return ""
+
+
+def check_veripb_proof(cnf, proof, timeout: float, workdir=None, heap_mb=None, stack_mb=None) -> str:
+    """The SAT Competition's check of one VeriPB proof (see the module text):
+    ok | FAIL:<why> | no-checker | checker-timeout | checker-error:<why>.
+
+    The two commands run at once, VeriPB writing the elaborated (kernel)
+    proof into a named pipe that CakePB reads: CakePB reads the same bytes it
+    would read from the file the competition writes, and the kernel, often
+    30 times the proof's size, takes no disk. `heap_mb` and `stack_mb`
+    (None: CakePB's own defaults) are CakePB's heap and stack."""
+    veripb, cake = find_veripb(), find_cakepb()
+    if not veripb or not cake:
+        return "no-checker"
+    deadline = time.monotonic() + timeout
+    with tempfile.TemporaryDirectory(prefix="proof-gate-", dir=workdir) as d:
+        plain = str(cnf)
+        if plain.endswith((".xz", ".gz")):
+            plain = os.path.join(d, "f.cnf")
+            with open_cnf(cnf) as src, open(plain, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+        kernel = os.path.join(d, "kernel.pbp")
+        os.mkfifo(kernel)
+        logs = {k: open(os.path.join(d, k), "w+") for k in ("v.out", "v.err", "c.out", "c.err")}
+        procs = []
+        try:
+            vp = subprocess.Popen([veripb, "-u", "--cnf", "--elaborate", kernel, plain, str(proof)],
+                                  stdout=logs["v.out"], stderr=logs["v.err"], stdin=subprocess.DEVNULL)
+            procs.append(vp)
+            sizes = ([f"--CML_HEAP_SIZE={int(heap_mb)}"] if heap_mb else []) \
+                + ([f"--CML_STACK_SIZE={int(stack_mb)}"] if stack_mb else [])
+            cp = subprocess.Popen([cake] + sizes + [plain, kernel], stdout=logs["c.out"], stderr=logs["c.err"],
+                                  stdin=subprocess.DEVNULL)
+            procs.append(cp)
+            v_killed = False
+            while True:
+                if time.monotonic() > deadline:
+                    return "checker-timeout"
+                v_done, c_done = vp.poll() is not None, cp.poll() is not None
+                if v_done and c_done:
+                    break
+                if c_done:
+                    # CakePB ended first. When it accepted, VeriPB has the rest
+                    # of the time to end with its own verdict. Otherwise (it
+                    # died, it rejected a step, or it never opened the pipe)
+                    # VeriPB may wait on the pipe forever.
+                    logs["c.out"].seek(0)
+                    accepted = "s VERIFIED UNSAT" in [l.strip() for l in text_lines(logs["c.out"].read())]
+                    left = max(0.0, deadline - time.monotonic())
+                    try:
+                        vp.wait(timeout=left if accepted else min(2.0, left))
+                    except subprocess.TimeoutExpired:
+                        if accepted:
+                            return "checker-timeout"
+                        vp.kill()
+                        vp.wait()
+                        v_killed = True
+                    break
+                if v_done:
+                    if vp.returncode != 0:
+                        # VeriPB stopped: CakePB's reading of a cut proof says nothing
+                        try:
+                            cp.wait(timeout=0.5)
+                        except subprocess.TimeoutExpired:
+                            cp.kill()
+                            cp.wait()
+                        break
+                    try:
+                        cp.wait(timeout=max(0.0, deadline - time.monotonic()))
+                    except subprocess.TimeoutExpired:
+                        return "checker-timeout"
+                    break
+                time.sleep(0.05)
+        finally:
+            for q in procs:
+                if q.poll() is None:
+                    q.kill()
+                    q.wait()
+        def text(*names):
+            out = ""
+            for n in names:
+                logs[n].seek(0)
+                out += logs[n].read()
+            return out
+        vtext, ctext = text("v.out", "v.err"), text("c.out", "c.err")
+        for f in logs.values():
+            f.close()
+        v_ok = vp.returncode == 0 and "s VERIFIED UNSATISFIABLE" in [l.strip() for l in text_lines(vtext)]
+        c_ok = "s VERIFIED UNSAT" in [l.strip() for l in text_lines(ctext)]
+        if v_ok and c_ok:
+            return "ok"
+        # VeriPB's own verdict, unless it stopped because CakePB stopped reading
+        piped = "Broken pipe" in vtext or vp.returncode == -13       # SIGPIPE
+        if not v_ok and not v_killed and not piped:
+            died = checker_died("VeriPB", vp.returncode, vtext)
+            if died:
+                return died
+            tail = [l.strip() for l in text_lines(vtext) if l.strip()]
+            return f"FAIL:VeriPB rejected the proof ({(tail[-1] if tail else '')[:160]})"
+        if c_ok:
+            # CakePB accepted, and VeriPB lost its pipe before its verdict
+            return "checker-error:VeriPB ended without its verdict after CakePB accepted"
+        died = checker_died("CakePB", cp.returncode, ctext)
+        if died:
+            return died
+        tail = [l.strip() for l in text_lines(ctext) if l.strip()]
+        return f"FAIL:CakePB rejected the elaborated proof ({(tail[-1] if tail else '')[:160]})"
+
+
+def text_lines(t):
+    return (t or "").splitlines()
 
 
 def open_cnf(path):
@@ -181,10 +351,14 @@ def read_derived(path):
 
 
 def run_veripb(veripb, args, timeout):
-    p = subprocess.run([veripb, *args], capture_output=True, text=True, timeout=timeout)   # no deletions, so the checked-deletion default holds
+    """(exit code, stdout lines, the last line of all output, and the
+    checker-error reason when VeriPB died instead of answering (n7e))."""
+    p = subprocess.run([veripb, *args], capture_output=True, text=True, errors="replace", timeout=timeout)   # no deletions, so the checked-deletion default holds
     lines = [l.strip() for l in (p.stdout or "").splitlines()]
-    tail = [l.strip() for l in ((p.stdout or "") + (p.stderr or "")).splitlines() if l.strip()]
-    return p.returncode, lines, (tail[-1] if tail else "")
+    text = (p.stdout or "") + (p.stderr or "")
+    tail = [l.strip() for l in text.splitlines() if l.strip()]
+    died = "" if (p.returncode == 0 and any(l.startswith("s VERIFIED") for l in lines)) else checker_died("VeriPB", p.returncode, text)
+    return p.returncode, lines, (tail[-1] if tail else ""), died
 
 
 def veripb_stage(cnf, pbp, derived, veripb, timeout, d):
@@ -207,12 +381,16 @@ def veripb_stage(cnf, pbp, derived, veripb, timeout, d):
     nvars2, n1 = cnf_to_opb_and_copy(cnf, fp_opb, fp_cnf, extra)
     fix_headers(fp_opb, fp_cnf, max(nvars2, dvars), n1)
     if concluded_unsat:
-        code, lines, last = run_veripb(veripb, [f_opb, str(pbp)], timeout)
+        code, lines, last, died = run_veripb(veripb, [f_opb, str(pbp)], timeout)
         if code == 0 and "s VERIFIED UNSATISFIABLE" in lines:
             return "ok", None
+        if died:
+            return died, None
         return f"FAIL:VeriPB rejected the structure proof ({last[:120]})", None
-    code, lines, last = run_veripb(veripb, [f_opb, str(pbp), fp_opb], timeout)
+    code, lines, last, died = run_veripb(veripb, [f_opb, str(pbp), fp_opb], timeout)
     if code != 0 or "s VERIFIED NO CONCLUSION" not in lines:
+        if died:
+            return died, None
         return f"FAIL:VeriPB rejected the structure proof or the extended formula ({last[:120]})", None
     # negative control: the same proof against F' plus one clause the
     # proof never derived must be rejected; this shows VeriPB really
@@ -222,7 +400,7 @@ def veripb_stage(cnf, pbp, derived, veripb, timeout, d):
         for line in src:
             dst.write(line)
         dst.write(f"+1 x{max(nvars2, dvars) + 1} >= 1 ;\n")
-    code, lines, last = run_veripb(veripb, [f_opb, str(pbp), bad_opb], timeout)
+    code, lines, last, _died = run_veripb(veripb, [f_opb, str(pbp), bad_opb], timeout)
     if code == 0 and "s VERIFIED NO CONCLUSION" in lines:
         return "FAIL:VeriPB did not check the extended formula (the proof's output section is not FILE)", None
     return "", fp_cnf
@@ -307,14 +485,43 @@ def cut_proof(proof, out, nbytes):
             dst.write(b"0\n")
 
 
-def check_unsat(cnf, proof, timeout: float = 3600.0, workdir=None, units=None, proof_bytes=None) -> str:
+def _env_mb(name):
+    """A size in MB from the environment, or None when it is not set."""
+    text = os.environ.get(name, "").strip()
+    if not text:
+        return None
+    if not text.isdigit() or int(text) == 0:
+        raise ValueError(f"{name} must be a positive number of MB, not {text!r}")
+    return int(text)
+
+
+def check_unsat(cnf, proof, timeout: float = 3600.0, workdir=None, units=None, proof_bytes=None,
+                cakepb_heap=None, cakepb_stack=None) -> str:
     """`units` (a list of literals, possibly empty) asks for an answer under
-    assumptions: see the module text."""
+    assumptions: see the module text. `cakepb_heap` and `cakepb_stack` (MB;
+    None: SAT_CAKEPB_HEAP_MB and SAT_CAKEPB_STACK_MB, else CakePB's defaults)
+    are for a VeriPB proof."""
     cnf, proof = Path(cnf), Path(proof)
     if not proof.is_file():
         return "no-proof"
     if units is None and proof_bytes is not None:
         return "checker-error:proof bytes without units"
+    if is_veripb_proof(proof):
+        if units is not None:
+            return "FAIL:a failed core cannot be checked against one VeriPB proof"
+        try:
+            heap = cakepb_heap if cakepb_heap is not None else _env_mb("SAT_CAKEPB_HEAP_MB")
+            stack = cakepb_stack if cakepb_stack is not None else _env_mb("SAT_CAKEPB_STACK_MB")
+        except ValueError as e:
+            return f"checker-error:{e}"
+        try:
+            return check_veripb_proof(cnf, proof, timeout, workdir, heap, stack)
+        except subprocess.TimeoutExpired:
+            return "checker-timeout"
+        except MalformedCnf as e:
+            return f"FAIL:malformed CNF ({e})"
+        except Exception as e:
+            return f"checker-error:{e.__class__.__name__}"
     drat = find_drat_trim()
     pbp = Path(str(proof) + ".pbp")
     derived = Path(str(proof) + ".derived.cnf")
@@ -393,7 +600,93 @@ def check_stream(cnf, proof, timeout: float = 3600.0, workdir=None) -> str:
         return f"checker-error:{e.__class__.__name__}"
 
 
+# fake checkers for --selftest: (VeriPB's script, CakePB's script, the verdict)
+_FAKES = [
+    ("open(K,'w').write('k'); print('s VERIFIED UNSATISFIABLE')",
+     "open(K).read(); print('s VERIFIED UNSAT')", "ok"),
+    ("open(K,'w').write('k'); print('Caused by: The constraint is not implied by RUP'); sys.exit(1)",
+     "open(K).read(); print('c Checking failed for top-level proof step'); sys.exit(0)", "FAIL:VeriPB rejected"),
+    ("print('Error: Unexpected token'); sys.exit(1)",
+     "open(K).read(); print('s VERIFIED UNSAT')", "FAIL:VeriPB rejected"),
+    ("open(K,'w').write('k'); sys.stderr.write('memory allocation of 805306368 bytes failed\\n'); sys.stderr.flush(); os.abort()",
+     "open(K).read(); print('c Checking failed')", "checker-error:VeriPB died (memory allocation"),
+    ("open(K,'w').write('k'); os.kill(os.getpid(), 9)",
+     "open(K).read()", "checker-error:VeriPB killed by signal 9"),
+    ("f=open(K,'w'); [f.write('k'*65536) or f.flush() for _ in range(4096)]; print('s VERIFIED UNSATISFIABLE')",
+     "sys.stderr.write('CakeML heap space exhausted.\\n'); sys.exit(1)", "checker-error:CakePB died (CakeML heap space exhausted"),
+    ("f=open(K,'w'); [f.write('k'*65536) or f.flush() for _ in range(4096)]; print('s VERIFIED UNSATISFIABLE')",
+     "f=open(K); f.read(10); print('c Checking failed for top-level proof step starting at line: 3'); sys.exit(0)",
+     "FAIL:CakePB rejected"),
+    ("open(K,'w').write('k'); print('s VERIFIED UNSATISFIABLE')",
+     "open(K).read(); print('c nothing')", "FAIL:CakePB rejected"),
+    ("time.sleep(60)", "open(K).read(); print('s VERIFIED UNSAT')", "checker-timeout"),
+    # CakePB accepts first, and VeriPB takes its time to end (round 2 of the review)
+    ("open(K,'w').write('k'); print('s VERIFIED UNSATISFIABLE'); sys.stdout.flush(); time.sleep(3)",
+     "open(K).read(); print('s VERIFIED UNSAT')", "ok"),
+    ("open(K,'w').write('k'); print('s VERIFIED UNSATISFIABLE'); sys.stdout.flush(); time.sleep(60)",
+     "open(K).read(); print('s VERIFIED UNSAT')", "checker-timeout"),
+    ("open(K,'w').write('k')", "open(K).read(); print('s VERIFIED UNSAT')", "FAIL:VeriPB rejected"),
+]
+
+
+def selftest() -> int:
+    """The verdicts of check_veripb_proof with fake checkers: each way the two
+    can end, ok, a rejection by either, a death of either, a timeout."""
+    global find_veripb, find_cakepb
+    saved = find_veripb, find_cakepb
+    bad = 0
+    with tempfile.TemporaryDirectory(prefix="proof-gate-selftest-") as d:
+        cnf = os.path.join(d, "f.cnf")
+        with open(cnf, "w") as f:
+            f.write("p cnf 1 2\n1 0\n-1 0\n")
+        proof = os.path.join(d, "p.pbp")
+        with open(proof, "w") as f:
+            f.write("pseudo-Boolean proof version 3.0\nrup >= 1 ;\noutput NONE ;\nconclusion UNSAT ;\nend pseudo-Boolean proof ;\n")
+        try:
+            for i, (vs, cs, want) in enumerate(_FAKES):
+                paths = []
+                for who, body, karg in (("veripb", vs, "sys.argv[4]"), ("cake", cs, "sys.argv[-1]")):
+                    path = os.path.join(d, f"{who}{i}")
+                    with open(path, "w") as f:
+                        f.write(f"#!{sys.executable}\nimport os, sys, time\nK = {karg}\n{body}\n")
+                    os.chmod(path, 0o755)
+                    paths.append(path)
+                find_veripb, find_cakepb = (lambda p=paths[0]: p), (lambda p=paths[1]: p)
+                got = check_veripb_proof(cnf, proof, 5.0 if want == "checker-timeout" else 30.0)
+                fine = got.startswith(want)
+                bad += not fine
+                print(f"{'ok  ' if fine else 'BAD '} case {i}: {got[:110]}")
+            # CakePB's heap and stack reach its command line, before the two files
+            paths = []
+            for who, body in (("veripb", "K = sys.argv[4]\nopen(K,'w').write('k'); print('s VERIFIED UNSATISFIABLE')"),
+                              ("cake", "K = sys.argv[-1]\nopen(K).read()\n"
+                                       "if sys.argv[1:3] == ['--CML_HEAP_SIZE=123', '--CML_STACK_SIZE=45']: print('s VERIFIED UNSAT')")):
+                path = os.path.join(d, f"{who}-sizes")
+                with open(path, "w") as f:
+                    f.write(f"#!{sys.executable}\nimport os, sys, time\n{body}\n")
+                os.chmod(path, 0o755)
+                paths.append(path)
+            find_veripb, find_cakepb = (lambda p=paths[0]: p), (lambda p=paths[1]: p)
+            for i, (heap, stack, want) in enumerate([(123, 45, "ok"), (None, None, "FAIL:CakePB rejected")]):
+                got = check_veripb_proof(cnf, proof, 30.0, None, heap, stack)
+                fine = got.startswith(want)
+                bad += not fine
+                print(f"{'ok  ' if fine else 'BAD '} sizes {i}: {got[:110]}")
+            os.environ["SAT_CAKEPB_HEAP_MB"] = "12x"
+            got = check_unsat(cnf, proof, 30.0)
+            del os.environ["SAT_CAKEPB_HEAP_MB"]
+            fine = got.startswith("checker-error:SAT_CAKEPB_HEAP_MB must be")
+            bad += not fine
+            print(f"{'ok  ' if fine else 'BAD '} sizes 2: {got[:110]}")
+        finally:
+            find_veripb, find_cakepb = saved
+    print("selftest:", "passed" if bad == 0 else f"{bad} case(s) wrong")
+    return 0 if bad == 0 else 1
+
+
 def main(argv) -> int:
+    if argv == ["--selftest"]:
+        return selftest()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cnf")
     ap.add_argument("proof")
@@ -403,11 +696,16 @@ def main(argv) -> int:
                          "(an empty string for an empty core)")
     ap.add_argument("--proof-bytes", type=int, default=None,
                     help="with --units: use only this many bytes of the DRAT file")
+    ap.add_argument("--cakepb-heap", type=int, default=None, metavar="MB",
+                    help="CakePB's heap for a VeriPB proof (--CML_HEAP_SIZE; default CakePB's own, 4 GB)")
+    ap.add_argument("--cakepb-stack", type=int, default=None, metavar="MB",
+                    help="CakePB's stack for a VeriPB proof (--CML_STACK_SIZE; default CakePB's own, 4 GB)")
     args = ap.parse_args(argv)
     units = None if args.units is None else [int(t) for t in args.units.split()]
     if units is not None and 0 in units:
         ap.error("--units takes literals, not 0")
-    r = check_unsat(args.cnf, args.proof, args.timeout, units=units, proof_bytes=args.proof_bytes)
+    r = check_unsat(args.cnf, args.proof, args.timeout, units=units, proof_bytes=args.proof_bytes,
+                    cakepb_heap=args.cakepb_heap, cakepb_stack=args.cakepb_stack)
     print(r)
     return 0 if r == "ok" else 1
 

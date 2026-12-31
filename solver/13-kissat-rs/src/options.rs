@@ -1043,6 +1043,13 @@ kissat_options! {
     (transitivekeep, 1, 0, 1, "keep transitivity candidates"),
     (tumble, 1, 0, 1, "tumbled external indices order"),
     (verbose, 0, 0, 3, "verbosity level"),
+    // Not in kissat (bead SAT-playground-m6x, src/proofmerge.rs): the proof
+    // file holds one VeriPB proof, as the SAT Competition's VeriPB check
+    // reads it (`veripb -u --cnf --elaborate`, then `cake_pb_cnf`); the
+    // search's DRAT goes to PROOF.drat and is merged in at an UNSAT answer.
+    // Off: the proof is DRAT for the input plus the stage's derived clauses,
+    // with the stage's VeriPB proof and those clauses beside it
+    (veripb, 0, 0, 1, "write the proof as one VeriPB proof (the SAT Competition's check)"),
     (vivify, 1, 0, 1, "vivify clauses"),
     (vivifyeffort, 100, 0, 1000, "effort in per mille"),
     (vivifyfocusedtiers, 1, 0, 1, "use focused tier limits"),
@@ -1545,7 +1552,8 @@ mod tests {
         // structcancel, structcancelticks (2026-12-28, bead d96.134)
         // structexclclique, structexclcliqueticks (2026-12-30, bead
         // d96.134.4)
-        assert_eq!(OPTION_TABLE.len(), 158 + 165);
+        // veripb (2026-12-30, bead m6x)
+        assert_eq!(OPTION_TABLE.len(), 158 + 166);
     }
 
     #[test]

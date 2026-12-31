@@ -290,6 +290,14 @@ struct App {
     partial: bool,
     witness: bool,
     max_var: i32,
+    /// Not in kissat (bead SAT-playground-m6x, src/proofmerge.rs): the proof
+    /// file gets one VeriPB proof at an UNSAT answer; the DRAT lines go to
+    /// `PROOF.drat` meanwhile.
+    veripb: bool,
+    /// The first external variable that kissat makes itself (variable
+    /// addition, the twin blocks): the size of the import table once the
+    /// structure stage has handed the formula over.
+    first_new: u32,
 }
 
 // static void init_app (application *, kissat *)
@@ -307,6 +315,8 @@ fn init_app() -> App {
         strict: NORMAL_PARSING,
         partial: false,
         witness: true,
+        veripb: false,
+        first_new: 0,
         max_var: 0,
     }
 }
@@ -813,12 +823,79 @@ fn parse_input(solver: &mut Solver, app: &mut App) -> bool {
     true
 }
 
+/// Not in kissat (bead SAT-playground-m6x): where the DRAT lines go while a
+/// VeriPB proof is to be written to `proof`.
+fn veripb_drat_path(proof: &str) -> String {
+    format!("{}.drat", proof)
+}
+
 // static bool write_proof (application *)
-fn write_proof(solver: &mut Solver, app: &mut App) -> bool {
-    let path = match &app.proof_path {
+fn write_proof(solver: &mut Solver, app: &mut App, role: Option<&str>) -> bool {
+    let mut path = match &app.proof_path {
         None => return true,
         Some(path) => path.clone(),
     };
+    // Not in kissat (bead SAT-playground-m6x): with `--veripb=1` the DRAT
+    // lines go to PROOF.drat, in binary, and PROOF is made empty now; at an
+    // UNSAT answer src/proofmerge.rs writes the one VeriPB proof to PROOF.
+    // A run that ends otherwise leaves PROOF empty.
+    if solver.options.veripb != 0 {
+        if path == "-" {
+            app_error!("can not write a VeriPB proof ('--veripb=1') to '<stdout>'");
+        }
+        if [".bz2", ".gz", ".lzma", ".7z", ".xz"].iter().any(|suffix| path.ends_with(suffix)) {
+            app_error!("can not write a VeriPB proof ('--veripb=1') compressed: '{}'", path);
+        }
+        // the file is opened twice, made empty now and written at the end: a
+        // pipe's reader would be gone by then
+        if let Ok(md) = std::fs::metadata(&path) {
+            if !md.file_type().is_file() {
+                app_error!("can not write a VeriPB proof ('--veripb=1') to '{}', which is not a regular file", path);
+            }
+        }
+        // The proof file and its three parts (the DRAT lines, the stage's
+        // VeriPB proof and its derived clauses) may not be a file this run
+        // reads or writes, by name, link or inode: the input, the output,
+        // the role file, and (for the parts) the proof file, the policy log,
+        // a path the wrapper reserved, the policy's weights file and the file
+        // behind a standard stream, the rule of the stage's own sidecars. An
+        // earlier run's parts go now, so that a part that is there at the end
+        // is this run's: a stale stage proof would be merged into this run's
+        // proof. A part that cannot be removed stops the run before it starts.
+        let drat = veripb_drat_path(&path);
+        let parts = [
+            ("DRAT part", drat.clone()),
+            ("stage proof", format!("{}.pbp", path)),
+            ("derived clauses", format!("{}.derived.cnf", path)),
+        ];
+        let mut taken: Vec<(&str, &str)> = Vec::new();
+        for (what, other) in [("input", app.input_path.as_deref()), ("output", app.output_path.as_deref()), ("role", role)] {
+            if let Some(other) = other {
+                if crate::policy_log::same_path(&path, other) {
+                    app_error!("can not write a VeriPB proof ('--veripb=1') to '{}', which is the {} file", path, what);
+                }
+                taken.push((what, other));
+            }
+        }
+        taken.push(("proof", path.as_str()));
+        for (part, p) in &parts {
+            if let Some(why) = crate::structure::part_clash(solver, p, &taken) {
+                app_error!("can not use the proof's {}: {}", part, why);
+            }
+        }
+        for (part, p) in &parts {
+            match std::fs::remove_file(p) {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => app_error!("can not remove the earlier {} '{}': {}", part, p, e),
+            }
+        }
+        if std::fs::File::create(&path).is_err() {
+            app_error!("failed to open and write proof to '{}'", path);
+        }
+        app.veripb = true;
+        path = drat;
+    }
     let mut file = File::new();
     let mut binary = true;
     if path == "-" {
@@ -826,7 +903,7 @@ fn write_proof(solver: &mut Solver, app: &mut App) -> bool {
         file::write_already_open_file(&mut file, "<stdout>");
     } else if !file::open_to_write_file(&mut file, &path) {
         app_error!("failed to open and write proof to '{}'", path);
-    } else if app.binary < 0 {
+    } else if app.binary < 0 && !app.veripb {
         binary = false;
     }
     // Capture the print fields before handing the file to the proof module
@@ -1002,13 +1079,17 @@ fn run_inccnf(solver: &mut Solver, app: &mut App) -> i32 {
         crate::error::error(format_args!("the incremental mode (--inccnf=1) writes no DIMACS output file"));
         return 1;
     }
+    if solver.options.veripb != 0 {
+        crate::error::error(format_args!("the incremental mode (--inccnf=1) writes no VeriPB proof (--veripb=1)"));
+        return 1;
+    }
     crate::print::section(solver, "banner");
     if solver.options.quiet == 0 {
         banner(Some("c "), SOLVER_NAME);
         let _ = std::io::stdout().flush();
     }
     crate::assume::inccnf_options(solver);
-    if !write_proof(solver, app) {
+    if !write_proof(solver, app, None) {
         return 1;
     }
     {
@@ -1098,6 +1179,56 @@ fn run_inccnf(solver: &mut Solver, app: &mut App) -> i32 {
     0
 }
 
+/// Not in kissat (bead SAT-playground-m6x, src/proofmerge.rs). At an UNSAT
+/// answer, the stage's VeriPB proof (if the stage wrote one) and the DRAT
+/// lines become one VeriPB proof in the proof file, and the files they came
+/// from are removed; otherwise the DRAT lines are removed and the proof file
+/// stays empty. False when the proof could not be written: no answer then.
+fn finish_veripb(solver: &mut Solver, app: &App, res: i32) -> bool {
+    let Some(path) = app.proof_path.as_deref() else {
+        return true;
+    };
+    let drat = veripb_drat_path(path);
+    if res != 20 {
+        let _ = std::fs::remove_file(&drat);
+        return true;
+    }
+    let pbp = format!("{}.pbp", path);
+    let der = format!("{}.derived.cnf", path);
+    let have_pbp = std::path::Path::new(&pbp).exists();
+    let started = std::time::Instant::now();
+    match crate::proofmerge::merge(path, &drat, if have_pbp { Some(pbp.as_str()) } else { None }, app.first_new) {
+        Ok(st) => {
+            let _ = std::fs::remove_file(&drat);
+            if have_pbp {
+                let _ = std::fs::remove_file(&pbp);
+                let _ = std::fs::remove_file(&der);
+            }
+            if solver.options.quiet == 0 {
+                println!(
+                    "c veripb proof stage_lines={} stage_refuted={} rup={} red={} del={} unit_deletions={} tautologies={} bytes={} seconds={:.3}",
+                    st.stage_lines,
+                    st.stage_refuted as u8,
+                    st.rup,
+                    st.red,
+                    st.del,
+                    st.unit_deletions,
+                    st.tautologies,
+                    st.bytes,
+                    started.elapsed().as_secs_f64()
+                );
+            }
+            true
+        }
+        Err(e) => {
+            crate::error::error(format_args!("the VeriPB proof could not be written: {}", e));
+            // what was written is no proof
+            let _ = std::fs::File::create(path);
+            false
+        }
+    }
+}
+
 // static int run_application (kissat *, int argc, char **argv, bool *)
 fn run_application(solver: &mut Solver, args: &[String], cancel_alarm_ptr: &mut bool) -> i32 {
     *cancel_alarm_ptr = false;
@@ -1149,7 +1280,14 @@ fn run_application(solver: &mut Solver, args: &[String], cancel_alarm_ptr: &mut 
     // Not in kissat: the structure pass's sidecar names next to the proof
     // are reserved too, so no log can be mistaken for a structure proof.
     let sidecar_names: Vec<String> = match app.proof_path.as_deref() {
-        Some(p) if p != "-" => vec![format!("{}.pbp", p), format!("{}.derived.cnf", p)],
+        Some(p) if p != "-" => {
+            let mut names = vec![format!("{}.pbp", p), format!("{}.derived.cnf", p)];
+            // (and the DRAT part of a VeriPB proof, bead m6x)
+            if solver.options.veripb != 0 {
+                names.push(veripb_drat_path(p));
+            }
+            names
+        }
         _ => Vec::new(),
     };
     for name in &sidecar_names {
@@ -1180,7 +1318,7 @@ fn run_application(solver: &mut Solver, args: &[String], cancel_alarm_ptr: &mut 
         banner(Some("c "), SOLVER_NAME);
         let _ = std::io::stdout().flush();
     }
-    if !write_proof(solver, &mut app) {
+    if !write_proof(solver, &mut app, role_path.as_deref()) {
         return 1;
     }
     crate::structure::prepare(solver); // not in kissat; nothing with every struct option off
@@ -1205,6 +1343,9 @@ fn run_application(solver: &mut Solver, args: &[String], cancel_alarm_ptr: &mut 
             return 1;
         }
     }
+    // not in kissat (bead m6x): every variable of the formula and of the
+    // stage's clauses is imported now; the ones kissat makes come after
+    app.first_new = solver.import_.len() as u32;
     print_options(solver);
     print_limits(solver, &app);
     crate::policy::print_configuration(solver); // not in kissat; silent when off
@@ -1250,6 +1391,11 @@ fn run_application(solver: &mut Solver, args: &[String], cancel_alarm_ptr: &mut 
             return 1;
         }
         crate::print::message(solver, "the proof could not be written to its end");
+    }
+    // not in kissat (bead m6x): the one VeriPB proof, written before the
+    // answer; one that cannot be written backs no answer
+    if app.veripb && !finish_veripb(solver, &app, res) {
+        return 1;
     }
     crate::print::section(solver, "result");
     if app.output_path.as_deref() == Some("-") {

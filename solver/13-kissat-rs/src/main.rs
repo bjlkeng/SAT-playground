@@ -67,6 +67,7 @@ pub mod probe;
 pub mod profile;
 pub mod promote;
 pub mod proof;
+pub mod proofmerge;
 pub mod structarith;
 pub mod structkara;
 pub mod structcancel; // not in kissat: cancellation of sums over cliques

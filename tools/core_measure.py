@@ -417,7 +417,11 @@ def limited_veripb(cfg, work):
             raise CheckerMemory('VeriPB')
         lines = [l.strip() for l in text.splitlines()]
         tail = [l for l in lines if l]
-        return code, lines, (tail[-1] if tail else '')
+        # the gate's runner returns a fourth value since n7e: the
+        # checker-error reason when VeriPB died instead of answering
+        died = '' if (code == 0 and any(l.startswith('s VERIFIED') for l in lines)) \
+            else proof_gate.checker_died('VeriPB', code, text)
+        return code, lines, (tail[-1] if tail else ''), died
     return run
 
 
@@ -1234,8 +1238,14 @@ def selftest():
         probe.chmod(0o755)
         small = Settings(log=tmp, solver=live, check_mem_mb=64)
         (tmp / 'vwork').mkdir()
-        code, lines, last = limited_veripb(small, tmp / 'vwork')(str(probe), [], 30)
-        assert code == 0 and last == str(64 * 1024), (code, lines)
+        code, lines, last, died = limited_veripb(small, tmp / 'vwork')(str(probe), [], 30)
+        assert code == 0 and last == str(64 * 1024) and died == '', (code, lines, died)
+        # a VeriPB that panics is a checker error, as in the gate (n7e)
+        panic = tmp / 'panic.sh'
+        panic.write_text("#!/bin/sh\necho \"thread 'main' panicked at src/main.rs:1:1:\"\nexit 101\n")
+        panic.chmod(0o755)
+        code, lines, last, died = limited_veripb(small, tmp / 'vwork')(str(panic), [], 30)
+        assert code == 101 and died.startswith('checker-error:VeriPB died'), (code, lines, died)
 
         # 4. the whole pipeline with the solver: a random 3-CNF without a
         # model, and beside it a chain of implications on other variables.

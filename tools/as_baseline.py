@@ -505,6 +505,12 @@ def text_without(path, ignore):
 def cmd_compare(args):
     a, b = read_table(args.a), read_table(args.b)
     ignore = re.compile(args.ignore_lines) if args.ignore_lines else None
+    skip = {f for f in getattr(args, "skip_fields", "").split(",") if f}
+    unknown = skip - set(EXACT_FIELDS)
+    if unknown:
+        print(f"unknown fields in --skip-fields: {sorted(unknown)}")
+        return 2
+    fields = [k for k in EXACT_FIELDS if k not in skip]
     failures = 0
     text_only = 0    # cells whose text differs only in lines --ignore-lines names
     for cell in sorted(set(a) | set(b)):
@@ -513,7 +519,7 @@ def cmd_compare(args):
             failures += 1
             continue
         ra, rb = a[cell], b[cell]
-        diffs = [k for k in EXACT_FIELDS if ra[k] != rb[k]]
+        diffs = [k for k in fields if ra[k] != rb[k]]
         if diffs == ["text_sha"] and ignore and os.path.isdir(args.a) and os.path.isdir(args.b):
             # two runs with different options print different option lines:
             # with --ignore-lines the rest of the text has to be the same
@@ -561,7 +567,7 @@ def cmd_compare(args):
     wa = sum(float(a[c]["wall_s"]) for c in both)
     wb = sum(float(b[c]["wall_s"]) for c in both)
     print(f"{len(both) - failures}/{len(both)} cells identical in every exact field "
-          f"({', '.join(EXACT_FIELDS)})"
+          f"({', '.join(fields)})" + (f" (left out: {', '.join(sorted(skip))})" if skip else "")
           + (f"; on {text_only} of them the text differs only in lines matching {args.ignore_lines!r}"
              if ignore else ""))
     print(f"peak memory notes: {len(mem)}; summed wall A {wa:.0f} s, B {wb:.0f} s "
@@ -665,9 +671,12 @@ def cmd_selftest(_args):
                 f.write("\n".join(lines) + "\n")
             return folder
 
-        def compare(x, y, ignore):
+        def compare(x, y, ignore, skip=None):
+            ns = argparse.Namespace(a=x, b=y, max_diff=3, ignore_lines=ignore)
+            if skip is not None:
+                ns.skip_fields = skip
             with contextlib.redirect_stdout(io.StringIO()) as out:
-                rc = cmd_compare(argparse.Namespace(a=x, b=y, max_diff=3, ignore_lines=ignore))
+                rc = cmd_compare(ns)
             return rc, out.getvalue()
         given = ["c --ctlsplit=1 (different from default '0')", "c conflicts: 7", "s UNSATISFIABLE"]
         ta = table("a", given)
@@ -680,6 +689,21 @@ def cmd_selftest(_args):
         assert rc == 0 and "on 1 of them the text differs only in lines matching" in out, out
         assert compare(ta, tc, pattern)[0] == 1, "another changed line is still a difference"
         assert compare(ta, td, pattern)[0] == 1, "a changed work-clock line is still a difference"
+        # compare --skip-fields: the fields named may differ, and nothing else
+        te = table("e", given[1:])
+        with open(os.path.join(te, "results.tsv")) as f:
+            head, row = f.read().splitlines()
+        cols = row.split("\t")
+        cols[FIELDS.index("proof_sha")] = "y"
+        with open(os.path.join(te, "results.tsv"), "w") as f:
+            f.write(head + "\n" + "\t".join(cols) + "\n")
+        assert compare(tb, te, "")[0] == 1, "without --skip-fields a changed proof hash is a difference"
+        rc, out = compare(tb, te, "", "proof_bytes,proof_sha")
+        assert rc == 0 and "(left out: proof_bytes, proof_sha)" in out, out
+        assert compare(ta, te, "", "proof_sha")[0] == 1, "a field not named is still compared (the text)"
+        rc, out = compare(ta, te, pattern, "proof_sha")
+        assert rc == 0, out
+        assert compare(tb, te, "", "proof_sha,nonsense")[0] == 2, "an unknown field is refused"
     assert [c for c, _ in cells_of("defaultsplit")] == [c for c, _ in cells_of("split")], "the same 103 cells"
     budgets = cell_budgets()
     assert len(budgets) == 400 and min(budgets.values()) > 0, len(budgets)
@@ -713,6 +737,10 @@ def main():
     c.add_argument("a")
     c.add_argument("b")
     c.add_argument("--max-diff", type=int, default=12)
+    c.add_argument("--skip-fields", default="",
+                   help="comma-separated exact fields left out of the comparison (for two runs that write "
+                        "their proofs in different forms, say: proof_bytes,proof_sha,pbp_bytes,pbp_sha,"
+                        "derived_bytes,derived_sha)")
     c.add_argument("--ignore-lines", default="",
                    help="a regular expression: output lines matching it may differ between the two runs "
                         "(for two runs with different options, the option lines); every other field and "

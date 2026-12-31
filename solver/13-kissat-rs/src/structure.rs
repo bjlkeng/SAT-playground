@@ -464,9 +464,9 @@ fn retire_sidecars(pbp: &str, der: &str, all: &[(&str, &str)]) -> Option<String>
 /// be used (one aliases a file of this run, or an earlier run's sidecar
 /// cannot be removed): the gate could not check the answer, so the run
 /// does not start.
-pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]) -> Result<(), String> {
-    // the sidecar paths and the files they may not alias (the proof on
-    // stdout has no sidecar path at all)
+/// The policy log's path, the wrapper's reserved paths (one a line) and the
+/// policy's weights file: files a sidecar may not alias.
+fn reserved_paths(solver: &Solver) -> (String, String, String) {
     let log_path: String = solver.policy.log.as_ref().map(|l| l.path.clone()).unwrap_or_default();
     let reserved = std::env::var("SAT_POLICY_LOG_RESERVED").unwrap_or_default();
     // the weights file of a learned policy (SAT_POLICY=<path>) is read, not
@@ -475,6 +475,27 @@ pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]
         Ok(v) if !matches!(v.trim(), "" | "stock" | "random" | "jitter") => v.trim().to_string(),
         _ => String::new(),
     };
+    (log_path, reserved, weights)
+}
+
+/// Not in kissat (bead SAT-playground-m6x): why `path`, a part of a VeriPB
+/// proof that the run removes and then writes (`--veripb=1`), may not be
+/// used. The rule of the stage's own sidecars: none of `taken`, the policy
+/// log, a path the wrapper reserved, the policy's weights file, or the file
+/// behind a standard stream.
+pub fn part_clash(solver: &Solver, path: &str, taken: &[(&str, &str)]) -> Option<String> {
+    let (log_path, reserved, weights) = reserved_paths(solver);
+    let mut all: Vec<(&str, &str)> = owned_files(taken, &log_path, &reserved);
+    if !weights.is_empty() {
+        all.push(("weights", weights.as_str()));
+    }
+    artifact_clash(path, &all)
+}
+
+pub fn run(solver: &mut Solver, proof_path: Option<&str>, taken: &[(&str, &str)]) -> Result<(), String> {
+    // the sidecar paths and the files they may not alias (the proof on
+    // stdout has no sidecar path at all)
+    let (log_path, reserved, weights) = reserved_paths(solver);
     let mut all: Vec<(&str, &str)> = owned_files(taken, &log_path, &reserved);
     if !weights.is_empty() {
         all.push(("weights", weights.as_str()));

@@ -2163,3 +2163,64 @@ checks the assignment against every clause of the input.
   census of the 1,146 formulas (`log/golfer-2026-12-23/relcheck.py census`):
   a relation read on a formula of another family is looked at before anything
   else, because the walk then runs for its whole budget before the search.
+
+## One VeriPB proof (`src/proofmerge.rs`; `veripb`, off by default) — BINDING
+
+Not in kissat (bead `SAT-playground-m6x`, 2026-12-30; README, "One VeriPB proof in proof.out"). With
+`--veripb=1` the proof file is one VeriPB proof, the form the SAT Competition's VeriPB check reads
+(`veripb -u --cnf --elaborate KERNEL INPUT PROOF`, then `cake_pb_cnf INPUT KERNEL`). Off means off:
+with the option at 0 no code of the module runs and every file of a run is as before (the same-search
+check, `log/veripb-2026-12-30/samecheck3.sh`).
+
+- *The parts.* The run writes the files of the option at 0 beside the proof file: the search's DRAT
+  lines in `PROOF.drat` (binary unless ASCII was asked for), the stage's VeriPB proof in `PROOF.pbp`
+  and its derived clauses in `PROOF.derived.cnf`. PROOF is made empty at the start. At an UNSAT
+  answer the merge writes PROOF from the parts before the answer is printed and removes them. With any
+  other answer PROOF stays empty, the DRAT part is removed, and the stage's two files stay, as they do
+  with the option at 0 (a run ended by a signal leaves the DRAT part too). At the start the proof's path is refused
+  when it is `-`, has a compressed suffix, exists and is not a regular file, or is the input, the
+  output or the role file. Each part's path is refused when it is one of those, the proof file, the
+  policy log, `SAT_POLICY_LOG_RESERVED`, `SAT_POLICY`'s weights file or the file behind a standard
+  stream, by name, link or inode (`structure::part_clash`, the rule of the stage's own sidecars). An
+  earlier file at a part's path is removed then, so that a part found at the end is this run's (Codex
+  review of m6x, rounds 1 and 2).
+- *The stage's proof comes first and rests on the input alone.* Every line a step writes into the
+  stage's VeriPB stream, also during the search (the parity and count engines), follows from the input
+  and the stream's earlier lines, never from a learned clause or a DRAT lemma. A step that cannot write
+  its reasoning that way does not attach when a proof file is given (the cutting-planes engine `cuts`).
+  A stream that concludes UNSAT is copied whole and is the proof. Otherwise its closing lines (`core`,
+  `output`, `conclusion`, `end`) are left out, and a stream that ends with an order loaded gets
+  `load_order ;` (no order) before the DRAT lines.
+- *Names.* A variable below `first_new` is `x<n>`, one at or above it `k<n>`. `first_new` is the number
+  of external variables right after `structure::run`: the input's, and those the stage made for the
+  formula. The stage's proof numbers its proof-only variables (the parity engine's chains, the
+  arithmetic pass's cells) after the formula's too, and kissat numbers its own the same way, so the two
+  kinds must never share a name. **A step that makes variables for the formula makes them before
+  `first_new` is read**; a variable made later is taken for kissat's own.
+- *DRAT lines.* An added clause is `rup`, except a definition of a variable kissat made: a clause whose
+  first literal is on a variable at or above `first_new` that no earlier DRAT line named, or on the
+  variable whose definition the added clause before it began. That clause is `red` with its first
+  literal made true as the witness: the RAT check with the pivot. A deletion is `del spec`. A deleted
+  unit clause is left out (drat-trim ignores it, VeriPB would delete it). A clause with both literals of
+  a variable is left out. A repeated literal is written once (VeriPB would read it as a coefficient of
+  2). **The rule covers what variable addition and the twin blocks write: definitions pivot first, one
+  variable at a time, deletions between them allowed.** A RAT lemma of another kind (a pivot that is not
+  a fresh variable, two definitions interleaved) becomes a `rup` line that VeriPB rejects: run every
+  new kind of DRAT line through `tools/proof_gate.py` with `--veripb=1`.
+- *Errors.* An error while merging prints "the VeriPB proof could not be written", empties the proof
+  file, and the run gives no answer (exit 1). The merge does not sync the file to the disk (2.5 s of
+  6.2 s on a proof of 1 GB). It opens the file without truncating it: on ext4 a file truncated to
+  nothing is written back to the disk at its close (the mount option `auto_da_alloc`; 2.0 s of 4.4 s on
+  1 GB). Bytes of an earlier, longer file are cut off with `set_len` after the last write, and the
+  close's result is checked.
+- *Its line*, at an UNSAT answer: `c veripb proof stage_lines= stage_refuted= rup= red= del=
+  unit_deletions= tautologies= bytes= seconds=`. Tools parse it by key.
+- *The gate.* `tools/proof_gate.py` checks a proof file without parts the competition's way (VeriPB
+  `--elaborate` into a named pipe that CakePB reads), when the file starts with `pseudo-Boolean proof`.
+  CakePB holds its whole heap from the start (4 GB by default; `--cakepb-heap`,
+  `SAT_CAKEPB_HEAP_MB`), and a formula of more than about 10 million clauses can run out of it with any
+  proof. Running out of heap is a checker error, not a rejection.
+- *After any change:* `cargo test --release --bin sat-solver proofmerge`, `cargo test --release --test
+  veripb` (and once without `--release`), the same-search check (`log/veripb-2026-12-30/samecheck3.sh`
+  with the new build), and a sample of the default's refutations through
+  `log/veripb-2026-12-30/validity.py`, read with `read_val.py`.

@@ -957,7 +957,13 @@ def _check_refutation(cnf_path: Path, proof: Path, stdout_text: str, timeout: fl
     checked as before (the owner's call of 2026-12-22: "only for those instances"; bead
     SAT-playground-d96.91). When twin_gate could not run (checker-error: its helper program is not
     built, say), the gate itself gets the time that is left.
+
+    A proof file that is one VeriPB proof (the solver's `--veripb=1`, bead SAT-playground-m6x)
+    holds the twin blocks' definitions as VeriPB rules, and goes to the gate's VeriPB check
+    (VeriPB, then CakePB) whatever the run's output says.
     """
+    if proof_gate.is_veripb_proof(proof):
+        return proof_gate.check_unsat(cnf_path, proof, timeout=timeout)
     if REWRITTEN.search(stdout_text or ""):
         started = time.monotonic()
         verdict, _line = twin_gate.check(cnf_path, proof, timeout=timeout)
