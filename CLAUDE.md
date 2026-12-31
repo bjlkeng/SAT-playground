@@ -1763,6 +1763,18 @@ work is **solver 13** and the RL scheduler on top of it.
   for cache misses is built and off (`structdoublemiss`, bead `d96.123.7`; README, "A model of the
   cache for the pass's clock"): the pass's slow readings are mostly ended by the tool's own budget
   first, and its whole time where it hands nothing is 0.053% of a run's tick PAR-2 sum.
+  No other pass showed such jitter (2026-12-31, bead `d96.123.12`; README, "Do the other passes'
+  work counts move from run to run?"): two runs of the default of 2026-12-30 (j252) on all 1,850
+  formulas of 2021 to 2025, to 1,000 conflicts, print the same work in every pass's line, the work
+  clock and every counter of `-s`, and the same proof files; the control, the build from before the
+  fix, is flagged in every pair of its three runs (2 to 8 units in 868 million). The Codex review
+  found a loop of the arithmetic pass where the random order decides whether the pass stops at its
+  work limit, so **since 2026-12-31 every hash map and set of the solver has a hasher with fixed
+  keys**: a `crate::fixedhash` map, or in the double-counting pass one that names its own hasher
+  (`src/fixedhash.rs`; a test refuses a standard map with random keys). That build (j253) is the one
+  before (j252), field for field, on 1,848 of the 1,849 formulas read and on the 109 of the
+  same-search check (on the last formula the memory guard's figure of the address space in use is 1
+  MB lower: j253's binary is 40 KB smaller than j252's).
 - **The tight sets of the matching pass (bead `SAT-playground-d96.52`, 2026-12-26/27; option
   `structmatchtight`, in `src/structmatch.rs`; option 1 on by default since 2026-12-27, the owner's
   call, option 2 off)** — the owner's "do 96.52" of

@@ -24210,8 +24210,183 @@ What was done:
    build's do not.
 
 The rule this adds to the conventions: every map of the pass uses a fixed hasher. The other passes
-use standard hash maps too. Whether their work counts move from run to run is bead
-`SAT-playground-d96.123.12` (not looked at).
+used standard hash maps too. Whether their work counts move from run to run was measured on
+2026-12-31 (the next section): no run showed it, a review then found a loop where the order can
+decide a stop, and since then every map of the solver has a fixed hasher.
+
+### Do the other passes' work counts move from run to run? (2026-12-31; bead `SAT-playground-d96.123.12`)
+
+**Two runs of the shipped build on every formula of 2021 to 2025, to 1,000 conflicts, printed the
+same work in every field compared: every pass's line, the work clock and the search's counters. The
+proofs were the same files too. The Codex review of that result found one loop, in the arithmetic
+pass, where the random order of a hash map decides whether the pass stops at its work limit; no run
+showed a difference there. So every hash map and set of the solver now has a hasher with fixed keys
+(`src/fixedhash.rs`), and a test refuses a map with random keys. The build with them (j253) gives
+the same output as the build before (j252), field for field, on 1,848 of the 1,849 formulas read
+and on the 109 of the same-search check; on the last one a figure of memory is 1 MB lower.**
+
+*The question.* The double-counting pass's work count moved by a few units from one run to the next
+(the section above). Rust draws the keys of a standard `HashMap` or `HashSet` at random in every run,
+so the order in which such a map is visited differs from run to run, and in that pass the order
+reached a charge on the work clock. 24 other source files of the solver used the same standard
+maps: `structarith`, `cardread`, `structnum`, `structsym`, `structsort`, `structkara`, `card` and
+seventeen more. Where such an order reaches a charge, the work clock of a run is not the same to the
+tick in two runs of one build. Where it reaches a choice or a stop, the search itself can differ.
+Does either happen?
+
+*What was done* (`log/hashseed-2026-12-31/`, `log/fixedhash-2026-12-31/`):
+1. The shipped build of 2026-12-30 (j252, which has the double-counting pass's fixed hasher) ran
+   twice on each of the 1,850 different formulas of the 2021 to 2025 tracks (`twice.py`). Each run
+   had `-n -s --conflicts=1000`, the three walks' budgets cut to 200,000K ticks each, a limit of
+   16,000 MiB and 1,800 s, ten runs at a time on cores 22 to 31. That was 3,700 runs and 30 hours
+   of solver time.
+2. Every line a pass prints, the work-clock line, the control split's line and every counter of
+   `-s` were compared field by field between the two runs of a formula (`compare.py`). Times, paths,
+   rates per second and memory were left out. The DRAT proof, the stage's VeriPB proof and the file
+   of derived clauses were compared by size and hash.
+3. A control that must fail: the build of 2026-12-26, from before the fix of the double-counting
+   pass (j211), ran three times on `oddball_52_5_tto_zp` (`log/hashseed-ctl-2026-12-31/`), and
+   each pair of its runs was compared.
+4. The Codex review of the first write-up found the loop of the arithmetic pass below, where the
+   order reaches a stop, and three statements that were wrong or too broad (the control, the proof
+   files, what the runs covered); they are corrected here.
+5. Every standard map and set of the solver was given a hasher with fixed keys: the types
+   `crate::fixedhash::HashMap` and `HashSet`, in 24 source files (the double-counting pass keeps its
+   own fixed hashers). A test reads the sources and fails on a standard map with random keys. The
+   build was frozen as j253 and run once on the same 1,850 formulas, in the same way as step 1, and
+   compared with the first run of j252 (`log/fixedhash-2026-12-31/`). It was also compared with
+   j252 on the 9 formulas of `tools/as_baseline.py`'s stock set and the 100 medium formulas under
+   2G of work each, in every exact field.
+
+*The control, worked through.* On `oddball_52_5_tto_zp` the double-counting pass reads its splits.
+In the old build six of its maps are visited in a random order, and where a second map grows
+depends on that order (the toy of the section above). The comparison has to flag those runs:
+
+| build | run | the pass's units | its ticks (units / 8) | the work clock |
+|---|---|---|---|---|
+| j211, random order | 1 | 867,769,559 | 108,471,194 | 570,442,583 |
+| j211, random order | 2 | 867,769,567 | 108,471,195 | 570,442,584 |
+| j211, random order | 3 | 867,769,561 | 108,471,195 | 570,442,584 |
+| j252, fixed order | 1 | 867,769,569 | 108,471,196 | 570,442,585 |
+| j252, fixed order | 2 | 867,769,569 | 108,471,196 | 570,442,585 |
+
+Every pair of the j211 runs is flagged. Runs 1 and 2 differ by 8 units and runs 1 and 3 by 2
+units. Both differences cross a tick, so six fields differ: the pass's units, its read units and
+its ticks, the work clock's ticks and work, and the work clock when the control split began
+(`pre`). Runs 2 and 3 differ by 6 units within one tick, and two fields differ: the pass's units
+and read units. The pass's own `work` field is the same in all five runs. So a difference of 2
+units in 868 million is caught. The j252 runs pass.
+
+*Result of the two runs.* **On all 1,849 formulas that were read, the two runs of j252 are the same
+in every field compared.** The 1,850th, `17.normalised` (117 million variables), dies on memory
+while it is read in both runs, as it does in every run under 16 GB. The runs ended at the conflict
+limit on 1,401 formulas, with a model on 92 and with a refutation on 356. All 356 refutations
+wrote the same DRAT proof in both runs. 337 of them also wrote the stage's VeriPB proof and the file
+of derived clauses, and those were the same too; on 12 of the 337 both files are empty (a step can
+open them and derive nothing: the parity engine opens both when it takes the proof over). The other
+19 wrote neither file in either run. By pass, counted where its line shows work (a `work`, `ticks`, `units`, `load_work`,
+`read_units` or `lift_work` field above 0; for the structure stage's summary lines, a work figure
+above 0K):
+
+| the line | formulas where it shows work | of them, the same in both runs |
+|---|---|---|
+| the search's counters (`-s`) and the work clock | 1,850 | 1,850 |
+| the passes that print `c structure pass:` (symmetry, points, parity, arithmetic, sorter, divider and others) | 1,598 | 1,598 |
+| the walk over equivalence relations | 1,532 | 1,532 |
+| double counting | 1,522 | 1,522 |
+| the control split's reading | 1,508 | 1,508 |
+| pairing, matching, implied exclusions, cancellation, relaxed rows | 1,375 to 1,468 | all |
+| twin blocks (`factortwin`) | 1,444 | 1,444 |
+| input enumeration (with wide gates) | 1,312 to 1,316 | all |
+| subsumed XOR clauses | 1,309 | 1,309 |
+| cutting planes | 1,015 | 1,015 |
+| the count engine (`card`) | 962 | 962 |
+| the parity engine (`gauss`) | 393 | 393 |
+| parts | 249 | 249 |
+| tensor rank | 186 | 186 |
+| the free-choice walk | 25 | 25 |
+
+The structure stage did not run on 249 formulas of more than 10 million clauses (it prints that it
+is off), the tensor rank pass refuted two formulas before it, and `17.normalised` died first.
+
+The runs reached the later steps on some formulas. The control split asked its cases on 8 `oisc`
+formulas (64 to 128 cases, 14 to 36 questions of its first stage), all refuted, and the same in
+both runs. The input enumeration took its turn on 5 formulas (3 with every value tried, 2 with a
+model). The count engine made its checks on 941 formulas.
+
+*The loop the review found.* In the arithmetic pass, the difference of two sides is taken monomial
+by monomial: the loop visits the keys of one side's map, then the keys of the other's, charges 2
+units of work for each key it visits, and skips a key it has seen already. It tests its work limit
+only after a key it has not seen. Take a limit of 6 units (the pass stops once its work is above
+6). One side's map holds the monomials x and y, the other side's y and z:
+
+| visiting order of the second map | keys visited (work after each) | where the limit is tested | what the pass does |
+|---|---|---|---|
+| y, then z | x (2), y (4), y (6, seen), z (8) | after x, y and z: 8 is above 6 | stops at z |
+| z, then y | x (2), y (4), z (6), y (8, seen) | after x, y and z: 6 is not above 6 | goes on past the loop with 8 units |
+
+With random keys both orders can come up in two runs of one build. The pass then stops in one run
+and goes on in the other, so the work clock differs, and so may what the pass hands the search. No
+pair of the 3,700 runs differed, here or anywhere else. The loop is left as it is: with fixed keys
+it takes the same path in every run.
+
+*The fix.* `src/fixedhash.rs` defines `HashMap<K, V>` and `HashSet<T>` as the standard types with
+the hasher `BuildHasherDefault<DefaultHasher>`. That is the standard maps' algorithm, SipHash 1-3,
+with keys fixed at 0, so hashing costs what it did. Every map and set of the solver is one of these
+or names a hasher of its own (the double-counting pass's). A map is made with `default()` or
+`with_capacity_and_hasher(n, Default::default())`. The standard `new()`, `with_capacity()` and
+`from()` exist only for random keys and do not compile with these types. The test
+`the_solver_draws_no_random_hash_keys` reads every source file and fails on an import of the
+standard map types, a path to them, or a constructor that exists only for random keys. It reads a
+`use` statement whole, also when it spans lines. In `structdouble.rs`, which keeps the standard
+types, every `HashMap` must have three type parameters and every `HashSet` two. A second test
+checks that two maps filled alike are visited alike. On a probe file with a `use` list over four
+lines, a glob import of `std::collections` and a path through `hash_set::`, the scan test failed
+on all three lines.
+
+*Result of the fixed build.* **j253 is j252 in every field compared on 1,848 of the 1,849 formulas
+that were read**: the same answers, the same work in every pass's line, the same work clock and
+counters, and the same proof files. `17.normalised` dies while it is read, as before. On the last
+formula one figure differs, and it is not work. The memory guard refuses the congruence pass there
+at the same point in both builds (4,194,304 gates, 64 MB asked) and reports the address space in
+use at that moment: 14,950 MB in j252 and 14,949 MB in j253. Run again, j252 and b57efa4 (the build
+between them, without this change) both say 14,950 MB and j253 says 14,949 MB, with the same work
+clock to the tick. j253's binary is 47 KB smaller than b57efa4's and 40 KB smaller than j252's, and
+the address space includes it. Under `tools/as_baseline.py`, j253 is j252 in every exact field on the 9 formulas of the stock
+set and on the 100 medium formulas at 2G of work. Peak memory differed by 6 to 10% on five of them,
+as it does from run to run. The test suite passes, 1,039 tests in the release build and 1,040 with
+the debug assertions, and so does the smoke test. Codex reviewed the change once and found
+nothing. The comparison now also leaves out the header of kissat's progress table when its seconds
+column is a digit wider: on `sin_depth_miter_8` j252 took 1,263 s and j253 961 s, with the same
+search.
+
+*What it means.* The hash maps are no longer a source of difference between two runs of one build,
+in the work clock or in the search, whether or not two runs could show it. A same-search check of
+two builds needs no allowance for jitter from them. Two sources are left that we know of: a run
+right at its memory limit (the memory guard reads the process's address space, which can differ a
+little from run to run; "Memory: no step may cost a run its life"), and anything timed by the clock,
+such as a time limit. The rule of the section above (run a pass twice before calling a check of its
+work exact) still holds for any hasher, buffer or thread a later change adds.
+
+*Caveats.*
+1. The order is fixed for one build, not for every build. It depends on the keys, so a renamed
+   formula is visited in another order. It also depends on the standard library's hasher, which a
+   new Rust release may change. Code whose result must not depend on any order still sorts what it
+   visits, as before.
+2. The runs stop at 1,000 conflicts and cut the walks' budgets. Steps that act later in a run are
+   covered on the formulas listed above and not on the others. Two runs of a formula can only show
+   an order that matters there; the loop above was found by reading the code, not by a run.
+3. Fixed keys mean that a formula built to make many keys collide could slow a map down. A formula
+   of a track is not built that way, and none is known that does it.
+4. Memory is not the same from run to run (190 MB and 215 MB of resident memory on one formula), and
+   with it the width of the header of kissat's progress table. Neither is work, and both were left
+   out of the comparison.
+
+No decision is needed: on every formula compared the runs are as they were, and the work clock no
+longer depends on random keys. Tools:
+`log/hashseed-2026-12-31/twice.py` (the runs), `compare.py` (the comparison), `table.py` (the
+table above, also as `table.tsv`), `old_twice.jsonl` (every run's lines);
+`log/fixedhash-2026-12-31/` (the fixed build's run, `merge.py`, `base_j253.sh`, the review rounds).
 
 ### A model of the cache for the pass's clock (bead `SAT-playground-d96.123.7`; `structdoublemiss`, off by default)
 
@@ -30675,11 +30850,16 @@ forbids reading the formula's structure. The solver looks at the file's name onl
 for a compressed file it starts the decompression program through a pipe, as kissat does. The RL
 logger also reads the name. The rule against portfolios concerns "two or more (core) SAT solvers
 developed by different groups of authors"; ours is one code base, a Rust port of kissat 4.0.4 with
-our steps, and its helpers are copies of it. Two rules of 2026 concern us:
+our steps, and its helpers are copies of it. Three rules of 2026 concern us:
 - The system description must state "which code base, including the version, was used", how many
   changes were made, "how many changes are due to AI (also if it is zero)", and "List all
   heuristics that have been tuned by AI". For us that is nearly all of them. It is a disclosure, not
   a ban.
+- AI-generated and AI-tuned solvers have "separate subcategories" in each of the Main,
+  Experimental, Parallel and Cloud tracks. "The same rules and limitations that apply to each track
+  also apply" to them, but "these solvers are not eligible for regular track prizes"; "An award will
+  be given to the best AI-tuned and AI-generated solver in each track." AI agents wrote our code, so
+  our solver would be entered there, and every rule of this section still applies to it.
 - The limits are 5,000 s and 32 GB. The memory guard (`src/room.rs`) reads the address-space limit
   or `--memlimit`. If the cluster sets its limit through a cgroup, the guard does not see it, and a
   step could run past the limit where it would have stopped (bead `SAT-playground-56w`).
@@ -30835,10 +31015,8 @@ VeriPB and CakePB accept this proof and each proof above.
 5. The 21 proofs whose check ran out of heap, again with j252 and a heap of 24,000 MB
    (`recheck_heap.py`). Then `REGRandom-K4-L4-Seed10` (52.9 million clauses, a proof of 3.3 GB), the
    first of them to run out of 24,000 MB too, with 96,000 MB.
-6. 24 slower refutations (100 to 1,800 s), with j252, a heap of 16,000 MB and 20,000 s to check
-   (`validity_long.py`; `val_long_sample.tsv`).
-
-Items 5 and 6 were still running when this was written; their counts so far are in the table.
+6. 24 slower refutations (100 to 1,800 s in the runs they were picked from), with j252, a heap of
+   16,000 MB and 20,000 s to check (`validity_long.py`; `val_long_sample.tsv`).
 
 *Result.* **No proof was rejected, and every search was the same.** Arm A and arm B:
 
@@ -30846,8 +31024,9 @@ Items 5 and 6 were still running when this was written; their counts so far are 
 |---|---|---|---|
 | by a step before the search, in 100 s or less | 243 | 243 accepted | 237 accepted; 3 out of heap, 3 not finished |
 | by the search, in 100 s or less | 260 | 259 accepted, 1 not finished | 241 accepted; 18 out of heap, 1 not finished |
-| the 21 out of heap, with 24 GB (so far) | 3 of 21 | | 2 accepted, 1 out of heap again |
-| 24 slower ones (so far) | 0 of 24 | | |
+| the 21 out of heap, again with 24 GB | 21 | | 11 accepted; 3 out of heap again, 7 not finished in 20,000 s |
+| of those 3, `REGRandom-K4-L4-Seed10` with 96 GB | 1 | | accepted |
+| 24 slower ones (16 GB, 20,000 s) | 24 | 23 accepted, 1 not finished | 20 accepted; 1 out of heap, 3 not finished |
 
 Check time on the 478 formulas both arms accepted:
 
@@ -30866,10 +31045,23 @@ What it means:
 - *The heap.* CakePB keeps every input clause in its heap. All 16 formulas of the sample with 10
   million clauses or more ran out of the default 4 GB. One of them, with 23.8 million clauses, ran
   out with a proof of 12 KB. The other 5 that ran out have under 1.3 million clauses and proofs of 279
-  MB to 1.2 GB (two `barman` formulas, three Tseitin grids). With 24 GB the two `barman` proofs pass,
-  in 1,272 and 1,342 s. `REGRandom-K4-L4-Seed10` (52.9 million clauses) runs out of 24 GB too. Among
-  the 865 refutations of the census, 109 are on formulas of 10 million clauses or more, and 45 on
-  formulas of 25 million or more.
+  MB to 1.2 GB (two `barman` formulas, three Tseitin grids). With 24 GB, 11 of the 21 pass: the
+  two `barman` proofs (1,272 and 1,342 s), two of the Tseitin grids (5,492 and 6,465 s), and 7 of
+  the 16 large formulas (89 to 535 s; the 12 KB proof among them). Seven are not finished in 20,000
+  s: six `linked_list_swap_contents` proofs of 1.6 to 2.3 GB and an `oisc` proof of 7.8 GB. Three run
+  out of 24 GB too: the third Tseitin grid (`n400_m400`, 1.3 million clauses, a proof of 1.2 GB), a
+  planning formula of 214 million clauses with a proof of 12 MB, and `REGRandom-K4-L4-Seed10` (52.9
+  million clauses, a proof of 3.3 GB), which passes with 96 GB in 2,924 s. So a larger heap gives
+  more verdicts, but the time limit then decides many of the rest. Among the 865 refutations of the
+  census, 109 are on formulas of 10 million clauses or more, and 45 on formulas of 25 million or
+  more.
+- *The slower refutations.* On the 24 refutations of 100 to 1,800 s, arm B accepted 20; one ran out
+  of 16 GB (`cfi-rigid-d3-0180-02-orig`, which drat-trim did not finish either) and three were not
+  finished in 20,000 s. On the 20 both arms accepted, arm B's check took 10.3 times arm A's in the
+  middle (17.7 at the 90th percentile) and 11.5 times the solve. 14 of arm B's checks took over
+  3,600 s, the time the harness gives a check, and the largest proof (8.6 GB) took 16,899 s. The
+  merge took 3.3 s in the middle and 26 s at the most, about 1% of the solve, and the proof was 3.5
+  times the binary DRAT and the stage's proof together.
 - *The check time.* Where a step refuted the formula, the proof is the stage's VeriPB proof in both
   arms; arm A checks it with VeriPB alone, arm B with VeriPB and CakePB. For most steps the time is
   about the same (the other steps: 1,224 s and 1,080 s summed). Two passes are the exceptions. The
