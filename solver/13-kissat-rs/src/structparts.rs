@@ -2071,6 +2071,13 @@ fn refute_part(derived: &mut Derived, st: &State, lines: Vec<Vec<i32>>, cx: &mut
         println!("c structparts status=no-budget-for-proof where=part {}", rep.text(cx, before));
         return None;
     }
+    // the room for the empty clause and, with a proof, its kept line,
+    // before the first line of the refutation (bead 8e2)
+    if !derived.room_for(1) {
+        cx.no_room = true;
+        println!("c structparts status=no-room where=part {}", rep.text(cx, before));
+        return None;
+    }
     *cx.work += cost;
     let Some(mut w) = derived.proof.take() else {
         derived.add(&[], 0);
@@ -2142,6 +2149,13 @@ fn refute(
     // counted literal and every part, in a string that grows by doubling)
     let sum_line = 48 * (group.lits.len() as u64 + states.len() as u64 + 2);
     if !cx.room(bytes.saturating_add(sum_line)) {
+        println!("c structparts status=no-room where=proof {}", rep.text(cx, before));
+        return None;
+    }
+    // and the room for the empty clause and, with a proof, its kept line,
+    // before the first line of the refutation (bead 8e2)
+    if !derived.room_for(1) {
+        cx.no_room = true;
         println!("c structparts status=no-room where=proof {}", rep.text(cx, before));
         return None;
     }
@@ -2510,6 +2524,13 @@ fn refute_cut(
         println!("c structparts status=no-room where=proof {}", rep.text(cx, before));
         return None;
     }
+    // without a proof file the empty clause is handed over: its room
+    // first (bead 8e2; with a proof, the clauses below ask for theirs)
+    if derived.proof.is_none() && !derived.room_for(1) {
+        cx.no_room = true;
+        println!("c structparts status=no-room where=proof {}", rep.text(cx, before));
+        return None;
+    }
     *cx.work += cost;
     if cx.stop.load(Ordering::Relaxed) {
         ended(cx, rep, "proof");
@@ -2589,7 +2610,14 @@ fn refute_cut(
         Ok(true) => {
             // F' gets the counters' clauses and the clause of the sum only now,
             // when every line is written (a stop before leaves the lines in the
-            // proof and nothing in F')
+            // proof and nothing in F'), and only with the room for every one
+            // of them and their kept lines (bead 8e2): without it, the same
+            // as a stop
+            if !derived.room_for(kept.len()) {
+                cx.no_room = true;
+                println!("c structparts status=no-room where=proof {}", rep.text(cx, before));
+                return None;
+            }
             // (moved, not copied as `Derived::add` would: the same steps)
             for (c, id) in kept {
                 if let (Some(w), true) = (derived.proof.as_mut(), id != 0) {
@@ -3294,5 +3322,117 @@ mod tests {
         assert_eq!(swaps_cost(&same), (0, 0));
         std::fs::remove_file(&path).ok();
         std::fs::remove_dir(&dir).ok();
+    }
+
+    /// "at least k of ys" as a decision diagram, the root asserted
+    /// (tests/structparts.rs, `at_least`).
+    fn at_least(ys: &[i32], k: usize, top: &mut i32, out: &mut Vec<Vec<i32>>) {
+        #[derive(Clone, Copy, PartialEq)]
+        enum Kid {
+            True,
+            False,
+            Var(i32),
+        }
+        fn node(i: usize, c: usize, ys: &[i32], top: &mut i32, out: &mut Vec<Vec<i32>>, memo: &mut std::collections::HashMap<(usize, usize), i32>) -> Kid {
+            if c == 0 {
+                return Kid::True;
+            }
+            if c > ys.len() - i {
+                return Kid::False;
+            }
+            if let Some(&v) = memo.get(&(i, c)) {
+                return Kid::Var(v);
+            }
+            *top += 1;
+            let v = *top;
+            memo.insert((i, c), v);
+            let hi = node(i + 1, c - 1, ys, top, out, memo);
+            let lo = node(i + 1, c, ys, top, out, memo);
+            let with = |mut base: Vec<i32>, kid: Kid| {
+                if let Kid::Var(q) = kid {
+                    base.push(q);
+                }
+                base
+            };
+            if hi != Kid::True {
+                out.push(with(vec![-v, -ys[i]], hi));
+            }
+            if lo != Kid::True {
+                out.push(with(vec![-v, ys[i]], lo));
+            }
+            if hi != Kid::True && lo != Kid::True && !(hi == Kid::False && lo == Kid::False) {
+                out.push(with(with(vec![-v], hi), lo));
+            }
+            Kid::Var(v)
+        }
+        match node(0, k, ys, top, out, &mut std::collections::HashMap::new()) {
+            Kid::Var(root) => out.push(vec![root]),
+            Kid::False => out.push(vec![]),
+            Kid::True => {}
+        }
+    }
+
+    fn triangle(a: i32) -> Vec<Vec<i32>> {
+        vec![vec![-a, -a - 1], vec![-a, -a - 2], vec![-a - 1, -a - 2]]
+    }
+
+    #[test]
+    fn without_room_for_the_empty_clause_nothing_is_written_or_handed_over() {
+        use crate::structure::testing::{assert_no_empty_clause_without_its_room, formula as built};
+        // bead 8e2: a part without a model (`refute_part`), three triangles
+        // of which 4 are asked for (`refute`), and a path of 16 of which 9
+        // are asked for, refuted across its cut (`refute_cut`; with a proof
+        // file it hands the counters' clauses and the clause of the sum, and
+        // the DRAT lines of the helper, in place of the empty clause)
+        let dead = vec![vec![1, 2], vec![-1, 2], vec![1, -2], vec![-1, -2], vec![-1, -3]];
+        let cases: Vec<(&str, Vec<Vec<Vec<i32>>>, i32, usize, bool)> = vec![
+            ("structparts-part", vec![dead, triangle(4), triangle(7)], 9, 2, false),
+            ("structparts-sum", vec![triangle(1), triangle(4), triangle(7)], 9, 4, false),
+            ("structparts-cut", vec![path(1, 16)], 16, 9, true),
+        ];
+        for (name, parts, n, k, cut) in cases {
+            let mut clauses: Vec<Vec<i32>> = parts.iter().flatten().cloned().collect();
+            let ys: Vec<i32> = (1..=n).collect();
+            let mut top = n;
+            at_least(&ys, k, &mut top, &mut clauses);
+            let f = built(&clauses);
+            let stop = AtomicBool::new(false);
+            let lifted_count = std::cell::Cell::new(0usize);
+            let pass = |d: &mut Derived| {
+                let mut work = 0u64;
+                let mut reading = crate::cardread::read(&f, u64::MAX, &mut work, &stop);
+                let mut lifted = Vec::new();
+                let limit = cut.then_some(CutLimit { allowance: u64::MAX, ceiling: u64::MAX });
+                let model = run(&f, &mut reading, d, (0, 0), u64::MAX, &mut work, &stop, &|| false, limit, None, &mut lifted);
+                assert!(model.is_none(), "{}: a model", name);
+                // refuted: by an empty clause, or after a cut with a proof by the helper's lines
+                assert_eq!(d.refuted, d.clauses.iter().any(|c| c.is_empty()) || !lifted.is_empty(), "{}: {:?}", name, d.notes);
+                lifted_count.set(lifted.len());
+            };
+            assert_no_empty_clause_without_its_room(&f, name, None, &pass);
+            if cut {
+                // with a proof file and the room there, the cut's refutation is
+                // the helper's lines; with the room for its clauses refused,
+                // nothing is handed over and nothing is lifted
+                let path = std::env::temp_dir().join(format!("sat13-{}-{}-kept.pbp", name, std::process::id()));
+                for refused in [false, true] {
+                    let w = Writer::create(path.to_str().unwrap(), f.len() as u64).unwrap();
+                    let mut d = Derived { clauses: Vec::new(), proof: Some(w), refuted: false, notes: Vec::new(), last_var: f.vars };
+                    let refuse = refused.then(|| crate::structure::RefuseRoomFor::from(1));
+                    pass(&mut d);
+                    let asked = refuse.as_ref().map(|r| r.asked());
+                    drop(refuse);
+                    if refused {
+                        assert_eq!(asked, Some(1), "{}: asked once, for the kept clauses", name);
+                        assert!(!d.refuted && d.clauses.is_empty() && lifted_count.get() == 0, "{}: handed over without the room", name);
+                        assert!(d.proof.as_ref().unwrap().core.is_empty(), "{}: a line kept", name);
+                    } else {
+                        assert!(d.refuted && !d.clauses.is_empty() && lifted_count.get() > 0, "{}: not refuted with the room there", name);
+                        assert!(d.clauses.iter().all(|c| !c.is_empty()), "{}: an empty clause with a proof file", name);
+                    }
+                }
+                let _ = std::fs::remove_file(&path);
+            }
+        }
     }
 }

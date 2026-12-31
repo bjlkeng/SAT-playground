@@ -1946,6 +1946,11 @@ fn steps(p: &mut Prop, t: &mut Later, res: &mut Res, derived: &mut Derived) -> R
     if crate::room::ask(longest as u64).is_err() || line.try_reserve_exact(longest).is_err() {
         return Err(p.clock.end(Why::NoRoom));
     }
+    // the room for the empty clause and its kept line, before the first
+    // line of the refutation (bead 8e2)
+    if !derived.room_for(1) {
+        return Err(p.clock.end(Why::NoRoom));
+    }
     if let Some(w) = derived.proof.as_mut() {
         if w.failed {
             return Err(p.clock.end(Why::Proof));
@@ -2737,5 +2742,35 @@ mod tests {
         assert!(!adds_up(&groups, &[0, 1], &mut later.times, &mut clock).ok().unwrap());
         assert!(!adds_up(&groups, &[0, 1, 3], &mut later.times, &mut clock).ok().unwrap());
         assert!(later.times.iter().all(|&t| !t), "the scratch table is left clean");
+    }
+
+    #[test]
+    fn without_room_for_the_empty_clause_nothing_is_written_or_handed_over() {
+        // bead 8e2: the room for the empty clause and its kept line is asked
+        // before the first line of the refutation; a "no" ends the pass as
+        // no-room, with nothing in the proof and nothing handed over
+        use crate::structure::RefuseRoomFor;
+        let path = scratch_file("no-room-for-the-empty-clause");
+        for counter in [false, true] {
+            let clauses = toy(counter, 5);
+            for proof in [false, true] {
+                let w = proof.then(|| Writer::create(path.to_str().unwrap(), clauses.len() as u64).unwrap());
+                let refuse = RefuseRoomFor::from(1);
+                let (res, mut derived) = pass_units(&clauses, u64::MAX, w);
+                assert_eq!(refuse.asked(), 1);
+                drop(refuse);
+                assert_eq!((res.status, res.place), ("no-room", "proof"), "counter={}: {}", counter, res.line());
+                assert!(!derived.refuted && derived.clauses.is_empty());
+                if let Some(w) = derived.proof.take() {
+                    assert!(!w.refuted && w.core.is_empty());
+                    drop(w);
+                    assert_eq!(std::fs::read_to_string(&path).unwrap(), "pseudo-Boolean proof version 3.0\n", "only the stage's heading");
+                }
+                // with the room there, refuted with the same work
+                let (again, _) = pass_units(&clauses, u64::MAX, None);
+                assert_eq!((again.status, again.units), ("refuted", res.units), "counter={}", counter);
+            }
+        }
+        let _ = std::fs::remove_file(&path);
     }
 }

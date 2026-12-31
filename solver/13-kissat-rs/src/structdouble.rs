@@ -3707,6 +3707,11 @@ fn hand_over(ck: &mut Clock, derived: &mut Derived, vars: i32, found: &Found, re
     if crate::room::ask(width as u64).is_err() || line.try_reserve_exact(width).is_err() {
         return Err(ck.end(Why::NoRoom));
     }
+    // a refutation: the room for the empty clause and its kept line, before
+    // the first line (bead 8e2)
+    if refute && !derived.room_for(1) {
+        return Err(ck.end(Why::NoRoom));
+    }
     if derived.proof.as_ref().is_some_and(|w| w.failed) {
         return Err(ck.end(Why::Proof));
     }
@@ -4742,5 +4747,41 @@ mod tests {
             assert_eq!((res.status, res.outcome), ("proof", "nothing"), "{}: {}", what, res.line());
             assert!(!d.refuted && d.clauses.is_empty());
         }
+    }
+
+    #[test]
+    fn without_room_for_the_empty_clause_nothing_is_written_or_handed_over() {
+        // bead 8e2: a refutation asks for the room of the empty clause and
+        // its kept line before its first line; a "no" ends the pass as
+        // no-room, with nothing in the proof and nothing handed over
+        use crate::structure::RefuseRoomFor;
+        let (nv, cls) = grid(7, 6, true);
+        let (full, d0, _) = pass(&cls, nv, u64::MAX, None);
+        assert_eq!(full.outcome, "refuted", "{}", full.line());
+        assert!(d0.refuted && d0.clauses.iter().any(|c| c.is_empty()));
+        let path = scratch_file("no-room-for-the-empty-clause");
+        for proof in [false, true] {
+            let w = proof.then(|| Writer::create(path.to_str().unwrap(), cls.len() as u64).unwrap());
+            let refuse = RefuseRoomFor::from(1);
+            let (res, mut d, _) = pass(&cls, nv, u64::MAX, w);
+            assert_eq!(refuse.asked(), 1);
+            drop(refuse);
+            assert_eq!((res.status, res.outcome), ("no-room", "nothing"), "{}", res.line());
+            assert!(!d.refuted && d.clauses.is_empty() && d.last_var == nv);
+            if let Some(w) = d.proof.take() {
+                assert!(!w.refuted && w.core.is_empty());
+                drop(w);
+                assert_eq!(std::fs::read_to_string(&path).unwrap(), "pseudo-Boolean proof version 3.0\n", "only the stage's heading");
+            }
+        }
+        // where the pass hands clauses and refutes nothing, it does not ask
+        let (nv, cls) = grid(4, 6, true);
+        let refuse = RefuseRoomFor::from(1);
+        let (res, d, _) = pass(&cls, nv, u64::MAX, None);
+        assert_eq!(refuse.asked(), 0, "{}", res.line());
+        drop(refuse);
+        let (again, d_again, _) = pass(&cls, nv, u64::MAX, None);
+        assert_eq!((res.outcome, res.units, &d.clauses), (again.outcome, again.units, &d_again.clauses));
+        let _ = std::fs::remove_file(&path);
     }
 }

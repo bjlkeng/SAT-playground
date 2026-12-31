@@ -2130,3 +2130,19 @@ fn short_of_memory_the_step_steps_aside() {
         assert!(seen.get("handed").copied().unwrap_or(0) > 0 && short > 0, "{}: both outcomes in the sweep: {:?}", what, seen);
     }
 }
+
+// ---------------------------------------------------------------------------
+// the room for the empty clause of a refutation (bead SAT-playground-8e2)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn the_empty_clause_of_a_refutation_costs_no_run_its_life() {
+    // the room for the empty clause and its kept line is asked before the
+    // proof's first line: under real limits a run answers, the proof
+    // through the gate, or dies while no step runs (tests/common/emptyroom.rs)
+    let fx = Fixture::new("match-room-empty");
+    let (vars, clauses) = twice(6, 5);
+    let cnf = fx.path("twice.cnf");
+    write_cnf(&cnf, vars, &clauses);
+    common::emptyroom::sweep(&fx, "matching", &cnf, &["--structmatch=1"], &["c structmatch status=refuted"]);
+}

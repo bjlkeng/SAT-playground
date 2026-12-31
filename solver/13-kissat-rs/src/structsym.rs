@@ -95,6 +95,9 @@ pub(crate) struct Work<'a> {
     /// Set when a fine reservation refused an item: the work stopped short
     /// of the limit, and what was being built is incomplete.
     pub(crate) refused: bool,
+    /// Set when a conflict found no room for the empty clause (bead 8e2):
+    /// nothing was written for it, and the pass stops as at its limit.
+    pub(crate) no_room: bool,
 }
 
 const MAX_CLASSES: usize = 6;
@@ -145,6 +148,7 @@ impl<'a> Work<'a> {
             round_cap: 0,
             capped: false,
             refused: false,
+            no_room: false,
         };
         for i in 0..f.len() {
             if f.taut[i] {
@@ -192,7 +196,7 @@ impl<'a> Work<'a> {
     /// Whether work of this cost fits the limit, without charging it: work
     /// in one piece is done, and charged, only when it fits.
     pub(crate) fn fits(&self, cost: u64) -> bool {
-        self.work.saturating_add(cost) <= self.budget && !self.stop.load(std::sync::atomic::Ordering::Relaxed)
+        self.work.saturating_add(cost) <= self.budget && !self.stop.load(std::sync::atomic::Ordering::Relaxed) && !self.no_room
     }
 
     /// With `fine`, whether the next item (a clause scanned, an occurrence
@@ -213,7 +217,7 @@ impl<'a> Work<'a> {
         // publish the work so far (a signal handler reads the tick counter)
         // SAFETY: `ticks` points at the solver's counter, which outlives the pass
         unsafe { *self.ticks = self.work };
-        self.work > self.budget || self.stop.load(std::sync::atomic::Ordering::Relaxed)
+        self.work > self.budget || self.stop.load(std::sync::atomic::Ordering::Relaxed) || self.no_room
     }
 
     #[inline]
@@ -515,7 +519,8 @@ impl<'a> Work<'a> {
 
     /// Assign a literal true and propagate units over the reduced formula,
     /// logging every propagated unit. Returns false on a conflict (the
-    /// empty clause was logged).
+    /// empty clause was logged; or there was no room for it, and
+    /// `no_room` is set).
     pub(crate) fn assign_and_propagate(&mut self, lit: i32, derived: &mut Derived) -> bool {
         let mut queue = vec![lit];
         self.queued[idx(lit)] = true;
@@ -535,8 +540,14 @@ impl<'a> Work<'a> {
             let v = l.unsigned_abs() as usize;
             if self.value[v] != 0 {
                 if self.lit_value(l) < 0 {
-                    let id = derived.proof.as_mut().map(|w| w.rup(&[]).unwrap_or(0)).unwrap_or(0);
-                    derived.add(&[], id);
+                    // the room for the empty clause and its kept line before
+                    // its line (bead 8e2)
+                    if derived.room_for(1) {
+                        let id = derived.proof.as_mut().map(|w| w.rup(&[]).unwrap_or(0)).unwrap_or(0);
+                        derived.add(&[], id);
+                    } else {
+                        self.no_room = true;
+                    }
                     return false;
                 }
                 continue;
@@ -576,8 +587,13 @@ impl<'a> Work<'a> {
                     continue;
                 }
                 if count == 0 {
-                    let id = derived.proof.as_mut().map(|w| w.rup(&[]).unwrap_or(0)).unwrap_or(0);
-                    derived.add(&[], id);
+                    // (as above)
+                    if derived.room_for(1) {
+                        let id = derived.proof.as_mut().map(|w| w.rup(&[]).unwrap_or(0)).unwrap_or(0);
+                        derived.add(&[], id);
+                    } else {
+                        self.no_room = true;
+                    }
                     return false;
                 }
                 if count == 1 {
@@ -1907,8 +1923,14 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, more: u64, ticks: &m
         let c = w.reduced(i);
         w.work += c.len() as u64 + 1;
         if c.is_empty() {
-            let id = derived.proof.as_mut().map(|pw| pw.rup(&[]).unwrap_or(0)).unwrap_or(0);
-            derived.add(&[], id);
+            // the room for the empty clause and its kept line before its
+            // line (bead 8e2)
+            if derived.room_for(1) {
+                let id = derived.proof.as_mut().map(|pw| pw.rup(&[]).unwrap_or(0)).unwrap_or(0);
+                derived.add(&[], id);
+            } else {
+                w.no_room = true;
+            }
             break;
         }
         if c.len() == 1 && !w.assign_and_propagate(c[0], derived) {
@@ -1917,6 +1939,9 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, more: u64, ticks: &m
     }
     if derived.refuted || w.over() || !w.rebuild_clause_set() {
         *ticks = w.work;
+        if w.no_room {
+            derived.notes.push("symmetry: no-room for the empty clause of a refutation, not handed over".to_string());
+        }
         return;
     }
     let mut fixed = 0usize;
@@ -2025,7 +2050,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, more: u64, ticks: &m
         }
     }
     *ticks = w.work;
-    if fixed > 0 || matrices > 0 {
+    if fixed > 0 || matrices > 0 || w.no_room {
         derived.notes.push(format!(
             "symmetry: {} matri{} with interchangeable rows, {} fixing{}, {} propagated{}",
             matrices,
@@ -2033,7 +2058,13 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, more: u64, ticks: &m
             fixed,
             if fixed == 1 { "" } else { "s" },
             w.trail.len().saturating_sub(fixed),
-            if derived.refuted { ", refuted" } else { "" }
+            if derived.refuted {
+                ", refuted"
+            } else if w.no_room {
+                ", no-room for the empty clause of a refutation, not handed over"
+            } else {
+                ""
+            }
         ));
     }
     if lex.status == "added" {
@@ -2048,5 +2079,43 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, more: u64, ticks: &m
             lex.helpers,
             lex.work / 1000
         ));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::structure::testing::{assert_no_empty_clause_without_its_room, formula, php};
+    use std::sync::atomic::AtomicBool;
+
+    #[test]
+    fn without_room_for_the_empty_clause_nothing_is_written_or_handed_over() {
+        // bead 8e2: the room for the empty clause and its kept line is asked
+        // before its line, at each of the pass's three conflicts:
+        //   - the pass fixes interchangeable pigeons, and propagation from
+        //     the fixings leaves a clause with every literal false;
+        //   - an earlier pass's units x and y with the clause (-x -y): x
+        //     propagates -y, and then y is false when its turn comes;
+        //   - an empty clause in the input
+        let no_room = "no-room for the empty clause of a refutation, not handed over";
+        let mut cases: Vec<(Vec<Vec<i32>>, Vec<i32>)> = [4, 6, 8].iter().map(|&n| (php(n), Vec::new())).collect();
+        let mut units = php(3);
+        units.push(vec![-13, -14]);
+        cases.push((units, vec![13, 14]));
+        let mut empty = php(3);
+        empty.push(Vec::new());
+        cases.push((empty, Vec::new()));
+        for (clauses, earlier) in &cases {
+            let f = formula(clauses);
+            let (stop, stopped) = (AtomicBool::new(false), AtomicBool::new(false));
+            assert_no_empty_clause_without_its_room(&f, "structsym", Some(no_room), &|d| {
+                for &u in earlier {
+                    d.clauses.push(vec![u]);
+                }
+                let mut lex = Lex::new(false, 2);
+                let mut ticks = 0u64;
+                run(&f, d, u64::MAX, u64::MAX, &mut ticks, &stop, &mut lex, &stopped);
+            });
+        }
     }
 }

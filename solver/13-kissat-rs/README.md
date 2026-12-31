@@ -30963,6 +30963,121 @@ the gate and one run at its limit. The model there is an ERROR, as it was before
 `bench.sh` asks the result file for a field of solver 11's (`model_check_result`) that solver 13's
 `run.sh` has never written.
 
+## The room for the empty clause of a refutation (2026-12-31; bead `SAT-playground-8e2`; no option)
+
+**Every pass of the stage that refutes a formula now asks the memory guard for the room of the empty
+clause before it writes the first line of its refutation: a slot in the list of derived clauses and,
+with a proof file, a slot among the VeriPB proof's kept lines. A "no" ends the pass as its no-room
+ending: the proof has no line that derives the empty clause, nothing is handed over, and the search
+goes on without the pass's answer. With no memory limit the runs are the same as before: 100 of the
+100 medium formulas and 9 of 9 on the stock path are identical in every exact field. Under real
+address-space limits the build before did not die there either: on 15 small refutations swept a
+megabyte apart, and 16 KB apart near the edge, both builds answer at every limit, every proof
+through the gate. On those formulas the stage's own question before its passes decides first. So
+the new questions make the rule hold by construction, not by the room that earlier questions
+happen to leave.**
+
+*The rule and the gap.* The rule of epic `qu3` is that no step may cost a run its life on memory
+(the section "Memory: no step may cost a run its life"). A pass that refutes hands the empty clause
+over with `Derived::add`, a push that does not ask. When the list of derived clauses is full, the
+push doubles it. Under an address-space limit a failed allocation ends the run, and by then the
+proof already says "no model". The two parts of bead `d96.134` asked for that room already (the
+matching pass's `room_for_empty`, and the cancellation pass); the other passes did not.
+
+*What was done.*
+1. `structure::room_for(clauses, proof, n)`, and `Derived::room_for(n)` on the stage's own lists,
+   ask for room for `n` more derived clauses and, with a proof, `n` more kept lines. Each list grows
+   one growth at a time through `room::try_make_room`, so with room for the doubling it ends with
+   the capacity that `n` pushes would have given it. It answers "no" only when an allocation fails.
+2. Every place where a pass hands over the empty clause asks it first, with a proof file and
+   without one:
+
+| pass | where it asks | the "no" |
+|---|---|---|
+| symmetry | at each of the three conflicts its propagation can reach | its note ends `no-room for the empty clause of a refutation, not handed over` |
+| parity | at both conflicts of its propagation | the same note; the flips of its second step are not looked for |
+| counting, decision-diagram count, sorter | before the proof's first line | a note `...: no-room for the empty clause of a refutation, nothing handed over` |
+| divider | before the lines of the last question (the circuit without its root) | the same note; the row pairs proven before are not handed over either |
+| pairing, matching (also the implied exclusions and the third cover), relaxed rows, double counting | before the proof's first line | `status=no-room` |
+| cutting planes | before the proof, and without a proof file before the hand-over | `status=no-room where=proof` |
+| parts | a part without a model, the sum of the parts' bounds, and after a cut before the counters' clauses are handed over | `status=no-room where=part` or `where=proof` |
+
+   After a cut the parts pass knows how many clauses it hands only once its lines are written, so
+   it asks after the writing and before the first clause is handed. A "no" there is the same as a
+   stop: the lines stay in the proof, derived and not kept, which VeriPB accepts, and nothing
+   reaches the search.
+3. Tests: in each pass's module a unit test refuses the question with the test switch
+   `structure::RefuseRoomFor` (12 tests; shared check `testing::assert_no_empty_clause_without_its_room`):
+   the pass asks, hands over no empty clause, and writes no line that derives it, with a proof file
+   and without one, and with the room there it refutes as before. In 10 test files, 13 tests sweep
+   15 formulas under real limits (`tests/common/emptyroom.rs`; `ROOM_EMPTY_SOLVER` names another
+   binary; the parts pass has one formula for each of its three places): a megabyte
+   apart from the least limit under which the solver starts until the pass has all the room it
+   wants three times in a row, then 16 KB apart over the megabyte on each side of the first limit
+   at which the pass refutes. Every run must answer "unsatisfiable", with its proof through the
+   gate, or die on an allocation while no step runs and only below an eighth above what the run
+   with the pass off needs.
+
+*A toy formula.* Three edges around a triangle, x1 ⊕ x3 = 1, x1 ⊕ x2 = 0, x2 ⊕ x3 = 0, written as
+six clauses of two literals. The three equations add up to 0 = 1. With `--structparity=1` on the
+stock path:
+
+| step | what the parity pass does | the proof line |
+|---|---|---|
+| 1 | reads the three XOR constraints, one closed system | |
+| 2 | fixes x2 by a flip symmetry | `red 1 x2 >= 1 : x2 -> ~x2 x1 -> ~x1 x3 -> ~x3 ;` |
+| 3 | propagates x1, x3 and ¬x3, handing each unit over | `rup 1 x1 >= 1 ;` and so on |
+| 4 | finds the conflict; new: asks for one more derived clause and one more kept line | |
+| 5 | with a "yes": derives the empty clause and hands it over | `rup >= 1 ;` |
+
+With a "no" at step 4 the proof ends after step 3 without `conclusion UNSAT`, the note says
+`no-room for the empty clause ...`, and the units of step 3 are handed over as before. They hold x3
+and ¬x3, so the search refutes the formula at the root, with its own DRAT proof. Before the change, step 5 pushed the empty clause
+without asking: if that push had to double a full list and the allocation failed, the run ended
+after the proof line `rup >= 1 ;` was written.
+
+*Results.*
+
+| check | build before (j252) | this build |
+|---|---|---|
+| unit tests with the switch (12) | (the switch is new) | 12 pass |
+| sweeps under real limits (15 formulas) | 15 pass | 15 pass |
+| limits run per sweep, outcomes | 133: 70 to 92 refuted by the pass, 41 to 63 the stage without room and the search refuting | the same, or one limit of 16 KB moved |
+| proofs through the gate per sweep | 2 or 3 different proofs, all accepted | the same |
+| `tools/as_baseline.py`, 100 medium formulas and 9 stock | (the reference) | 100 of 100 and 9 of 9 identical in every exact field |
+| the whole test suite, `cargo test --release` | | 1,036 passed, 0 failed, 3 ignored |
+| without `--release` (the solver's assertions compiled in): the unit tests, and every test of the ten changed test files | | 414 and 205 passed, 0 failed, 1 ignored |
+| the smoke test | | 9 of 9 |
+
+In every sweep the solver starts under 12 MB, the run with the pass off answers under 12 MB, and the
+first of the megabyte steps at which the pass refutes is 16 MB. Below an edge between 15 and 16 MB
+the stage's question before its passes is refused (`c structure status=no-room`; the guard's exit
+line on the triangle above under 15 MB: `c room refused=1 ... last_wanted_mb=4 last_used_mb=10
+limit_mb=15`): the stage asks for its tables and a quarter of the limit on top, and the guard keeps
+a sixteenth of the limit free. Above the edge the pass has that quarter for its findings, far more
+than these toys need, so its question about the empty clause is never the one refused. On 11 of the
+15 formulas the edge comes one step of 16 KB later with this build, which is 8 KB larger (code and
+static data).
+
+*Caveats.*
+- No window was found where the build before dies for want of this room. The change closes the
+  gap in the rule; it is not measured to gain a run.
+- Other pushes of the passes that do not ask stay as they were: the units of the symmetry and
+  parity passes, the divider's row pairs, the equalities of the arithmetic pass, the Karatsuba
+  step's units. None of them is the empty clause, and a proof line already written before such a
+  push derives a clause, not "no model".
+- A pass that refuses the room after it handed units over (symmetry, parity) leaves those units
+  handed. They are sound, and the search starts from them.
+- The sorter pass returns after a stop that comes once its proof's empty clause is written, and
+  then hands nothing over. That was so before and is left as it was.
+
+Tools and logs (not in the repository): `log/emptyroom-2026-12-31/` (`base_old.sh`, the build
+before; `base_new1.sh`, `compare-default.txt`, `compare-stock.txt`, a first build; `base_final.sh`,
+`compare-final-default.txt`, `compare-final-stock.txt`, the final build, frozen as
+`final-bin/sat-solver`; `gates.sh` and `gates2.sh` with `suite-release.txt`, `suite-debug-unit.txt`,
+`suite-debug-files.txt`, `suite-debug-long.txt` and `smoke.txt`, the gates; `sweeps/run_sweeps.sh`,
+`sweeps/old.txt`, `sweeps/new.txt`, the sweeps on both builds; `toy/`, the triangle).
+
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
 **The question.** Our steps before the search cost time also where they find

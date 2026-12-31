@@ -1081,3 +1081,20 @@ fn short_of_memory_the_third_cover_steps_aside() {
     clauses.push(vec![vars as i64 + 300_000, vars as i64 + 300_001]);
     sweep_limits(&fx, "high-fits", vars + 300_001, &clauses, "none", true, &THIRD);
 }
+
+// ---------------------------------------------------------------------------
+// the room for the empty clause of a refutation (bead SAT-playground-8e2)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn the_empty_clause_of_a_refutation_costs_no_run_its_life() {
+    // the step's proof is the matching pass's (`prove`): the room for the
+    // empty clause and its kept line is asked before the proof's first
+    // line; under real limits a run answers, the proof through the gate,
+    // or dies while no step runs (tests/common/emptyroom.rs)
+    let fx = Fixture::new("excl-room-empty");
+    let (vars, clauses) = holes(5, &[1, 1, 1, 1]);
+    let cnf = fx.path("counters.cnf");
+    write_cnf(&cnf, vars, &clauses);
+    common::emptyroom::sweep(&fx, "implied exclusions", &cnf, &["--structexcl=1"], &["c structexcl status=refuted"]);
+}

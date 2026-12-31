@@ -273,6 +273,24 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   returns) when the remaining budget is smaller than its cost; a loop
   looks at the limits by work done since the last look, before any
   early `continue`.
+- **The empty clause has its room before the refutation's first line**
+  (bead `SAT-playground-8e2`, 2026-12-31). `Derived::add` pushes without
+  asking the memory guard, and a push into a full list doubles it. So a
+  pass that hands over the empty clause asks `Derived::room_for(1)` (or
+  `structure::room_for` on the lists it holds while the writer is out of
+  `derived`) before it writes the first proof line of its refutation, with
+  a proof file and without one: room for one more derived clause and, with
+  a proof, one more kept line. A "no" ends the pass as its own no-room
+  ending (`status=no-room`, or `no-room for the empty clause` in its note):
+  no line that derives the empty clause, nothing handed over, the search
+  goes on. Where the number of clauses handed over is known only after the
+  lines are written (the parts pass after a cut), ask for all of them after
+  the writing and before the first one is handed: a "no" is then a stop,
+  the lines stay derived and not kept. `room_for` grows each list as the
+  pushes would have, so with no limit the run is the same. A new pass that
+  refutes does the same; its tests refuse the question with
+  `structure::RefuseRoomFor` (`testing::assert_no_empty_clause_without_its_room`)
+  and sweep it under real limits with `tests/common/emptyroom.rs`.
 - **The card engine (`src/card.rs`, `src/cardread.rs`, `src/gridread.rs`).** Its
   readers run last in the structure stage, because the stage's limits are tick
   counts to stop at and a reader that went earlier would use them up. In a read,

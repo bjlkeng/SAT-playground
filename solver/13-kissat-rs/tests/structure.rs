@@ -864,3 +864,45 @@ fn decision_diagram_count_stopped_mid_proof_leaves_a_checkable_stream() {
     assert!(stopped_mid_proof > 0, "no limit stopped the pass inside its proof");
     assert!(refuted_by_the_pass > 0, "no limit let the pass finish");
 }
+
+// ---------------------------------------------------------------------------
+// the room for the empty clause of a refutation (bead SAT-playground-8e2)
+// ---------------------------------------------------------------------------
+
+// A pass that refutes the formula asks for the room of the empty clause it
+// hands over (and of its kept line, with a proof file) before the first
+// line of its refutation: under real address-space limits a run answers,
+// the proof through the gate, or dies while no step runs and only where the
+// run with the pass off cannot live either (tests/common/emptyroom.rs).
+
+#[test]
+fn the_symmetry_pass_s_empty_clause_costs_no_run_its_life() {
+    let fx = Fixture::new("structure_room_sym");
+    let cnf = fx.path("php6.cnf");
+    php(6, &cnf);
+    common::emptyroom::sweep(&fx, "symmetry", &cnf, &["--structsym=1"], &["structure pass: symmetry:", ", refuted"]);
+}
+
+#[test]
+fn the_parity_pass_s_empty_clause_costs_no_run_its_life() {
+    let fx = Fixture::new("structure_room_parity");
+    let cnf = fx.path("tseitin.cnf");
+    tseitin_cycle(12, &cnf);
+    common::emptyroom::sweep(&fx, "parity", &cnf, &["--structparity=1"], &["structure pass: parity:", ", refuted"]);
+}
+
+#[test]
+fn the_counting_pass_s_empty_clause_costs_no_run_its_life() {
+    let fx = Fixture::new("structure_room_count");
+    let cnf = fx.path("php6.cnf");
+    php(6, &cnf);
+    common::emptyroom::sweep(&fx, "counting", &cnf, &["--structcount=1"], &["structure pass: counting:", ", refuted"]);
+}
+
+#[test]
+fn the_decision_diagram_count_s_empty_clause_costs_no_run_its_life() {
+    let fx = Fixture::new("structure_room_dd");
+    let cnf = fx.path("rook6.cnf");
+    rook_board(6, 7, 3, &cnf);
+    common::emptyroom::sweep(&fx, "decision-diagram count", &cnf, &["--structdd=1"], &["structure pass: decision-diagram count:", ", refuted"]);
+}

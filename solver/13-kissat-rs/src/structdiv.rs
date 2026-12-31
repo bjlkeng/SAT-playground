@@ -1072,6 +1072,10 @@ struct Outcome {
     /// The one solver found the circuit without its root unsatisfiable: the
     /// proof id of the empty clause (0 without a proof).
     refuted: Option<u64>,
+    /// It did, and there was no room for the empty clause in the stage's
+    /// list (bead 8e2): the lines were not written, and nothing is handed
+    /// over.
+    no_room: bool,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1081,7 +1085,7 @@ fn chain(f: &Formula, net: &Net, pairs: &[Pair], mut proof: Option<&mut Writer>,
     let mut alive = vec![true; pairs.len()];
     let mut done = vec![false; pairs.len()];
     let mut eqs: Vec<[i32; 2]> = Vec::new();
-    let mut out = Outcome { clauses: Vec::new(), proven: 0, dropped: 0, by_model: 0, refuted: None };
+    let mut out = Outcome { clauses: Vec::new(), proven: 0, dropped: 0, by_model: 0, refuted: None, no_room: false };
     let size: u64 = f.lits.len() as u64 + f.len() as u64;
     // the renamed circuit: a visit per literal and clause, and two tables
     reserve(work, size + 2 * net.nv as u64, &stopped)?;
@@ -1293,14 +1297,16 @@ fn steps_cost(steps: &[crate::proof::Step]) -> u64 {
         .sum()
 }
 
+/// `handed` is the stage's list of derived clauses: the chain asks it for the
+/// room of the empty clause before it writes a refutation's lines.
 #[allow(clippy::too_many_arguments)]
-fn chain_one(f: &Formula, net: &Net, pairs: &[Pair], mut proof: Option<&mut Writer>, next_var: &mut i32, budget: u64, work: &mut u64, stop: &AtomicBool) -> Result<Outcome, String> {
+fn chain_one(f: &Formula, net: &Net, pairs: &[Pair], mut proof: Option<&mut Writer>, handed: &mut Vec<Vec<i32>>, next_var: &mut i32, budget: u64, work: &mut u64, stop: &AtomicBool) -> Result<Outcome, String> {
     let stopped = |w: u64| w >= budget || stop.load(Ordering::Relaxed);
     let dbg = debug();
     let io = |e: std::io::Error| e.to_string();
     let mut alive = vec![true; pairs.len()];
     let mut done = vec![false; pairs.len()];
-    let mut out = Outcome { clauses: Vec::new(), proven: 0, dropped: 0, by_model: 0, refuted: None };
+    let mut out = Outcome { clauses: Vec::new(), proven: 0, dropped: 0, by_model: 0, refuted: None, no_room: false };
     let size: u64 = f.lits.len() as u64 + f.len() as u64;
     // the renamed circuit: a visit per literal and clause, and two tables
     reserve(work, size + 2 * net.nv as u64, &stopped)?;
@@ -1405,6 +1411,13 @@ fn chain_one(f: &Formula, net: &Net, pairs: &[Pair], mut proof: Option<&mut Writ
         *work = before.saturating_add(used);
         if dbg && used >= 100_000_000 {
             eprintln!("structdiv: {}: a question of work {}K, result {}", pairs[at].name, used / 1000, res);
+        }
+        // a refutation: the room for the empty clause and, with a proof, its
+        // kept line, before the lines that end in it are written (bead 8e2);
+        // without it the chain ends here, and nothing is handed over
+        if res == 20 && sub.inconsistent && !crate::structure::room_for(handed, proof.as_deref_mut(), 1) {
+            out.no_room = true;
+            break;
         }
         // what the solver learned on this question stays in it whatever the
         // answer, so its lines go into the proof whatever the answer; they
@@ -1573,7 +1586,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, _hard: u64, work: &m
     // pass must not reuse a number this pass's proof holds
     let mut next_var: i32 = derived.last_var.max(f.vars);
     let outcome = if one {
-        chain_one(f, &net, &pairs, derived.proof.as_mut(), &mut next_var, budget, work, stop)
+        chain_one(f, &net, &pairs, derived.proof.as_mut(), &mut derived.clauses, &mut next_var, budget, work, stop)
     } else {
         chain(f, &net, &pairs, derived.proof.as_mut(), &mut next_var, budget, work, stop)
     };
@@ -1587,6 +1600,12 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, _hard: u64, work: &m
             return;
         }
     };
+    if o.no_room {
+        // (the proven pairs are not handed over either: their room is what
+        // was refused)
+        derived.notes.push(format!("div/sqrt: {}, no-room for the empty clause of a refutation, nothing handed over", what));
+        return;
+    }
     if let Some(id) = o.refuted {
         // the circuit without its root has no model, so the formula has none
         derived.add(&[], id);
@@ -1610,4 +1629,25 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, _hard: u64, work: &m
         if one { ", asked of one solver" } else { "" },
         (*work - start) / 1000
     ));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::structure::testing::{assert_no_empty_clause_without_its_room, fixture};
+
+    #[test]
+    fn without_room_for_the_empty_clause_nothing_is_written_or_handed_over() {
+        // bead 8e2: a 6 by 6 divider whose clauses contradict each other
+        // without the miter's root (the toy of tests/structdiv.rs,
+        // `the_unit_test_fixture_is_the_toy`): the one solver refutes the
+        // circuit, and the room for the empty clause and its kept line is
+        // asked before the lines that end in it
+        let f = fixture("divider_toy_6_2_constants.cnf");
+        let stop = AtomicBool::new(false);
+        assert_no_empty_clause_without_its_room(&f, "structdiv", Some("no-room for the empty clause of a refutation, nothing handed over"), &|d| {
+            let mut work = 0u64;
+            run(&f, d, u64::MAX, u64::MAX, &mut work, &stop, true);
+        });
+    }
 }

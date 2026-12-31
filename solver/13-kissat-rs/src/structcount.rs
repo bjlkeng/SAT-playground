@@ -357,6 +357,14 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
     // then the sum of the demand clauses and the group constraints
     // (without a proof file the arithmetic above is the whole check, as
     // the verified swaps are for the symmetry pass)
+    // The room for the empty clause and, with a proof, its kept line comes
+    // first (bead 8e2): without it nothing is written and nothing handed
+    // over, and the search goes on as after the pass's limit.
+    if !derived.room_for(1) {
+        *ticks = work;
+        derived.notes.push("counting: no-room for the empty clause of a refutation, nothing handed over".to_string());
+        return;
+    }
     let mut id = 0u64;
     if let Some(w) = derived.proof.as_mut() {
         let mut group_ids: Vec<u64> = Vec::new();
@@ -419,4 +427,26 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
         set.len(),
         touched.len()
     ));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::structure::testing::{assert_no_empty_clause_without_its_room, formula, php};
+    use std::sync::atomic::AtomicBool;
+
+    #[test]
+    fn without_room_for_the_empty_clause_nothing_is_written_or_handed_over() {
+        // bead 8e2: the pigeons' clauses add up against the holes' groups;
+        // the room for the empty clause and its kept line is asked before
+        // the sum's first line
+        for n in [3, 5, 8] {
+            let f = formula(&php(n));
+            let stop = AtomicBool::new(false);
+            assert_no_empty_clause_without_its_room(&f, "structcount", Some("counting: no-room for the empty clause"), &|d| {
+                let mut ticks = 0u64;
+                run(&f, d, u64::MAX, &mut ticks, &stop);
+            });
+        }
+    }
 }

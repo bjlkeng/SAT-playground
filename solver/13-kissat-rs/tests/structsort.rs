@@ -689,3 +689,41 @@ fn the_shipped_defaults_run_the_sorter_pass() {
     assert_eq!(off.status, "UNSATISFIABLE");
     assert!(!off.stdout.contains("sorter: two swap networks"), "{}", off.stdout);
 }
+
+/// The toy that the unit test of the pass's room for the empty clause reads
+/// (src/structsort.rs, `tests`; bead SAT-playground-8e2): selection against
+/// pancake sort of three words of two bits. With `ROOM_FIXTURE_WRITE=1` this
+/// writes it; otherwise the committed file must be the toy, byte for byte.
+#[test]
+fn the_unit_test_fixture_is_the_toy() {
+    let name = "sorter_toy_selection_pancake_3x2.cnf";
+    let fx = Fixture::new("structsort_fixture");
+    let fresh = fx.path(name);
+    let (vars, clauses) = toy("selection", "pancake", 3, 2, false);
+    write_cnf(&fresh, vars, &clauses);
+    let text = std::fs::read_to_string(&fresh).unwrap();
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(name);
+    if std::env::var_os("ROOM_FIXTURE_WRITE").is_some() {
+        std::fs::write(&path, &text).unwrap();
+    }
+    assert!(std::fs::read_to_string(&path).ok() == Some(text), "tests/fixtures/{} is not the toy: ROOM_FIXTURE_WRITE=1 cargo test --release --test structsort the_unit_test_fixture writes it", name);
+    // and the pass refutes it, the proof through the gate
+    let proof = fx.path("toy.drat");
+    let (stdout, stderr) = run_sort_with_proof(&path, &proof, &[]);
+    assert!(stdout.contains("s UNSATISFIABLE") && stdout.contains("both sorted: refuted"), "{}\n{}", stdout, stderr);
+    assert_eq!(gate(&path, &proof), "ok");
+}
+
+// ---------------------------------------------------------------------------
+// the room for the empty clause of a refutation (bead SAT-playground-8e2)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn the_empty_clause_of_a_refutation_costs_no_run_its_life() {
+    // the room for the empty clause is asked before the first line of the
+    // refutation: under real limits a run answers, the proof through the
+    // gate, or dies while no step runs (tests/common/emptyroom.rs)
+    let fx = Fixture::new("structsort_room");
+    let cnf = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sorter_toy_selection_pancake_3x2.cnf");
+    common::emptyroom::sweep(&fx, "sorter", &cnf, &["--structsort=1"], &["both sorted: refuted"]);
+}

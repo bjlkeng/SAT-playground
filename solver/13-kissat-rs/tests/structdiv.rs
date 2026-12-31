@@ -863,3 +863,46 @@ fn the_reader_sets_aside_at_most_64_clauses() {
         }
     }
 }
+
+/// The toy that the unit test of the pass's room for the empty clause reads
+/// (src/structdiv.rs, `tests`; bead SAT-playground-8e2): quotient bit 2 of a
+/// 6 by 6 divider, with clauses on two constants that contradict each other
+/// without the miter's root, so that the one solver refutes the circuit (as
+/// in `a_circuit_with_no_model_without_its_root_is_refuted_by_the_one_solver`).
+/// With `ROOM_FIXTURE_WRITE=1` this writes it; otherwise the committed file
+/// must be the toy, byte for byte.
+#[test]
+fn the_unit_test_fixture_is_the_toy() {
+    let name = "divider_toy_6_2_constants.cnf";
+    let fx = Fixture::new("structdiv_fixture");
+    let fresh = fx.path(name);
+    let (vars, mut clauses) = toy_divider(6, 2, false, false);
+    let (u, v) = (vars + 1, vars + 2);
+    clauses.extend([vec![u], vec![v], vec![-u, -v]]);
+    write_cnf(&fresh, vars + 2, &clauses);
+    let text = std::fs::read_to_string(&fresh).unwrap();
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(name);
+    if std::env::var_os("ROOM_FIXTURE_WRITE").is_some() {
+        std::fs::write(&path, &text).unwrap();
+    }
+    assert!(std::fs::read_to_string(&path).ok() == Some(text), "tests/fixtures/{} is not the toy: ROOM_FIXTURE_WRITE=1 cargo test --release --test structdiv the_unit_test_fixture writes it", name);
+    // and the pass refutes it with the one solver, the proof through the gate
+    let proof = fx.path("toy.drat");
+    let (stdout, stderr) = run_div_with_proof(&path, &proof, ONE, &[]);
+    assert!(stdout.contains("s UNSATISFIABLE") && stdout.contains("the circuit without its root is unsatisfiable"), "{}\n{}", stdout, stderr);
+    assert_eq!(gate(&path, &proof), "ok");
+}
+
+// ---------------------------------------------------------------------------
+// the room for the empty clause of a refutation (bead SAT-playground-8e2)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn the_empty_clause_of_a_refutation_costs_no_run_its_life() {
+    // the room for the empty clause is asked before the lines of the last
+    // question: under real limits a run answers, the proof through the
+    // gate, or dies while no step runs (tests/common/emptyroom.rs)
+    let fx = Fixture::new("structdiv_room");
+    let cnf = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/divider_toy_6_2_constants.cnf");
+    common::emptyroom::sweep(&fx, "divider", &cnf, &["--structdiv=1", ONE], &["the circuit without its root is unsatisfiable"]);
+}

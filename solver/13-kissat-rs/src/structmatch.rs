@@ -1010,6 +1010,11 @@ fn prove(derived: &mut Derived, wit: &Witness, clock: &mut Clock) -> Result<u64,
     }
     let stated = wit.failed.len() + wit.implied.len();
     let mut rup: Table<u64> = if stated == 0 { Table::new() } else { table(clock, stated)? };
+    // the room for the empty clause and its kept line, before the first
+    // line of the refutation (`room_for_empty` below; bead 8e2)
+    if !derived.room_for(1) {
+        return Err(clock.end(Why::NoRoom));
+    }
     let mut lines = 0u64;
     let mut id = 0u64;
     if let Some(w) = derived.proof.as_mut() {
@@ -7282,5 +7287,45 @@ mod tests {
         }
         assert!(text.ends_with("rup >= 1 ;\n"), "{}", &text[text.len().saturating_sub(200)..]);
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn without_room_for_the_empty_clause_nothing_is_written_or_handed_over() {
+        // bead 8e2: the room for the empty clause and its kept line is asked
+        // before the first line of a refutation. A "no" ends the pass, and
+        // the step of implied exclusions that shares its proof, as no-room
+        // with nothing in the proof and nothing handed over
+        use crate::structure::RefuseRoomFor;
+        let paths = [scratch_file("no-room-pass"), scratch_file("no-room-step")];
+        let guests = everyone_anywhere(3, 2);
+        let (pigeons, _) = holes(4, &[0, 1, 2]);
+        for proof in [false, true] {
+            let writer = |k: usize, clauses: &[Vec<i32>]| proof.then(|| Writer::create(paths[k].to_str().unwrap(), clauses.len() as u64).unwrap());
+            let refuse = RefuseRoomFor::from(1);
+            let (res, mut derived) = pass_units(&guests, u64::MAX, writer(0, &guests));
+            let (step, mut step_derived) = excl_units(&pigeons, u64::MAX, writer(1, &pigeons));
+            assert_eq!(refuse.asked(), 2, "one question each");
+            drop(refuse);
+            assert_eq!((res.status, res.place), ("no-room", "proof"), "{}", res.line());
+            assert_eq!((step.status, step.place), ("no-room", "proof"), "{}", step.line());
+            for d in [&mut derived, &mut step_derived] {
+                assert!(!d.refuted && d.clauses.is_empty());
+                if let Some(w) = d.proof.take() {
+                    assert!(!w.refuted && w.core.is_empty());
+                }
+            }
+            if proof {
+                for path in &paths {
+                    assert_eq!(std::fs::read_to_string(path).unwrap(), "pseudo-Boolean proof version 3.0\n", "only the stage's heading");
+                }
+            }
+            // with the room there, both refute as before
+            let (res, _) = pass_units(&guests, u64::MAX, None);
+            let (step, _) = excl_units(&pigeons, u64::MAX, None);
+            assert_eq!((res.status, step.status), ("refuted", "refuted"));
+        }
+        for path in &paths {
+            let _ = std::fs::remove_file(path);
+        }
     }
 }

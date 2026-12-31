@@ -1340,3 +1340,19 @@ fn a_proof_that_cannot_be_written_hands_nothing_over() {
     assert_eq!(on.field("status"), "proof-failed", "{:?}", on.line());
     assert_same_search(&on, &off, on.number("work"), "a proof that cannot be written");
 }
+
+// ---------------------------------------------------------------------------
+// the room for the empty clause of a refutation (bead SAT-playground-8e2)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn the_empty_clause_of_a_refutation_costs_no_run_its_life() {
+    // the room for the empty clause and its kept line is asked before the
+    // proof's first line: under real limits a run answers, the proof
+    // through the gate, or dies while no step runs (tests/common/emptyroom.rs)
+    let fx = Fixture::new("relax-room-empty");
+    let toy = toy_rows(4, 1, Net::Totalizer);
+    let cnf = fx.path("rows.cnf");
+    write_cnf(&cnf, toy.nv as usize, &toy.c);
+    common::emptyroom::sweep(&fx, "relaxed rows", &cnf, &["--structrelax=1", BARE], &["c structrelax status=refuted"]);
+}

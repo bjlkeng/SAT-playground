@@ -656,3 +656,18 @@ fn the_pass_is_on_by_default() {
     assert_eq!(status, "UNKNOWN");
     assert!(!c.contains("c structplanes "), "a line of the pass with --structplanes=0");
 }
+
+// ---------------------------------------------------------------------------
+// the room for the empty clause of a refutation (bead SAT-playground-8e2)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn the_empty_clause_of_a_refutation_costs_no_run_its_life() {
+    // the room for the empty clause and its kept line is asked before the
+    // proof's first line: under real limits a run answers, the proof
+    // through the gate, or dies while no step runs (tests/common/emptyroom.rs)
+    let fx = Fixture::new("structplanes_room");
+    let cnf = fx.path("php7.cnf");
+    php(7, &cnf);
+    common::emptyroom::sweep(&fx, "cutting planes", &cnf, &["--structplanes=1"], &["c structplanes status=refuted"]);
+}

@@ -356,6 +356,14 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
         if need != INF && need <= g {
             continue; // the groups can hold what the diagram asks for
         }
+        // the room for the empty clause and, with a proof, its kept line,
+        // before the first line (bead 8e2): without it nothing is written
+        // and nothing handed over, as when the proof is incomplete
+        if !derived.room_for(1) {
+            *ticks = work;
+            derived.notes.push("decision-diagram count: no-room for the empty clause of a refutation, nothing handed over".to_string());
+            return;
+        }
         let mut id = 0u64;
         if derived.proof.is_some() {
             let mut next_var = derived.last_var.max(f.vars);
@@ -918,4 +926,100 @@ fn prove(dd: &Diagram, nodes: &[Node], w: &mut Writer, next_var: &mut i32, budge
     }
     // with the input unit that asserts the root, the empty clause
     w.rup(&[]).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::structure::testing::{assert_no_empty_clause_without_its_room, formula};
+
+    /// The rook board of tests/structure.rs (`rook_board`, its level order
+    /// unshuffled): an n x n board with "not both" on rows and columns and a
+    /// counter decision diagram asserting exactly k rooks, its root a unit
+    /// first in the file.
+    fn rook_board(n: usize, k: usize) -> Vec<Vec<i32>> {
+        type Child = Option<Option<i32>>; // None: false; Some(None): true; Some(Some(l)): a literal
+        let v = |r: usize, c: usize| (r * n + c + 1) as i32;
+        let mut clauses: Vec<Vec<i32>> = Vec::new();
+        for r in 0..n {
+            for c1 in 0..n {
+                for c2 in c1 + 1..n {
+                    clauses.push(vec![-v(r, c1), -v(r, c2)]);
+                }
+            }
+        }
+        for c in 0..n {
+            for r1 in 0..n {
+                for r2 in r1 + 1..n {
+                    clauses.push(vec![-v(r1, c), -v(r2, c)]);
+                }
+            }
+        }
+        let levels: Vec<i32> = (0..n).rev().flat_map(|r| (0..n).map(move |c| v(r, c))).collect();
+        fn node(i: usize, c: usize, levels: &[i32], next: &mut i32, memo: &mut HashMap<(usize, usize), Child>, clauses: &mut Vec<Vec<i32>>) -> Child {
+            let rem = levels.len() - i;
+            if c > rem {
+                return None;
+            }
+            if rem == 0 {
+                return Some(None);
+            }
+            if let Some(&r) = memo.get(&(i, c)) {
+                return r;
+            }
+            let x = levels[i];
+            let r = if rem == 1 {
+                Some(Some(if c == 1 { x } else { -x }))
+            } else {
+                let hi = if c == 0 { None } else { node(i + 1, c - 1, levels, next, memo, clauses) };
+                let lo = node(i + 1, c, levels, next, memo, clauses);
+                *next += 1;
+                let nn = *next;
+                let mut cls: Vec<Vec<i32>> = Vec::new();
+                for (a, b) in [(Some(Some(-x)), hi), (Some(Some(x)), lo), (hi, lo)] {
+                    let mut cl = vec![-nn];
+                    let mut satisfied = false;
+                    for t in [a, b] {
+                        match t {
+                            Some(None) => satisfied = true,
+                            None => {}
+                            Some(Some(l)) => cl.push(l),
+                        }
+                    }
+                    if satisfied || cl.iter().any(|&l| cl.contains(&-l)) {
+                        continue;
+                    }
+                    cls.push(cl);
+                }
+                for cl in &cls {
+                    if !cls.iter().any(|o| o.len() < cl.len() && o.iter().all(|l| cl.contains(l))) {
+                        clauses.push(cl.clone());
+                    }
+                }
+                Some(Some(nn))
+            };
+            memo.insert((i, c), r);
+            r
+        }
+        let mut next = (n * n) as i32;
+        let mut memo = HashMap::new();
+        let root = node(0, k, &levels, &mut next, &mut memo, &mut clauses).flatten().expect("a root node");
+        clauses.insert(0, vec![root]);
+        clauses
+    }
+
+    #[test]
+    fn without_room_for_the_empty_clause_nothing_is_written_or_handed_over() {
+        // bead 8e2: the diagram's root needs k + 1 rooks of n x n where the
+        // rows hold n; the room for the empty clause and its kept line is
+        // asked before the proof's first line
+        for (n, k) in [(4, 5), (6, 7)] {
+            let f = formula(&rook_board(n, k));
+            let stop = AtomicBool::new(false);
+            assert_no_empty_clause_without_its_room(&f, "structdd", Some("decision-diagram count: no-room for the empty clause"), &|d| {
+                let mut ticks = 0u64;
+                run(&f, d, u64::MAX, &mut ticks, &stop);
+            });
+        }
+    }
 }

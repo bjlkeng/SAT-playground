@@ -1425,6 +1425,13 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, _hard: u64, work: &m
     // number used so far, and the counter goes back to `derived` on every
     // path: a later pass must not reuse a number this pass's proof holds
     let mut next_var: i32 = derived.last_var.max(f.vars);
+    // the room for the empty clause and, with a proof, its kept line,
+    // before the first line of the refutation (bead 8e2): without it
+    // nothing is written and nothing handed over
+    if !derived.room_for(1) {
+        derived.notes.push("sorter: no-room for the empty clause of a refutation, nothing handed over".to_string());
+        return;
+    }
     let outcome = refute(f, &groups, &s, derived.proof.as_mut(), &mut next_var, budget, work, stop);
     derived.last_var = next_var;
     let Some(id) = outcome else { return };
@@ -1440,4 +1447,24 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, _hard: u64, work: &m
         s.w,
         (*work - start) / 1000
     ));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::structure::testing::{assert_no_empty_clause_without_its_room, fixture};
+
+    #[test]
+    fn without_room_for_the_empty_clause_nothing_is_written_or_handed_over() {
+        // bead 8e2: two sorting programs over three words of two bits (the
+        // toy of tests/structsort.rs, `the_unit_test_fixture_is_the_toy`);
+        // the room for the empty clause and its kept line is asked before
+        // the refutation's first line
+        let f = fixture("sorter_toy_selection_pancake_3x2.cnf");
+        let stop = AtomicBool::new(false);
+        assert_no_empty_clause_without_its_room(&f, "structsort", Some("sorter: no-room for the empty clause"), &|d| {
+            let mut work = 0u64;
+            run(&f, d, u64::MAX, u64::MAX, &mut work, &stop);
+        });
+    }
 }

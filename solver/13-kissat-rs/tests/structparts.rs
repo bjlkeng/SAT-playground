@@ -1834,3 +1834,29 @@ fn an_exchange_that_loses_the_cut_is_undone() {
     assert_eq!(equiv_text(&on.stdout).as_deref(), Some("back"));
     assert_eq!((off.status.as_str(), on.status.as_str()), ("UNSATISFIABLE", "UNSATISFIABLE"));
 }
+
+// ---------------------------------------------------------------------------
+// the room for the empty clause of a refutation (bead SAT-playground-8e2)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn the_empty_clause_of_a_refutation_costs_no_run_its_life() {
+    // a part without a model, three triangles that allow 3 of the 4 asked
+    // for, and a path refuted across its cut: the room for the empty clause
+    // (and with a proof file its kept line, or the counters' clauses after
+    // a cut) is asked before it is handed over; under real limits a run
+    // answers, the proof through the gate, or dies while no step runs
+    // (tests/common/emptyroom.rs)
+    let fx = Fixture::new("parts-room-empty");
+    let dead = vec![vec![1, 2], vec![-1, 2], vec![1, -2], vec![-1, -2], vec![-1, -3]];
+    let cases: Vec<(&str, (usize, Vec<Vec<i64>>), Vec<&str>, &str)> = vec![
+        ("a part without a model", formula(&[dead, triangle(4), triangle(7)], 9, 2, false), vec![ON], "c structparts status=refuted where=part"),
+        ("three triangles", formula(&[triangle(1), triangle(4), triangle(7)], 9, 4, false), vec![ON], "c structparts status=refuted "),
+        ("a path across its cut", formula(&[path(1, 16)], 16, 9, false), vec!["--card=1", ON, CUT], "c structparts status=refuted where=cut"),
+    ];
+    for (k, (name, (n, cl), options, marker)) in cases.into_iter().enumerate() {
+        let cnf = fx.path(&format!("case{}.cnf", k));
+        write_cnf(&cnf, n, &cl);
+        common::emptyroom::sweep(&fx, name, &cnf, &options, &[marker]);
+    }
+}

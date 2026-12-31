@@ -381,7 +381,12 @@ pub fn run(
         return None;
     }
     let Some(mut w) = derived.proof.take() else {
-        // a run without a proof file: the helper's word is the answer
+        // a run without a proof file: the helper's word is the answer, once
+        // the empty clause has its room (bead 8e2)
+        if !derived.room_for(1) {
+            println!("c structplanes status=no-room where=proof {} ticks={}", tail, *work - before);
+            return None;
+        }
         derived.add(&[], 0);
         derived.notes.push(format!("structplanes refuted {} ticks={}", tail, *work - before));
         println!("c structplanes status=refuted proof=none {} ticks={}", tail, *work - before);
@@ -426,6 +431,13 @@ pub fn run(
     if work.saturating_add(replay).saturating_add(recovered) > budget {
         derived.proof = Some(w);
         println!("c structplanes status=no-budget-for-proof {} ticks={}", tail, *work - before);
+        return None;
+    }
+    // the room for the empty clause and its kept line, before the first
+    // line of the refutation (bead 8e2)
+    if !crate::structure::room_for(&mut derived.clauses, Some(&mut w), 1) {
+        derived.proof = Some(w);
+        println!("c structplanes status=no-room where=proof {} ticks={}", tail, *work - before);
         return None;
     }
     // paid before the writers run; what they count themselves goes nowhere
@@ -496,4 +508,29 @@ pub fn run(
     // no answer from the pass
     println!("c structplanes status=proof-failed {} ticks={}", tail, *work - before);
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::structure::testing::{assert_no_empty_clause_without_its_room, formula, php};
+
+    #[test]
+    fn without_room_for_the_empty_clause_nothing_is_written_or_handed_over() {
+        // bead 8e2: the helper refutes the pigeons with one recovered
+        // cardinality constraint a hole; the room for the empty clause and,
+        // with a proof, its kept line is asked before the proof's first line
+        // (and before the empty clause is handed over without a proof file)
+        for n in [6, 9] {
+            let f = formula(&php(n));
+            let stop = AtomicBool::new(false);
+            assert_no_empty_clause_without_its_room(&f, "structplanes", None, &|d| {
+                let mut work = 0u64;
+                let mut reading = crate::cardread::read(&f, u64::MAX, &mut work, &stop);
+                let grids = crate::gridread::read(&f, u64::MAX, &mut work, &stop);
+                let model = run(&f, &mut reading, &grids, d, 20_000, 30_000_000_000, &mut work, &stop, &|| false);
+                assert!(model.is_none());
+            });
+        }
+    }
 }

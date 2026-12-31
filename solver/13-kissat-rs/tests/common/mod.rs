@@ -14,6 +14,9 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// Sweeps of a refutation under real address-space limits (bead 8e2).
+pub mod emptyroom;
+
 pub fn solver_bin() -> &'static str {
     env!("CARGO_BIN_EXE_sat-solver")
 }

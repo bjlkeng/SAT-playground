@@ -1301,3 +1301,19 @@ fn past_the_stage_s_clause_limit_the_input_is_never_held_twice() {
         eprintln!("{}: the run without the pass needs {} MB; outcomes {:?}", here0, least, statuses);
     }
 }
+
+// ---------------------------------------------------------------------------
+// the room for the empty clause of a refutation (bead SAT-playground-8e2)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn the_empty_clause_of_a_refutation_costs_no_run_its_life() {
+    // the room for the empty clause and its kept line is asked before the
+    // clauses are handed over: under real limits a run answers, the proof
+    // through the gate, or dies while no step runs (tests/common/emptyroom.rs)
+    let fx = Fixture::new("double-room-empty");
+    let (vars, clauses) = grid(7, 6, true);
+    let cnf = fx.path("grid.cnf");
+    write_cnf(&cnf, vars, &clauses);
+    common::emptyroom::sweep(&fx, "double counting", &cnf, &["--structdouble=1"], &["c structdouble ", "outcome=refuted"]);
+}

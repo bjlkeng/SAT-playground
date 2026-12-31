@@ -456,6 +456,9 @@ struct Prop<'a> {
     propagated: usize,
     ticks: *mut u64,
     stop: &'a std::sync::atomic::AtomicBool,
+    /// A conflict was found and there was no room for the empty clause
+    /// (bead 8e2): nothing was written for it, and the pass ends.
+    no_room: bool,
 }
 
 impl<'a> Prop<'a> {
@@ -483,8 +486,14 @@ impl<'a> Prop<'a> {
             let v = l.unsigned_abs() as usize;
             if self.value[v] != 0 {
                 if self.lit_value(l) < 0 {
-                    let id = derived.proof.as_mut().map(|w| w.rup(&[]).unwrap_or(0)).unwrap_or(0);
-                    derived.add(&[], id);
+                    // the room for the empty clause and its kept line before
+                    // its line (bead 8e2)
+                    if derived.room_for(1) {
+                        let id = derived.proof.as_mut().map(|w| w.rup(&[]).unwrap_or(0)).unwrap_or(0);
+                        derived.add(&[], id);
+                    } else {
+                        self.no_room = true;
+                    }
                     ok = false;
                     break;
                 }
@@ -524,8 +533,13 @@ impl<'a> Prop<'a> {
                     continue;
                 }
                 if count == 0 {
-                    let id = derived.proof.as_mut().map(|w| w.rup(&[]).unwrap_or(0)).unwrap_or(0);
-                    derived.add(&[], id);
+                    // (as above)
+                    if derived.room_for(1) {
+                        let id = derived.proof.as_mut().map(|w| w.rup(&[]).unwrap_or(0)).unwrap_or(0);
+                        derived.add(&[], id);
+                    } else {
+                        self.no_room = true;
+                    }
                     ok = false;
                     break;
                 }
@@ -552,8 +566,8 @@ impl<'a> Prop<'a> {
 }
 
 pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, stop: &std::sync::atomic::AtomicBool) {
-    closed_systems(f, derived, budget, ticks, stop);
-    if !derived.refuted {
+    let no_room = closed_systems(f, derived, budget, ticks, stop);
+    if !derived.refuted && !no_room {
         flips(f, derived, budget, ticks, stop);
     }
 }
@@ -1055,7 +1069,9 @@ fn flips(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, stop:
 }
 
 /// Step one: closed XOR systems as graphs (the module text).
-fn closed_systems(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, stop: &std::sync::atomic::AtomicBool) {
+/// True when a refutation found no room for its empty clause (bead 8e2):
+/// then the pass ends without its second step.
+fn closed_systems(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, stop: &std::sync::atomic::AtomicBool) -> bool {
     let mut work = *ticks;
     // (the constraints as the formula writes them, every clause there: a
     // constraint that a shorter clause holds up, option gausssubsumed, is
@@ -1065,7 +1081,7 @@ fn closed_systems(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u
     let xors = extract(f, &mut work, budget, ticks, stop, None);
     *ticks = work;
     if xors.is_empty() || work > budget {
-        return;
+        return false;
     }
     let nv = f.vars as usize + 1;
     // occurrences of every variable over the whole formula, and inside the XOR clauses
@@ -1074,7 +1090,7 @@ fn closed_systems(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u
         if i % 4096 == 0 {
             *ticks = work;
             if work > budget || stop.load(std::sync::atomic::Ordering::Relaxed) {
-                return;
+                return false;
             }
         }
         if f.taut[i] {
@@ -1097,7 +1113,7 @@ fn closed_systems(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u
         if xi % 4096 == 0 {
             *ticks = work;
             if work > budget || stop.load(std::sync::atomic::Ordering::Relaxed) {
-                return;
+                return false;
             }
         }
     }
@@ -1118,7 +1134,7 @@ fn closed_systems(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u
         if xi % 4096 == 0 {
             *ticks = work;
             if work > budget || stop.load(std::sync::atomic::Ordering::Relaxed) {
-                return;
+                return false;
             }
         }
     }
@@ -1139,7 +1155,7 @@ fn closed_systems(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u
             work += 4096;
             *ticks = work;
             if work > budget || stop.load(std::sync::atomic::Ordering::Relaxed) {
-                return;
+                return false;
             }
         }
     }
@@ -1162,14 +1178,14 @@ fn closed_systems(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u
         }
         *ticks = work;
         if work > budget || stop.load(std::sync::atomic::Ordering::Relaxed) {
-            return;
+            return false;
         }
     }
     *ticks = work;
     let system: Vec<usize> = (0..xors.len()).filter(|&i| usable[i]).collect();
     if system.is_empty() || work > budget {
         *ticks = work;
-        return;
+        return false;
     }
     // the graph: vertices are usable constraints, edges their shared variables;
     // a spanning forest by search, and for every non-tree edge the cycle it
@@ -1202,7 +1218,7 @@ fn closed_systems(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u
             }
             *ticks = work;
             if work > budget || stop.load(std::sync::atomic::Ordering::Relaxed) {
-                return;
+                return false;
             }
         }
     }
@@ -1260,7 +1276,7 @@ fn closed_systems(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u
         // the fixed edges so far are sound on their own; no propagation
         *ticks = work;
         derived.notes.push(format!("parity: {} XOR constraints, {} in a closed system, {} edges fixed, out of budget", xors.len(), system.len(), fixed));
-        return;
+        return false;
     }
     // then unit propagation over the whole formula from the fixed edges
     let nl = 2 * nv;
@@ -1271,7 +1287,7 @@ fn closed_systems(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u
             if work > budget || stop.load(std::sync::atomic::Ordering::Relaxed) {
                 // the fixed edges are sound on their own; no propagation
                 derived.notes.push(format!("parity: {} XOR constraints, {} in a closed system, {} edges fixed, out of budget", xors.len(), system.len(), fixed));
-                return;
+                return false;
             }
         }
         if f.taut[i] {
@@ -1283,7 +1299,7 @@ fn closed_systems(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u
         }
     }
     *ticks = work;
-    let mut p = Prop { f, occ, value: vec![0; nv], satisfied: f.taut.clone(), queued: vec![false; nl], work, budget, propagated: 0, ticks: ticks as *mut u64, stop };
+    let mut p = Prop { f, occ, value: vec![0; nv], satisfied: f.taut.clone(), queued: vec![false; nl], work, budget, propagated: 0, ticks: ticks as *mut u64, stop, no_room: false };
     let units: Vec<i32> = derived.clauses.iter().filter(|c| c.len() == 1).map(|c| c[0]).collect();
     for u in units {
         if derived.refuted || p.work > budget {
@@ -1301,8 +1317,15 @@ fn closed_systems(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u
         fixed,
         if fixed == 1 { "" } else { "s" },
         p.propagated,
-        if derived.refuted { ", refuted" } else { "" }
+        if derived.refuted {
+            ", refuted"
+        } else if p.no_room {
+            ", no-room for the empty clause of a refutation, not handed over"
+        } else {
+            ""
+        }
     ));
+    p.no_room
 }
 
 #[cfg(test)]
@@ -1415,5 +1438,44 @@ mod tests {
         let mut t = 0u64;
         let (none, _, _) = xors(&f, u64::MAX, &mut t, &stop, true);
         assert!(none.is_empty());
+    }
+
+    #[test]
+    fn without_room_for_the_empty_clause_nothing_is_written_or_handed_over() {
+        // bead 8e2: the room for the empty clause and its kept line is asked
+        // before its line, at each of the two conflicts of the propagation
+        // (a "no": no line, no empty clause, no second step):
+        //   - a Tseitin cycle of twelve edges with an odd charge: the cycle
+        //     flips fix edges, and propagation from them leaves a clause with
+        //     every literal false;
+        //   - the same cycle with an even charge, which the flips leave
+        //     consistent, beside an earlier pass's units x and y and the
+        //     clause (-x -y): x propagates -y, and then y is false when its
+        //     turn comes
+        use crate::structure::testing::assert_no_empty_clause_without_its_room;
+        let n = 12;
+        let cycle = |odd: bool| -> Vec<Vec<i32>> {
+            let mut cl: Vec<Vec<i32>> = Vec::new();
+            for v in 0..n {
+                let (a, b) = (((v + n - 1) % n + 1) as i32, (v + 1) as i32);
+                cl.extend(xor_clauses(&[a, b], u32::from(odd && v == 0)));
+            }
+            cl
+        };
+        let (x, y) = (n as i32 + 1, n as i32 + 2);
+        let mut even = cycle(false);
+        even.push(vec![-x, -y]);
+        let no_room = ", no-room for the empty clause of a refutation, not handed over";
+        for (clauses, earlier) in [(cycle(true), Vec::new()), (even, vec![x, y])] {
+            let f = formula(&clauses);
+            let stop = AtomicBool::new(false);
+            assert_no_empty_clause_without_its_room(&f, "structparity", Some(no_room), &|d| {
+                for &u in &earlier {
+                    d.clauses.push(vec![u]);
+                }
+                let mut ticks = 0u64;
+                run(&f, d, u64::MAX, &mut ticks, &stop);
+            });
+        }
     }
 }

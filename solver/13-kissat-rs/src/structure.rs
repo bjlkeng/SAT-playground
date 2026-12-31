@@ -81,7 +81,50 @@ pub struct Derived {
     pub last_var: i32,
 }
 
+/// Room for `n` more derived clauses in `clauses` and, with a proof, for `n`
+/// more kept lines in it, asked of the memory guard (`room::try_make_room`).
+/// A pass asks this before it writes the first proof line of a refutation:
+/// once the empty clause's line is in the proof, the proof concludes "no
+/// model", so the empty clause has to be handed over, and `Derived::add`
+/// pushes without asking.  With room for the doubling each list grows here
+/// exactly as `n` pushes would have grown it.  False when even the least
+/// growth cannot be had: then nothing but the lists' capacity has changed,
+/// and the pass ends as short of room.
+pub fn room_for(clauses: &mut Vec<Vec<i32>>, proof: Option<&mut Writer>, n: usize) -> bool {
+    #[cfg(test)]
+    {
+        let asked = ROOM_FOR_ASKED.with(|c| {
+            c.set(c.get() + 1);
+            c.get()
+        });
+        let from = ROOM_FOR_FAILS_FROM.with(|f| f.get());
+        if from != 0 && asked >= from {
+            return false;
+        }
+    }
+    as_pushed(clauses, n) && proof.map_or(true, |w| as_pushed(&mut w.core, n))
+}
+
+/// Room for `n` more entries in `list`, taken one growth at a time as `n`
+/// pushes take it: with room for the doubling, the same doublings, so that
+/// the list ends with the capacity the pushes would have given it.  Near the
+/// limit each growth is the memory guard's (`room::try_make_room`).
+fn as_pushed<T>(list: &mut Vec<T>, n: usize) -> bool {
+    while list.capacity() - list.len() < n {
+        let spare = list.capacity() - list.len();
+        if !crate::room::try_make_room(list, spare + 1) {
+            return false;
+        }
+    }
+    true
+}
+
 impl Derived {
+    /// `room_for` on this list and its proof.
+    pub fn room_for(&mut self, n: usize) -> bool {
+        room_for(&mut self.clauses, self.proof.as_mut(), n)
+    }
+
     /// Add a derived clause to F' after it was logged (`id` is its proof
     /// constraint id, 0 without a proof).
     pub fn add(&mut self, clause: &[i32], id: u64) {
@@ -146,6 +189,118 @@ thread_local! {
     /// For tests: `add_all` is refused the memory of its clause of this
     /// number, counted from 1 (0: never), in the thread that set it.
     pub(crate) static ADD_ALL_FAILS_AT: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    /// For tests: `room_for` answers "no" from its question of this number
+    /// on, counted from 1 (0: never), in the thread that set it; the
+    /// questions asked so far are counted in `ROOM_FOR_ASKED`.
+    pub(crate) static ROOM_FOR_FAILS_FROM: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    pub(crate) static ROOM_FOR_ASKED: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// For tests: `room_for` refused from its question `from` on (counted from
+/// 1) while this lives, and asked as before once it is dropped.
+#[cfg(test)]
+pub(crate) struct RefuseRoomFor;
+
+#[cfg(test)]
+impl RefuseRoomFor {
+    pub(crate) fn from(from: u64) -> RefuseRoomFor {
+        ROOM_FOR_ASKED.with(|c| c.set(0));
+        ROOM_FOR_FAILS_FROM.with(|f| f.set(from));
+        RefuseRoomFor
+    }
+    /// The questions asked since it was made.
+    pub(crate) fn asked(&self) -> u64 {
+        ROOM_FOR_ASKED.with(|c| c.get())
+    }
+}
+
+#[cfg(test)]
+impl Drop for RefuseRoomFor {
+    fn drop(&mut self) {
+        ROOM_FOR_FAILS_FROM.with(|f| f.set(0));
+    }
+}
+
+/// For the passes' tests of the room for the empty clause (bead 8e2).
+#[cfg(test)]
+pub(crate) mod testing {
+    use super::*;
+
+    /// The formula of `clauses` as the stage builds it.
+    pub(crate) fn formula(clauses: &[Vec<i32>]) -> Formula {
+        let max_var = clauses.iter().flatten().map(|l| l.abs()).max().unwrap_or(0);
+        let mut lits: Vec<i32> = Vec::new();
+        for c in clauses {
+            lits.extend_from_slice(c);
+            lits.push(0);
+        }
+        build_formula(&lits, max_var)
+    }
+
+    /// The formula of a file of tests/fixtures, as the stage builds it.
+    pub(crate) fn fixture(name: &str) -> Formula {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(name);
+        let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {}", path.display(), e));
+        let (mut lits, mut vars): (Vec<i32>, i32) = (Vec::new(), 0);
+        for line in text.lines() {
+            if let Some(header) = line.strip_prefix("p cnf ") {
+                vars = header.split_whitespace().next().unwrap().parse().unwrap();
+            } else if !line.starts_with('c') {
+                lits.extend(line.split_whitespace().map(|t| t.parse::<i32>().unwrap()));
+            }
+        }
+        build_formula(&lits, vars)
+    }
+
+    /// `n` + 1 pigeons in `n` holes: a clause for every pigeon, then "not
+    /// both" for every two pigeons of a hole.
+    pub(crate) fn php(n: usize) -> Vec<Vec<i32>> {
+        let var = |p: usize, h: usize| (p * n + h + 1) as i32;
+        let mut clauses: Vec<Vec<i32>> = (0..=n).map(|p| (0..n).map(|h| var(p, h)).collect()).collect();
+        for h in 0..n {
+            for a in 0..=n {
+                for b in a + 1..=n {
+                    clauses.push(vec![-var(a, h), -var(b, h)]);
+                }
+            }
+        }
+        clauses
+    }
+
+    /// `pass` refutes `f` with the room there. With the room for the empty
+    /// clause refused, with a proof file and without, it asks for it, hands
+    /// over no empty clause, writes no line that derives it, and leaves a
+    /// note that contains `note` (when given).
+    pub(crate) fn assert_no_empty_clause_without_its_room(f: &Formula, name: &str, note: Option<&str>, pass: &dyn Fn(&mut Derived)) {
+        let nothing = |proof: Option<Writer>| Derived { clauses: Vec::new(), proof, refuted: false, notes: Vec::new(), last_var: f.vars };
+        let empty = |d: &Derived| d.clauses.iter().any(|c| c.is_empty());
+        let mut free = nothing(None);
+        pass(&mut free);
+        assert!(free.refuted && empty(&free), "{}: refuted with the room there: {:?}", name, free.notes);
+        let path = std::env::temp_dir().join(format!("sat13-{}-{}-no-room.pbp", name, std::process::id()));
+        for proof in [false, true] {
+            let w = proof.then(|| Writer::create(path.to_str().unwrap(), f.len() as u64).unwrap());
+            let mut d = nothing(w);
+            let refuse = RefuseRoomFor::from(1);
+            pass(&mut d);
+            let asked = refuse.asked();
+            drop(refuse);
+            assert!(asked >= 1, "{}: the room was not asked for", name);
+            assert!(!d.refuted && !empty(&d), "{}: an empty clause without its room: {:?}", name, d.notes);
+            if let Some(note) = note {
+                assert!(d.notes.iter().any(|n| n.contains(note)), "{}: no note with {:?}: {:?}", name, note, d.notes);
+            }
+            if let Some(w) = d.proof.take() {
+                assert!(!w.refuted && !w.failed, "{}: the proof derives the empty clause", name);
+                drop(w);
+                // (a line of its own: inside a subproof, indented, the empty
+                // clause ends a proof by contradiction of one constraint)
+                let text = std::fs::read_to_string(&path).unwrap();
+                assert!(!text.lines().any(|l| l == "rup >= 1 ;"), "{}: {}", name, text);
+            }
+        }
+        let _ = std::fs::remove_file(&path);
+    }
 }
 
 pub fn enabled(solver: &Solver) -> bool {

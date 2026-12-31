@@ -894,3 +894,19 @@ fn dump_the_toys() {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// the room for the empty clause of a refutation (bead SAT-playground-8e2)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn the_empty_clause_of_a_refutation_costs_no_run_its_life() {
+    // the room for the empty clause and its kept line is asked before the
+    // proof's first line: under real limits a run answers, the proof
+    // through the gate, or dies while no step runs (tests/common/emptyroom.rs)
+    let fx = Fixture::new("pair-room-empty");
+    let (vars, clauses) = toy(false, 5);
+    let cnf = fx.path("toy5.cnf");
+    write_cnf(&cnf, vars, &clauses);
+    common::emptyroom::sweep(&fx, "pairing", &cnf, &["--structpair=1"], &["c structpair status=refuted"]);
+}
