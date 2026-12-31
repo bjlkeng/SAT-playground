@@ -3333,7 +3333,7 @@ mod tests {
             False,
             Var(i32),
         }
-        fn node(i: usize, c: usize, ys: &[i32], top: &mut i32, out: &mut Vec<Vec<i32>>, memo: &mut std::collections::HashMap<(usize, usize), i32>) -> Kid {
+        fn node(i: usize, c: usize, ys: &[i32], top: &mut i32, out: &mut Vec<Vec<i32>>, memo: &mut crate::fixedhash::HashMap<(usize, usize), i32>) -> Kid {
             if c == 0 {
                 return Kid::True;
             }
@@ -3365,7 +3365,7 @@ mod tests {
             }
             Kid::Var(v)
         }
-        match node(0, k, ys, top, out, &mut std::collections::HashMap::new()) {
+        match node(0, k, ys, top, out, &mut crate::fixedhash::HashMap::default()) {
             Kid::Var(root) => out.push(vec![root]),
             Kid::False => out.push(vec![]),
             Kid::True => {}

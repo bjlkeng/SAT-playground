@@ -67,7 +67,8 @@
 use crate::structproof::Writer;
 use crate::structure::Formula;
 use std::cmp::Reverse;
-use std::collections::{HashMap, VecDeque};
+use std::collections::VecDeque;
+use crate::fixedhash::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -898,7 +899,7 @@ impl RowList {
 /// literals that propagate something. None: out of budget.
 fn build_rows(live: &Live, clock: &mut Clock, budget: u64) -> Option<RowList> {
     let f = live.f;
-    let mut rows = RowList { off: vec![0], lits: Vec::new(), clause: Vec::new(), made: Vec::new(), seen: HashMap::new() };
+    let mut rows = RowList { off: vec![0], lits: Vec::new(), clause: Vec::new(), made: Vec::new(), seen: HashMap::default() };
     let mut steps = 0u64;
     let mut cur: Vec<i32> = Vec::new();
     let mut out: Vec<i32> = Vec::new();
@@ -1465,7 +1466,7 @@ impl<'a> Reader<'a> {
             theirs: Vec::new(),
             last_m: Vec::new(),
             grids: Vec::new(),
-            grid_seen: HashMap::new(),
+            grid_seen: HashMap::default(),
             kept: 0,
             rejected: 0,
             stopped: false,
@@ -2851,7 +2852,7 @@ impl<'a> Reader<'a> {
             return order;
         }
         order.sort_by_key(|&g| Reverse(self.grids[g as usize].rows.len()));
-        let mut holders: HashMap<u32, Vec<u32>> = HashMap::new();
+        let mut holders: HashMap<u32, Vec<u32>> = HashMap::default();
         let mut kept: Vec<u32> = Vec::with_capacity(order.len());
         let mut room = true;
         for &g in &order {

@@ -95,6 +95,19 @@ vs the reference binary at fixed `--conflicts=N` limits.
   small formula, a large proof, a proof of two pieces, a compressed proof, a
   model, and the shipped options under limits that cut each of the stage's
   files in turn).
+- Hash maps (2026-12-31, bead `SAT-playground-d96.123.12`): **every hash map
+  and set of the solver is a `crate::fixedhash::HashMap` or `HashSet`**, the
+  standard types with the standard hasher's fixed keys, made with `default()`
+  or `with_capacity_and_hasher(n, Default::default())`; a map with a hasher
+  of its own names it (`structdouble`'s `Map`). The standard random keys make
+  the order in which a map is visited differ from run to run, and where that
+  order reaches a work charge, a choice or a stop at a limit, two runs of one
+  build differ (the double-counting pass's work, bead d96.123.11; a loop of
+  the arithmetic pass that tests its limit only after a key it has not seen).
+  `fixedhash::tests::the_solver_draws_no_random_hash_keys` fails on a standard
+  map with random keys anywhere in `src/`. The fixed order still depends on
+  the keys: code whose result must not depend on the numbering sorts what it
+  visits.
 
 ## What NOT to port
 

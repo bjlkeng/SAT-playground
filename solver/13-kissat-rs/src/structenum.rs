@@ -104,7 +104,7 @@ struct Group {
 }
 
 /// The clauses of 2 to MAX_T variables, filed under their variable set.
-type BySet = std::collections::HashMap<Key, Vec<u32>>;
+type BySet = crate::fixedhash::HashMap<Key, Vec<u32>>;
 
 /// One step of the evaluation.
 enum Op {
@@ -641,8 +641,8 @@ fn read(f: &Formula, wide: &WideRead, meter: &mut Meter) -> Result<(Vec<Group>, 
     let n = f.vars.max(0) as usize;
     let mut unit: Vec<i8> = vec![0; n + 1];
     let m = f.len();
-    let mut by_set: BySet = std::collections::HashMap::new();
-    let mut pairs: std::collections::HashMap<(u32, u32), Vec<u32>> = std::collections::HashMap::new();
+    let mut by_set: BySet = crate::fixedhash::HashMap::default();
+    let mut pairs: crate::fixedhash::HashMap<(u32, u32), Vec<u32>> = crate::fixedhash::HashMap::default();
     let mut vars: Vec<u32> = Vec::with_capacity(MAX_T);
     let mut held = 0u64;
     for i in 0..m {

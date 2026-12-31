@@ -324,7 +324,7 @@ struct Region {
 }
 
 fn region(net: &Netlist, roots: &[i32], work: &mut u64) -> Option<Region> {
-    let mut index: HashMap<i32, usize> = HashMap::new();
+    let mut index: HashMap<i32, usize> = HashMap::default();
     let mut nodes: Vec<i32> = Vec::new();
     let mut stack: Vec<i32> = roots.iter().map(|&v| net.rep[v as usize].0).collect();
     while let Some(u) = stack.pop() {
@@ -557,7 +557,7 @@ fn assignment_tables(n: usize) -> Vec<Vec<u64>> {
 fn unreachable_set(net: &Netlist, cut: &[i32], bad: usize, val: &[Sig], work: &mut u64) -> Vec<i32> {
     let nv = net.rep.len();
     let mut under: Vec<i32> = Vec::new();
-    let mut seen: HashSet<i32> = HashSet::new();
+    let mut seen: HashSet<i32> = HashSet::default();
     let mut stack: Vec<i32> = cut.to_vec();
     while let Some(u) = stack.pop() {
         let u = net.rep[u as usize].0;
@@ -576,7 +576,7 @@ fn unreachable_set(net: &Netlist, cut: &[i32], bad: usize, val: &[Sig], work: &m
     under.sort_unstable();
     let tables: Option<Vec<Vec<u64>>> = if under.len() <= 16 && seen.len() <= MAX_REGION {
         let init: HashMap<i32, Vec<u64>> = under.iter().copied().zip(assignment_tables(under.len())).collect();
-        eval_tables(net, init, cut, &HashMap::new(), work).and_then(|vals| cut.iter().map(|&k| table_of(&vals, net, k)).collect())
+        eval_tables(net, init, cut, &HashMap::default(), work).and_then(|vals| cut.iter().map(|&k| table_of(&vals, net, k)).collect())
     } else {
         Some(cut.iter().map(|&k| {
             let (r, ng) = net.rep[k as usize];
@@ -641,7 +641,7 @@ fn find_cut(net: &Netlist, targets: &[i32], basis: &[i32], val: &[Sig], check: &
     let reg = region(net, &roots, work)?;
     let tset: HashSet<i32> = targets.iter().map(|&v| net.rep[v as usize].0).collect();
     let bset: HashSet<i32> = basis.iter().map(|&v| net.rep[v as usize].0).collect();
-    let mut below: HashSet<i32> = HashSet::new();
+    let mut below: HashSet<i32> = HashSet::default();
     let mut stack: Vec<i32> = bset.iter().copied().collect();
     stack.sort_unstable();
     while let Some(u) = stack.pop() {
@@ -681,9 +681,9 @@ pub(super) fn booth_cells(net: &Netlist, readers: &[u32], cone: &HashSet<i32>, o
     let order: Vec<i32> = net.order.iter().copied().filter(|v| net.rep[*v as usize].0 == *v && cone.contains(v)).collect();
     *work += net.order.len() as u64;
     // the inputs under every gate of the side, as bit sets
-    let mut input_index: HashMap<i32, usize> = HashMap::new();
+    let mut input_index: HashMap<i32, usize> = HashMap::default();
     let mut inputs: Vec<i32> = Vec::new();
-    let mut supp: HashMap<i32, u128> = HashMap::new();
+    let mut supp: HashMap<i32, u128> = HashMap::default();
     for &v in &order {
         if stopped(*work) {
             return None;
@@ -727,9 +727,9 @@ pub(super) fn booth_cells(net: &Netlist, readers: &[u32], cone: &HashSet<i32>, o
         (0usize, Vec::new(), Vec::new())
     } else {
     // the gates that compute a row bit or its select part
-    let mut memo: HashMap<i32, u64> = HashMap::new();
-    let mut digit_keys: HashMap<([Option<i32>; 2], Option<i32>), usize> = HashMap::new();
-    let mut data_pairs: HashMap<(Option<i32>, Option<i32>), usize> = HashMap::new();
+    let mut memo: HashMap<i32, u64> = HashMap::default();
+    let mut digit_keys: HashMap<([Option<i32>; 2], Option<i32>), usize> = HashMap::default();
+    let mut data_pairs: HashMap<(Option<i32>, Option<i32>), usize> = HashMap::default();
     let mut row_gates = 0usize;
     // (the tables of ones' counts: done when the limit covers them)
     if stopped(*work + 2 * 1024 * 32) {
@@ -789,8 +789,8 @@ pub(super) fn booth_cells(net: &Netlist, readers: &[u32], cone: &HashSet<i32>, o
     digits.push((top, None, None));
     // the other operand, in order: the bit selected for one sits one
     // place above the bit selected for two
-    let mut succ: HashMap<i32, i32> = HashMap::new();
-    let mut data_vars: HashSet<i32> = HashSet::new();
+    let mut succ: HashMap<i32, i32> = HashMap::default();
+    let mut data_vars: HashSet<i32> = HashSet::default();
     for (&(dhi, dlo), _) in &data_pairs {
         if let Some(x) = dhi {
             data_vars.insert(x);
@@ -837,7 +837,7 @@ pub(super) fn booth_cells(net: &Netlist, readers: &[u32], cone: &HashSet<i32>, o
     let zero: Sig = [0; WORDS];
     // the gates by their words, both polarities (the first in circuit
     // order); the row items below
-    let mut by_word: HashMap<Sig, (i32, bool)> = HashMap::new();
+    let mut by_word: HashMap<Sig, (i32, bool)> = HashMap::default();
     for &v in &order {
         let w = val[v as usize];
         by_word.entry(w).or_insert((v, false));
@@ -856,7 +856,7 @@ pub(super) fn booth_cells(net: &Netlist, readers: &[u32], cone: &HashSet<i32>, o
     // the correction row, the multiplier's top bit times a data bit, may
     // be the other side's own product gate, hashed into one: the other
     // side adds it a column lower, bead skz.14)
-    let mut read_outside: HashSet<i32> = HashSet::new();
+    let mut read_outside: HashSet<i32> = HashSet::default();
     if stopped(*work + nv as u64) {
         return None; // (not affordable: the scan is not started, review round 24)
     }
@@ -871,7 +871,7 @@ pub(super) fn booth_cells(net: &Netlist, readers: &[u32], cone: &HashSet<i32>, o
     *work += nv as u64;
     let mut items: Vec<Item> = Vec::new();
     let mut by_col: Vec<Vec<usize>> = vec![Vec::new(); ncols];
-    let mut item_vars: HashSet<i32> = HashSet::new();
+    let mut item_vars: HashSet<i32> = HashSet::default();
     let mut row_roots: Vec<i32> = Vec::new(); // the gates computing row bits or their select parts
     let input_bit = |x: Option<i32>| -> u128 { x.map_or(0, |x| input_index.get(&x).map_or(0, |&i| 1u128 << i)) };
     let w_opt = |x: Option<i32>| -> Sig { x.map_or(zero, word_of) };
@@ -970,16 +970,16 @@ pub(super) fn booth_cells(net: &Netlist, readers: &[u32], cone: &HashSet<i32>, o
     }
     // the matching
     let mut fresh: Vec<Fresh> = Vec::new();
-    let mut defs: HashMap<i32, FreshDef> = HashMap::new();
-    let mut basis_of: HashMap<i32, Vec<i32>> = HashMap::new();
+    let mut defs: HashMap<i32, FreshDef> = HashMap::default();
+    let mut basis_of: HashMap<i32, Vec<i32>> = HashMap::default();
     let mut next_fresh = first_fresh;
-    let mut claimed: HashSet<i32> = HashSet::new();
+    let mut claimed: HashSet<i32> = HashSet::default();
     let mut cells: Vec<Cell> = Vec::new();
     let mut cell_inside: Vec<Vec<i32>> = Vec::new(); // per cell, the gates computed from its cut on the way to its outputs
-    let mut inside_all: HashSet<i32> = HashSet::new(); // every cell's, so far: no output of another cell
+    let mut inside_all: HashSet<i32> = HashSet::default(); // every cell's, so far: no output of another cell
     let mut cell_cols: Vec<usize> = Vec::new();
     let mut second_reads: Vec<u8> = Vec::new(); // per cell, its leaves read a second time (a column above where they are made)
-    let mut fresh_producer: HashMap<i32, usize> = HashMap::new(); // a fresh output, its cell
+    let mut fresh_producer: HashMap<i32, usize> = HashMap::default(); // a fresh output, its cell
     // (a partner gate: in the side, not taken, not a row item, not g)
     let partner = |w: Sig, g: i32, positive: bool, claimed: &HashSet<i32>, item_vars: &HashSet<i32>, inside_all: &HashSet<i32>| -> Option<(i32, bool)> {
         let &(h, neg) = by_word.get(&w)?;
@@ -994,7 +994,7 @@ pub(super) fn booth_cells(net: &Netlist, readers: &[u32], cone: &HashSet<i32>, o
         if readers[g as usize] > 1 {
             return false;
         }
-        let mut seen: HashSet<i32> = HashSet::new();
+        let mut seen: HashSet<i32> = HashSet::default();
         let mut stack = vec![h];
         while let Some(u) = stack.pop() {
             let u = net.rep[u as usize].0;
@@ -1020,14 +1020,14 @@ pub(super) fn booth_cells(net: &Netlist, readers: &[u32], cone: &HashSet<i32>, o
     if stopped(*work + order.len() as u64) {
         return None;
     }
-    let mut gate_readers: HashMap<i32, Vec<i32>> = HashMap::new();
+    let mut gate_readers: HashMap<i32, Vec<i32>> = HashMap::default();
     for &v in &order {
         for &u in &net.gates[v as usize].as_ref().unwrap().sup {
             gate_readers.entry(net.rep[u as usize].0).or_default().push(v);
         }
     }
     *work += order.len() as u64;
-    let mut rejected: HashSet<(i32, u8)> = HashSet::new();
+    let mut rejected: HashSet<(i32, u8)> = HashSet::default();
     let mut born: Vec<usize> = vec![0; items.len()];
     let mut round = 0usize;
     loop {
@@ -1473,8 +1473,8 @@ pub(super) fn booth_cells(net: &Netlist, readers: &[u32], cone: &HashSet<i32>, o
         }
         // what a dropped cell made is read by no cell: its readers go too
         loop {
-            let mut produced: HashSet<i32> = HashSet::new();
-            let mut first_reads: HashMap<i32, usize> = HashMap::new();
+            let mut produced: HashSet<i32> = HashSet::default();
+            let mut first_reads: HashMap<i32, usize> = HashMap::default();
             for (ci, c) in cells.iter().enumerate() {
                 if !alive_cell[ci] {
                     continue;
@@ -1514,8 +1514,8 @@ pub(super) fn booth_cells(net: &Netlist, readers: &[u32], cone: &HashSet<i32>, o
             }
         }
         // the constraints, two-coloured breadth first
-        let mut producer: HashMap<i32, (usize, u8)> = HashMap::new();
-        let mut ghost_reader: HashMap<i32, usize> = HashMap::new();
+        let mut producer: HashMap<i32, (usize, u8)> = HashMap::default();
+        let mut ghost_reader: HashMap<i32, usize> = HashMap::default();
         for (ci, c) in cells.iter().enumerate() {
             if !alive_cell[ci] {
                 continue;
@@ -1684,7 +1684,7 @@ pub(super) fn booth_cells(net: &Netlist, readers: &[u32], cone: &HashSet<i32>, o
             // consistent reading, so the top cells take part in it: a
             // complemented read only complements n, which the lemma takes
             // either way)
-            let mut writer: HashMap<i32, u8> = HashMap::new();
+            let mut writer: HashMap<i32, u8> = HashMap::default();
             for (ci, c) in cells.iter().enumerate() {
                 if alive_cell[ci] {
                     writer.insert(c.sum, c.sum_neg as u8 ^ final_color[ci]);

@@ -211,7 +211,7 @@ pub fn run(
     let mut sources: Vec<Source> = Vec::new();
     let mut literals = 0u64;
     {
-        let mut seen: std::collections::HashSet<(u64, u64, i32)> = std::collections::HashSet::new();
+        let mut seen: crate::fixedhash::HashSet<(u64, u64, i32)> = crate::fixedhash::HashSet::default();
         for (i, c) in reading.found.iter().enumerate() {
             if c.need < 2 || c.need as usize > c.lits.len() {
                 continue;

@@ -62,7 +62,8 @@
 
 use crate::structproof::Writer;
 use crate::structure::{Derived, Formula};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::BTreeMap;
+use crate::fixedhash::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 const F: u32 = 0; // template literals: 2 * node + sign; node 0 is the constant false
@@ -163,7 +164,7 @@ fn read_file(f: &Formula, ck: &mut Clock) -> Option<File> {
     if crate::room::ask(bytes).is_err() || !ck.pay(3 * m as u64 + 4 * vars as u64) {
         return None;
     }
-    let mut bins: HashSet<(i32, i32)> = HashSet::with_capacity(nbin);
+    let mut bins: HashSet<(i32, i32)> = HashSet::with_capacity_and_hasher(nbin, Default::default());
     for i in 0..m {
         let c = f.clause(i);
         if c.len() == 2 {
@@ -313,7 +314,7 @@ fn read_file(f: &Formula, ck: &mut Clock) -> Option<File> {
         }
     }
     // repeated gates merged (the two sides both make the small products)
-    let mut file = File { vars, gate, order, rep: (0..=vars as i32).collect(), rgate: vec![(0, 0); vars + 1], table: HashMap::with_capacity(ngates), dups: Vec::new(), inputs, compares };
+    let mut file = File { vars, gate, order, rep: (0..=vars as i32).collect(), rgate: vec![(0, 0); vars + 1], table: HashMap::with_capacity_and_hasher(ngates, Default::default()), dups: Vec::new(), inputs, compares };
     for i in 0..file.order.len() {
         let o = file.order[i];
         let (a, b) = file.gate[o as usize];
@@ -592,7 +593,7 @@ struct Net {
 
 impl Net {
     fn new() -> Net {
-        Net { ands: vec![(0, 0)], table: HashMap::new(), cells: Vec::new(), fresh: Vec::new(), blocks: 0, bad: false }
+        Net { ands: vec![(0, 0)], table: HashMap::default(), cells: Vec::new(), fresh: Vec::new(), blocks: 0, bad: false }
     }
     fn inp(&mut self) -> u32 {
         self.ands.push((0, 0));
@@ -2062,7 +2063,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, work: &mut u64, stop
         }
     }
     let fval = simulate(&file, &invals);
-    let mut sig: HashMap<Sim, Vec<i32>> = HashMap::with_capacity(2 * gates + 2 * file.inputs.len());
+    let mut sig: HashMap<Sim, Vec<i32>> = HashMap::with_capacity_and_hasher(2 * gates + 2 * file.inputs.len(), Default::default());
     for v in 1..=file.vars as i32 {
         if file.rep[v as usize] != v || (file.gate[v as usize] == (0, 0) && !file.inputs.contains(&v)) {
             continue;
@@ -2132,7 +2133,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, work: &mut u64, stop
             // the check in integers: nothing is written, the proof's terms are paid for
             let base = derived.last_var.max(f.vars);
             let (units, cost) = {
-                let mut dr = Deriver { net: &net2, tr: &cand2, w: None, ck: Some(&mut ck), next_var: base, names: BTreeMap::new(), pdefs: HashMap::new(), units: 0, bad: false };
+                let mut dr = Deriver { net: &net2, tr: &cand2, w: None, ck: Some(&mut ck), next_var: base, names: BTreeMap::new(), pdefs: HashMap::default(), units: 0, bad: false };
                 let u = dr.derive(&file, &nodes, top, &ref_word, ref_block, &x, &y);
                 (if dr.bad { None } else { u }, dr.units)
             };
@@ -2145,7 +2146,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, work: &mut u64, stop
             let inner = nodes.iter().filter(|nd| nd.inner).count();
             let mut ids: Vec<u64> = vec![0; units.len()];
             if let Some(w) = derived.proof.as_mut() {
-                let mut dr = Deriver { net: &net2, tr: &cand2, w: Some(w), ck: None, next_var: base, names: BTreeMap::new(), pdefs: HashMap::new(), units: 0, bad: false };
+                let mut dr = Deriver { net: &net2, tr: &cand2, w: Some(w), ck: None, next_var: base, names: BTreeMap::new(), pdefs: HashMap::default(), units: 0, bad: false };
                 let u = dr.derive(&file, &nodes, top, &ref_word, ref_block, &x, &y);
                 let (bad, last) = (dr.bad, dr.next_var);
                 derived.last_var = last; // (the numbers are spent whatever comes of it)

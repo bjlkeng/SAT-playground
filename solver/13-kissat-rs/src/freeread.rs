@@ -30,7 +30,8 @@
 //! for work before doing it, and gives up as a whole when the budget runs out.
 
 use crate::structure::Formula;
-use std::collections::{HashMap, VecDeque};
+use std::collections::VecDeque;
+use crate::fixedhash::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Roles of a variable.
@@ -787,7 +788,7 @@ impl Reading {
         let mut walk = Walk { seen: Marks::new(n_idx), targets: Marks::new(n_idx), queue: VecDeque::new() };
         // (members, clause, chained, none allowed)
         let mut cands: Vec<(Vec<i32>, u32, bool, bool)> = Vec::new();
-        let mut tested: HashMap<Vec<i32>, bool> = HashMap::new();
+        let mut tested: HashMap<Vec<i32>, bool> = HashMap::default();
         // a look at each clause (the loop's early continues)
         ck.pay(m as u64)?;
         for c in 0..m {
@@ -1115,7 +1116,7 @@ impl Reading {
     /// 95% of them read only lower-numbered variables. With fewer, on the
     /// helpers: 80% read only lower- or only higher-numbered variables.
     fn topo_numbered(&self) -> bool {
-        let mut gate_defines: HashMap<&[u32], u64> = HashMap::new();
+        let mut gate_defines: HashMap<&[u32], u64> = HashMap::default();
         for g in &self.gates {
             *gate_defines.entry(&g.clauses[..]).or_default() += 1;
         }
@@ -1751,7 +1752,7 @@ mod tests {
         let mut cur: Option<Toy> = None;
         for line in TOYS.lines() {
             if let Some(name) = line.strip_prefix("toy ") {
-                cur = Some(Toy { name: name.to_string(), expect: HashMap::new(), plant: None, cnf: String::new() });
+                cur = Some(Toy { name: name.to_string(), expect: HashMap::default(), plant: None, cnf: String::new() });
             } else if let Some(rest) = line.strip_prefix("expect ") {
                 let t = cur.as_mut().expect("a toy");
                 for kv in rest.split_whitespace() {
@@ -1811,7 +1812,7 @@ mod tests {
             if let Some(plant) = &t.plant {
                 // the planted model's choices (and free values), computed
                 // through the reading, give a model of the toy
-                let truth: std::collections::HashSet<i32> = plant.iter().copied().collect();
+                let truth: crate::fixedhash::HashSet<i32> = plant.iter().copied().collect();
                 let holds = |x: i32| if x > 0 { truth.contains(&x) } else { !truth.contains(&-x) };
                 let mut choice = Vec::new();
                 for (g, mem) in r.groups.iter().enumerate() {

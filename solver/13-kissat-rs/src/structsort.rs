@@ -45,7 +45,7 @@
 
 use crate::structproof::Writer;
 use crate::structure::{Derived, Formula};
-use std::collections::{HashMap, HashSet};
+use crate::fixedhash::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 const MAX_SUPPORT: usize = 6; // a table gate's truth table fits in a u64
@@ -371,7 +371,7 @@ fn read_top(f: &Formula, groups: &Groups, work: &mut u64, stopped: &dyn Fn(u64) 
         }
     }
     let root = root?;
-    let mut memo: HashMap<i32, Option<Gate>> = HashMap::new();
+    let mut memo: HashMap<i32, Option<Gate>> = HashMap::default();
     let mut gate_at = |v: i32, work: &mut u64| -> Option<Gate> {
         if let Some(g) = memo.get(&v) {
             return g.clone();
@@ -389,7 +389,7 @@ fn read_top(f: &Formula, groups: &Groups, work: &mut u64, stopped: &dyn Fn(u64) 
     let mut out: Vec<Vec<(i32, bool)>> = Vec::new();
     // with every xor "equal" (an xor 0, an xnor 1): each child's value,
     // then the root's, which must contradict the unit
-    let mut values: HashMap<i32, bool> = HashMap::new();
+    let mut values: HashMap<i32, bool> = HashMap::default();
     for &c in &children {
         let mut cv = c;
         for _ in 0..64 {
@@ -403,7 +403,7 @@ fn read_top(f: &Formula, groups: &Groups, work: &mut u64, stopped: &dyn Fn(u64) 
             return None; // (before its inputs are read)
         }
         let mut xors: Vec<(i32, bool)> = Vec::new();
-        let mut leaf_value: HashMap<i32, bool> = HashMap::new();
+        let mut leaf_value: HashMap<i32, bool> = HashMap::default();
         for x in cg.vars() {
             let mut xv = x;
             for _ in 0..64 {
@@ -511,7 +511,7 @@ fn read_sorter(f: &Formula, groups: &Groups, top: &Top, work: &mut u64, stopped:
         return Err("budget".into());
     }
     *work += f.len() as u64 + 2 * nv as u64;
-    let mut constant: HashMap<i32, bool> = HashMap::new();
+    let mut constant: HashMap<i32, bool> = HashMap::default();
     let mut present = vec![false; nv];
     for i in 0..f.len() {
         if f.taut[i] {
@@ -545,12 +545,12 @@ fn read_sorter(f: &Formula, groups: &Groups, top: &Top, work: &mut u64, stopped:
         n,
         w,
         gates,
-        alias: HashMap::new(),
+        alias: HashMap::default(),
         constant,
         words: Vec::new(),
         lane: Vec::new(),
         made_by: Vec::new(),
-        word_of: HashMap::new(),
+        word_of: HashMap::default(),
         units: Vec::new(),
         sides: Vec::new(),
         pairs: Vec::new(),
@@ -576,7 +576,7 @@ fn read_sorter(f: &Formula, groups: &Groups, top: &Top, work: &mut u64, stopped:
         }
     }
     // multiplexers by select and data pair: then-variable -> gate
-    let mut slices: HashMap<(i32, i32, i32), HashMap<i32, i32>> = HashMap::new();
+    let mut slices: HashMap<(i32, i32, i32), HashMap<i32, i32>> = HashMap::default();
     let mut order: Vec<(i32, i32, i32)> = Vec::new();
     for v in 1..nv as i32 {
         let Some((sel, t, e)) = s.gates[v as usize].as_ref().and_then(|g| g.ite()) else { continue };
@@ -591,7 +591,7 @@ fn read_sorter(f: &Formula, groups: &Groups, top: &Top, work: &mut u64, stopped:
         }
         entry.insert(t, v);
     }
-    let mut pending: HashMap<(i32, usize, usize), HashMap<usize, (i32, i32)>> = HashMap::new();
+    let mut pending: HashMap<(i32, usize, usize), HashMap<usize, (i32, i32)>> = HashMap::default();
     let mut todo: Vec<(i32, i32, i32)> = order.into_iter().filter(|k| slices[k].len() == 2).collect();
     loop {
         let mut progressed = false;
@@ -677,7 +677,7 @@ fn read_sorter(f: &Formula, groups: &Groups, top: &Top, work: &mut u64, stopped:
     // the sides: the data cone of each compared word
     // (each walk charges a visit per word and polls: Codex review round 5)
     fn data_cone(s: &Sorter, wid: usize, work: &mut u64, stopped: &dyn Fn(u64) -> bool) -> Option<HashSet<usize>> {
-        let mut cone = HashSet::new();
+        let mut cone = HashSet::default();
         let mut stack = vec![wid];
         while let Some(x) = stack.pop() {
             *work += 1;
@@ -694,7 +694,7 @@ fn read_sorter(f: &Formula, groups: &Groups, top: &Top, work: &mut u64, stopped:
         Some(cone)
     }
     let mut side_units: Vec<HashSet<usize>> = Vec::new();
-    let mut side_of: HashMap<usize, usize> = HashMap::new();
+    let mut side_of: HashMap<usize, usize> = HashMap::default();
     for &(a, b, _) in &compared {
         for wid in [a, b] {
             let Some(cone) = data_cone(&s, wid, work, stopped) else { return Err("budget".into()) };
@@ -724,8 +724,8 @@ fn read_sorter(f: &Formula, groups: &Groups, top: &Top, work: &mut u64, stopped:
         outs[side_of[&b]].push(b);
     }
     for si in 0..2 {
-        let mut balance: HashMap<usize, i64> = HashMap::new();
-        let mut readers: HashMap<usize, u32> = HashMap::new();
+        let mut balance: HashMap<usize, i64> = HashMap::default();
+        let mut readers: HashMap<usize, u32> = HashMap::default();
         reserve(work, 4 * side_units[si].len() as u64 + 2 * n as u64, stopped)?;
         for &u in &side_units[si] {
             let un = &s.units[u];
@@ -739,7 +739,7 @@ fn read_sorter(f: &Formula, groups: &Groups, top: &Top, work: &mut u64, stopped:
         if readers.values().any(|&r| r > 1) {
             return Err(format!("side {}: a word feeds two units", si));
         }
-        let mut want: HashMap<usize, i64> = HashMap::new();
+        let mut want: HashMap<usize, i64> = HashMap::default();
         for &o in &outs[si] {
             *want.entry(o).or_default() += 1;
         }
@@ -849,7 +849,7 @@ fn read_sorter(f: &Formula, groups: &Groups, top: &Top, work: &mut u64, stopped:
 /// The clauses of every gate in the cone of a side's outputs, and the
 /// units of the constants it reads.
 fn side_clauses(f: &Formula, groups: &Groups, s: &Sorter, si: usize, work: &mut u64, stopped: &dyn Fn(u64) -> bool) -> Option<Vec<Vec<i32>>> {
-    let mut seen: HashSet<i32> = HashSet::new();
+    let mut seen: HashSet<i32> = HashSet::default();
     let mut stack: Vec<i32> = s.sides[si].1.iter().flat_map(|&wid| s.words[wid].iter().copied()).collect();
     let mut out: Vec<Vec<i32>> = Vec::new();
     while let Some(v) = stack.pop() {
@@ -904,7 +904,7 @@ fn solver_refute(clauses: &[Vec<i32>], assume: i32, conflicts: u32, ticks: u64, 
     if ticks == 0 || stop.load(Ordering::Relaxed) {
         return Verdict::Unknown;
     }
-    let mut dense: HashMap<i32, i32> = HashMap::new();
+    let mut dense: HashMap<i32, i32> = HashMap::default();
     let mut back: Vec<i32> = vec![0];
     let rename = |l: i32, dense: &mut HashMap<i32, i32>, back: &mut Vec<i32>| -> i32 {
         let v = *dense.entry(l.abs()).or_insert_with(|| {
@@ -1086,7 +1086,7 @@ fn write_count(
     }
     // the input clauses a sum may add by id: the multiplexers', with their
     // literals as written (a clause with a repeated literal is derived)
-    let mut clause_id: HashMap<Vec<i32>, u64> = HashMap::new();
+    let mut clause_id: HashMap<Vec<i32>, u64> = HashMap::default();
     for un in &s.units {
         for wid in [un.c, un.d] {
             for &v in &s.words[wid] {
@@ -1143,8 +1143,8 @@ fn write_count(
         }
     }
     // per unit and t: the count is kept
-    let mut ge: HashMap<(usize, usize), u64> = HashMap::new();
-    let mut le: HashMap<(usize, usize), u64> = HashMap::new();
+    let mut ge: HashMap<(usize, usize), u64> = HashMap::default();
+    let mut le: HashMap<(usize, usize), u64> = HashMap::default();
     for (units, _) in &s.sides {
         for &u in units {
             let un = &s.units[u];

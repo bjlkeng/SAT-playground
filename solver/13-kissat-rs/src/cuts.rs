@@ -242,7 +242,7 @@ pub struct State {
     pending: Option<(Vec<u32>, u32)>,
     refuted: bool,
     /// Hashes of the constraints kept, so that one is not kept twice.
-    known: std::collections::HashSet<u64>,
+    known: crate::fixedhash::HashSet<u64>,
     /// A test hook (SAT_CUTS_MODEL names a file with a model of the input,
     /// one literal a token): every learned constraint over input variables
     /// is checked against it, and a constraint the model breaks ends the
@@ -271,7 +271,7 @@ pub fn take(solver: &mut Solver, reading: &crate::cardread::Reading, grids: &[cr
         return;
     }
     let g = &mut solver.cuts;
-    let mut seen: std::collections::HashSet<u64> = std::collections::HashSet::new();
+    let mut seen: crate::fixedhash::HashSet<u64> = crate::fixedhash::HashSet::default();
     let mut push = |g: &mut State, lits: Vec<i32>, need: i32| {
         if need < 2 || (need as usize) > lits.len() {
             return;
@@ -723,7 +723,7 @@ fn stop(solver: &mut Solver, why: &str) {
     g.coef = Vec::new();
     g.vars = Vec::new();
     g.in_vars = Vec::new();
-    g.known = std::collections::HashSet::new();
+    g.known = crate::fixedhash::HashSet::default();
     g.held_at_stop = held;
     // (the reasons made into clauses above were work)
     charge(solver);

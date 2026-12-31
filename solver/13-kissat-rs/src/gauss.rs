@@ -317,7 +317,7 @@ pub fn build(solver: &mut Solver) -> bool {
     let mut lit_of_col: Vec<u32> = Vec::new();
     let mut gone: Vec<bool> = Vec::new();
     let mut col_mixed: Vec<bool> = Vec::new();
-    let mut col_index: std::collections::HashMap<i32, u32> = std::collections::HashMap::new();
+    let mut col_index: crate::fixedhash::HashMap<i32, u32> = crate::fixedhash::HashMap::default();
     let mut fixed = 0usize;
     for (vars, _) in &xors {
         for &ev in vars {

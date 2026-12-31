@@ -501,7 +501,7 @@ fn read_control(formula: &[i32], max_var: i32, budget: u64, work: &mut u64, stop
     }
     // supports, memoised: 0 unknown, 1 small (in `small`), 2 wide
     let mut state = vec![0u8; n];
-    let mut small: std::collections::HashMap<u32, Vec<u32>> = std::collections::HashMap::new();
+    let mut small: crate::fixedhash::HashMap<u32, Vec<u32>> = crate::fixedhash::HashMap::default();
     let mut sel_sup: Vec<(u32, Option<Vec<u32>>)> = Vec::new();
     for &s in &sels {
         let mut stack: Vec<(u32, bool)> = vec![(s, false)];
@@ -565,7 +565,7 @@ fn read_control(formula: &[i32], max_var: i32, budget: u64, work: &mut u64, stop
         sel_sup.push((s, if state[s as usize] == 1 { Some(small[&s].clone()) } else { None }));
     }
     // weights: an input steers the switches whose select support holds it
-    let mut weight: std::collections::HashMap<u32, u64> = std::collections::HashMap::new();
+    let mut weight: crate::fixedhash::HashMap<u32, u64> = crate::fixedhash::HashMap::default();
     for (s, sup) in &sel_sup {
         if let Some(sup) = sup {
             let c = sel_count[*s as usize] as u64;
@@ -580,7 +580,7 @@ fn read_control(formula: &[i32], max_var: i32, budget: u64, work: &mut u64, stop
     if ranked.is_empty() {
         return None;
     }
-    let rank: std::collections::HashMap<u32, usize> = ranked.iter().enumerate().map(|(i, &(_w, u))| (u, i)).collect();
+    let rank: crate::fixedhash::HashMap<u32, usize> = ranked.iter().enumerate().map(|(i, &(_w, u))| (u, i)).collect();
     // cover[k]: switches whose select support lies within the k heaviest
     let mut cover = vec![0u64; 17];
     for (s, sup) in &sel_sup {

@@ -1523,7 +1523,7 @@ mod tests {
 
     /// Every maximal clique of two or more, by brute force over subsets.
     fn brute(edges: &[(i32, i32)], nv: usize) -> Vec<Vec<i32>> {
-        let e: std::collections::HashSet<(i32, i32)> = edges.iter().flat_map(|&(a, b)| [(a, b), (b, a)]).collect();
+        let e: crate::fixedhash::HashSet<(i32, i32)> = edges.iter().flat_map(|&(a, b)| [(a, b), (b, a)]).collect();
         let vs: Vec<i32> = (1..=nv as i32).collect();
         let clique = |s: &[i32]| s.iter().enumerate().all(|(i, &a)| s[i + 1..].iter().all(|&b| e.contains(&(a, b))));
         let mut all: Vec<Vec<i32>> = Vec::new();

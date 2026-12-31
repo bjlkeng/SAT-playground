@@ -39,7 +39,7 @@
 //! clauses (Gaussian elimination with a proof) are not done here.
 
 use crate::structure::{Derived, Formula};
-use std::collections::HashMap;
+use crate::fixedhash::HashMap;
 
 const MAX_K: usize = 8;
 
@@ -95,7 +95,7 @@ fn strict(f: &Formula, gi: usize, vars: &[i32], clauses: &[u32], work: &mut u64,
     // the clause with negatives on an odd number of the variables
     // forbids the pattern with an odd number of trues: group by parity
     let mut by_parity: [Vec<u32>; 2] = [Vec::new(), Vec::new()];
-    let mut seen: [HashMap<u64, ()>; 2] = [HashMap::new(), HashMap::new()];
+    let mut seen: [HashMap<u64, ()>; 2] = [HashMap::default(), HashMap::default()];
     for (ni, &ci) in clauses.iter().enumerate() {
         if ni % 1024 == 1023 {
             // a group may hold any number of duplicate clauses
@@ -137,7 +137,7 @@ fn strict(f: &Formula, gi: usize, vars: &[i32], clauses: &[u32], work: &mut u64,
 /// within `budget - reserve`, so that it never spends what the caller
 /// still needs.
 fn extract(f: &Formula, work: &mut u64, budget: u64, ticks: &mut u64, stop: &std::sync::atomic::AtomicBool, sub: Option<(&mut Subsumed, u64)>) -> Vec<Xor> {
-    let mut groups: HashMap<Vec<i32>, Vec<u32>> = HashMap::new();
+    let mut groups: HashMap<Vec<i32>, Vec<u32>> = HashMap::default();
     // (option gausssubsumed: the unit clauses, for the second part; the
     // list grows with the formula and asks the memory guard, src/room.rs)
     let mut units: Vec<i32> = Vec::new();
@@ -864,7 +864,7 @@ fn flips(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, stop:
     // an equation chosen later holds no earlier pivot, and what is left of
     // a chosen equation says what its pivot is the sum of. An equation of
     // one variable closes it (the sum of nothing).
-    let mut uses: HashMap<i32, Vec<u32>> = HashMap::new();
+    let mut uses: HashMap<i32, Vec<u32>> = HashMap::default();
     for (ei, e) in equations.iter().enumerate() {
         spend!(2 * e.len() as u64 + 2); // its entries here, and its place in the queue below
         for &v in e {
@@ -934,7 +934,7 @@ fn flips(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, stop:
     drop(uses);
     // the pivots each variable is part of the sum of (a pivot's sum holds
     // free variables and later pivots only)
-    let mut part_of: HashMap<i32, Vec<u32>> = HashMap::new();
+    let mut part_of: HashMap<i32, Vec<u32>> = HashMap::default();
     for (oi, &(pivot, ei)) in order.iter().enumerate() {
         spend!(equations[ei as usize].len() as u64 + 1);
         for &v in &equations[ei as usize] {
@@ -943,7 +943,7 @@ fn flips(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, stop:
             }
         }
     }
-    let mut groups_of: HashMap<i32, Vec<u32>> = HashMap::new();
+    let mut groups_of: HashMap<i32, Vec<u32>> = HashMap::default();
     for (gi, g) in groups.iter().enumerate() {
         spend!(g.vars.len() as u64 + 1);
         for &v in &g.vars {

@@ -61,7 +61,7 @@
 
 use crate::structproof::Writer;
 use crate::structure::{Derived, Formula};
-use std::collections::HashMap;
+use crate::fixedhash::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 const MAX_SUPPORT: usize = 6; // a gate's truth table fits in a u64
@@ -624,7 +624,7 @@ fn samples(func: &Func, count: usize, rng: &mut Rng) -> Vec<(u128, u128)> {
 /// The inputs' words for the samples.
 fn input_words(func: &Func, samples: &[(u128, u128)]) -> HashMap<i32, Vec<u64>> {
     let words = samples.len().div_ceil(64);
-    let mut m: HashMap<i32, Vec<u64>> = HashMap::new();
+    let mut m: HashMap<i32, Vec<u64>> = HashMap::default();
     let mut put = |v: i32, s: usize, on: bool| {
         let e = m.entry(v).or_insert_with(|| vec![0u64; words]);
         if on {
@@ -829,8 +829,8 @@ fn candidates(net: &Net, func: &Func, rng: &mut Rng, work: &mut u64, stopped: &d
     if !sa.iter().zip(sb).all(|(x, y)| if net.invert { *x == !y } else { x == y }) {
         return Err("the sides differ on a sample".into());
     }
-    let mut index: [HashMap<Vec<u64>, (bool, u32, i32)>; 2] = [HashMap::new(), HashMap::new()];
-    let mut by_shared: std::collections::HashSet<Vec<u64>> = std::collections::HashSet::new();
+    let mut index: [HashMap<Vec<u64>, (bool, u32, i32)>; 2] = [HashMap::default(), HashMap::default()];
+    let mut by_shared: crate::fixedhash::HashSet<Vec<u64>> = crate::fixedhash::HashSet::default();
     for v in 1..net.nv as i32 {
         if net.gates[v as usize].is_none() {
             continue;
@@ -1383,7 +1383,7 @@ fn chain_one(f: &Formula, net: &Net, pairs: &[Pair], mut proof: Option<&mut Writ
         // solver's clock already: charged here, once
         *work = work.saturating_add(sub.statistics.work_clock());
     }
-    let mut lines = Lines { live: HashMap::new(), gone: Vec::new() };
+    let mut lines = Lines { live: HashMap::default(), gone: Vec::new() };
     let mut i = 0;
     while loaded && i < pairs.len() {
         let at = i;

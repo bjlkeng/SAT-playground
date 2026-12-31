@@ -73,7 +73,7 @@
 
 use crate::structsym::{canon, cells, idx, Work};
 use crate::structure::{Derived, Formula};
-use std::collections::HashMap;
+use crate::fixedhash::HashMap;
 use std::sync::atomic::AtomicBool;
 
 const MIN_POINTS: usize = 5; // the star recovery needs n >= 5
@@ -369,7 +369,7 @@ fn verify_flip(w: &mut Work, lits: &[i32]) -> bool {
     if !w.fits((w.f.len() + 2 * lits.len()) as u64) {
         return false;
     }
-    let mut map: HashMap<i32, i32> = HashMap::with_capacity(2 * lits.len());
+    let mut map: HashMap<i32, i32> = HashMap::with_capacity_and_hasher(2 * lits.len(), Default::default());
     for &l in lits {
         map.insert(l, -l);
         map.insert(-l, l);
@@ -516,7 +516,7 @@ pub(crate) fn add_chains_as(name: Option<&str>, order: &[i32], chs: &[Chain], po
             order.iter().enumerate().map(|(i, &v)| (v, format!("-{}", pow2[nord - 1 - i]))).collect(),
         )
     } else {
-        (HashMap::new(), HashMap::new())
+        (HashMap::default(), HashMap::default())
     };
     let first_fresh = derived.last_var;
     let mut next_var = derived.last_var;

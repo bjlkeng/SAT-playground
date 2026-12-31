@@ -61,7 +61,7 @@
 //! partial-product logic is left to search).
 
 use crate::structure::{Derived, Formula};
-use std::collections::{HashMap, HashSet};
+use crate::fixedhash::{HashMap, HashSet};
 
 mod booth;
 
@@ -289,7 +289,7 @@ fn recover_gates(f: &Formula, work: &mut u64, stop: &dyn Fn(u64) -> bool) -> Opt
             continue;
         }
         short.sort_by_key(|&ci| f.clause(ci as usize).len());
-        let mut tried: HashSet<Vec<i32>> = HashSet::new();
+        let mut tried: HashSet<Vec<i32>> = HashSet::default();
         let mut starts = 0;
         let mut found: Vec<Vec<u32>> = Vec::new(); // clause sets found for v, to dedupe
         for &start in &short {
@@ -376,7 +376,7 @@ fn recover_gates(f: &Formula, work: &mut u64, stop: &dyn Fn(u64) -> bool) -> Opt
     // the 2025 cells the judged files sit at 0.93 ordered or more (the
     // sorters' mux networks cost 5-7 %) or at 0.25 or less (shuffled),
     // nothing between
-    let mut sets_of: HashMap<&Vec<u32>, u32> = HashMap::new();
+    let mut sets_of: HashMap<&Vec<u32>, u32> = HashMap::default();
     for (_, _, _, key) in &cands {
         *sets_of.entry(key).or_default() += 1;
     }
@@ -504,7 +504,7 @@ fn fold_negations(tt: u64, n: usize, negmask: u32) -> u64 {
 
 /// Structural hashing: equal functions over equal inputs are one signal.
 fn structural_hash(net: &mut Netlist, work: &mut u64, stop: &dyn Fn(u64) -> bool) -> Option<usize> {
-    let mut key_to_rep: HashMap<(Vec<i32>, u64), (i32, bool)> = HashMap::new();
+    let mut key_to_rep: HashMap<(Vec<i32>, u64), (i32, bool)> = HashMap::default();
     let mut merged = 0usize;
     // an xor of a signal with an xor of that signal and y is y or its
     // complement (a Booth generator xors a row bit with its sign twice,
@@ -789,8 +789,8 @@ fn find_adders(net: &Netlist, readers: &[u32], work: &mut u64, stop: &dyn Fn(u64
         }
     }
     // truth tables over every 2- and 3-leaf cut
-    let mut by_cut: HashMap<Vec<i32>, Vec<(i32, u64)>> = HashMap::new();
-    let mut memo: HashMap<i32, u64> = HashMap::new();
+    let mut by_cut: HashMap<Vec<i32>, Vec<(i32, u64)>> = HashMap::default();
+    let mut memo: HashMap<i32, u64> = HashMap::default();
     for &v in &net.order {
         if net.rep[v as usize].0 != v {
             continue;
@@ -814,12 +814,12 @@ fn find_adders(net: &Netlist, readers: &[u32], work: &mut u64, stop: &dyn Fn(u64
     // the product; the fused cells below pair it so, and the proof's split
     // keeps the two inputs (a split over the product alone does not
     // propagate the gates when the product is zero). Bead skz.25.
-    let mut virtual_nodes: HashMap<Vec<i32>, Vec<(i32, u64)>> = HashMap::new();
-    let mut virtual_split: HashMap<(i32, Vec<i32>), (i32, i32, i32)> = HashMap::new(); // (node, cut) -> (the product, its two inputs)
+    let mut virtual_nodes: HashMap<Vec<i32>, Vec<(i32, u64)>> = HashMap::default();
+    let mut virtual_split: HashMap<(i32, Vec<i32>), (i32, i32, i32)> = HashMap::default(); // (node, cut) -> (the product, its two inputs)
     // (the product gate over an input pair, looked up once per pair, a
     // miss too, and the scan charged: thousands of gates may share a
     // pair and none be its and; review 2026-10-30)
-    let mut product_of: HashMap<(i32, i32), Option<i32>> = HashMap::new();
+    let mut product_of: HashMap<(i32, i32), Option<i32>> = HashMap::default();
     for &v in &net.order {
         if net.rep[v as usize].0 != v {
             continue;
@@ -893,7 +893,7 @@ fn find_adders(net: &Netlist, readers: &[u32], work: &mut u64, stop: &dyn Fn(u64
         }
     }
     let mut cells: Vec<Cell> = Vec::new();
-    let mut used: HashSet<i32> = HashSet::new();
+    let mut used: HashSet<i32> = HashSet::default();
     // full adders first
     let mut keys: Vec<&Vec<i32>> = by_cut.keys().collect();
     keys.sort();
@@ -1008,13 +1008,13 @@ fn find_adders(net: &Netlist, readers: &[u32], work: &mut u64, stop: &dyn Fn(u64
     // signals that are functions of a few inputs are fused (a row bit's
     // parts): the xor of two carries deep in a tree is some other adder's
     // sum, and taking it would leave that adder's gates to no cell
-    let mut small: HashMap<i32, bool> = HashMap::new();
+    let mut small: HashMap<i32, bool> = HashMap::default();
     let mut small_cone = |v: i32, work: &mut u64| -> bool {
         if let Some(&b) = small.get(&v) {
             return b;
         }
-        let mut sup: HashSet<i32> = HashSet::new();
-        let mut seen: HashSet<i32> = HashSet::new();
+        let mut sup: HashSet<i32> = HashSet::default();
+        let mut seen: HashSet<i32> = HashSet::default();
         let mut stack = vec![v];
         let mut fine = true;
         while let Some(u) = stack.pop() {
@@ -1049,7 +1049,7 @@ fn find_adders(net: &Netlist, readers: &[u32], work: &mut u64, stop: &dyn Fn(u64
     // scan charged, a miss too: many gates may share a cut and none be
     // its and, and a scan per candidate pair made the pairing cubic,
     // 0.48 s to 13 s on a 3,006-variable gate CNF; review 2026-10-30)
-    let mut and_cache: HashMap<(i32, i32), Vec<(i32, bool)>> = HashMap::new();
+    let mut and_cache: HashMap<(i32, i32), Vec<(i32, bool)>> = HashMap::default();
     let is_product = |x: i32| -> bool {
         match net.gates[x as usize].as_ref() {
             Some(g) => g.sup.len() == 2 && g.sup.iter().all(|&u| { let r = net.rep[u as usize].0; net.gates[r as usize].is_none() && !net.units[r as usize] }),
@@ -1325,7 +1325,7 @@ fn nearest(carries: &[(i32, u8)], s: i32, readers: &[u32], inside: &HashSet<i32>
 
 /// The gates strictly between a node and its cut.
 fn between(v: i32, cut: &[i32], net: &Netlist) -> HashSet<i32> {
-    let mut inside = HashSet::new();
+    let mut inside = HashSet::default();
     let mut stack: Vec<i32> = net.gates[v as usize].as_ref().map(|g| g.sup.iter().map(|&u| net.rep[u as usize].0).collect()).unwrap_or_default();
     while let Some(u) = stack.pop() {
         if cut.contains(&u) || !inside.insert(u) {
@@ -1340,7 +1340,7 @@ fn between(v: i32, cut: &[i32], net: &Netlist) -> HashSet<i32> {
 
 /// The cone of a representative node: every representative gate under it.
 fn cone(rt: i32, net: &Netlist, work: &mut u64) -> HashSet<i32> {
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     let mut stack = vec![rt];
     while let Some(u) = stack.pop() {
         if u as usize >= net.rep.len() {
@@ -1743,7 +1743,7 @@ fn leaf_function(l: i32, net: &Netlist, produced_all: &HashSet<i32>, memo: &mut 
         return Some((InputLeaf { sup: vec![l], tt: 0b10 }, Vec::new()));
     }
     let mut sup: Vec<i32> = Vec::new();
-    let mut seen: HashSet<i32> = HashSet::new();
+    let mut seen: HashSet<i32> = HashSet::default();
     let mut stack: Vec<i32> = vec![l];
     let mut gates: Vec<i32> = Vec::new();
     while let Some(u) = stack.pop() {
@@ -1799,7 +1799,7 @@ fn classify_input_leaves(
     let nv = net.rep.len();
     let mut input_logic = vec![false; nv];
     let produced_all: HashSet<i32> = {
-        let mut set = HashSet::new();
+        let mut set = HashSet::default();
         for s in 0..2 {
             for &ci in &side_cells[s] {
                 set.insert(cells[ci].sum);
@@ -1813,8 +1813,8 @@ fn classify_input_leaves(
         }
         set
     };
-    let mut input_leaves: HashMap<i32, InputLeaf> = HashMap::new();
-    let mut memo: HashMap<i32, u64> = HashMap::new();
+    let mut input_leaves: HashMap<i32, InputLeaf> = HashMap::default();
+    let mut memo: HashMap<i32, u64> = HashMap::default();
     for s in 0..2 {
         for &ci in &side_cells[s] {
             for &l in &cells[ci].leaves {
@@ -2056,8 +2056,8 @@ fn operands_from_cells(net: &Netlist, cells: &[Cell], cones: [&HashSet<i32>; 2],
     let rep_of = |v: i32| -> i32 { if (v as usize) < nv { net.rep[v as usize].0 } else { v } };
     let bare = |v: i32| (v as usize) < nv && net.gates[v as usize].is_none() && !net.units[v as usize];
     // the product gates, by variable
-    let mut pps: HashMap<i32, (i32, i32)> = HashMap::new();
-    let mut grid_inputs: HashSet<i32> = HashSet::new(); // every input some product names, gate or folded
+    let mut pps: HashMap<i32, (i32, i32)> = HashMap::default();
+    let mut grid_inputs: HashSet<i32> = HashSet::default(); // every input some product names, gate or folded
     for (i, &v) in net.order.iter().enumerate() {
         if i % 1024 == 0 && stopped(*work) {
             return None; // (charged above as one scan; polled as it goes)
@@ -2104,7 +2104,7 @@ fn operands_from_cells(net: &Netlist, cells: &[Cell], cones: [&HashSet<i32>; 2],
         let mut folded: Vec<(i32, i32, i32)> = Vec::new(); // (sum gate, input, input)
         // (the four-input gates of the cone by their support, once: the
         // carry of a folded cell is the majority over its sum's four)
-        let mut by_sup: HashMap<Vec<i32>, Vec<i32>> = HashMap::new();
+        let mut by_sup: HashMap<Vec<i32>, Vec<i32>> = HashMap::default();
         for (i, &v) in net.order.iter().enumerate() {
             if i % 1024 == 0 && stopped(*work) {
                 return None; // (one scan per side, charged at entry)
@@ -2141,7 +2141,7 @@ fn operands_from_cells(net: &Netlist, cells: &[Cell], cones: [&HashSet<i32>; 2],
             }
         }
         // the largest component by cells, the folded ones counted
-        let mut by_root: HashMap<i32, usize> = HashMap::new();
+        let mut by_root: HashMap<i32, usize> = HashMap::default();
         for &ci in &side {
             *by_root.entry(uf.find(rep_of(cells[ci].sum)).0).or_default() += 1;
         }
@@ -2158,7 +2158,7 @@ fn operands_from_cells(net: &Netlist, cells: &[Cell], cones: [&HashSet<i32>; 2],
             eprintln!("structarith: operands from the cells: components by cells {:?}; folded cells outside the largest: {:?}", sizes, outside.iter().take(6).collect::<Vec<_>>());
         }
         let mut pairs: Vec<(i32, i32, i64)> = Vec::new();
-        let mut seen: HashSet<i32> = HashSet::new();
+        let mut seen: HashSet<i32> = HashSet::default();
         // (the lone sums: a scan of the cone's gates, charged and polled)
         if stopped(*work + cone.len() as u64) {
             return None;
@@ -2330,7 +2330,7 @@ fn operands_from_cells(net: &Netlist, cells: &[Cell], cones: [&HashSet<i32>; 2],
 /// (`(a, b, exponent)`: `exponent = pos(a) + pos(b)`), by propagation;
 /// the two operands are the two colours. None when the pairs contradict.
 fn operand_positions(pairs: &[(i32, i32, i64)], work: &mut u64) -> Option<HashMap<i32, (i64, u8)>> {
-    let mut pos: HashMap<i32, (i64, u8)> = HashMap::new();
+    let mut pos: HashMap<i32, (i64, u8)> = HashMap::default();
     let mut changed = true;
     let mut rounds = 0;
     while changed && rounds < 64 {
@@ -2381,7 +2381,7 @@ fn side_product_pairs_with(cells: &[Cell], side: &[usize], pps: &HashMap<(i32, i
         by_var.extend(f.iter().map(|(&v, &ab)| (v, ab)));
     }
     let mut out: Vec<(i32, i32, i64)> = Vec::new();
-    let mut seen: HashMap<i32, i64> = HashMap::new();
+    let mut seen: HashMap<i32, i64> = HashMap::default();
     let mut anchor: Option<i32> = None; // a cell's sum of the side: the component to place into
     for &ci in side {
         let (_, e) = uf.find(cells[ci].sum);
@@ -2455,7 +2455,7 @@ impl ParityUf {
 /// a negated reading as `1 - x`. Returns false when no choice fits.
 fn resolve_polarities(cells: &mut [Cell], chosen: &[usize], doubled: &HashMap<i32, usize>) -> bool {
     let mut uf = ParityUf::new(cells.len());
-    let mut producer: HashMap<i32, (usize, u8)> = HashMap::new(); // var -> (cell, produced negated)
+    let mut producer: HashMap<i32, (usize, u8)> = HashMap::default(); // var -> (cell, produced negated)
     for &ci in chosen {
         let c = &cells[ci];
         for (v, p) in [(c.sum, c.sum_neg as u8), (c.carry_var(), (c.carry < 0) as u8)] {
@@ -2623,7 +2623,7 @@ fn fresh_clauses(fr: &Fresh) -> Vec<Vec<i32>> {
 /// Kitten's ticks are charged to `work`.
 fn kitten_equivalence(clauses: &[Vec<i32>], a: i32, b: i32, budget: u64, work: &mut u64, stop: &std::sync::atomic::AtomicBool) -> Option<Vec<Vec<i32>>> {
     use crate::kitten;
-    let mut index: HashMap<i32, u32> = HashMap::new();
+    let mut index: HashMap<i32, u32> = HashMap::default();
     let idx = |v: i32, index: &mut HashMap<i32, u32>| -> u32 {
         let n = index.len() as u32;
         *index.entry(v).or_insert(n)
@@ -2664,7 +2664,7 @@ fn kitten_equivalence(clauses: &[Vec<i32>], a: i32, b: i32, budget: u64, work: &
         eprintln!("structarith: kitten on {} = {}: work {} after the import, scratch ticks {}", a, b, *work, scratch.statistics.kitten_ticks);
     }
     let mut out: Vec<Vec<i32>> = Vec::new();
-    let mut written: HashSet<Vec<i32>> = HashSet::new();
+    let mut written: HashSet<Vec<i32>> = HashSet::default();
     // kitten polls the termination flag of the solver it is handed, the
     // scratch one here: so it runs in pieces of a million ticks, the live
     // flag read and the work published between them
@@ -2740,8 +2740,8 @@ fn simulate_clauses(clauses: &[Vec<i32>], is_input: &dyn Fn(i32) -> bool, seed: 
     if stopped(work.saturating_add(clauses.len() as u64)) {
         return None;
     }
-    let mut value: HashMap<i32, u64> = HashMap::new();
-    let mut known: HashMap<i32, u64> = HashMap::new();
+    let mut value: HashMap<i32, u64> = HashMap::default();
+    let mut known: HashMap<i32, u64> = HashMap::default();
     let mut vars: Vec<i32> = clauses.iter().flatten().map(|l| l.abs()).collect();
     vars.sort_unstable();
     vars.dedup();
@@ -2913,7 +2913,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         // give t a second reader that is not there; review, 2026-10-23)
         // (each inner xor once, and only one counted above: a
         // representative; review, 2026-10-23)
-        let mut discounted: HashSet<i32> = HashSet::new();
+        let mut discounted: HashSet<i32> = HashSet::default();
         for &(_, w, _) in &net.collapsed {
             if net.rep[w as usize] != (w, false) || !discounted.insert(w) {
                 continue;
@@ -2946,9 +2946,9 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
     // row's +1). Read the same identity the other way round: a + y = g +
     // 2c is a + ~g = ~y + 2c, the leaves a and g, the sum y; the proof
     // still splits over (a, y), where everything propagates (bead skz.4)
-    let mut transparent: HashSet<i32> = HashSet::new(); // the re-read cells' sums: functions of the inputs, walked through when a leaf's function is read
+    let mut transparent: HashSet<i32> = HashSet::default(); // the re-read cells' sums: functions of the inputs, walked through when a leaf's function is read
     // (the half adders by sum, once: a lookup per collapse, not a scan)
-    let mut ha_by_sum: HashMap<i32, usize> = HashMap::new();
+    let mut ha_by_sum: HashMap<i32, usize> = HashMap::default();
     if !net.collapsed.is_empty() {
         for (ci, c) in cells.iter().enumerate() {
             if !c.fa && !c.one && c.split.is_none() && c.leaves.len() == 2 {
@@ -3072,7 +3072,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
     let bare_input = |v: i32| (v as usize) < nv && net.gates[v as usize].is_none();
     let trace_var: i32 = std::env::var("SAT_STRUCT_DEBUG_VIRT").ok().and_then(|t| t.parse().ok()).unwrap_or(0);
     let top_vars: Vec<i32> = {
-        let mut s: HashSet<i32> = HashSet::new();
+        let mut s: HashSet<i32> = HashSet::default();
         for i in 0..f.len() {
             if stopped(*work) {
                 return;
@@ -3097,7 +3097,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
     // over the other side's bit; review, 2026-10-29)
     let (root_vars, clause_pairs): (Vec<i32>, Vec<(i32, i32)>) = {
         let mut s: HashSet<i32> = unit_vars.iter().copied().collect();
-        let mut binary: HashSet<(i32, i32)> = HashSet::new(); // (x, y) as literals, x < y
+        let mut binary: HashSet<(i32, i32)> = HashSet::default(); // (x, y) as literals, x < y
         for i in 0..f.len() {
             if stopped(*work) {
                 return;
@@ -3128,13 +3128,13 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         v.sort_unstable();
         (v, pairs)
     };
-    let mut cone_cache: HashMap<i32, HashSet<i32>> = HashMap::new();
+    let mut cone_cache: HashMap<i32, HashSet<i32>> = HashMap::default();
     // past the budget every cone comes back empty and `aborted` is set; each
     // phase that looks at cones checks it before using what it found
     let aborted = std::cell::Cell::new(false);
     let mut cone_of = |rt: i32, net: &Netlist, work: &mut u64| -> HashSet<i32> {
         if aborted.get() {
-            return HashSet::new();
+            return HashSet::default();
         }
         if let Some(c) = cone_cache.get(&rt) {
             *work += 1;
@@ -3143,7 +3143,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         let c = cone(rt, net, work);
         if stopped(*work) {
             aborted.set(true);
-            return HashSet::new();
+            return HashSet::default();
         }
         cone_cache.insert(rt, c.clone());
         c
@@ -3170,7 +3170,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
     let roots: &Vec<i32> = if attempt == 0 { &unit_vars } else { &root_vars };
     let from_clauses = attempt == 1;
     for _round in 0..3 {
-        let mut cell_out: HashMap<i32, usize> = HashMap::new();
+        let mut cell_out: HashMap<i32, usize> = HashMap::default();
         for (ci, c) in cells.iter().enumerate() {
             cell_out.insert(net.rep[c.sum as usize].0, ci);
             cell_out.insert(net.rep[c.carry_var() as usize].0, ci);
@@ -3187,7 +3187,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
                 }
             }
         }
-        let mut reached: HashSet<i32> = HashSet::new();
+        let mut reached: HashSet<i32> = HashSet::default();
         let mut stack: Vec<(i32, u32)> = roots.iter().map(|&u| (u, 0)).collect();
         while let Some((u0, depth)) = stack.pop() {
             *work += 1;
@@ -3340,7 +3340,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         }
         *work += 2 * cells.len() as u64; // the read set and the top table
         let read: HashSet<i32> = cells.iter().enumerate().filter(|(ci, _)| ok[*ci]).flat_map(|(_, c)| c.leaves.iter().copied()).collect();
-        let mut top: HashMap<i32, i64> = HashMap::new(); // network root -> highest cell exponent
+        let mut top: HashMap<i32, i64> = HashMap::default(); // network root -> highest cell exponent
         for (ci, c) in cells.iter().enumerate() {
             if ok[ci] {
                 let (r, o) = uf0.find(c.sum);
@@ -3571,7 +3571,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
     let mut virtual_net: [Option<i32>; 2] = [None, None];
     let mut booth_rows: [Vec<(i32, i64)>; 2] = [Vec::new(), Vec::new()]; // a side's row bits no cell reads, with their columns
     let mut booth_cols: Vec<(usize, i64)> = Vec::new(); // a cell by function, its column
-    let mut booth_side: HashMap<usize, usize> = HashMap::new(); // a cell by function, its side (a top cell's outputs may both be fresh)
+    let mut booth_side: HashMap<usize, usize> = HashMap::default(); // a cell by function, its side (a top cell's outputs may both be fresh)
     // (both sides first, then the structural cells of the sides taken are
     // dropped in one pass, then the new cells appended: their indices are
     // recorded once nothing moves them any more; review, 2026-10-24)
@@ -3664,7 +3664,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
             taken[s] = Some(bc);
         }
     }
-    let mut retained_for: HashMap<(i32, i32), u8> = HashMap::new(); // a shared structural cell kept for one side: its mask
+    let mut retained_for: HashMap<(i32, i32), u8> = HashMap::default(); // a shared structural cell kept for one side: its mask
     if taken.iter().any(|t| t.is_some()) {
         // (all of a taken side's structural cells: what the new ones leave
         // is the carry network's, a structural cell there would read
@@ -3764,14 +3764,14 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
     cell_order.sort_by_key(|&ci| (out_pos(ci), !cells[ci].fa, ci));
     let mut rejected: Vec<usize> = Vec::new();
     let produced_any: HashSet<i32> = cells.iter().flat_map(|c| [c.sum, c.carry_var()]).collect();
-    let mut by_leaves: [HashMap<Vec<i32>, (usize, u8)>; 2] = [HashMap::new(), HashMap::new()];
+    let mut by_leaves: [HashMap<Vec<i32>, (usize, u8)>; 2] = [HashMap::default(), HashMap::default()];
     // a produced signal read by two cells, plain by one a column above it
     // and complemented by the other at its own column (2x - x = x: a Booth
     // Wallace tree moves a carry up this way, bead skz.4): the cell above
     // reads it doubled. Keyed by the signal, the cell reading it doubled
-    let mut doubled: HashMap<i32, usize> = HashMap::new();
+    let mut doubled: HashMap<i32, usize> = HashMap::default();
     let cell_reads: HashMap<i32, usize> = {
-        let mut m: HashMap<i32, usize> = HashMap::new();
+        let mut m: HashMap<i32, usize> = HashMap::default();
         for c in &cells {
             for &l in &c.leaves {
                 *m.entry(l).or_default() += 1;
@@ -3918,9 +3918,9 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
     // The two sides come to one scale through the compared signals below
     // Within a side, a leaf read once ties the cells of that side (an AND
     // multiplier's lowest columns reach the rest only through products)
-    let mut leaf_weighted: HashSet<i32> = HashSet::new(); // (only produced signals have weights so far)
+    let mut leaf_weighted: HashSet<i32> = HashSet::default(); // (only produced signals have weights so far)
     for s in 0..2 {
-        let mut reads: HashMap<i32, u32> = HashMap::new();
+        let mut reads: HashMap<i32, u32> = HashMap::default();
         for &ci in &side_cells[s] {
             for &l in &cells[ci].leaves {
                 *reads.entry(l).or_default() += 1;
@@ -3961,7 +3961,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
     // --- the final adder (bead SAT-playground-skz.12): what the cones hold
     // beyond adder cells, made linear ---
     // every variable a committed cell touches has a weight
-    let mut weighted: HashSet<i32> = HashSet::new();
+    let mut weighted: HashSet<i32> = HashSet::default();
     for &ci in side_cells[0].iter().chain(side_cells[1].iter()) {
         let c = &cells[ci];
         weighted.extend(c.leaves.iter().copied());
@@ -3980,10 +3980,10 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         m.extend(b.iter().enumerate().map(|(k, &v)| (v, (k as i64, 1u8))));
         m
     });
-    let mut pps: HashMap<(i32, i32), i32> = HashMap::new(); // (input, input) -> partial product node
+    let mut pps: HashMap<(i32, i32), i32> = HashMap::default(); // (input, input) -> partial product node
     let grid_data: Option<(Vec<((i32, i32), i32)>, HashMap<i32, Vec<i32>>)>;
     {
-        let mut by_var: HashMap<i32, Vec<i32>> = HashMap::new();
+        let mut by_var: HashMap<i32, Vec<i32>> = HashMap::default();
         for &v in &net.order {
             if net.rep[v as usize].0 != v || !(cone_a.contains(&v) || cone_b.contains(&v)) {
                 continue;
@@ -4035,7 +4035,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         // (the sign of a variable's net coefficient is its reading, a
         // product read negated at one weight and plain at a larger one
         // reads plain)
-        let mut forms: [HashMap<i32, i128>; 2] = [HashMap::new(), HashMap::new()];
+        let mut forms: [HashMap<i32, i128>; 2] = [HashMap::default(), HashMap::default()];
         let min_e: i64 = side_cells.iter().flatten().map(|&ci| uf.find(cells[ci].sum).1).min().unwrap_or(0);
         for s in 0..2 {
             let produced: HashSet<i32> = side_cells[s].iter().flat_map(|&ci| [cells[ci].sum, cells[ci].carry_var()]).collect();
@@ -4262,7 +4262,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
             }
         }
         let in_cones: Vec<i32> = net.order.iter().copied().filter(|&v| net.rep[v as usize].0 == v && (cone_a.contains(&v) || cone_b.contains(&v))).collect();
-        let mut memo: HashMap<i32, u64> = HashMap::new();
+        let mut memo: HashMap<i32, u64> = HashMap::default();
         // a gate strictly inside another gate's possible carry cell
         // (between it and a cut with a carry function, read by that path
         // alone) is no cell of its own: a mapped majority holds an and and
@@ -4314,7 +4314,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         }
         // the literal a cell writes a signal as (a lone sum reads it so,
         // and keeps that under any later flip of both)
-        let mut written: HashMap<i32, i32> = HashMap::new();
+        let mut written: HashMap<i32, i32> = HashMap::default();
         for &ci in side_cells[0].iter().chain(side_cells[1].iter()) {
             let c = &cells[ci];
             written.insert(c.sum, c.sum_lit());
@@ -4333,12 +4333,12 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         // functions of the two products the column holds: a sum and a
         // carry over one pair make a cell, a lone one gets a fresh partner
         // below. The proof of such a cell splits over the four inputs.
-        let mut func_cuts: HashMap<i32, (Vec<i32>, u64, Vec<i32>)> = HashMap::new(); // gate -> (the pair, tt over it, the inputs)
+        let mut func_cuts: HashMap<i32, (Vec<i32>, u64, Vec<i32>)> = HashMap::default(); // gate -> (the pair, tt over it, the inputs)
         // the product pairings (what the product cells below are made
         // of): known before the rounds, so a lone-gate round before the
         // sides are at one scale leaves those gates alone
-            let mut by_pair: HashMap<Vec<i32>, Vec<(i32, u64)>> = HashMap::new();
-            let mut pairings: HashMap<i32, Vec<(Vec<i32>, u64, Vec<i32>)>> = HashMap::new(); // every pairing a gate reads through
+            let mut by_pair: HashMap<Vec<i32>, Vec<(i32, u64)>> = HashMap::default();
+            let mut pairings: HashMap<i32, Vec<(Vec<i32>, u64, Vec<i32>)>> = HashMap::default(); // every pairing a gate reads through
             let trace: i32 = std::env::var("SAT_STRUCT_DEBUG_VIRT").ok().and_then(|t| t.parse().ok()).unwrap_or(0);
             for &v in &in_cones {
                 if v == trace {
@@ -4352,7 +4352,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
                 }
                 // the primary inputs under v: four of them, through few gates
                 let mut sup: Vec<i32> = Vec::new();
-                let mut seen: HashSet<i32> = HashSet::new();
+                let mut seen: HashSet<i32> = HashSet::default();
                 let mut stack: Vec<i32> = vec![v];
                 let mut fine = true;
                 let mut depth = 0;
@@ -4448,7 +4448,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
             // the half adders by carry, in cell order (the or of two
             // exclusive carries below looks them up; a cell made in this
             // round joins as it is made)
-            let mut half_of: HashMap<i32, Vec<usize>> = HashMap::new();
+            let mut half_of: HashMap<i32, Vec<usize>> = HashMap::default();
             for (ci, c) in cells.iter().enumerate() {
                 if !c.fa && !c.one && c.leaves.len() == 2 {
                     half_of.entry(c.carry_var()).or_default().push(ci);
@@ -4698,7 +4698,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
                     let mut weak: Option<(i32, i64, i32)> = None;
                     let mut agree = true;
                     let mut unweighted = 0;
-                    let mut per_root: HashMap<i32, i64> = HashMap::new();
+                    let mut per_root: HashMap<i32, i64> = HashMap::default();
                     for &l in cut {
                         if weighted.contains(&l) {
                             let (r, e) = uf.find(l);
@@ -4946,7 +4946,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         if std::env::var_os("SAT_STRUCT_DEBUG_GATES").is_some() {
             // the gates of each cone that no cell of the side covers
             for (s, cone_s) in [(0usize, &cone_a), (1usize, &cone_b)] {
-                let mut covered: HashSet<i32> = HashSet::new();
+                let mut covered: HashSet<i32> = HashSet::default();
                 for &ci in &side_cells[s] {
                     let c = &cells[ci];
                     let stop_at: HashSet<i32> = c.leaves.iter().copied().collect();
@@ -5007,7 +5007,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
             }
             return;
         }
-        let mut read_at: [HashMap<i32, i32>; 2] = [HashMap::new(), HashMap::new()]; // leaf -> a cell's sum reading it
+        let mut read_at: [HashMap<i32, i32>; 2] = [HashMap::default(), HashMap::default()]; // leaf -> a cell's sum reading it
         for s in 0..2 {
             for &ci in &side_cells[s] {
                 for &l in &cells[ci].leaves {
@@ -5040,7 +5040,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
     }
     {
         let produced_all: HashSet<i32> = (0..2).flat_map(|t| side_cells[t].iter().map(|&ci| (cells[ci].sum, cells[ci].carry_var()))).flat_map(|(a, b)| [a, b]).collect();
-        let mut memo: HashMap<i32, u64> = HashMap::new();
+        let mut memo: HashMap<i32, u64> = HashMap::default();
         for fr in &fresh {
             // (a mapped Booth side's last row reads its products as fresh
             // ands when no gate computes them, bead skz.13)
@@ -5187,7 +5187,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         // (debug: every primary leaf's recorded function against the
         // simulation, fresh leaves through their definitions)
         if let Some(sim) = simulate(&net, work, &stopped) {
-            let mut words: HashMap<i32, u64> = HashMap::new();
+            let mut words: HashMap<i32, u64> = HashMap::default();
             let word_net = |v: i32| -> u64 {
                 let (r, ng) = net.rep[v as usize];
                 if ng { !sim[r as usize] } else { sim[r as usize] }
@@ -5341,10 +5341,10 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
     };
     // per side: leaf -> its selector set; the choice is the candidate most
     // leaves of the side share (a row's bits all name the digit's bits)
-    let mut selector_of: [HashMap<i32, Vec<i32>>; 2] = [HashMap::new(), HashMap::new()];
+    let mut selector_of: [HashMap<i32, Vec<i32>>; 2] = [HashMap::default(), HashMap::default()];
     for s in 0..2 {
-        let mut cands: HashMap<i32, Vec<Vec<i32>>> = HashMap::new();
-        let mut votes: HashMap<Vec<i32>, usize> = HashMap::new();
+        let mut cands: HashMap<i32, Vec<Vec<i32>>> = HashMap::default();
+        let mut votes: HashMap<Vec<i32>, usize> = HashMap::default();
         let mut leaves: Vec<i32> = side_cells[s].iter().flat_map(|&ci| cells[ci].leaves.iter().copied()).filter(|l| input_leaves.contains_key(l)).collect();
         leaves.sort_unstable();
         leaves.dedup();
@@ -5367,7 +5367,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
     }
     if dbg {
         for s in 0..2 {
-            let mut by_set: HashMap<&Vec<i32>, usize> = HashMap::new();
+            let mut by_set: HashMap<&Vec<i32>, usize> = HashMap::default();
             for set in selector_of[s].values() {
                 *by_set.entry(set).or_default() += 1;
             }
@@ -5387,7 +5387,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         let produced: HashSet<i32> = side_cells[s].iter().flat_map(|&ci| [cells[ci].sum, cells[ci].carry_var()]).collect();
         let other_reads: HashSet<i32> = side_cells[1 - s].iter().flat_map(|&ci| cells[ci].leaves.iter().copied()).collect();
         let mut found: Vec<i32> = Vec::new();
-        let mut reads: HashMap<i32, usize> = HashMap::new();
+        let mut reads: HashMap<i32, usize> = HashMap::default();
         for &ci in &side_cells[s] {
             for &l in &cells[ci].leaves {
                 if produced.contains(&l) || other_reads.contains(&l) || input_leaves.contains_key(&l) {
@@ -5433,7 +5433,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
                         continue;
                     }
                     let mut hit = 0;
-                    let mut seen: HashSet<i32> = HashSet::new();
+                    let mut seen: HashSet<i32> = HashSet::default();
                     let mut stack = vec![c.carry_var()];
                     while let Some(u) = stack.pop() {
                         *work += 1;
@@ -5523,11 +5523,11 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         out_reps: Vec<i32>,
     }
     let mut lemmas: [Option<Lemma>; 2] = [None, None];
-    let mut trues: HashSet<i32> = HashSet::new(); // fresh variables fixed to one
+    let mut trues: HashSet<i32> = HashSet::default(); // fresh variables fixed to one
     // every cell of a side in one weight component (the chain's exponents
     // are offsets from that component's root)
     for s in 0..2 {
-        let mut comps: HashMap<i32, usize> = HashMap::new();
+        let mut comps: HashMap<i32, usize> = HashMap::default();
         for &ci in &side_cells[s] {
             let (r, _) = uf.find(cells[ci].sum);
             *comps.entry(r).or_default() += 1;
@@ -5594,11 +5594,11 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         // everything the carry feeds (the cell reading it, the cells
         // reading those) aside: the chain adds up what the network adds up
         let consumed: HashSet<i32> = side_cells[s].iter().flat_map(|&ci| cells[ci].leaves.iter().copied()).collect();
-        let mut above: HashSet<i32> = HashSet::new(); // outputs of the cells over the carry
+        let mut above: HashSet<i32> = HashSet::default(); // outputs of the cells over the carry
         {
             // (the side's cells by leaf, so a long chain costs its length,
             // not its square; the budget checked on the way)
-            let mut cells_by_leaf: HashMap<i32, Vec<usize>> = HashMap::new();
+            let mut cells_by_leaf: HashMap<i32, Vec<usize>> = HashMap::default();
             for &ci in &side_cells[s] {
                 for &l in &cells[ci].leaves {
                     cells_by_leaf.entry(l).or_default().push(ci);
@@ -5647,11 +5647,11 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         // selector set and function that some cell reads, shifted along
         // the operand by the grid's positions (bead SAT-playground-skz.4)
         {
-            let mut memo: HashMap<i32, u64> = HashMap::new();
+            let mut memo: HashMap<i32, u64> = HashMap::default();
             let reads_here: HashSet<i32> = consumed.clone();
             let produced_all: HashSet<i32> = (0..2).flat_map(|t| side_cells[t].iter().map(|&ci| (cells[ci].sum, cells[ci].carry_var()))).flat_map(|(a, b)| [a, b]).filter(|v| !transparent.contains(v)).collect();
             let mut found: Vec<(i32, InputLeaf)> = Vec::new();
-            let mut seen: HashSet<i32> = HashSet::new();
+            let mut seen: HashSet<i32> = HashSet::default();
             // (a virtual carry has no gate: the network is under the
             // compared signal, bead skz.13)
             let mut stack: Vec<i32> = if (n as usize) < nv { vec![n] } else { net.gates[o as usize].as_ref().map(|g| g.sup.clone()).unwrap_or_default() };
@@ -5695,14 +5695,14 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
                         }
                         let v = lit.abs();
                         let il = if (v as usize) < nv {
-                            leaf_function(v, &net, &HashSet::new(), &mut memo, work, trace_var).map(|(il, _)| il)
+                            leaf_function(v, &net, &HashSet::default(), &mut memo, work, trace_var).map(|(il, _)| il)
                         } else {
                             // (a fused row bit: the xor of its select gate and the sign)
                             match fresh.iter().find(|fr| fr.var == v).map(|fr| fr.def.clone()) {
                                 // (a copy: its signal's function, bead skz.14)
-                                Some(FreshDef::Xor(sig)) if sig.len() == 1 => leaf_function(sig[0].abs(), &net, &HashSet::new(), &mut memo, work, trace_var).map(|(il, _)| if sig[0] < 0 { negated_leaf(&il) } else { il }),
+                                Some(FreshDef::Xor(sig)) if sig.len() == 1 => leaf_function(sig[0].abs(), &net, &HashSet::default(), &mut memo, work, trace_var).map(|(il, _)| if sig[0] < 0 { negated_leaf(&il) } else { il }),
                                 Some(FreshDef::Xor(sig)) if sig.len() == 2 => {
-                                    let parts: Vec<Option<InputLeaf>> = sig.iter().map(|&l| leaf_function(l.abs(), &net, &HashSet::new(), &mut memo, work, trace_var).map(|(il, _)| il)).collect();
+                                    let parts: Vec<Option<InputLeaf>> = sig.iter().map(|&l| leaf_function(l.abs(), &net, &HashSet::default(), &mut memo, work, trace_var).map(|(il, _)| il)).collect();
                                     match (&parts[0], &parts[1]) {
                                         (Some(a), Some(b)) => {
                                             let mut sup: Vec<i32> = a.sup.iter().chain(b.sup.iter()).copied().collect();
@@ -5783,7 +5783,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
             }
             // the row templates: per selector set, the cell-read leaves
             // with their weights
-            let mut templates: HashMap<Vec<i32>, Vec<(i32, i64)>> = HashMap::new(); // selector set -> (leaf, exponent)
+            let mut templates: HashMap<Vec<i32>, Vec<(i32, i64)>> = HashMap::default(); // selector set -> (leaf, exponent)
             for &ci in &side_cells[s] {
                 let c = &cells[ci];
                 let (_, e) = uf.find(c.sum);
@@ -5994,7 +5994,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
                 }
                 let modulus_k = 1i128 << (k - min_exp0 + 1); // what is above the carry's column does not reach it
                 let mut diff: Vec<(Vec<i32>, i128)> = Vec::new();
-                let mut seen_m: HashSet<&Vec<i32>> = HashSet::new();
+                let mut seen_m: HashSet<&Vec<i32>> = HashSet::default();
                 let mut too_wide = false;
                 // (the grid's polynomial when there is one, else the other
                 // side's; the constant is left out either way, the chain's
@@ -6255,7 +6255,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
                 return; // (the tables below are not affordable)
             }
             let cone_s = if s == 0 { &cone_a } else { &cone_b };
-            let mut net_sigs: HashSet<u64> = HashSet::new();
+            let mut net_sigs: HashSet<u64> = HashSet::default();
             let mut gates_in: Vec<i32> = cone_s.iter().copied().collect();
             gates_in.sort_unstable();
             for v in gates_in {
@@ -6267,7 +6267,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
             }
             // the words of the fresh variables, from their definitions
             let defs: HashMap<i32, &FreshDef> = fresh.iter().map(|fr| (fr.var, &fr.def)).collect();
-            let mut words: HashMap<i32, u64> = HashMap::new();
+            let mut words: HashMap<i32, u64> = HashMap::default();
             for &t in &trues {
                 words.insert(t, u64::MAX);
             }
@@ -6345,13 +6345,13 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
             // kept. Seen on a fuzz miter reading one product twice once
             // the rows ran without a Booth side, bead skz.15)
             {
-                let mut count: HashMap<i32, usize> = HashMap::new();
+                let mut count: HashMap<i32, usize> = HashMap::default();
                 for &l in &items {
                     *count.entry(l).or_default() += 1;
                 }
                 if count.values().any(|&c| c > 1) {
                     let mut kept: Vec<i32> = Vec::new();
-                    let mut seen: HashSet<i32> = HashSet::new();
+                    let mut seen: HashSet<i32> = HashSet::default();
                     for &l in &items {
                         if !seen.insert(l) {
                             continue;
@@ -6496,7 +6496,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
                     let (r, ng) = net.rep[v as usize];
                     if ng { !sim[r as usize] } else { sim[r as usize] }
                 };
-                let mut words: HashMap<i32, u64> = HashMap::new();
+                let mut words: HashMap<i32, u64> = HashMap::default();
                 for &t in &trues {
                     words.insert(t, u64::MAX);
                 }
@@ -6574,7 +6574,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         let fresh_of: HashMap<i32, usize> = fresh.iter().enumerate().map(|(i, f)| (f.var, i)).collect();
         let cone_s = if s == 0 { &cone_a } else { &cone_b };
         let mut gate_clauses: Vec<Vec<i32>> = Vec::new();
-        let mut memo: HashMap<i32, u64> = HashMap::new();
+        let mut memo: HashMap<i32, u64> = HashMap::default();
         // in circuit order, the inputs' gates first: kitten decides the
         // variables it met last first, and the lemma is a fact about the
         // top of the tree (deciding primary inputs first just simulates
@@ -6608,12 +6608,12 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         // and the column's signals; a mapped xor is a few gates), each over
         // its inputs, so the simulation and the lemma below see them. An
         // output whose gates run deeper than a few is left out
-        let mut word_out_vars: HashSet<i32> = HashSet::new();
+        let mut word_out_vars: HashSet<i32> = HashSet::default();
         let mut word_outs_here: Vec<(usize, i32)> = Vec::new();
-        let mut out_reps: HashSet<i32> = HashSet::new(); // (every representative the outputs' gates read, for the proof's merge equalities)
+        let mut out_reps: HashSet<i32> = HashSet::default(); // (every representative the outputs' gates read, for the proof's merge equalities)
         for &(pi, o) in &word_outputs[s] {
             let mut stack: Vec<i32> = vec![o];
-            let mut seen: HashSet<i32> = HashSet::new();
+            let mut seen: HashSet<i32> = HashSet::default();
             let mut added: Vec<Vec<i32>> = Vec::new();
             let mut reps_here: Vec<i32> = Vec::new();
             let mut fine = true;
@@ -6810,7 +6810,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         let mut steps: Vec<(i32, i32, Vec<Vec<i32>>)> = Vec::new();
         {
             let chain_vars: HashSet<i32> = cells[cells.len() - chain_cells..].iter().flat_map(|c| [c.sum, c.carry_var()]).collect();
-            let mut by_sig: HashMap<u64, Vec<i32>> = HashMap::new();
+            let mut by_sig: HashMap<u64, Vec<i32>> = HashMap::default();
             *work += sig.len() as u64;
             for (&v, &(val, kn)) in &sig {
                 if kn == u64::MAX && !chain_vars.contains(&v) && v != n_lit.abs() && v != sk_lit.abs() && !trues.contains(&v) && !word_out_vars.contains(&v) {
@@ -7123,7 +7123,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
     };
     let mut forms: [Form; 2] = [Form::default(), Form::default()];
     let mut expected: [Form; 2] = [Form::default(), Form::default()];
-    let mut bits: [HashMap<u32, Vec<i32>>; 2] = [HashMap::new(), HashMap::new()]; // weight -> output literals
+    let mut bits: [HashMap<u32, Vec<i32>>; 2] = [HashMap::default(), HashMap::default()]; // weight -> output literals
     let mut leaf_form: [Form; 2] = [Form::default(), Form::default()]; // each side's leaves and constants
     // each side's leaves as a polynomial over the formula's inputs: a
     // product is a monomial of two inputs, a Booth row bit a polynomial of
@@ -7334,7 +7334,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
     // correction row's products at twice their weight, which the top
     // digit's negative term makes up for). Without a proof file nothing
     // else catches a mismatch
-    let mut mono_lit: HashMap<Vec<i32>, i32> = HashMap::new(); // monomial (sorted inputs, 2 or more) -> literal
+    let mut mono_lit: HashMap<Vec<i32>, i32> = HashMap::default(); // monomial (sorted inputs, 2 or more) -> literal
     {
         // (in a fixed order: two gates for one product must not be picked
         // by hash order, or the proof would differ from run to run)
@@ -7496,7 +7496,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
                 );
                 for s in 0..2 {
                     let degs: Vec<(usize, usize)> = {
-                        let mut d: HashMap<usize, usize> = HashMap::new();
+                        let mut d: HashMap<usize, usize> = HashMap::default();
                         for m in poly[s].terms.keys() {
                             *d.entry(m.len()).or_default() += 1;
                         }
@@ -7629,7 +7629,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
     // every variable modulo 2^(K+1) (the polynomial check above agrees on
     // functions; this is the check on the literals the proof cancels)
     {
-        let mut lit_forms: [HashMap<i32, i128>; 2] = [HashMap::new(), HashMap::new()];
+        let mut lit_forms: [HashMap<i32, i128>; 2] = [HashMap::default(), HashMap::default()];
         let by_var: HashMap<i32, &LeafIdentity> = identities.iter().map(|li| (li.var, li)).collect();
         for s in 0..2 {
             for (&v, &kappa) in &leaf_form[s].coeff {
@@ -7767,7 +7767,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         //     (redundant under the witness that sets them, while nothing
         //     else mentions them), then each of the others defined by its
         //     clauses the same way
-        let mut true_ids: HashMap<i32, u64> = HashMap::new();
+        let mut true_ids: HashMap<i32, u64> = HashMap::default();
         let mut ordered: Vec<i32> = trues.iter().copied().collect();
         ordered.sort_unstable();
         for t in ordered {
@@ -7841,8 +7841,8 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         // 1a. the leaf identities, each direction by contradiction with a
         //     full case split over the leaf's inputs (every monomial's
         //     literal and the leaf itself propagate from a full assignment)
-        let mut id_ge: HashMap<i32, u64> = HashMap::new(); // expansion - leaf >= -constant
-        let mut id_le: HashMap<i32, u64> = HashMap::new(); // leaf - expansion >= constant
+        let mut id_ge: HashMap<i32, u64> = HashMap::default(); // expansion - leaf >= -constant
+        let mut id_le: HashMap<i32, u64> = HashMap::default(); // leaf - expansion >= constant
         for li in &identities {
             // in literal form: a negative coefficient c on l is |c| on ~l
             // with |c| more on the right-hand side
@@ -7942,7 +7942,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, hard: u64, work: &mu
         let mut false_terms: [String; 2] = [String::new(), String::new()]; // (axioms) for the le sum
         let mut false_units: [Vec<(u64, i128)>; 2] = [Vec::new(), Vec::new()]; // (units) for the ge sum
         for s in 0..2 {
-            let mut by_true: HashMap<i32, (i128, i128)> = HashMap::new();
+            let mut by_true: HashMap<i32, (i128, i128)> = HashMap::default();
             for &ci in &side_cells[s] {
                 let c = &cells[ci];
                 let wt = weight_of(ci, &cells, &mut uf);

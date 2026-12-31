@@ -125,7 +125,7 @@ pub struct State {
     current_kind: u8,
     /// Hashes of the clauses the search already has, so that a root lemma is
     /// not added twice. A collision only loses a lemma.
-    known: std::collections::HashSet<u64>,
+    known: crate::fixedhash::HashSet<u64>,
     /// What the report prints.
     pub s: Stats,
 }
@@ -613,13 +613,13 @@ pub fn build(solver: &mut Solver, f: &crate::structure::Formula, budget: u64, st
             i = j;
         }
         degree.sort_unstable();
-        let mut degree_of: std::collections::HashMap<i32, i32> = std::collections::HashMap::with_capacity(degree.len());
+        let mut degree_of: crate::fixedhash::HashMap<i32, i32> = crate::fixedhash::HashMap::with_capacity_and_hasher(degree.len(), Default::default());
         for &(d, l) in &degree {
             degree_of.insert(l, d);
         }
         work += degree.len() as u64;
         let pair_id = |a: i32, b: i32| -> Option<u32> { pairs.binary_search_by_key(&(a, b), |p| (p.0, p.1)).ok().map(|k| pairs[k].2) };
-        let mut used: std::collections::HashSet<i32> = std::collections::HashSet::new();
+        let mut used: crate::fixedhash::HashSet<i32> = crate::fixedhash::HashSet::default();
         for &(_, v) in &degree {
             if stopped(work) {
                 break;
@@ -1340,7 +1340,7 @@ fn build_multi(
     let mut members: Vec<(u32, u32)> = (0..n as u32).map(|c| (root(&mut parent, c), c)).collect();
     members.sort_unstable();
     let mut groups: Vec<(u32, Vec<u32>, Vec<u32>)> = Vec::new();
-    let mut slot_of: std::collections::HashMap<u32, u32> = std::collections::HashMap::new();
+    let mut slot_of: crate::fixedhash::HashMap<u32, u32> = crate::fixedhash::HashMap::default();
     let mut k = 0;
     while k < members.len() {
         let mut e = k;

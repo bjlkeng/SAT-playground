@@ -78,7 +78,7 @@
 
 use crate::structproof::Writer;
 use crate::structure::Formula;
-use std::collections::{HashMap, HashSet};
+use crate::fixedhash::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// The longest clause in the lookup table (the census's limit for subsets).
@@ -1690,9 +1690,9 @@ impl<'a> Reader<'a> {
             rd,
             mark: vec![0; nv],
             mark_id: 0,
-            singles: HashMap::new(),
-            seen_found: HashSet::new(),
-            tslot_of: HashMap::new(),
+            singles: HashMap::default(),
+            seen_found: HashSet::default(),
+            tslot_of: HashMap::default(),
             buf: Vec::new(),
             first_head: Vec::new(),
             first_next: Vec::new(),
@@ -1709,7 +1709,7 @@ impl<'a> Reader<'a> {
             d_root: Vec::new(),
             d_starved: false,
             d_said: Vec::new(),
-            d_rec_of: HashMap::new(),
+            d_rec_of: HashMap::default(),
             dn: Vec::new(),
             d_came: Vec::new(),
             d_big_head: Vec::new(),
@@ -2748,7 +2748,7 @@ impl<'a> Reader<'a> {
         for sl in self.rd.slots.iter_mut() {
             sl.node = map[sl.node as usize];
         }
-        self.singles = HashMap::new();
+        self.singles = HashMap::default();
         self.first_head = Vec::new();
         self.first_next = Vec::new();
         self.later_head = Vec::new();
@@ -3665,7 +3665,7 @@ impl Reader<'_> {
     fn net_comp(&mut self, members: &[u32], roots: &[i32]) -> Option<()> {
         let count = members.len();
         self.ck.pay(1 + 16 * count as u64)?;
-        let mut idx: HashMap<i32, u32> = HashMap::with_capacity(3 * count);
+        let mut idx: HashMap<i32, u32> = HashMap::with_capacity_and_hasher(3 * count, Default::default());
         let mut lit: Vec<i32> = Vec::new();
         let wire = |l: i32, idx: &mut HashMap<i32, u32>, lit: &mut Vec<i32>| -> u32 {
             *idx.entry(l).or_insert_with(|| {
@@ -4024,7 +4024,7 @@ impl Reader<'_> {
         // the gates back to where the cone gets smaller
         let mut stage: Vec<u32> = Vec::new();
         let mut cut: Vec<u32> = Vec::new();
-        let mut seen: HashSet<u32> = HashSet::new();
+        let mut seen: HashSet<u32> = HashSet::default();
         let mut stack: Vec<u32> = want.to_vec();
         while let Some(w) = stack.pop() {
             self.ck.pay(1 + words as u64)?;
@@ -4131,9 +4131,9 @@ impl Reader<'_> {
     fn v_check(&mut self, net: &NetView, root: u32, stages: &[Vec<u32>], base: usize, vals: &mut [u64]) -> Option<Option<u64>> {
         let mut written = 0u64;
         let mut stack: Vec<(u32, bool)> = vec![(root, false)];
-        let mut done: HashSet<u32> = HashSet::new();
+        let mut done: HashSet<u32> = HashSet::default();
         let mut pairs: Vec<(u32, u32)> = Vec::new();
-        let mut gate_ok: HashSet<u32> = HashSet::new();
+        let mut gate_ok: HashSet<u32> = HashSet::default();
         while let Some((s, ready)) = stack.pop() {
             self.ck.pay(2)?;
             if ready {
@@ -4655,9 +4655,9 @@ impl Reader<'_> {
         self.ck.pay(1 + 8 * count as u64)?;
         // an order with every cell after those whose wires it reads, and the weights
         let mut order: Vec<(ACell, u32)> = Vec::with_capacity(count);
-        let mut wire_w: HashMap<i32, u32> = HashMap::with_capacity(2 * count);
-        let mut indeg: HashMap<u32, u32> = HashMap::with_capacity(count);
-        let mut users: HashMap<u32, Vec<u32>> = HashMap::new();
+        let mut wire_w: HashMap<i32, u32> = HashMap::with_capacity_and_hasher(2 * count, Default::default());
+        let mut indeg: HashMap<u32, u32> = HashMap::with_capacity_and_hasher(count, Default::default());
+        let mut users: HashMap<u32, Vec<u32>> = HashMap::default();
         let mut ready: Vec<u32> = Vec::new();
         for &ci in members {
             let c = &keep[ci as usize];
@@ -5634,7 +5634,7 @@ impl Reader<'_> {
         }
         self.ck.pay((3 + (usize::BITS - members.len().leading_zeros()) as u64) * members.len() as u64)?;
         members.sort_unstable_by_key(|&ni| std::cmp::Reverse(self.dn[ni as usize].level));
-        let mut rec_of: HashMap<u32, u32> = HashMap::with_capacity(members.len());
+        let mut rec_of: HashMap<u32, u32> = HashMap::with_capacity_and_hasher(members.len(), Default::default());
         let order_start = self.rd.d_order.len() as u32;
         for &ni in &members {
             let ni_us = ni as usize;
@@ -5797,7 +5797,7 @@ pub fn read(f: &Formula, budget: u64, ticks: &mut u64, stop: &AtomicBool) -> Rea
     let limit = r.ck.budget;
     let fence = |r: &mut Reader| r.ck.budget = r.ck.ticks.saturating_add(limit.saturating_sub(*r.ck.ticks) / 2);
     // what only the reading of diagrams needs
-    r.d_rec_of = HashMap::new();
+    r.d_rec_of = HashMap::default();
     r.d_at = Vec::new();
     r.d_at_stamp = Vec::new();
     r.d_level = Vec::new();

@@ -74,7 +74,7 @@
 //! numbers: it reaches the bits through the helpers once those are equal).
 
 use crate::structure::{Derived, Formula};
-use std::collections::{HashMap, HashSet};
+use crate::fixedhash::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// A candidate chain has this many members at least.
@@ -596,8 +596,8 @@ fn kind_of(t: u64, f: u64, live: &[usize]) -> Kind {
 /// their own): the census's profile of a number.
 fn profile_of(num: &Number) -> (usize, usize, usize) {
     let live = num.live();
-    let mut cuts: HashSet<u64> = HashSet::new();
-    let mut tests: HashSet<u64> = HashSet::new();
+    let mut cuts: HashSet<u64> = HashSet::default();
+    let mut tests: HashSet<u64> = HashSet::default();
     let all = mask_of(&live);
     for &(t, f) in num.readers.values() {
         match kind_of(t, f, &live) {
@@ -917,7 +917,7 @@ impl<'a> Reader<'a> {
 
     /// Set the chain to each value in turn and note what propagation sets.
     fn read(&mut self, lits: &[i32]) -> Number {
-        let mut num = Number { lits: lits.to_vec(), dead: 0, readers: HashMap::new(), unread: false };
+        let mut num = Number { lits: lits.to_vec(), dead: 0, readers: HashMap::default(), unread: false };
         if num.n() > MAX_BITS {
             self.counts.too_long += 1;
             num.unread = true;
@@ -1252,8 +1252,8 @@ fn scan(f: &Formula, val: &[i8], rooted: bool, clock: &mut Clock) -> Option<Scan
     // the AND and OR gates with their input literals, for the binary codes:
     // the first one found for an output literal
     let mut shaped: Vec<Vec<i32>> = Vec::new();
-    let mut shaped_out: HashSet<i32> = HashSet::new();
-    let mut three: HashMap<[u32; 3], u8> = HashMap::new();
+    let mut shaped_out: HashSet<i32> = HashSet::default();
+    let mut three: HashMap<[u32; 3], u8> = HashMap::default();
     for i in 0..f.len() {
         let c = f.clause(i);
         if c.len() < 3 {
@@ -1368,7 +1368,7 @@ fn scan(f: &Formula, val: &[i8], rooted: bool, clock: &mut Clock) -> Option<Scan
     let gates = defined.iter().filter(|&&d| d).count();
     let ring = has.iter().filter(|&&h| h).count() - gates;
     // binary codes: the gates over one set of free variables, by their sign patterns
-    let mut groups: HashMap<Vec<u32>, Vec<Vec<bool>>> = HashMap::new();
+    let mut groups: HashMap<Vec<u32>, Vec<Vec<bool>>> = HashMap::default();
     for lits in shaped.iter() {
         pay!(2 * lits.len() + 1);
         let vs: Vec<u32> = lits.iter().map(|&l| var(l)).collect();
@@ -1457,8 +1457,8 @@ fn candidates(direct: &HashMap<i32, Vec<i32>>, pred: &HashMap<i32, Vec<i32>>, al
     let is_source = |u: i32| pred.get(&u).map_or(true, |p| p.is_empty());
     let is_sink = |w: i32| direct.get(&w).map_or(true, |d| d.is_empty());
     // the members a fan was cut from: ends as they stand
-    let mut top: HashSet<i32> = HashSet::new();
-    let mut bottom: HashSet<i32> = HashSet::new();
+    let mut top: HashSet<i32> = HashSet::default();
+    let mut bottom: HashSet<i32> = HashSet::default();
     for &x in &into {
         let ps = &pred[&x];
         pay!(1 + ps.len());
@@ -1473,8 +1473,8 @@ fn candidates(direct: &HashMap<i32, Vec<i32>>, pred: &HashMap<i32, Vec<i32>>, al
             bottom.insert(u);
         }
     }
-    let mut kept_direct: HashMap<i32, Vec<i32>> = HashMap::new();
-    let mut kept_pred: HashMap<i32, Vec<i32>> = HashMap::new();
+    let mut kept_direct: HashMap<i32, Vec<i32>> = HashMap::default();
+    let mut kept_pred: HashMap<i32, Vec<i32>> = HashMap::default();
     for &u in &from {
         let outs = &direct[&u];
         pay!(1 + outs.len());
@@ -1491,8 +1491,8 @@ fn candidates(direct: &HashMap<i32, Vec<i32>>, pred: &HashMap<i32, Vec<i32>>, al
     }
     let direct = &kept_direct;
     let pred = &kept_pred;
-    let mut height: HashMap<i32, u32> = HashMap::new();
-    let mut state: HashMap<i32, u8> = HashMap::new();
+    let mut height: HashMap<i32, u32> = HashMap::default();
+    let mut state: HashMap<i32, u8> = HashMap::default();
     let mut roots: Vec<i32> = direct.keys().copied().collect();
     pay!(2 * roots.len());
     roots.sort_unstable_by_key(|&u| (var(u), u));
@@ -1533,7 +1533,7 @@ fn candidates(direct: &HashMap<i32, Vec<i32>>, pred: &HashMap<i32, Vec<i32>>, al
     }
     let h_of = |u: i32| -> u32 { height.get(&u).copied().unwrap_or(1) };
     let mut out: Vec<Vec<i32>> = Vec::new();
-    let mut have: HashSet<Vec<i32>> = HashSet::new();
+    let mut have: HashSet<Vec<i32>> = HashSet::default();
     // the links looked at to judge a path's two ends
     let ends_cost = |path: &[i32]| -> u64 {
         path.len() as u64 + path.iter().map(|x| (direct.get(x).map_or(0, |d| d.len()) + pred.get(x).map_or(0, |d| d.len())) as u64).sum::<u64>()
@@ -1590,7 +1590,7 @@ fn candidates(direct: &HashMap<i32, Vec<i32>>, pred: &HashMap<i32, Vec<i32>>, al
             // every maximal path from here, in the order of a walk that takes
             // the tallest successor first; one path is kept and grown in place
             let mut path: Vec<i32> = vec![src];
-            let mut on: HashSet<i32> = HashSet::new();
+            let mut on: HashSet<i32> = HashSet::default();
             on.insert(src);
             pay!(kids_cost(src));
             let first = sorted_kids(src, &on);
@@ -1629,7 +1629,7 @@ fn candidates(direct: &HashMap<i32, Vec<i32>>, pred: &HashMap<i32, Vec<i32>>, al
         }
         // past a limit: the longest path from here
         let mut path = vec![src];
-        let mut on: HashSet<i32> = HashSet::new();
+        let mut on: HashSet<i32> = HashSet::default();
         on.insert(src);
         loop {
             let all = direct.get(path.last().unwrap()).unwrap_or(&empty);
@@ -1717,7 +1717,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
         }
     };
     // links between free variables
-    let mut edges: HashMap<i32, Vec<i32>> = HashMap::new();
+    let mut edges: HashMap<i32, Vec<i32>> = HashMap::default();
     if !rd.spent() {
         for a_idx in 2..sc.imp.len() {
             if rd.p.clock.pay(1 + sc.imp[a_idx].len() as u64) {
@@ -1751,8 +1751,8 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
         }
     }
     // direct links only: drop u -> w when u -> x -> w
-    let mut direct: HashMap<i32, Vec<i32>> = HashMap::new();
-    let mut pred: HashMap<i32, Vec<i32>> = HashMap::new();
+    let mut direct: HashMap<i32, Vec<i32>> = HashMap::default();
+    let mut pred: HashMap<i32, Vec<i32>> = HashMap::default();
     // (without room for the sort of the keys the clock ends the pass)
     if !rd.spent() && rd.p.clock.room(2 * edges.len() as u64) {
         rd.p.clock.pay(2 * edges.len() as u64);
@@ -1763,7 +1763,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
             if rd.p.clock.pay(1 + outs.len() as u64) {
                 break;
             }
-            let mut far: HashSet<i32> = HashSet::new();
+            let mut far: HashSet<i32> = HashSet::default();
             for x in outs {
                 if let Some(sx) = edges.get(x) {
                     if rd.p.clock.pay(sx.len() as u64) {
@@ -1805,13 +1805,13 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
     // cost READ_FIRST before the first number under a count and READ_MORE
     // for each one found; past that the candidates left are not tested
     let mut seen: Vec<Number> = Vec::new();
-    let mut index: HashMap<Vec<i32>, usize> = HashMap::new();
+    let mut index: HashMap<Vec<i32>, usize> = HashMap::default();
     // the chains read already, under a count or not: one reading each
-    let mut tried: HashSet<Vec<i32>> = HashSet::new();
+    let mut tried: HashSet<Vec<i32>> = HashSet::default();
     let mut partial = false;
     let mut tested = 0usize;
     // the variables of the numbers under a count read so far
-    let mut claimed: HashSet<u32> = HashSet::new();
+    let mut claimed: HashSet<u32> = HashSet::default();
     if !rd.spent() {
         rd.p.clock.allow = rd.counts.at_paths.saturating_add(READ_FIRST);
     }
@@ -1876,7 +1876,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
             full.push(num.readers.iter().filter(|(_w, &(t, f))| !matches!(kind_of(t, f, &live), Kind::Partial | Kind::Constant)).map(|(&w, _)| w).collect());
             members.push(num.lits.iter().map(|&l| var(l)).collect());
         }
-        let mut by_var: HashMap<u32, Vec<usize>> = HashMap::new();
+        let mut by_var: HashMap<u32, Vec<usize>> = HashMap::default();
         let mut order: Vec<usize> = Vec::new();
         // the two sorts below compare chains, a member at a time
         let longest = seen.iter().map(|num| num.lits.len()).max().unwrap_or(0) as u64;
@@ -1898,8 +1898,8 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
         // member. Which chains read a variable is looked up, not searched:
         // with every candidate tried against every other, 57,000 candidates
         // (a timetable) would be three billion looks
-        let firsts: HashSet<u32> = if rd.halt { HashSet::new() } else { seen.iter().map(|num| var(num.lits[0])).collect() };
-        let mut read_by: HashMap<u32, Vec<usize>> = HashMap::new();
+        let firsts: HashSet<u32> = if rd.halt { HashSet::default() } else { seen.iter().map(|num| var(num.lits[0])).collect() };
+        let mut read_by: HashMap<u32, Vec<usize>> = HashMap::default();
         for (a, readers) in full.iter().enumerate() {
             if rd.halt {
                 break;
@@ -1952,7 +1952,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
         let mut last: Vec<usize> = Vec::new();
         if !rd.halt {
             chosen.sort_by_cached_key(|&t| (std::cmp::Reverse(full[t].len()), std::cmp::Reverse(seen[t].lits.len()), seen[t].lits.iter().map(|&l| var(l)).min().unwrap(), seen[t].lits.clone()));
-            let mut taken: HashSet<u32> = HashSet::new();
+            let mut taken: HashSet<u32> = HashSet::default();
             for t in chosen {
                 if members[t].iter().any(|v| taken.contains(v)) {
                     continue;
@@ -1986,7 +1986,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
     let c = &rd.counts;
     // the numbers by how many values they have (all of them are under a count)
     let values_text = {
-        let mut hist: HashMap<usize, usize> = HashMap::new();
+        let mut hist: HashMap<usize, usize> = HashMap::default();
         for num in rd.numbers.iter() {
             *hist.entry(num.n() + 1).or_insert(0) += 1;
         }

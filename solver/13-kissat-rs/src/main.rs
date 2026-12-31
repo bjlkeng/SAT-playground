@@ -32,6 +32,7 @@ pub mod error;
 pub mod extend;
 pub mod fastel;
 pub mod file;
+pub mod fixedhash;
 pub mod flags;
 pub mod forward;
 pub mod format;

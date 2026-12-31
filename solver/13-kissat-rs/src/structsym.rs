@@ -27,7 +27,7 @@
 //! VeriPB checks every proof goal by unit propagation.
 
 use crate::structure::{Derived, Formula};
-use std::collections::{HashMap, HashSet};
+use crate::fixedhash::{HashMap, HashSet};
 
 /// One interchangeable-row matrix: `rows[i]` lists the literals of row i
 /// in column order, every row the same length.
@@ -132,7 +132,7 @@ impl<'a> Work<'a> {
             occ,
             value: vec![0; f.vars as usize + 1],
             satisfied: vec![false; f.len()],
-            clause_set: HashMap::new(),
+            clause_set: HashMap::default(),
             work,
             budget,
             base: budget,
@@ -469,7 +469,7 @@ impl<'a> Work<'a> {
             }
             return false;
         };
-        let mut seen_clause: HashMap<u32, ()> = HashMap::new();
+        let mut seen_clause: HashMap<u32, ()> = HashMap::default();
         for &l in a.iter().chain(b.iter()) {
             for li in [idx(l), idx(-l)] {
                 for oi in 0..self.occ[li].len() {
@@ -615,7 +615,7 @@ impl<'a> Work<'a> {
 /// the rows are inconsistent (a literal mapped two ways) or an assigned
 /// entry would move to a different value.
 fn swap_map(a: &[i32], b: &[i32], value: &[i8]) -> Option<HashMap<i32, i32>> {
-    let mut map: HashMap<i32, i32> = HashMap::with_capacity(4 * a.len());
+    let mut map: HashMap<i32, i32> = HashMap::with_capacity_and_hasher(4 * a.len(), Default::default());
     for k in 0..a.len() {
         let (x, y) = (a[k], b[k]);
         if x == y {
@@ -739,7 +739,7 @@ fn split(keys: &mut [(u32, u64, u32)], label: &mut [u32], size: &mut Vec<u32>, n
 
 /// Cells of a colouring restricted to unassigned literals: colour -> literals.
 pub(crate) fn cells(colours: &[u32], value: &[i8]) -> HashMap<u32, Vec<i32>> {
-    let mut m: HashMap<u32, Vec<i32>> = HashMap::new();
+    let mut m: HashMap<u32, Vec<i32>> = HashMap::default();
     for li in 2..colours.len() {
         let l = lit_of(li);
         if value[l.unsigned_abs() as usize] == 0 {
@@ -782,7 +782,7 @@ fn find_matrices(w: &mut Work) -> Vec<Matrix> {
     // rows by a second anchor (below), which costs a refinement per row
     let mut candidates: Vec<Vec<i32>> = Vec::new();
     let mut kept: Vec<(i32, Vec<i32>, Vec<i32>)> = Vec::new(); // (x, class, cell)
-    let mut done: HashSet<u32> = HashSet::new();
+    let mut done: HashSet<u32> = HashSet::default();
     for (c, class) in classes.iter().take(MAX_CLASSES) {
         if w.over() {
             break;
@@ -795,7 +795,7 @@ fn find_matrices(w: &mut Work) -> Vec<Matrix> {
         // are the candidate anchor sets (one anchor per row)
         let x = class[0];
         let alpha = w.refine_from(&base_col, &[x]);
-        let mut by_colour: HashMap<u32, Vec<i32>> = HashMap::new();
+        let mut by_colour: HashMap<u32, Vec<i32>> = HashMap::default();
         for &l in class.iter() {
             if l != x && l != -x {
                 by_colour.entry(alpha[idx(l)]).or_default().push(l);
@@ -913,12 +913,12 @@ fn sort_cell_into_rows(w: &mut Work, base_col: &Colouring, x: i32, class: &[i32]
         if w.over() {
             return Vec::new();
         }
-        let mut count: HashMap<u32, usize> = HashMap::new();
+        let mut count: HashMap<u32, usize> = HashMap::default();
         for &l in class.iter() {
             *count.entry(gamma[idx(l)]).or_default() += 1;
         }
         // the size of each member's cell within the rest
-        let mut within: HashMap<u32, usize> = HashMap::new();
+        let mut within: HashMap<u32, usize> = HashMap::default();
         for (zi, &z) in rest.iter().enumerate() {
             if zi != yi {
                 *within.entry(gamma[idx(z)]).or_default() += 1;
@@ -967,7 +967,7 @@ fn rows_from_anchors(w: &mut Work, anchors: &[i32], base_col: &Colouring, base_s
         is_anchor[idx(a)] = true;
         is_anchor[idx(-a)] = true;
     }
-    let mut anchors_in_class: HashMap<u32, usize> = HashMap::new();
+    let mut anchors_in_class: HashMap<u32, usize> = HashMap::default();
     for &a in anchors {
         *anchors_in_class.entry(base[idx(a)]).or_default() += 1;
         *anchors_in_class.entry(base[idx(-a)]).or_default() += 1;
@@ -995,7 +995,7 @@ fn rows_from_anchors(w: &mut Work, anchors: &[i32], base_col: &Colouring, base_s
                 }
             }
         }
-        let mut by: HashMap<u32, Vec<i32>> = HashMap::new();
+        let mut by: HashMap<u32, Vec<i32>> = HashMap::default();
         // compare with up to four other anchors; a literal of row i differs
         // from all of them, or from all but one when it is shared with that
         // one's row (an edge variable belongs to both endpoints' rows); a
@@ -1114,8 +1114,8 @@ fn rows_from_anchors(w: &mut Work, anchors: &[i32], base_col: &Colouring, base_s
                     }
                     let mut single: Option<i32> = None;
                     if refine {
-                        let mut before: HashMap<u32, usize> = HashMap::new();
-                        let mut now: HashMap<u32, usize> = HashMap::new();
+                        let mut before: HashMap<u32, usize> = HashMap::default();
+                        let mut now: HashMap<u32, usize> = HashMap::default();
                         for &v in cell {
                             *before.entry(beta[idx(v)]).or_default() += 1;
                             *now.entry(gamma[idx(v)]).or_default() += 1;
@@ -1224,7 +1224,7 @@ fn anchor_links(w: &mut Work, u: i32, anchors: &[i32], a: usize, b: usize) -> Ve
     // clause's polarity is recorded relative to the anchor's own sign,
     // since the exchange carries the anchor onto the other row's anchor
     // whatever their signs
-    let mut row_of: HashMap<i32, (usize, bool)> = HashMap::new();
+    let mut row_of: HashMap<i32, (usize, bool)> = HashMap::default();
     for (k, &x) in anchors.iter().enumerate() {
         let k = if k == a { b } else if k == b { a } else { k };
         row_of.insert(x.abs(), (k, x > 0));
@@ -1438,7 +1438,7 @@ fn row_exchange(m: &Matrix, a: usize, b: usize, value: &[i8]) -> Option<HashMap<
     let sa = swap_map(&m.rows[0], &m.rows[a], value)?;
     let sb = swap_map(&m.rows[0], &m.rows[b], value)?;
     let apply = |map: &HashMap<i32, i32>, l: i32| *map.get(&l).unwrap_or(&l);
-    let mut out: HashMap<i32, i32> = HashMap::new();
+    let mut out: HashMap<i32, i32> = HashMap::default();
     for &l in sa.keys().chain(sb.keys()) {
         let img = apply(&sa, apply(&sb, apply(&sa, l)));
         if img != l {
@@ -1458,7 +1458,7 @@ fn fix_transport(w: &mut Work, m: &Matrix, pos: &[(u32, u32)], clause: &[i32], t
     let trow = clause.iter().map(|&l| pos[idx(l)].0).filter(|&r| r != u32::MAX).min().unwrap_or(u32::MAX) as usize;
     let mut steps: Vec<u64> = Vec::new();
     // the exchange with the target row, built once per source row
-    let mut exchanges: HashMap<u32, (HashMap<i32, i32>, Vec<(i32, i32)>)> = HashMap::new();
+    let mut exchanges: HashMap<u32, (HashMap<i32, i32>, Vec<(i32, i32)>)> = HashMap::default();
     for &l in clause {
         let lrow = pos[idx(l)].0;
         if lrow == u32::MAX || lrow as usize == trow {
@@ -1671,7 +1671,7 @@ fn chain_of(map: &HashMap<i32, i32>, pos: &HashMap<u32, u32>) -> Option<crate::s
         return None;
     }
     lines.sort_unstable();
-    let mut seen: HashSet<u32> = HashSet::with_capacity(lines.len());
+    let mut seen: HashSet<u32> = HashSet::with_capacity_and_hasher(lines.len(), Default::default());
     let mut last_new = 0;
     for (k, &(_, v, t)) in lines.iter().enumerate() {
         if !seen.contains(&t.unsigned_abs()) {
@@ -1754,7 +1754,7 @@ fn lex_point(w: &mut Work, pool: &[Matrix], derived: &mut Derived, lex: &mut Lex
     w.work += select;
     let mut idxs: Vec<usize> = (0..pool.len()).collect();
     idxs.sort_by_key(|&i| (std::cmp::Reverse(pool[i].rows.len()), i));
-    let mut pos: HashMap<u32, u32> = HashMap::new();
+    let mut pos: HashMap<u32, u32> = HashMap::default();
     let mut order: Vec<i32> = Vec::new();
     let mut chs: Vec<crate::structpoints::Chain> = Vec::new();
     // the matrices taken: their rows and the exchanges of neighbouring rows
@@ -1769,7 +1769,7 @@ fn lex_point(w: &mut Work, pool: &[Matrix], derived: &mut Derived, lex: &mut Lex
         }
         // one column per variable of the first row (a row may hold x and not
         // x in two columns; the exchange maps both alike), unassigned
-        let mut first_seen: HashSet<u32> = HashSet::new();
+        let mut first_seen: HashSet<u32> = HashSet::default();
         let mut cols: Vec<usize> = Vec::new();
         for (k, &l) in m.rows[0].iter().enumerate() {
             let v = l.unsigned_abs();
@@ -1782,7 +1782,7 @@ fn lex_point(w: &mut Work, pool: &[Matrix], derived: &mut Derived, lex: &mut Lex
             continue;
         }
         // every variable of those columns in one row only, once, unassigned
-        let mut all: HashSet<u32> = HashSet::with_capacity(r * cols.len());
+        let mut all: HashSet<u32> = HashSet::with_capacity_and_hasher(r * cols.len(), Default::default());
         let ok = m.rows.iter().all(|row| cols.iter().all(|&k| {
             let v = row[k].unsigned_abs();
             w.value[v as usize] == 0 && all.insert(v)

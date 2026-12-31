@@ -55,7 +55,8 @@
 use crate::structproof::Writer;
 use crate::structure::{Derived, Formula};
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap};
+use std::collections::BinaryHeap;
+use crate::fixedhash::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// A node is defined by at most this many clauses (ITE: three), each of
@@ -235,7 +236,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
     // literals (the children) are; 0 unknown, 1 on the path, 2 node, 3 not
     let mut kind: Vec<u8> = vec![0; nv + 1];
     let mut nodes: Vec<Node> = Vec::new();
-    let mut node_of: HashMap<i32, usize> = HashMap::new();
+    let mut node_of: HashMap<i32, usize> = HashMap::default();
     let mut stack: Vec<(i32, bool)> = Vec::new();
     last_poll = work;
     for &(root, _) in &units {
@@ -401,7 +402,7 @@ fn analyse(f: &Formula, nodes: &mut [Node], node_of: &HashMap<i32, usize>, kind:
     // the nodes under the root
     let ri = node_of[&root];
     let mut members: Vec<usize> = Vec::new();
-    let mut seen: HashMap<usize, ()> = HashMap::new();
+    let mut seen: HashMap<usize, ()> = HashMap::default();
     let mut stack = vec![ri];
     let mut last_poll = *work;
     while let Some(ni) = stack.pop() {
@@ -775,9 +776,9 @@ fn prove(dd: &Diagram, nodes: &[Node], w: &mut Writer, next_var: &mut i32, budge
     if stopped(*work) {
         return None;
     }
-    let mut mono_cache: HashMap<(usize, usize, usize), u64> = HashMap::new();
-    let mut h3_cache: HashMap<(usize, usize, usize), u64> = HashMap::new();
-    let mut lit_t: HashMap<i32, u64> = HashMap::new();
+    let mut mono_cache: HashMap<(usize, usize, usize), u64> = HashMap::default();
+    let mut h3_cache: HashMap<(usize, usize, usize), u64> = HashMap::default();
+    let mut lit_t: HashMap<i32, u64> = HashMap::default();
     let level_of: HashMap<i32, usize> = dd.order.iter().enumerate().map(|(i, &b)| (b, i)).collect();
     let mut tids: Vec<u64> = vec![0; nodes.len()];
     let mut pending: Vec<u32> = nodes.iter().map(|n| n.parents).collect();
@@ -1002,7 +1003,7 @@ mod tests {
             r
         }
         let mut next = (n * n) as i32;
-        let mut memo = HashMap::new();
+        let mut memo = HashMap::default();
         let root = node(0, k, &levels, &mut next, &mut memo, &mut clauses).flatten().expect("a root node");
         clauses.insert(0, vec![root]);
         clauses

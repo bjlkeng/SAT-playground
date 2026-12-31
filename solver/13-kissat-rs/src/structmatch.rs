@@ -6120,7 +6120,7 @@ mod tests {
     /// Whether unit propagation over `clauses`, from the literals `set`,
     /// ends in a conflict.
     fn propagation_refutes(clauses: &[Vec<i32>], set: &[i32]) -> bool {
-        let mut value: std::collections::HashMap<u32, bool> = set.iter().map(|&l| (l.unsigned_abs(), l > 0)).collect();
+        let mut value: crate::fixedhash::HashMap<u32, bool> = set.iter().map(|&l| (l.unsigned_abs(), l > 0)).collect();
         loop {
             let mut changed = false;
             for c in clauses {

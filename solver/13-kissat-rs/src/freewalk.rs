@@ -2528,7 +2528,7 @@ mod tests {
     /// same choices (Reading::assignment, the census's full_assignment)?
     fn agrees(r: &Reading, w: &Walk) -> Result<(), String> {
         let (g, f) = w.choices();
-        let free: std::collections::HashMap<usize, bool> = f.into_iter().collect();
+        let free: crate::fixedhash::HashMap<usize, bool> = f.into_iter().collect();
         let want = r.assignment(&g, &|v| free.get(&v).copied().unwrap_or(false));
         let got = w.assignment();
         for v in 1..want.len() {

@@ -21,7 +21,7 @@
 //! constraint i), ending in `conclusion UNSAT`.
 
 use crate::structure::{Derived, Formula};
-use std::collections::HashMap;
+use crate::fixedhash::HashMap;
 
 const MAX_GROUP: usize = 64;
 
@@ -52,7 +52,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
     // the pair clauses (~a v ~b) as an adjacency over literals a, b (the
     // ones the clause forbids together), and the demand clauses
     let mut adj: Vec<Vec<i32>> = vec![Vec::new(); nl];
-    let mut pair_id: HashMap<(i32, i32), u64> = HashMap::new();
+    let mut pair_id: HashMap<(i32, i32), u64> = HashMap::default();
     let mut demands: Vec<usize> = Vec::new();
     for i in 0..f.len() {
         if i % 4096 == 0 {
@@ -97,10 +97,10 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
     // the pair graph through it that holds no other literal of that clause
     // (a hole for a pigeon, the other square of a domino), found greedily;
     // groups are shared by literal set
-    let mut group_index: HashMap<Vec<i32>, u32> = HashMap::new();
+    let mut group_index: HashMap<Vec<i32>, u32> = HashMap::default();
     let mut groups: Vec<Group> = Vec::new();
     // for each demand clause, the group of each literal (u32::MAX: none)
-    let mut lit_group: HashMap<(usize, i32), u32> = HashMap::new();
+    let mut lit_group: HashMap<(usize, i32), u32> = HashMap::default();
     let mut own_mark: Vec<bool> = vec![false; nl];
     for &i in &demands {
         let own: Vec<i32> = f.clause(i).to_vec();
@@ -142,7 +142,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
             let gi = match group_index.get(&key) {
                 Some(&gi) => gi,
                 None => {
-                    let mut ids: HashMap<(i32, i32), u64> = HashMap::new();
+                    let mut ids: HashMap<(i32, i32), u64> = HashMap::default();
                     for a in 0..clique.len() {
                         for b in a + 1..clique.len() {
                             ids.insert(pair_key(clique[a], clique[b]), pair_id[&pair_key(clique[a], clique[b])]);
@@ -183,7 +183,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
             holders[idx(l)].push(i);
         }
     }
-    let mut colour: HashMap<usize, u8> = HashMap::new();
+    let mut colour: HashMap<usize, u8> = HashMap::default();
     let mut bipartite = true;
     for &i in &usable {
         if colour.contains_key(&i) {
@@ -318,7 +318,7 @@ pub fn run(f: &Formula, derived: &mut Derived, budget: u64, ticks: &mut u64, sto
     let _ = &colour;
     touched.sort_unstable();
     touched.dedup();
-    let mut coeff: HashMap<i32, i64> = HashMap::new(); // literal -> coefficient in the sum
+    let mut coeff: HashMap<i32, i64> = HashMap::default(); // literal -> coefficient in the sum
     let mut rhs: i64 = 0;
     for &d in &set {
         for &l in f.clause(d) {
