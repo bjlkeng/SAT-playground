@@ -30699,6 +30699,214 @@ our steps, and its helpers are copies of it. Two rules of 2026 concern us:
   loses those steps' refutations.
 - (d) The Experimental Track for the default as it is.
 
+The owner chose (a) on 2026-12-30. It is built as an option that is off, and measured: the next
+section.
+
+## One VeriPB proof in proof.out (2026-12-30; bead `SAT-playground-m6x`; `--veripb`, off by default)
+
+The owner chose route (a) of the section before: one VeriPB proof in `proof.out`, which the
+competition's VeriPB check can read on its own. **With `--veripb=1` the solver writes that proof. On
+the 503 refutations of the default in 100 s or less, VeriPB and CakePB, run as the competition runs
+them, rejected none. They accepted 478 and gave no verdict on 25: 21 ran out of CakePB's default heap
+of 4 GB, and 4 were not finished in 7,200 s. The search is the same with the option as without it.
+Two costs are left. With its default heap, CakePB ran out on all 16 formulas of the sample with 10
+million clauses or more, one of them with a proof of 12 KB. The check takes about seven times as long
+as today's on the refutations the search finishes.** The option stays off until the owner decides.
+
+*What the competition runs.* The 2026 documentation of VeriPB and CakePB gives two commands:
+- `veripb -u --cnf --elaborate KERNEL INPUT PROOF` checks the proof and writes it again in the
+  kernel format. In that format every step names the IDs of the constraints it uses.
+- `cake_pb_cnf INPUT KERNEL` checks the kernel proof. CakePB is written in CakeML, and its
+  correctness is proved in a theorem prover.
+
+A refutation counts when CakePB prints `s VERIFIED UNSAT`. CakePB takes its whole heap at the start
+(4 GB unless told otherwise). The document says that CakePB "may run out of resources such as heap or
+stack memory", and then stops with a message. It states no heap size, and no time or memory limit for
+the competition's check.
+
+*The rules of VeriPB used here.*
+- `rup C` adds the clause C when unit propagation confirms it: with every literal of C set false,
+  propagation reaches a conflict. This is drat-trim's first check of a DRAT lemma (RUP). A lemma
+  that fails it can still pass drat-trim's second check, RAT, on its first literal: kissat's
+  definitions of new variables are such lemmas, and the merge writes them as `red` (below).
+- `red C : w` adds C by redundance. The witness w is a change of some variables that turns any
+  assignment satisfying the constraints so far but not C into one that satisfies them and C. VeriPB
+  checks this, under the assumption that C is false, for C and every constraint that w touches.
+- `del spec C` deletes the constraint C, given by its literals.
+- `pol` adds constraints up and divides the sum (cutting planes).
+
+*What the option does* (`src/proofmerge.rs`, and the start and the end of a run in
+`src/application.rs`; the rules are binding, CONVENTIONS "One VeriPB proof"):
+1. At the start the run checks the proof's path and the paths of three parts beside it. The proof's
+   path may not be `-`, a compressed file, an existing file that is not a regular file, or the input,
+   the output or the role file. A part's path may not be the input, the output, the role file, the
+   proof file, the policy log, a path named in `SAT_POLICY_LOG_RESERVED` (where `run.sh` lists its
+   own output files), the policy's weights file or the file behind a standard stream. Any
+   other earlier file at a part's path is removed, whatever its type; if it cannot be removed (a
+   folder), the run stops with an error. Then the run makes `proof.out` empty.
+2. The run goes on as with the option at 0, except that the search's DRAT lines go to
+   `proof.out.drat`, always in binary. The stage's VeriPB proof and its derived clauses go to
+   `proof.out.pbp` and `proof.out.derived.cnf`, as before.
+3. At an UNSAT answer, before the answer is printed, the merge writes `proof.out` in three pieces:
+   - the stage's VeriPB proof, without its closing lines. It rests on the input alone, so it can go
+     first. A stage proof that ends in `conclusion UNSAT` is the whole proof.
+   - the DRAT lines as VeriPB rules. An added clause becomes `rup`. A clause that defines a variable
+     kissat made (variable addition, the twin blocks) becomes `red`, with the defining literal made
+     true as the witness. A deleted clause becomes `del spec`, with two exceptions that are left out:
+     the deletion of a unit clause (drat-trim ignores it, and VeriPB would really delete the unit), and
+     a clause with both literals of a variable. A literal written twice in a clause is written once
+     (VeriPB would read it as a coefficient of 2). The line counts these too (`unit_deletions=`,
+     `tautologies=`).
+   - the closing lines `output NONE ; conclusion UNSAT ; end pseudo-Boolean proof ;`.
+
+   It removes the parts and prints `c veripb proof stage_lines= ... bytes= seconds=`.
+4. An error while merging empties `proof.out`, and the run gives no answer.
+
+*A toy formula.* The pigeonhole formula of the section before: 3 pigeons in 2 holes, with x1 to x6
+for p11, p12, p21, p22, p31, p32. Today's default refutes it with the symmetry pass before the
+search, so the stage's VeriPB proof is the whole proof:
+
+| line of `proof.out` | the clause | why it holds |
+|---|---|---|
+| `red 1 x1 1 ~x2 >= 1 : x1 -> x2 x2 -> x1 x3 -> x4 x4 -> x3 x5 -> x6 x6 -> x5 ;` | p11 ∨ ¬p12 | the witness swaps holes 1 and 2 for every pigeon, so a model with p12 and not p11 becomes one with p11 |
+| `rup 1 x1 >= 1 ;` | p11 | with ¬p11, the clause above gives ¬p12, and then (p11 ∨ p12) is false |
+| `del id 10 ;` | (the first line's clause is deleted) | |
+| `rup 1 ~x3 >= 1 ;` to `rup 1 ~x6 >= 1 ;` | ¬p21, ¬p31, p22, p32, ¬p12, ¬p32 | each by unit propagation from p11 and the lines before |
+| `rup >= 1 ;` | the empty clause | p32 and ¬p32 |
+| `output NONE ;` `conclusion UNSAT ;` `end pseudo-Boolean proof ;` | | |
+
+On the stock path kissat writes the DRAT lines `-2 0`, `1 0`, `-3 0`, `-5 0`, `4 0`, `6 0`, `0`. The
+merge writes them as `rup 1 ~x2 >= 1 ;`, `rup 1 x1 >= 1 ;` and so on, up to `rup >= 1 ;`, and then the
+closing lines. VeriPB confirms each `rup` line the way drat-trim confirms the DRAT lemma.
+
+*A variable kissat makes during the search.* On 6 pigeons in 5 holes (x1 to x30), kissat's variable
+addition replaces the nine "not both" clauses between {x1, x11, x16} and {x6, x21, x26} with six
+clauses over a new variable. The merge names it `k31`: `k` marks kissat's own variables, so that they
+never share a name with variables the stage's proof makes.
+
+```
+red 1 k31 1 ~x16 >= 1 : k31 -> 1 ;   x16 implies k31; k31 is new, and k31 := 1 satisfies the clause
+red 1 k31 1 ~x11 >= 1 : k31 -> 1 ;
+red 1 k31 1 ~x1 >= 1 : k31 -> 1 ;
+red 1 ~k31 1 ~x6 >= 1 : k31 -> 0 ;   k31 implies ¬x6; with k31 := 0 the three clauses above become
+red 1 ~k31 1 ~x21 >= 1 : k31 -> 0 ;  ¬x16, ¬x11 and ¬x1, and with x6 true each follows from an
+red 1 ~k31 1 ~x26 >= 1 : k31 -> 0 ;  input clause
+del spec 1 ~x16 1 ~x6 >= 1 ;         then the nine replaced clauses are deleted
+...
+```
+
+*The three pieces in one proof* (`log/veripb-2026-12-30/toy/mix1.cnf`): 3 pigeons in 3 holes (x1 to
+x9, which have a model), plus 40 random clauses of three literals over x10 to x15 (which have none),
+run with `--veripb=1 --structplanes=0`:
+
+| lines | from | what |
+|---|---|---|
+| 1 | the merge | `pseudo-Boolean proof version 3.0` |
+| 2 to 15 | the stage's VeriPB proof | the symmetry pass: three clauses by redundance, nine units, and the deletion of the three clauses |
+| 16 to 34 | the stage's VeriPB proof | the matching pass's tight set: nine sums (`pol`), the nine clauses "not both" inside a row (`rup` with a sum as the hint), and the deletion of the sums |
+| 35 to 55 | the search's DRAT | 21 `del spec`: kissat removes the pigeon clauses, all of them satisfied |
+| 56 to 62 | the search's DRAT | 7 `rup`: the learned clauses that refute the random part, the last one the empty clause |
+| 63 to 65 | the merge | the closing lines |
+
+VeriPB and CakePB accept this proof and each proof above.
+
+*What was done* (`log/veripb-2026-12-30/`):
+1. Built the option, off by default, and froze it as j252 (commit `bef07f0`). Codex reviewed it in
+   five rounds. Rounds 1 and 2 found six faults, in the paths of the parts and in how the gate handles
+   VeriPB. Round 4 found one: a tool that put its own VeriPB runner in place of the gate's. Rounds 3
+   and 5 found nothing. All seven are fixed.
+2. The gate (`tools/proof_gate.py`) checks a proof file that starts with `pseudo-Boolean proof` the
+   competition's way: VeriPB writes the kernel proof into a named pipe, and CakePB reads it from
+   there. A VeriPB that crashes, a CakePB that runs out of heap, and a VeriPB that loses its pipe after
+   CakePB has accepted are checker errors, not rejections. A VeriPB that ends normally without its
+   verdict is a rejection, and a check that has not ended by its limit is a timeout.
+3. The same-search check (`samecheck3.sh`). With the option off, j252 equals the default before it
+   (j246) in every exact field: on 100 of 100 medium formulas at 2G ticks, and on 9 of 9 on the stock
+   path. With the option on, against off, every field but the proof's is equal: 100 of 100 and 9 of
+   9. The release suite passes (1,009 tests), and so do the new tests without `--release` and the
+   smoke test.
+4. Validity (`validity.py`, with the build j247, which writes the same proofs). The sample is the 503
+   formulas the default refutes in 100 s or less (the census of the section before). Each was run
+   twice, one after the other on one core. Arm A is today's run: three files and today's gate. Arm B
+   is `--veripb=1`, checked by VeriPB and CakePB with CakePB's default heap. The limits were 3,600 s
+   to solve and 7,200 s to check.
+5. The 21 proofs whose check ran out of heap, again with j252 and a heap of 24,000 MB
+   (`recheck_heap.py`). Then `REGRandom-K4-L4-Seed10` (52.9 million clauses, a proof of 3.3 GB), the
+   first of them to run out of 24,000 MB too, with 96,000 MB.
+6. 24 slower refutations (100 to 1,800 s), with j252, a heap of 16,000 MB and 20,000 s to check
+   (`validity_long.py`; `val_long_sample.tsv`).
+
+Items 5 and 6 were still running when this was written; their counts so far are in the table.
+
+*Result.* **No proof was rejected, and every search was the same.** Arm A and arm B:
+
+| the refutations | formulas | arm A, today's gate | arm B, VeriPB and CakePB |
+|---|---|---|---|
+| by a step before the search, in 100 s or less | 243 | 243 accepted | 237 accepted; 3 out of heap, 3 not finished |
+| by the search, in 100 s or less | 260 | 259 accepted, 1 not finished | 241 accepted; 18 out of heap, 1 not finished |
+| the 21 out of heap, with 24 GB (so far) | 3 of 21 | | 2 accepted, 1 out of heap again |
+| 24 slower ones (so far) | 0 of 24 | | |
+
+Check time on the 478 formulas both arms accepted:
+
+| the refutations | formulas | arm A, summed | arm B, summed | arm B / arm A: median | 90th percentile | at the most |
+|---|---|---|---|---|---|---|
+| by a step | 237 | 1,284 s | 1,628 s | 1.0 | 2.4 | 82 |
+| of them, by the symmetry pass | 61 | 49 s | 304 s | 2.0 | 3.9 | 13 |
+| of them, by the parity pass | 21 | 10 s | 244 s | 1.3 | 6.0 | 82 |
+| of them, by the other steps | 155 | 1,224 s | 1,080 s | 0.9 | 1.5 | 2.7 |
+| by the search | 241 | 11,541 s | 80,634 s | 5.1 | 14 | 511 |
+| all | 478 | 12,824 s | 82,262 s | 1.4 | 12 | 511 |
+
+What it means:
+- *The proofs.* Every finished check accepted, so the merge writes valid refutations, also where
+  today's proof is not one for the competition (the 380 or so of the section before).
+- *The heap.* CakePB keeps every input clause in its heap. All 16 formulas of the sample with 10
+  million clauses or more ran out of the default 4 GB. One of them, with 23.8 million clauses, ran
+  out with a proof of 12 KB. The other 5 that ran out have under 1.3 million clauses and proofs of 279
+  MB to 1.2 GB (two `barman` formulas, three Tseitin grids). With 24 GB the two `barman` proofs pass,
+  in 1,272 and 1,342 s. `REGRandom-K4-L4-Seed10` (52.9 million clauses) runs out of 24 GB too. Among
+  the 865 refutations of the census, 109 are on formulas of 10 million clauses or more, and 45 on
+  formulas of 25 million or more.
+- *The check time.* Where a step refuted the formula, the proof is the stage's VeriPB proof in both
+  arms; arm A checks it with VeriPB alone, arm B with VeriPB and CakePB. For most steps the time is
+  about the same (the other steps: 1,224 s and 1,080 s summed). Two passes are the exceptions. The
+  symmetry pass's 61 refutations took 49 s in arm A and 304 s in arm B (`rphp_p60_r60`: 13 s and 171
+  s). Of the parity pass's 27, the 21 that both arms accepted took 10 s and 244 s. Three Tseitin
+  grids ran out of heap with proofs of 279 MB to 1.2 GB, and three Tseitin formulas of 100,000 to
+  180,000 vertices, with proofs of 31 to 61 MB that VeriPB alone checks in 20 to 69 s, were not
+  finished in 7,200 s. Which of the two checkers takes the time on these was not measured. Where the
+  search refuted the
+  formula, VeriPB checks every lemma forward, and the kernel proof names the reasons of every unit
+  propagation. drat-trim instead checks backward, and only the lemmas the empty clause needs. On
+  `gm24sparrc` drat-trim takes 4.8 s. VeriPB takes 469 s and writes a kernel proof of 16.2 GB for a
+  proof of 3.6 MB: about 48,000 reason IDs for each lemma, on a formula of 50,777 variables. CakePB
+  then takes 994 s to read and check it.
+- *The solve.* The merge is time after the search and is not in the work clock. Measured with j247:
+  0.02 s in the middle, 2.0 s at the 90th percentile, and 42.6 s at the most (a proof of 7.8 GB), which
+  was 1.1%, 6.9% and 37.8% of the solve time. j252 writes the same bytes 2.2 to 2.6 times as fast (380
+  to 440 MB a second on the three largest proofs rechecked), mostly because it does not sync the file
+  to the disk and opens it without truncating it (see CONVENTIONS for the ext4 detail). The merged
+  proof is text: where the search refuted the formula it is a median 3.9 times the binary DRAT and the
+  stage's proof together.
+
+Caveats:
+1. The competition's heap for CakePB and its time limit for the check are not known. In the sample,
+   with the default heap, no refutation of a formula with 10 million clauses or more got a verdict,
+   one of them with a proof of 12 KB, so on such formulas the size of what we write does not decide
+   it. The sample has 16 such formulas; whether every larger formula runs out was not tested.
+2. `tools/smoke_test.sh` runs drat-trim on `proof.out` when no part lies beside it. A VeriPB proof
+   there fails that check. A default with the option on needs a change to the smoke test, which needs
+   the owner's word.
+3. No track was run on the clock with the option on. The 503 are the default's quicker refutations;
+   the 24 slower ones are the first look at longer proofs.
+4. The merge's piece for a stage proof that keeps going after a `conclusion` line is not tested; no
+   step writes one.
+
+The decision on the default is the owner's (the report of 2026-12-30). A standalone prototype of the
+merge, from before it went into the solver, is in `log/veripb-2026-12-30/pbmerge-prototype/` and
+is not maintained.
+
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
 **The question.** Our steps before the search cost time also where they find

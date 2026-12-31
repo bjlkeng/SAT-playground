@@ -2179,11 +2179,12 @@ check, `log/veripb-2026-12-30/samecheck3.sh`).
   other answer PROOF stays empty, the DRAT part is removed, and the stage's two files stay, as they do
   with the option at 0 (a run ended by a signal leaves the DRAT part too). At the start the proof's path is refused
   when it is `-`, has a compressed suffix, exists and is not a regular file, or is the input, the
-  output or the role file. Each part's path is refused when it is one of those, the proof file, the
-  policy log, `SAT_POLICY_LOG_RESERVED`, `SAT_POLICY`'s weights file or the file behind a standard
-  stream, by name, link or inode (`structure::part_clash`, the rule of the stage's own sidecars). An
-  earlier file at a part's path is removed then, so that a part found at the end is this run's (Codex
-  review of m6x, rounds 1 and 2).
+  output or the role file. Each part's path is refused when it is the input, the output, the role
+  file, the proof file, the policy log, `SAT_POLICY_LOG_RESERVED`, `SAT_POLICY`'s weights file or the
+  file behind a standard stream, by name, link or inode (`structure::part_clash`, the rule of the
+  stage's own sidecars); its type is not checked. Any other earlier file at a part's path is removed
+  then, whatever its type, so that a part found at the end is this run's; a file that cannot be
+  removed stops the run with an error (Codex review of m6x, rounds 1 and 2).
 - *The stage's proof comes first and rests on the input alone.* Every line a step writes into the
   stage's VeriPB stream, also during the search (the parity and count engines), follows from the input
   and the stream's earlier lines, never from a learned clause or a DRAT lemma. A step that cannot write

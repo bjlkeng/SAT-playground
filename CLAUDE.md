@@ -2359,7 +2359,18 @@ the 24 with clauses derived before the first conflict), and writing those clause
 `proof.out` repaired none. If the slower refutations behave the same, about 540 of the default's
 865 refutations of 2021 to 2025 would be rejected. Models are valid, and so are refutations whose
 proof uses no clause a step of ours derived. Never call a default run's refutations "valid as the
-competition checks them". The route to a valid proof is the owner's call.
+competition checks them". **The owner chose one VeriPB proof in `proof.out` (route (a), 2026-12-30):
+`--veripb=1`, `src/proofmerge.rs`, off by default until the owner decides (README, "One VeriPB
+proof in proof.out"; CONVENTIONS, "One VeriPB proof").** On the default's 503 refutations in 100 s
+or less, VeriPB and CakePB run as the competition runs them rejected none, accepted 478, and gave no
+verdict on 25: 21 ran out of CakePB's default heap of 4 GB (all 16 formulas of the sample with 10
+million clauses or more did, one of them with a proof of 12 KB) and 4 were not finished in 7,200 s.
+The search is the same. The check takes about 7 times today's where the search refuted the formula,
+because VeriPB checks and elaborates every lemma forward (16.2 GB of kernel proof for a proof of 3.6
+MB on `gm24sparrc`). Among the stage's proofs, summed over the sample, the symmetry pass's take 6
+times today's check and the parity pass's 23 times; the others about the same. With the option, say
+which check finished; a refutation without a verdict is not "valid as the competition checks it"
+either.
 
 ## Benchmarking operations
 
