@@ -31957,6 +31957,12 @@ Caveats:
    the `pj` formulas). No formula of the five tracks comes near: 72 variables past the limit at the
    most, and 3 slots looked at for one occurrence.
 
+*The owner's answers of 2026-12-31* to the four decisions of the report: "Yes to the first two, not now on
+the last two". Accepted: the relation reading no longer reads four players in pairs as the tests write
+them (caveat 1), and the readers' work grows on some formulas by at most 0.57% of the stage's work. Not
+now: a refit of the relation step's charge per tick (caveat 4), and a trace of why one formula takes about
+7% more time at the same ticks (bead `SAT-playground-1nm`, left open).
+
 *Merged into main, and checked again there.* The change was built on j252. Its diff was applied to
 main at `6066885` (j253: one VeriPB proof through `run.sh`, the room for the empty clause, every hash
 map with fixed keys) and frozen as `solver/13-j254-signread-snapshot` (sha256 `3ae9c6df…`). Checked

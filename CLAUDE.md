@@ -1615,7 +1615,9 @@ work is **solver 13** and the RL scheduler on top of it.
   reader and the relation reading read by sign). Since 2026-12-31 both read by literal (bead
   `d96.124`; solver README, "Readings that do not depend on the signs of the variables"), and all
   four answer such a copy in about the plain copy's time; no formula of the tracks as written is
-  gained. Each reads the formulas of one generator. The four new ones were built by delegated agents, and each was checked again by the
+  gained. The owner accepted its two costs on 2026-12-31 (four players in pairs as the tests write them
+  are no longer read; the readers' work grows by at most 0.57% of the stage's) and put off a refit of the
+  relation step's work charge (bead `1nm`). Each reads the formulas of one generator. The four new ones were built by delegated agents, and each was checked again by the
   orchestrator with a test of its own. *The weighing-puzzle pass* (`structweigh`, the pass of
   2026-12-01, measured on today's default): on the ten weighing formulas of 2025 that have a model it
   builds one in 30 of 30 runs in 1.7 to 9.8 s, where the default finds one in 8 of 30; on 1,093 of the
