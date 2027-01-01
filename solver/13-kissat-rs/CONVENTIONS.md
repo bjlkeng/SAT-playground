@@ -348,6 +348,44 @@ Rules the symmetry pass's later steps added (2026-10-11/12):
   `card::build` asks first (`push_card`, `push_net`); before, the list of
   Cards grew by plain doubling and a formula with 5,000 grids died in the
   stage under 28 MiB (`the_cover_choice_costs_no_run_its_life`).
+- **The count reader reads by literal (bead `SAT-playground-d96.124`,
+  2026-12-31; README, "Readings that do not depend on the signs of the
+  variables").** A reader recognizes a structure under any renaming of the
+  variables and under any exchange of the sign of a variable whose role
+  allows it: either sign for an auxiliary variable of an encoding; for an
+  input literal of a cardinality constraint, the constraint is then over the
+  negated literal. Between literals that the clauses do not tell apart, the
+  signs and the numbers of the literals are only the last tie-break, after
+  what the formula says. In the diagram reading: (1) in an *ambiguous pair*
+  (two literals fit each side of a node's input, those of the false side the
+  negations of those of the true side) the literal with a clause back to the
+  node comes first, (n v -side v -c) or (n v -c) (`d_pick`, `amb`); (2) at a
+  two-way node, n -> (x ? c : -c), the child in the node's sign is read on,
+  unless it has no clause back and its negation has one, and then neither is
+  read from that node (`d_back`): in a counter written both ways the child
+  with the clause back is the child of the node beside it too; (3) a diagram
+  whose two bounds add up to less than its number of levels is read a second
+  time with the sign of its last decided level the other way, and its counts
+  are kept too when they add up to more (`finish_diagram`). The clauses back
+  are looked up there only, and at a two-way node for the negation only when
+  the node's own child has none: in a circuit of gates, a choice by them
+  leads the reading down more gates (with them in every choice the reading
+  cost 1.65 times as much on 15 copies of three circuit formulas of 2025, and
+  on one its share for diagrams ran out, so that the parts pass read it
+  again). The tests read every form in six copies, two with a random half of
+  the signs exchanged (`tests/card_read.rs`, `variants`), and the 1-ZC
+  counter in several sizes with signs exchanged
+  (`a_counter_written_as_the_zc_files_reads_with_any_signs`). After a change
+  to what a reader takes or how it chooses between literals: the toy
+  counters of `log/signread-2026-12-31/toycheck.py` (`TOYGEN=zc_real.py`, 31
+  copies of each of seven sizes, every one right), the three targets with
+  signs exchanged (`log/fivedecided-2026-12-24/rename.py` with `flip`:
+  `1-ZC-512-K-67` refuted through the gate in about the plain copy's time,
+  models of `ContextModel_output_6_4_6` and `8_4_8` checked), and the census
+  of the five tracks, old build against new (`census.py`, `compare.py` there):
+  where the reader finds nothing its work may not grow measurably, and every
+  formula where a reading or a line of a pass that uses it differs is read
+  and explained.
 - **The demand check's caps chosen to make the bound smallest
   (`src/cardcover.rs`; option `carddemandcover`, 3 by default since 2026-12-23, a bit mask:
   1 the maximal cliques, a greedy cover and a helper solver's cover, 2 the
@@ -2066,7 +2104,7 @@ of 18 with the walk's own rule of one false clause and 5% random moves).
   builds the walk and no table is read, and the 13 table formulas of social
   golfer (2023) at three seeds (`log/swapwalk-2026-12-21/targets.py`).
 
-## The walk over equivalence relations (`src/freewalkrel.rs`; `freewalkrel`, off by default) — BINDING
+## The walk over equivalence relations (`src/freewalkrel.rs`; `freewalkrel`, on by default since 2026-12-24) — BINDING
 
 Not in kissat (bead `SAT-playground-d96.102`; README, "A walk over equivalence
 relations"). A *relation* is a set of C(n, 2) variables e(a, b), one for
@@ -2099,7 +2137,113 @@ checks the assignment against every clause of the input.
   clause over pair variables only that is of no kind the step knows
   (transitivity, cross, pin, the clause of all the pairs of one element)
   ends the reading (`at=pair-clause`), because the walk counts cross clauses
-  only and would call a state with such a clause false a find.
+  only and would call a state with such a clause false a find. **And keep it
+  by literal, not by sign** (bead `SAT-playground-d96.124`, 2026-12-31;
+  README, "Readings that do not depend on the signs of the variables"): a
+  pair variable may be written in either sign. Its literal "together" is the
+  sign it has less often in the clauses of three literals (in a triangle it
+  is in one clause "together" and in two "apart"), and a variable with both
+  signs as often has none and is no pair (a reading that also took such a
+  variable both ways cost as much as one that read every sign pattern: on
+  `Kakuro-easy-115` 5.4 million records where this one makes none). The
+  other clauses of three literals count too: four players in pairs, as the
+  tests' generator writes them, are positive in 8 such clauses and negative
+  in 6 (the clause "this player is with one of the three others" has three
+  literals there), the sign "together" comes out wrong and they are not
+  read (`four_players_in_pairs_are_not_read`); from five players on the
+  counts give the right sign. A clause over three such
+  variables is a clause of a triangle when one of its literals agrees with
+  the variables' literals "together"; a set of three is a triangle when it
+  has such a clause with the agreeing literal at each of its three places and
+  no clause whose three literals all agree (x + y + z = 1 has that fourth
+  clause, (x y z)). The records are made in one pass over the clauses into a
+  list that grows, each size paid and asked of the memory guard (`grow`).
+  The counts decide the sign of a pair, so other clauses of three literals
+  can turn it: six copies of one transitivity clause of a relation of nine
+  elements give its pair the sign "together" more often (Codex review round
+  3). Where the triangles found make no relation, the candidates that are in
+  no triangle are turned the other way, once, and the triangles are read
+  again from the clauses with a variable of a triangle found (`triangles`
+  with `near`), **when a test on the first try's triangles and counts
+  leaves room for relations of one size to come of it**
+  (`second_can_read`); the line then says how many were turned
+  (`turned=`), or, where the test says no, how many were left
+  (`untried=`). That second try cannot read a triangle all three of whose
+  pairs were turned, or a relation none of whose pairs was in a triangle at
+  the first try. The test is a set of consequences of relations of n
+  elements (every pair in n - 2 triangles, every relation of C(n, 2) pairs,
+  a pair's two counts of step 1 at least n - 2 and 2 (n - 2), a new
+  triangle of one first-try pair seen at the first try as a set with one
+  clause whose three literals agree and two that agree once, which the
+  first try counts at no charge; four elements tested on their own, since
+  there any two triangles share a pair), so where it says no, the second
+  try reads no relation either (it stops at the shape of step 4, or, with
+  four elements, at the elements of step 5). Where no second try is made
+  the step's work is what it was without the test, to the tick. **After a
+  change to what the second try reads (the near filter, the records, the
+  shape, the elements) check the derivation at `second_can_read` again and
+  run `the_test_before_the_second_try_never_turns_down_a_reading` with
+  `SAT_FREEWALKREL_GATE_RUNS=400000`** (it compares every reading with the
+  one that tries again whenever the first finds nothing). Without the test
+  the second try found no relation on any of the 117 formulas of the five
+  tracks where it ran and doubled the step's work on the largest
+  (`velev-vliw-sat-4.0-b8`: 22.7M ticks to 43.4M); a cheaper second try
+  does not help there, since those formulas pay for the pass over the
+  clauses, not for the records.
+  The pins, the cross clauses, the clause of one element and the values of a
+  state go by that literal (`pair_lit`), never by the sign as written. Until
+  2026-12-31 only the clauses with one positive literal were read, and the
+  `ContextModel` formulas with half of their signs exchanged read no
+  relation. **Where the reading finds nothing, its work may not grow
+  measurably**: run the census of the five tracks, old build against new
+  (`log/signread-2026-12-31/census.py`, `compare.py`, `report.py`), and read
+  the step's work on the formulas where it stops; a reading that counts
+  every clause of three literals does one more pass where the old one
+  stopped at too few candidates, and that pass is the price of reading by
+  literal. **A count kept in a narrow type stops at its limit, and two
+  counts that both stopped there are not equal** (Codex review round 8: the
+  60 transitivity clauses of six elements written 16,384 times more read no
+  relation). Step 1 keeps two bytes a sign, and in the same pass the
+  occurrences of a sign past 65,535 go to a table on the stack (`Over`: 512
+  slots, at most 256 variables, each in one of the 16 slots from its own, so
+  that an occurrence looks at 16 slots at the most, whatever the formula): a
+  variable whose two counts both reach the limit is decided by its counts in
+  full, for a charge of one unit. A variable that finds the table full, or no
+  free slot among its 16, is counted again in full, in one more pass over
+  the clauses of three literals, paid and asked of the memory guard
+  (`exact_ties`, `TIED`). The table asks for no memory and charges nothing:
+  its occurrences are literals of step 1's pass, which pays for every
+  literal, and a probe with no bound would not be (a full table of 256
+  slots looked at all of them for every occurrence of a variable it lost).
+  So a formula with no variable whose two counts both reach the limit reads
+  as before the table, to the tick; 15 of the 1,574 formulas of the census
+  have such a variable (`log/signread-2026-12-31/tiescan/`). A second pass
+  there cost 0.4% to 0.5% of the stage's ticks on the seven `pj` formulas,
+  and on `6s299b685` 10.5% of a stage that ends in a refutation after 49M
+  ticks, 100 ms of 13 s (`ties15/`): **count what is past a limit in the
+  pass that reaches it**. A bound that reads a count after such
+  a limit (the test before the second try) has to hold for a count that
+  stopped: there every bound is below 65,535. **Ticks are not time here**: a tick of this reading takes 16.2
+  to 28.0 ns on the eight formulas of `log/signread-2026-12-31/cost11/`,
+  where the old reading took 9.8 to 26.4. After a change to the reading's
+  tables, time the step on those formulas with the build before and the new
+  one started at the same moment, three runs each (`cost11/run.py`). Read
+  its memory one process at a time, the moment its line appears
+  (`memline.py`): the free-choice reading starts right after the step, and a
+  script that reads several runs one after another measures the later ones
+  inside it (650 MB too much on a formula of 0.3 million variables). The
+  tests: `the_reading_goes_by_literal_and_not_by_sign`,
+  `formulas_without_the_relations_are_not_read_whatever_their_signs`,
+  `the_walk_with_signs_exchanged_finds_the_same_models_exchanged`,
+  `four_players_in_pairs_are_not_read`,
+  `a_pair_whose_literal_together_is_the_more_frequent_is_turned_and_read`,
+  `the_test_before_the_second_try_never_turns_down_a_reading`,
+  `triangles_alone_make_no_second_try`,
+  `counts_at_the_counters_limit_keep_their_order`,
+  `the_counts_again_in_full_are_paid_and_asked_for` and
+  `the_table_past_the_limit_keeps_each_variable_whole` (unit tests), `the_walk_answers_the_formula_with_signs_exchanged` and
+  `a_pair_turned_by_repeated_clauses_is_read_on_the_second_try`
+  (`tests/freewalkrel.rs`).
 - *The class size is the least divisor* s of n (2 <= s <= n / 2) for which a
   random partition into classes of s, the pinned elements kept together, gives
   every other variable a value by unit propagation and no conflict. Not "the

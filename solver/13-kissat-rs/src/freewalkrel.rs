@@ -1,7 +1,7 @@
 //! Not in kissat (bead SAT-playground-d96.102; README, "A walk over
 //! equivalence relations"; CONVENTIONS, "The walk over equivalence
-//! relations"; option `freewalkrel`, off by default): a local search before
-//! the search for formulas whose choices are equivalence relations.
+//! relations"; option `freewalkrel`, on by default since 2026-12-24): a local
+//! search before the search for formulas whose choices are equivalence relations.
 //!
 //! The free-choice walk (src/freewalk.rs) moves members of exactly-one
 //! constraints. Some formulas hold no such choice: they say which elements
@@ -24,7 +24,17 @@
 //!    must be a transitivity clause, a clause (-e -e') between two relations
 //!    (a *cross clause*: not both pairs), a unit e (the pair is fixed
 //!    together) or the clause of all the pairs of one element. Any other
-//!    such clause, and the step reads nothing.
+//!    such clause, and the step reads nothing. The reading goes by literal
+//!    (bead SAT-playground-d96.124): a pair may be written as "apart" (x' =
+//!    -x: (x' -y z), (x' -z y), (-y -z -x')). Its literal "together" is the
+//!    sign it has less often in the clauses of three literals, a triangle's
+//!    clauses hold one such literal each, and the other clauses' kinds go by
+//!    those literals; where the triangles make no relation, the candidates in
+//!    none are turned the other way once and read again, when a test on the
+//!    first try's triangles and counts leaves room for relations to come of
+//!    it (`second_can_read`). (Until 2026-12-31 only clauses with exactly one
+//!    positive literal were read, and a pair written as "apart" hid its
+//!    relation.)
 //! 2. *The class size* is not read from an encoding. For the divisors s of
 //!    n, the least first, the reading puts the elements of every relation
 //!    into classes of s, sets every pair variable accordingly, and runs unit
@@ -94,8 +104,23 @@ pub const UNITS_PER_TICK: u64 = 32;
 pub const STEP_UNITS_PER_TICK: u64 = 16;
 
 const NONE: u32 = u32::MAX;
+/// The mark in step 1's table of signs (`read_with`) of a variable whose two
+/// counts both stopped at the counters' limit and that `Over` lost, until
+/// `exact_ties` decides it.
+const TIED: u8 = 3;
+/// Step 1's table of the counts past the counters' limit (`Over`): its slots,
+/// the variables it keeps at the most (half of the slots, so that a free slot
+/// is near), and the slots it looks at for one variable at the most.
+const OVER_BITS: u32 = 9;
+const OVER_SLOTS: usize = 1 << OVER_BITS;
+const OVER_KEEP: usize = OVER_SLOTS / 2;
+const OVER_PROBE: usize = 16;
 /// The most elements a relation may have (its tables hold n * n entries).
 const MAX_ELEMENTS: usize = 2048;
+/// The largest count the test before the second try tells apart: a pair of
+/// a relation of the most elements has its literal "apart" in 2 (n - 2)
+/// clauses (`second_can_read`).
+const LESSER_CAP: usize = 2 * (MAX_ELEMENTS - 2);
 /// Steps without a new best before the walk goes back to its best state.
 const STABLE: u64 = 2000;
 /// Random exchanges after going back.
@@ -136,6 +161,9 @@ struct Told {
     fixed: u64,
     read_work: u64,
     read_ms: u64,
+    /// What became of the reading's second try (`read_with`); printed only
+    /// when not 0.
+    second: Second,
     /// What the walk leaves of its budget for the values and the check.
     kept: u64,
     /// The walk began; its counters, as of its last 256th step or its end.
@@ -279,6 +307,26 @@ fn room_for<T>(n: usize, ck: &mut Clock) -> Result<Table<T>, Why> {
     Ok(Table(v))
 }
 
+/// Room for one more entry in a table that grows as it is filled: when it is
+/// full, a table twice its size (1024 entries at the least) is paid and asked
+/// of the memory guard before it is taken, as `room_for` does for a table of
+/// its own.
+fn grow<T>(t: &mut Table<T>, ck: &mut Clock) -> Result<(), Why> {
+    if t.len() < t.capacity() {
+        return Ok(());
+    }
+    let want = (2 * t.capacity()).max(1024);
+    let bytes = (want as u64).saturating_mul(std::mem::size_of::<T>() as u64);
+    ck.pay_bytes(bytes)?;
+    if !fits(bytes) {
+        return Err(Why::NoRoom);
+    }
+    if t.0.try_reserve_exact(want - t.len()).is_err() {
+        return Err(Why::NoRoom);
+    }
+    Ok(())
+}
+
 fn filled<T: Clone>(n: usize, value: T, ck: &mut Clock) -> Result<Table<T>, Why> {
     let mut t = room_for(n, ck)?;
     t.resize(n, value);
@@ -326,8 +374,10 @@ struct Rel {
     npairs: usize,
     /// The class size.
     s: usize,
-    /// [relation * npairs + tri(a, b)] -> the pair's variable.
-    pair_var: Table<u32>,
+    /// [relation * npairs + tri(a, b)] -> the pair's literal "a and b are
+    /// together": its variable, with the sign the transitivity clauses give
+    /// it (negative where the formula writes the pair as "apart").
+    pair_lit: Table<i32>,
     /// [tri(a, b)] -> a and b.
     ends: Table<[u32; 2]>,
     /// The cross clauses of each pair: [pair] -> the first entry of `cross`.
@@ -363,14 +413,21 @@ impl Rel {
     }
 }
 
-/// The clauses of three literals with exactly one positive, in order.
+/// The clauses of three literals, in order.
 fn each_ternary(f: &Formula, mut g: impl FnMut(&[i32])) {
     for i in 0..f.len() {
         let c = f.clause(i);
-        if c.len() == 3 && (c[0] > 0) as u8 + (c[1] > 0) as u8 + (c[2] > 0) as u8 == 1 {
+        if c.len() == 3 {
             g(c);
         }
     }
+}
+
+/// A bucket for a set of three variables (no seed: the same in every run).
+#[inline]
+fn set_bucket(r: &[u32; 4], mask: usize) -> usize {
+    let h = (r[0] as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (r[1] as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F) ^ (r[2] as u64).wrapping_mul(0x1656_67B1_9E37_79F9);
+    ((h ^ (h >> 29)) as usize) & mask
 }
 
 /// The two other pairs of a triangle.
@@ -412,9 +469,390 @@ fn find(root: &mut [u32], mut x: usize, ck: &mut Clock) -> Result<usize, Why> {
     }
 }
 
-/// The reading: the relations, their cross clauses and fixed pairs, and the
-/// class size, or why not.
+/// Step 1's counts past the two-byte counters' limit (`read_with`): for a
+/// variable whose count of a sign has reached 65,535, its occurrences of
+/// that sign after it, in a table on the stack of `OVER_SLOTS` slots that
+/// keeps `OVER_KEEP` variables at the most, each in one of the `OVER_PROBE`
+/// slots from its own, so that an occurrence looks at `OVER_PROBE` slots at
+/// the most, whatever the formula. So the two counts of a variable that both
+/// reach the limit are known in full after the one pass of step 1, and a
+/// formula with no count at the limit does nothing more than before. The
+/// occurrences are literals of that pass, which is paid for every literal;
+/// the table asks no memory. A variable that finds the table full, or no free
+/// slot among its `OVER_PROBE`, is not kept (`get` says None), and if both its
+/// counts reach the limit it is counted again in full (`exact_ties`).
+struct Over {
+    /// [slot] -> its variable, or 0 for a free slot (open addressing, the
+    /// next slot after a taken one)
+    key: [u32; OVER_SLOTS],
+    /// [slot] -> the occurrences of the positive and of the negative literal
+    /// past the limit
+    past: [[u64; 2]; OVER_SLOTS],
+    /// The variables it keeps at the most (`OVER_KEEP`, fewer in tests).
+    cap: usize,
+    used: usize,
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Tests: how many variables `Over` keeps at the most.
+    static OVER_CAP: std::cell::Cell<usize> = const { std::cell::Cell::new(OVER_KEEP) };
+}
+
+impl Over {
+    fn new() -> Over {
+        #[cfg(test)]
+        let cap = OVER_CAP.with(|c| c.get()).min(OVER_KEEP);
+        #[cfg(not(test))]
+        let cap = OVER_KEEP;
+        Over { key: [0; OVER_SLOTS], past: [[0; 2]; OVER_SLOTS], cap, used: 0 }
+    }
+
+    #[inline]
+    fn home(v: u32) -> usize {
+        ((v as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> (64 - OVER_BITS)) as usize
+    }
+
+    /// One more occurrence of sign `s` (0 positive, 1 negative) of `v` past
+    /// the limit.
+    #[cold]
+    #[inline(never)]
+    fn add(&mut self, v: u32, s: usize) {
+        let mut i = Self::home(v);
+        for _ in 0..OVER_PROBE {
+            if self.key[i] == v {
+                self.past[i][s] += 1;
+                return;
+            }
+            if self.key[i] == 0 {
+                if self.used < self.cap {
+                    self.key[i] = v;
+                    self.past[i] = [0, 0];
+                    self.past[i][s] = 1;
+                    self.used += 1;
+                }
+                return;
+            }
+            i = (i + 1) % OVER_SLOTS;
+        }
+    }
+
+    /// The occurrences of each sign of `v` past the limit, or None for a
+    /// variable the table does not keep.
+    fn get(&self, v: u32) -> Option<[u64; 2]> {
+        let mut i = Self::home(v);
+        for _ in 0..OVER_PROBE {
+            if self.key[i] == v {
+                return Some(self.past[i]);
+            }
+            if self.key[i] == 0 {
+                return None;
+            }
+            i = (i + 1) % OVER_SLOTS;
+        }
+        None
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Tests: the variables whose two counts both reached the limit, decided
+    /// from `Over` and by `exact_ties`.
+    static TIES_SEEN: std::cell::Cell<[u64; 2]> = const { std::cell::Cell::new([0, 0]) };
+}
+
+/// Step 1 of the reading (`read_with`) for the variables `tv` (in increasing
+/// order, each marked `TIED` in `ori`) whose two counts both stopped at the
+/// two-byte counters' limit and that `Over` does not keep: both counts again,
+/// in full, over the clauses of three literals. A variable whose two counts differ is a candidate, its
+/// literal "together" the sign it has less often (both counts are 65,535 or
+/// more, so the other conditions hold); with both as often it is none.
+/// Returns how many became candidates. Its tables hold an entry for each
+/// tied variable only: a variable's place among them is found by halving,
+/// paid at each literal of one.
+fn exact_ties(f: &Formula, tv: &[u32], ori: &mut [u8], n3: u64, ck: &mut Clock) -> Result<usize, Why> {
+    #[cfg(test)]
+    TIES_AT.with(|c| c.set([*ck.ticks, 0, 0]));
+    let mut exact: Table<[u64; 2]> = filled(tv.len(), [0, 0], ck)?;
+    let halving = (usize::BITS - tv.len().leading_zeros()) as u64 + 1;
+    ck.pay(2 * f.len() as u64 + 8 * n3 + 1)?;
+    for i in 0..f.len() {
+        let c = f.clause(i);
+        if c.len() != 3 {
+            continue;
+        }
+        for &l in c {
+            let v = l.unsigned_abs();
+            if ori[v as usize] == TIED {
+                ck.pay(halving)?;
+                if let Ok(s) = tv.binary_search(&v) {
+                    exact[s][(l < 0) as usize] += 1;
+                }
+            }
+        }
+    }
+    ck.pay(tv.len() as u64 + 1)?;
+    let mut added = 0usize;
+    for (s, &v) in tv.iter().enumerate() {
+        let [p, q] = exact[s];
+        ori[v as usize] = if p < q {
+            1
+        } else if q < p {
+            2
+        } else {
+            0
+        };
+        added += (p != q) as usize;
+    }
+    #[cfg(test)]
+    TIES_AT.with(|c| c.set([c.get()[0], *ck.ticks, added as u64]));
+    Ok(added)
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Tests: the ticks when `exact_ties` began and ended, and how many
+    /// candidates it made.
+    static TIES_AT: std::cell::Cell<[u64; 3]> = const { std::cell::Cell::new([0, 0, 0]) };
+}
+
+/// Step 2 of the reading (`read_with`): the triangles over the candidates of
+/// `ori` (step 1), each as its three variables in order and a 0. With `near`
+/// (the pair numbers of the triangles a first try found, NONE for a variable
+/// in none) only the clauses with a variable in one of those are read: a
+/// pair variable turned the other way has its triangles with pairs found
+/// already. The records are made in one pass, into a list that grows as it
+/// is filled. With the triangles, without `near`, the number of sets whose
+/// records are exactly one that agrees three times and two at two places
+/// (the test before a second try reads it: `second_can_read`).
+fn triangles(f: &Formula, ori: &[u8], near: Option<&[u32]>, n3: u64, ck: &mut Clock) -> Result<(Table<[u32; 4]>, u64), Why> {
+    // the clauses over three candidates whose literals agree with the
+    //    candidates' signs "together" once (a clause of a triangle: one
+    //    literal "together" and two "apart") or three times (the fourth
+    //    clause of a parity constraint over the three variables: the set is
+    //    then no triangle). A record holds the three variables in order and
+    //    the place of the agreeing literal, or 3 where all three agree. Three
+    //    records of one set with the agreeing literal at its three places,
+    //    and no fourth, are a triangle. One pass: the list grows as it is
+    //    filled, each size paid and asked of the memory guard before it is
+    //    taken (`grow`)
+    let nc = f.len();
+    ck.pay(2 * nc as u64 + 8 * n3 + 1)?;
+    let mut recs: Table<[u32; 4]> = room_for(0, ck)?;
+    for i in 0..nc {
+        let c = f.clause(i);
+        if c.len() != 3 {
+            continue;
+        }
+        // (each variable looked up only when the ones before it are candidates)
+        let o0 = ori[c[0].unsigned_abs() as usize];
+        if o0 == 0 {
+            continue;
+        }
+        let o1 = ori[c[1].unsigned_abs() as usize];
+        if o1 == 0 {
+            continue;
+        }
+        let o2 = ori[c[2].unsigned_abs() as usize];
+        if o2 == 0 {
+            continue;
+        }
+        if let Some(pid) = near {
+            ck.pay(3)?;
+            if pid[c[0].unsigned_abs() as usize] == NONE && pid[c[1].unsigned_abs() as usize] == NONE && pid[c[2].unsigned_abs() as usize] == NONE {
+                continue;
+            }
+        }
+        let o = [o0, o1, o2];
+        let agree = |j: usize| (c[j] > 0) == (o[j] == 1);
+        let k = agree(0) as u32 + agree(1) as u32 + agree(2) as u32;
+        if k != 1 && k != 3 {
+            continue;
+        }
+        let mut r = [(c[0].unsigned_abs(), agree(0)), (c[1].unsigned_abs(), agree(1)), (c[2].unsigned_abs(), agree(2))];
+        r.sort_unstable();
+        // (a variable twice in one clause cannot be: the formula's clauses hold each once)
+        let which = if k == 3 { 3 } else { r.iter().position(|x| x.1).unwrap() as u32 };
+        ck.pay(4)?;
+        grow(&mut recs, ck)?;
+        recs.push([r[0].0, r[1].0, r[2].0, which]);
+    }
+    let m3c = recs.len();
+    if m3c < 12 {
+        return Err(Why::Not("triangles"));
+    }
+    // a triangle is three clauses over one set of three variables: a table
+    // of buckets counts the records of the sets that fall in each, and the
+    // records whose bucket holds fewer than three are left out before the
+    // sort (a record of a set with three is never left out)
+    let nbuckets = (2 * m3c).next_power_of_two();
+    let mut bucket: Table<u8> = filled(nbuckets, 0, ck)?;
+    ck.pay(8 * m3c as u64 + 1)?;
+    for r in recs.iter() {
+        let h = set_bucket(r, nbuckets - 1);
+        bucket[h] = bucket[h].saturating_add(1);
+    }
+    let mut kept = 0usize;
+    for i in 0..recs.len() {
+        let r = recs[i];
+        if bucket[set_bucket(&r, nbuckets - 1)] >= 3 {
+            recs[kept] = r;
+            kept += 1;
+        }
+    }
+    recs.truncate(kept);
+    drop(bucket);
+    if kept < 12 {
+        return Err(Why::Not("triangles"));
+    }
+    let log = (usize::BITS - kept.leading_zeros()) as u64;
+    ck.pay(4 * kept as u64 * (log + 2) + 1)?;
+    recs.sort_unstable();
+    let mut nt = 0usize;
+    let mut i = 0usize;
+    // the sets that become a triangle when the two variables at two of its
+    // places are turned the other way and the third is not: their clauses
+    // agree with the literals "together" once at each place after the turn
+    // and never three times, which before it is three times once and once
+    // at each of the two places (`second_can_read`; counted, at no charge:
+    // the sort pays for this pass over the records)
+    let mut nsig = 0u64;
+    while i < recs.len() {
+        let key = [recs[i][0], recs[i][1], recs[i][2]];
+        let mut mask = 0u32;
+        let mut j = i;
+        while j < recs.len() && recs[j][0] == key[0] && recs[j][1] == key[1] && recs[j][2] == key[2] {
+            mask |= 1 << recs[j][3];
+            j += 1;
+        }
+        if mask == 0b0111 {
+            recs[nt] = [key[0], key[1], key[2], 0];
+            nt += 1;
+        } else if near.is_none() && (mask == 0b1011 || mask == 0b1101 || mask == 0b1110) {
+            nsig += 1;
+        }
+        i = j;
+    }
+    recs.truncate(nt);
+    if nt < 4 {
+        return Err(Why::Not("triangles"));
+    }
+    Ok((recs, nsig))
+}
+
+/// What the first try of the reading leaves for the test before the second
+/// try (`second_can_read`).
+struct FirstTry {
+    /// Pairs, triangles and relations of the first try.
+    np: u64,
+    nt: u64,
+    nrel: u64,
+    /// The largest relation, in pairs; the most triangles of a pair.
+    smax: u64,
+    tmax: u64,
+    /// The least, over the pairs, of the lesser of a pair's two counts of
+    /// step 1 and half the greater.
+    t1min: u64,
+    /// The sets `triangles` counted at the first try.
+    nsig: u64,
+    /// Relations of four elements pass their own test (`read_with`).
+    four: bool,
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Tests: the test before the second try says yes to every formula.
+    static SECOND_ALWAYS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether turning the candidates that are in no triangle (step 4) and
+/// reading again can end in relations of one size whose elements step 5
+/// reads; `avail[c]`: the candidates turned whose lesser count of step 1 is
+/// c or more (c up to the table's last place, which holds those with more
+/// too). Every part follows from such relations, so where the answer is
+/// "no" the second try reads none (bead SAT-playground-d96.124).
+///
+/// The second try reads the clauses with a pair of the first try, so every
+/// triangle of the first try is read again; a new triangle holds one or two
+/// pairs of the first try (three pairs of the first try read alike in both
+/// tries) and the others among J candidates turned, J >= 1 (with none the
+/// triangles are the first try's); every relation of the second try holds a
+/// relation of the first try. For relations of n elements, nrel2 of them,
+/// each with C(n, 2) pairs, a pair in n - 2 triangles: n - 2 >= tmax;
+/// C(n, 2) >= smax; np + J = nrel2 C(n, 2), 1 <= nrel2 <= nrel. The pairs of
+/// the first try lack D = (n - 2) np - 3 nt triangles; with N1 new triangles
+/// of one pair of the first try and N2 of two, N1 + 2 N2 = D and 2 N1 + N2 =
+/// J (n - 2), so D <= 2 J (n - 2) and J (n - 2) <= 2 D. A triangle has its
+/// pair's literal "together" in one clause and "apart" in two: a pair of the
+/// first try (not turned: "together" is the sign it has less often) has a
+/// lesser count of n - 2 or more and a greater one of 2 (n - 2) or more, so
+/// n <= 2 + t1min; a turned candidate of a relation (now "apart" is the sign
+/// it has less often) has a lesser count of 2 (n - 2) or more, so J <=
+/// avail[2 (n - 2)]. At the first try the clauses of a new triangle of one
+/// pair of the first try agree with the literals "together" three times
+/// once and once at each of the two turned places, and in no other way (a
+/// clause that agrees once, at the pair's place, would agree three times
+/// after the turn): it is one of the sets `triangles` counted, so N1 =
+/// (2 J (n - 2) - D) / 3 <= nsig. These parts use only what the shape of
+/// step 4 checks (the counts of pairs and triangles); four elements have a
+/// test of their own (`FirstTry::four`), which uses what step 5 checks.
+fn second_can_read(t: &FirstTry, avail: &[u64], ck: &mut Clock) -> Result<bool, Why> {
+    #[cfg(test)]
+    if SECOND_ALWAYS.with(|c| c.get()) {
+        return Ok(true);
+    }
+    let lo = (t.tmax + 2).max(4);
+    let hi = (t.t1min + 2).min(MAX_ELEMENTS as u64);
+    if lo > hi {
+        return Ok(false);
+    }
+    ck.pay(hi - lo + 1)?;
+    for n in lo..=hi {
+        if n == 4 {
+            if t.four {
+                return Ok(true);
+            }
+            continue;
+        }
+        let p2 = n * (n - 1) / 2;
+        if p2 < t.smax {
+            continue;
+        }
+        let m = n - 2;
+        let d = (m * t.np).saturating_sub(3 * t.nt);
+        let jlo = d.div_ceil(2 * m).max(1);
+        let jhi = avail[(2 * m) as usize].min(2 * d / m).min((d + 3 * t.nsig) / (2 * m));
+        if jlo > jhi {
+            continue;
+        }
+        let rlo = (t.np + jlo).div_ceil(p2).max(1);
+        let rhi = ((t.np + jhi) / p2).min(t.nrel);
+        if rlo <= rhi {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+#[cfg(test)]
 fn read(f: &Formula, seed: u64, ck: &mut Clock) -> Result<Rel, Why> {
+    read_with(f, seed, ck, &mut Second::default())
+}
+
+/// What became of the reading's second try (step 4 of `read_with`).
+#[derive(Default, Clone, Copy, Debug, PartialEq)]
+struct Second {
+    /// The candidates turned the other way and read again.
+    turned: u64,
+    /// The candidates in no triangle, not turned: the test before the
+    /// second try (`second_can_read`) showed that no relations can come of
+    /// turning them.
+    untried: u64,
+}
+
+/// The reading: the relations, their cross clauses and fixed pairs, and the class
+/// size, or why not; `second` gets what became of the second try of step 4.
+fn read_with(f: &Formula, seed: u64, ck: &mut Clock, second: &mut Second) -> Result<Rel, Why> {
     let nc = f.len();
     let nv = f.vars.max(0) as usize;
     // 0. the cheapest test: twelve clauses of three literals (four elements
@@ -427,76 +865,101 @@ fn read(f: &Formula, seed: u64, ck: &mut Clock) -> Result<Rel, Why> {
     if n3 < 12 {
         return Err(Why::Not("ternary"));
     }
-    // 1. a pair variable of n >= 4 elements is the positive literal of two or
-    //    more such clauses with one positive literal, and a negative one of
-    //    four or more
+    // 1. a pair variable of n >= 4 elements is in n - 2 >= 2 triangles: its
+    //    literal "together" is in one clause of each and its literal "apart"
+    //    in two. Read by literal, not by sign (bead SAT-playground-d96.124): a
+    //    formula may write a pair as "apart". Over every clause of three
+    //    literals, the sign a variable has less often is its sign "together";
+    //    it is a candidate when that sign is in two or more such clauses and
+    //    the other in four or more, and a variable with both signs as often
+    //    has no sign "together" and is no candidate. With every sign of a
+    //    variable exchanged its counts are exchanged, and so is its sign
+    //    "together": the reading of a formula and of a copy with signs
+    //    exchanged is the same. (Two-byte counts: a pair of up to
+    //    `MAX_ELEMENTS` elements is in fewer clauses than they hold, unless
+    //    clauses are repeated; a variable whose two counts both reach the
+    //    limit is decided by `Over`, or else by `exact_ties`.)
     ck.pay(2 * nc as u64 + 8 * n3 + nv as u64 + 1)?;
-    let mut pos: Table<u8> = filled(nv + 1, 0, ck)?;
-    let mut neg: Table<u8> = filled(nv + 1, 0, ck)?;
-    let mut m3 = 0u64;
+    // [variable] -> its positive and its negative count (side by side, and
+    // the sign an index and no branch: the signs of a formula's literals
+    // follow no pattern the processor can predict)
+    let mut cnt: Table<[u16; 2]> = filled(nv + 1, [0, 0], ck)?;
+    // (and past the limit, the occurrences after it: `Over`)
+    let mut over = Over::new();
     each_ternary(f, |c| {
-        m3 += 1;
         for &l in c {
-            let v = l.unsigned_abs() as usize;
-            if l > 0 {
-                pos[v] = pos[v].saturating_add(1);
+            let (v, s) = (l.unsigned_abs(), (l < 0) as usize);
+            let k = &mut cnt[v as usize][s];
+            if *k == u16::MAX {
+                over.add(v, s);
             } else {
-                neg[v] = neg[v].saturating_add(1);
+                *k += 1;
             }
         }
     });
-    let cand = |v: usize| pos[v] >= 2 && neg[v] >= 4;
-    let ncand = (1..=nv).filter(|&v| cand(v)).count();
-    if m3 < 12 || ncand < 6 {
+    // [variable] -> 0: no candidate; 1: a candidate whose literal "together"
+    // is positive; 2: one whose literal "together" is negative (and `TIED`
+    // until `exact_ties` decides a variable whose two counts both stopped at
+    // the counters' limit)
+    let mut ori: Table<u8> = filled(nv + 1, 0, ck)?;
+    let mut ncand = 0usize;
+    // the variables whose two counts both stopped at the counters' limit, in
+    // order (the list is made at the first of them: a formula with none
+    // pays nothing for it)
+    let mut tied: Option<Table<u32>> = None;
+    for v in 1..=nv {
+        let [p, q] = cnt[v];
+        let (together, apart, sign) = if p < q { (p, q, 1) } else { (q, p, 2) };
+        if p != q && together >= 2 && apart >= 4 {
+            ori[v] = sign;
+            ncand += 1;
+        } else if p == u16::MAX && q == u16::MAX {
+            ck.pay(1)?;
+            if let Some([a, b]) = over.get(v as u32) {
+                // both counts in full: the limit and the occurrences past it
+                #[cfg(test)]
+                TIES_SEEN.with(|c| c.set([c.get()[0] + 1, c.get()[1]]));
+                if a != b {
+                    ori[v] = if a < b { 1 } else { 2 };
+                    ncand += 1;
+                }
+                continue;
+            }
+            #[cfg(test)]
+            TIES_SEEN.with(|c| c.set([c.get()[0], c.get()[1] + 1]));
+            if tied.is_none() {
+                tied = Some(room_for(0, ck)?);
+            }
+            let tv = tied.as_mut().unwrap();
+            grow(tv, ck)?;
+            tv.push(v as u32);
+            ori[v] = TIED;
+        }
+    }
+    // Two counts that both stopped at the counters' limit do not say which
+    // sign is the rarer (Codex review round 8: the 60 transitivity clauses
+    // of six elements, each written 16,384 times more, give a pair 65,540
+    // and 131,080). `Over` has the rest of them; a variable it does not keep
+    // is counted again in full, and where there is none, nothing more is
+    // done or paid
+    if let Some(tv) = tied {
+        ncand += exact_ties(f, &tv, &mut ori, n3, ck)?;
+    }
+    // (the counts are kept for the test before a second try, step 4; a
+    // count that stopped at the limit is below the true one and still
+    // 65,535 or more, above every bound the test reads)
+    if ncand < 6 {
         return Err(Why::Not("candidates"));
     }
-    // 2. the clauses over three candidates; three with the same variables
-    //    and each of them positive once are a triangle
-    ck.pay(2 * nc as u64 + 8 * n3 + 1)?;
-    let mut m3c = 0usize;
-    each_ternary(f, |c| {
-        m3c += c.iter().all(|&l| cand(l.unsigned_abs() as usize)) as usize;
-    });
-    if m3c < 12 {
-        return Err(Why::Not("triangles"));
-    }
-    let log = (usize::BITS - m3c.leading_zeros()) as u64;
-    ck.pay(2 * nc as u64 + 8 * n3 + 4 * m3c as u64 * (log + 2))?;
-    let mut recs: Table<[u32; 4]> = room_for(m3c, ck)?;
-    each_ternary(f, |c| {
-        if c.iter().all(|&l| cand(l.unsigned_abs() as usize)) {
-            let mut v = [c[0].unsigned_abs(), c[1].unsigned_abs(), c[2].unsigned_abs()];
-            v.sort_unstable();
-            let p = c.iter().find(|&&l| l > 0).unwrap().unsigned_abs();
-            let which = v.iter().position(|&x| x == p).unwrap() as u32;
-            // (a variable twice in one clause cannot be: the formula's clauses hold each once)
-            recs.push([v[0], v[1], v[2], which]);
-        }
-    });
-    drop(pos);
-    drop(neg);
-    recs.sort_unstable();
-    let mut nt = 0usize;
-    let mut i = 0usize;
-    while i < recs.len() {
-        let key = [recs[i][0], recs[i][1], recs[i][2]];
-        let mut mask = 0u32;
-        let mut j = i;
-        while j < recs.len() && recs[j][0] == key[0] && recs[j][1] == key[1] && recs[j][2] == key[2] {
-            mask |= 1 << recs[j][3];
-            j += 1;
-        }
-        if mask == 7 {
-            recs[nt] = [key[0], key[1], key[2], 0];
-            nt += 1;
-        }
-        i = j;
-    }
-    recs.truncate(nt);
-    if nt < 4 {
-        return Err(Why::Not("triangles"));
-    }
-    // 3. the pair variables, and the triangles of each
+    // 2. the triangles (`triangles`); when those make no relation, once more
+    //    with the candidates that are in none of them turned the other way
+    //    (step 4)
+    let (mut recs, nsig) = triangles(f, &ori, None, n3, ck)?;
+    let mut tried = false;
+    let (nt, pid, np, pvar, psign, tstart, tlist, prel, nrel, npairs, n, first) = loop {
+    let nt = recs.len();
+    // 3. the pair variables, and the triangles of each; the sign of a pair
+    //    variable's literal "together" is its sign from step 1
     ck.pay(nv as u64 + 24 * nt as u64 + 1)?;
     let mut pid: Table<u32> = filled(nv + 1, NONE, ck)?;
     let mut np = 0usize;
@@ -513,6 +976,12 @@ fn read(f: &Formula, seed: u64, ck: &mut Clock) -> Result<Rel, Why> {
         if pid[v] != NONE {
             pvar[pid[v] as usize] = v as u32;
         }
+    }
+    // [pair] -> 1: its literal "together" is positive, 2: negative
+    let mut psign: Table<u8> = filled(np, 0, ck)?;
+    ck.pay(np as u64 + 1)?;
+    for p in 0..np {
+        psign[p] = ori[pvar[p] as usize];
     }
     let mut tstart: Table<u32> = filled(np + 2, 0, ck)?;
     for t in recs.iter() {
@@ -554,33 +1023,129 @@ fn read(f: &Formula, seed: u64, ck: &mut Clock) -> Result<Rel, Why> {
         prel[p] = prel[r];
     }
     drop(root);
-    if np % nrel != 0 {
+    // the relations' shape: C(n, 2) pairs each, n - 2 triangles a pair
+    let shape = 'shape: {
+        if np % nrel != 0 {
+            break 'shape None;
+        }
+        let npairs = np / nrel;
+        // C(n, 2) = npairs
+        let n = (1 + (1 + 8 * npairs).isqrt()) / 2;
+        if n * (n - 1) / 2 != npairs || !(4..=MAX_ELEMENTS).contains(&n) {
+            break 'shape None;
+        }
+        if nt != nrel * (n * (n - 1) * (n - 2) / 6) || np > (u32::MAX / 2) as usize {
+            break 'shape None;
+        }
+        let mut first: Table<u32> = filled(nrel, NONE, ck)?;
+        let mut size: Table<u32> = filled(nrel, 0, ck)?;
+        for p in 0..np {
+            let r = prel[p] as usize;
+            if first[r] == NONE {
+                first[r] = p as u32;
+            }
+            size[r] += 1;
+            if (tstart[p + 1] - tstart[p]) as usize != n - 2 {
+                break 'shape None;
+            }
+        }
+        if size.iter().any(|&x| x as usize != npairs) {
+            break 'shape None;
+        }
+        Some((npairs, n, first))
+    };
+    if let Some((npairs, n, first)) = shape {
+        break (nt, pid, np, pvar, psign, tstart, tlist, prel, nrel, npairs, n, first);
+    }
+    // The triangles make no relation. A pair variable whose literal
+    // "together" is the sign it has more often in the clauses of three
+    // literals (repeated copies of a clause, or clauses of other kinds that
+    // hold its literal "together", can make it so) was given the other
+    // literal in step 1, and the clauses of its triangles then agree with
+    // the literals "together" no times or twice: it is in no triangle, and
+    // its relation lacks pairs. Once, the candidates that are in no triangle
+    // are turned the other way and the triangles are read again, from the
+    // clauses with a variable of a triangle found (Codex review round 3:
+    // six copies of one transitivity clause of a relation of nine elements
+    // hid the relation), when the test before it leaves room for relations
+    // to come of it (`second_can_read`; where none can, that second pass
+    // over the formula found nothing on the five tracks and cost up to twice
+    // the first try)
+    if tried {
         return Err(Why::Not("relations"));
     }
-    let npairs = np / nrel;
-    // C(n, 2) = npairs
-    let n = (1 + (1 + 8 * npairs).isqrt()) / 2;
-    if n * (n - 1) / 2 != npairs || !(4..=MAX_ELEMENTS).contains(&n) {
+    tried = true;
+    // the candidates in no triangle, turned the other way (as they are
+    // counted: where the test below says no, `ori` is not read again)
+    ck.pay(nv as u64 + 1)?;
+    let mut alone = 0u64;
+    for v in 1..=nv {
+        if ori[v] != 0 && pid[v] == NONE {
+            ori[v] = 3 - ori[v];
+            alone += 1;
+        }
+    }
+    if alone == 0 {
         return Err(Why::Not("relations"));
     }
-    if nt != nrel * (n * (n - 1) * (n - 2) / 6) || np > (u32::MAX / 2) as usize {
-        return Err(Why::Not("relations"));
-    }
-    let mut first: Table<u32> = filled(nrel, NONE, ck)?;
+    // the test's counts (`second_can_read`): the relations' sizes, the most
+    // triangles of a pair and the least count of a pair; the candidates
+    // turned, by their lesser count of step 1, up to twice that least count
+    ck.pay(4 * np as u64 + 4 * nrel as u64 + 1)?;
     let mut size: Table<u32> = filled(nrel, 0, ck)?;
+    let (mut tmax, mut t1min) = (0u64, u64::MAX);
     for p in 0..np {
-        let r = prel[p] as usize;
-        if first[r] == NONE {
-            first[r] = p as u32;
-        }
-        size[r] += 1;
-        if (tstart[p + 1] - tstart[p]) as usize != n - 2 {
-            return Err(Why::Not("relations"));
+        size[prel[p] as usize] += 1;
+        tmax = tmax.max((tstart[p + 1] - tstart[p]) as u64);
+        let [a, b] = cnt[pvar[p] as usize];
+        t1min = t1min.min((a.min(b) as u64).min(a.max(b) as u64 / 2));
+    }
+    // (a pair is a candidate: its counts are 2 and 4 or more, so t1min >= 2)
+    let cap = (2 * t1min as usize).clamp(4, LESSER_CAP);
+    ck.pay(nv as u64 + cap as u64 + 3)?;
+    let mut avail: Table<u64> = filled(cap + 2, 0, ck)?;
+    for v in 1..=nv {
+        if ori[v] != 0 && pid[v] == NONE {
+            let [a, b] = cnt[v];
+            avail[(a.min(b) as usize).min(cap)] += 1;
         }
     }
-    if size.iter().any(|&x| x as usize != npairs) {
+    for c in (0..=cap).rev() {
+        avail[c] += avail[c + 1];
+    }
+    // four elements, which step 5 reads as the four triangles of four
+    // elements, any two of which share a pair: a relation of the first try
+    // lies whole in one of the second, so nrel2 = nrel, and it is one
+    // triangle (3 pairs), two (5) or all four (6); the pairs it lacks are
+    // turned candidates, each in two triangles, so with a lesser count of 4
+    // or more; and each pair of a relation of one triangle is in a triangle
+    // with two turned candidates, a set that `triangles` counted (three for
+    // each such relation, one for each of its pairs)
+    let ones = size.iter().filter(|&&x| x == 3).count() as u64;
+    let four = size.iter().all(|&x| x == 3 || x == 5 || x == 6)
+        && {
+            let j = (6 * nrel as u64).saturating_sub(np as u64);
+            j >= 1 && j <= avail[4]
+        }
+        && nsig >= 3 * ones;
+    let smax = size.iter().copied().max().unwrap_or(0) as u64;
+    drop(size);
+    let test = FirstTry { np: np as u64, nt: nt as u64, nrel: nrel as u64, smax, tmax, t1min, nsig, four };
+    if !second_can_read(&test, &avail, ck)? {
+        second.untried = alone;
         return Err(Why::Not("relations"));
     }
+    drop(avail);
+    drop(std::mem::replace(&mut cnt, Table(Vec::new())));
+    second.turned = alone;
+    recs = match triangles(f, &ori, Some(&pid), n3, ck) {
+        Ok(r) => r.0,
+        Err(Why::Not(_)) => return Err(Why::Not("relations")),
+        Err(e) => return Err(e),
+    };
+    };
+    drop(ori);
+    drop(cnt);
     // 5. the elements of each relation. Around a first pair e0 = {0, 1}, the
     //    pairs that share a triangle with it fall into those that hold
     //    element 0 and those that hold element 1; a pair {0, x} and its
@@ -661,7 +1226,7 @@ fn read(f: &Formula, seed: u64, ck: &mut Clock) -> Result<Rel, Why> {
     drop(vx);
     drop(nb);
     drop(side);
-    let mut pair_var: Table<u32> = filled(nrel * npairs, NONE, ck)?;
+    let mut pair_lit: Table<i32> = filled(nrel * npairs, 0, ck)?;
     let mut pidx: Table<u32> = filled(np, NONE, ck)?;
     for p in 0..np {
         let [a, b] = pe[p];
@@ -669,10 +1234,11 @@ fn read(f: &Formula, seed: u64, ck: &mut Clock) -> Result<Rel, Why> {
             return Err(Why::Not("elements"));
         }
         let ix = prel[p] as usize * npairs + tri(n, a as usize, b as usize);
-        if pair_var[ix] != NONE {
+        if pair_lit[ix] != 0 {
             return Err(Why::Not("elements"));
         }
-        pair_var[ix] = pvar[p];
+        // (a variable's number fits an i32: the formula's literals are i32)
+        pair_lit[ix] = if psign[p] == 1 { pvar[p] as i32 } else { -(pvar[p] as i32) };
         pidx[p] = ix as u32;
     }
     // every triangle is three pairs of three elements: with as many
@@ -698,7 +1264,8 @@ fn read(f: &Formula, seed: u64, ck: &mut Clock) -> Result<Rel, Why> {
         }
     }
     // 6. every clause: over pair variables only (one of four kinds, or the
-    //    step reads nothing), or read by the propagation
+    //    step reads nothing), or read by the propagation. The kinds go by
+    //    the literals "together" (`psign`), not by the signs as written
     ck.pay(2 * nc as u64 + 8 * f.lits.len() as u64 + 1)?;
     let mut skip: Table<u8> = filled(nc, 0, ck)?;
     let mut seen: Table<u8> = filled(nv + 1, 0, ck)?;
@@ -729,7 +1296,10 @@ fn read(f: &Formula, seed: u64, ck: &mut Clock) -> Result<Rel, Why> {
         }
         skip[i] = 1;
         let p = |j: usize| pid[c[j].unsigned_abs() as usize] as usize;
-        let npos = c.iter().filter(|&&l| l > 0).count();
+        // the literals "together": a unit is a pair fixed together, a cross
+        // clause holds two literals "apart", a transitivity clause one
+        // literal "together", and the clause of one element only such
+        let npos = c.iter().filter(|&&l| (l > 0) == (psign[pid[l.unsigned_abs() as usize] as usize] == 1)).count();
         let ok = match (c.len(), npos) {
             (1, 1) => {
                 pins += 1;
@@ -809,11 +1379,12 @@ fn read(f: &Formula, seed: u64, ck: &mut Clock) -> Result<Rel, Why> {
     }
     drop(pid);
     drop(pvar);
+    drop(psign);
     drop(prel);
     drop(pe);
     drop(pidx);
     let maxdeg = (0..nrel * npairs).map(|p| (cross_start[p + 1] - cross_start[p]) as usize).max().unwrap_or(0);
-    let mut m = Rel { nv, n, nrel, npairs, s: 0, pair_var, ends, cross_start, cross, cross_pairs, pin_root, pinned, skip, seen, active_lits, pins, maxdeg, trial: 0 };
+    let mut m = Rel { nv, n, nrel, npairs, s: 0, pair_lit, ends, cross_start, cross, cross_pairs, pin_root, pinned, skip, seen, active_lits, pins, maxdeg, trial: 0 };
     // 7. the class size: the least divisor of n for which a state of the
     //    walk gives every other variable a value by unit propagation (a
     //    larger one may do so too: a counter "at least s - 1 partners" is
@@ -916,7 +1487,8 @@ fn computes(f: &Formula, m: &mut Rel, slot_of: &[u32], val: &mut [i8], ck: &mut 
     for rel in 0..m.nrel {
         for (t, &[a, b]) in m.ends.iter().enumerate() {
             let together = slot_of[rel * n + a as usize] as usize / s == slot_of[rel * n + b as usize] as usize / s;
-            val[m.pair_var[rel * m.npairs + t] as usize] = if together { 1 } else { -1 };
+            let l = m.pair_lit[rel * m.npairs + t];
+            val[l.unsigned_abs() as usize] = if together == (l > 0) { 1 } else { -1 };
         }
     }
     // 2 on a clause: found true in this run
@@ -1345,7 +1917,7 @@ fn step(f: &Formula, lits: &[i32], seed: u64, tenure: usize, allow: &Allow, tick
     told.phase = 1;
     let mut m = {
         let mut ck = Clock::new(ticks, cap(begin, allow.read), stop, UNITS_PER_TICK);
-        read(f, seed, &mut ck)?
+        read_with(f, seed, &mut ck, &mut told.second)?
     };
     told.elements = m.n as u64;
     told.class = m.s as u64;
@@ -1413,6 +1985,12 @@ fn line(t: &Told, status: &str, extra: &str, work: u64, ms: u128) -> String {
             // (a budget smaller than what is kept back: the walk did not start)
             s.push_str(" steps=0");
         }
+    }
+    if t.second.turned > 0 {
+        s.push_str(&format!(" turned={}", t.second.turned));
+    }
+    if t.second.untried > 0 {
+        s.push_str(&format!(" untried={}", t.second.untried));
     }
     s.push_str(&format!(" work={} ms={}", work, ms));
     s
@@ -1637,15 +2215,472 @@ mod tests {
 
     #[test]
     fn the_reading_finds_the_relations_the_class_size_and_the_fixed_pairs() {
-        // 4 players, 2 groups of 2, 3 weeks: 3 relations of 6 pairs, 18 cross clauses
-        let (nv, lits) = context(2, 2, 3, true, 0);
-        assert_eq!(read_all(nv, &lits).0, Ok((3, 4, 2, 18, 3)));
+        // 6 players, 3 groups of 2, 3 weeks: 3 relations of 15 pairs, 45 cross
+        // clauses (until 2026-12-31 the first case was 4 players in groups
+        // of 2, which the reading no longer takes: see the next test)
+        let (nv, lits) = context(3, 2, 3, true, 0);
+        assert_eq!(read_all(nv, &lits).0, Ok((3, 6, 2, 45, 3)));
         let (nv, lits) = context(3, 3, 2, false, 0);
         assert_eq!(read_all(nv, &lits).0, Ok((2, 9, 3, 36, 0)));
         let (nv, lits) = context(4, 2, 3, true, 0);
         assert_eq!(read_all(nv, &lits).0, Ok((3, 8, 2, 84, 3)));
         let (nv, lits) = context(2, 4, 1, false, 0);
         assert_eq!(read_all(nv, &lits).0, Ok((1, 8, 4, 0, 0)));
+    }
+
+    #[test]
+    fn four_players_in_pairs_are_not_read() {
+        // in this encoding a pair variable of four players is more often
+        // positive than negative in the clauses of three literals (8 against
+        // 6 for a pair without player 0: its 2 triangles give 2 against 4,
+        // the two counters 4 against 2, and the clauses "this player is with
+        // one of the three others", of three literals with four players, 2
+        // against 0; 6 against 5 for a pair of player 0): the sign it has
+        // less often is "apart", every transitivity clause then agrees with
+        // the literals "together" twice, no triangle is read, and the second
+        // try, which needs triangles, does not start. The reading before
+        // 2026-12-31 took the positive literal and read the relations; with
+        // five players or more the counts give the right sign (n - 4 more
+        // negative for a pair without player 0)
+        for w in [3, 4] {
+            let (nv, lits) = context(2, 2, w, w == 3, 0);
+            assert_eq!(read_all(nv, &lits).0, Err(Why::Not("triangles")), "2-2-{w}");
+        }
+    }
+
+    #[test]
+    fn a_pair_whose_literal_together_is_the_more_frequent_is_turned_and_read() {
+        // (Codex review round 3) nine players in threes for four weeks, with
+        // six more copies of the transitivity clause (-1 -2 9) of week 0:
+        // pair variable 9 is then positive in 13 + 6 = 19 clauses of three
+        // literals and negative in 18, so step 1 gives it the literal "-9",
+        // its triangles are not read, and week 0 lacks a pair. Step 4 turns
+        // the candidates in no triangle the other way (here 9 alone) and
+        // reads the four relations; with signs exchanged the same
+        let (nv, base) = context(3, 3, 4, true, 0);
+        let mut lits = base.clone();
+        for _ in 0..6 {
+            lits.extend_from_slice(&[-1, -2, 9, 0]);
+        }
+        let want = Ok((4, 9, 3, 216, 4));
+        assert_eq!(read_all(nv, &base).0, want);
+        let (got, work) = read_all(nv, &lits);
+        assert_eq!(got, want);
+        assert!(work > read_all(nv, &base).1, "the second try is paid: {work}");
+        let f = formula(nv, &lits);
+        let (mut ticks, stop, mut second) = (0u64, AtomicBool::new(false), Second::default());
+        let mut ck = Clock::new(&mut ticks, u64::MAX, &stop, UNITS_PER_TICK);
+        assert!(read_with(&f, 0, &mut ck, &mut second).is_ok());
+        assert_eq!(second, Second { turned: 1, untried: 0 });
+        for (k, flip) in sign_changes((4 * 36) as u32).iter().enumerate() {
+            let other = flipped(&lits, flip.as_ref());
+            assert_eq!(read_all(nv, &other), (want, work), "change {k}");
+        }
+        for seed in 0..2 {
+            let model = solve(nv, &lits, seed, u64::MAX).unwrap().unwrap();
+            assert!(crate::freewalk::satisfies(&model, &lits));
+        }
+        // the formula as written, without the copies, never tries again
+        let f = formula(nv, &base);
+        let (mut ticks, mut second) = (0u64, Second::default());
+        let mut ck = Clock::new(&mut ticks, u64::MAX, &stop, UNITS_PER_TICK);
+        assert!(read_with(&f, 0, &mut ck, &mut second).is_ok());
+        assert_eq!(second, Second::default());
+    }
+
+    #[test]
+    fn counts_at_the_counters_limit_keep_their_order() {
+        // (Codex review round 8) six players in two groups of three for one
+        // week: one relation of 15 pairs, with 60 transitivity clauses. With
+        // those written 16,384 times more, a pair variable is positive in
+        // 65,536 of them and negative in 131,072 (and once more in the
+        // clauses as written): both of its two-byte counts stop at 65,535,
+        // and step 1 must not take that for a tie (a variable with both signs
+        // as often is no candidate); with half of the signs exchanged the
+        // same. The 15 pairs are decided from the counts past the limit
+        // (`Over`), and with a table that keeps 7 of them, or none, the
+        // others by counting again (`exact_ties`): the same reading
+        let (nv, base) = context(2, 3, 1, false, 0);
+        let want = read_all(nv, &base).0;
+        assert_eq!(want, Ok((1, 6, 3, 0, 0)));
+        let tri: Vec<&[i32]> = base.split(|&l| l == 0).filter(|c| c.len() == 3 && c.iter().all(|l| l.unsigned_abs() <= 15)).collect();
+        assert_eq!(tri.len(), 60);
+        let mut lits = base.clone();
+        for _ in 0..16_384 {
+            for c in &tri {
+                lits.extend_from_slice(c);
+                lits.push(0);
+            }
+        }
+        let seen = || TIES_SEEN.with(|c| c.replace([0, 0]));
+        seen();
+        assert_eq!(read_all(nv, &lits).0, want);
+        assert_eq!(seen(), [15, 0]);
+        let other = flipped(&lits, &half(1));
+        assert_eq!(read_all(nv, &other).0, want);
+        assert_eq!(seen(), [15, 0]);
+        for (cap, by) in [(7, [7, 8]), (0, [0, 15])] {
+            OVER_CAP.with(|c| c.set(cap));
+            assert_eq!(read_all(nv, &lits).0, want);
+            assert_eq!(seen(), by);
+            assert_eq!(read_all(nv, &other).0, want);
+            assert_eq!(seen(), by);
+        }
+        OVER_CAP.with(|c| c.set(OVER_KEEP));
+    }
+
+    #[test]
+    fn the_counts_again_in_full_are_paid_and_asked_for() {
+        // (Codex review round 8) beside the relation of six players, a
+        // variable z in (z x y) and in (-z x y), each written 65,536 times
+        // or more: both of z's two-byte counts stop at 65,535, and step 1
+        // counts it again in full (`exact_ties`). With the two clauses
+        // written as often z is no candidate, and with one written more
+        // often it is one, also with half of the signs exchanged. (Step 7
+        // then turns the formula down, since nothing gives x, y and z a
+        // value: a reading that ends there is what the charges are checked
+        // on.) First with a table of the counts past the limit that keeps no
+        // variable (`Over`), so that z is counted again (`exact_ties`): that
+        // pass is paid before it is made and its tables are asked of the
+        // memory guard: at every limit around it the reading ends as "budget"
+        // below its work and as without a limit at it, and with the k-th
+        // memory question answered "no" it ends as "no room". Then with the
+        // table: z is decided without that pass and without a table more
+        let (nv0, base) = context(2, 3, 1, false, 0);
+        let (z, x, y) = (nv0 as i32 + 1, nv0 as i32 + 2, nv0 as i32 + 3);
+        let nv = nv0 + 3;
+        let with = |pos: usize, neg: usize| {
+            let mut lits = base.clone();
+            for _ in 0..pos {
+                lits.extend_from_slice(&[z, x, y, 0]);
+            }
+            for _ in 0..neg {
+                lits.extend_from_slice(&[-z, x, y, 0]);
+            }
+            lits
+        };
+        let ties = || TIES_AT.with(|c| c.replace([0, 0, 0]));
+        let end = Err(Why::Not("class-size"));
+        OVER_CAP.with(|c| c.set(0));
+        // as often: no candidate; not as often: a candidate
+        assert_eq!(read_all(nv, &with(65_540, 65_540)).0, end);
+        let [a, _, added] = ties();
+        assert!(a > 0 && added == 0);
+        let lits = with(65_536, 65_540);
+        let (full, work) = read_all(nv, &lits);
+        let [a, b, added] = ties();
+        assert_eq!((full, added), (end, 1));
+        assert!(0 < a && a < b && b < work, "{a} {b} {work}");
+        assert_eq!(read_all(nv, &flipped(&lits, &half(1))).0, end);
+        assert_eq!(ties()[2], 1);
+        // and with fewer, z is counted once (in neither list)
+        assert_eq!(read_all(nv, &with(1, 4)).0, end);
+        assert_eq!(ties(), [0, 0, 0]);
+        // every limit around the pass, at its start and at its end, at the
+        // end of the reading, and 100 more between
+        let f = formula(nv, &lits);
+        let stop = AtomicBool::new(false);
+        let mut limits: Vec<u64> = (a.saturating_sub(8)..a + 64).chain(b - 64..b + 8).chain(work - 16..=work + 2).collect();
+        limits.extend((0..100).map(|i| i * work / 100));
+        for limit in limits {
+            let mut ticks = 0u64;
+            let mut ck = Clock::new(&mut ticks, limit, &stop, UNITS_PER_TICK);
+            let r = read(&f, 0, &mut ck).map(|m| (m.nrel, m.n, m.s, m.cross_pairs.len(), m.pins));
+            assert!(ticks <= limit, "limit {limit}: {ticks} ticks");
+            if limit >= work {
+                assert_eq!((r, ticks), (full, work), "limit {limit}");
+            } else {
+                assert_eq!(r, Err(Why::Budget), "limit {limit}");
+            }
+        }
+        // the memory questions: three more than with z counted once (the
+        // list of tied variables at its start and as it grows, the counts
+        // in full at the pass)
+        let questions = |lits: &[i32]| {
+            let f = formula(nv, lits);
+            let mut asked = 0;
+            loop {
+                ROOM_LEFT.with(|c| c.set(Some(asked)));
+                let mut ticks = 0u64;
+                let mut ck = Clock::new(&mut ticks, u64::MAX, &stop, UNITS_PER_TICK);
+                let r = read(&f, 0, &mut ck).map(|m| (m.nrel, m.n, m.s, m.cross_pairs.len(), m.pins));
+                let left = ROOM_LEFT.with(|c| c.replace(None));
+                if r == Err(Why::NoRoom) {
+                    assert_eq!(left, Some(0));
+                    asked += 1;
+                    assert!(asked < 500);
+                } else {
+                    assert_eq!(r, end, "with {asked} questions answered");
+                    return asked;
+                }
+            }
+        };
+        assert_eq!(questions(&lits), questions(&with(1, 4)) + 3);
+        // with the table: the same decisions, no pass, no table more
+        OVER_CAP.with(|c| c.set(OVER_KEEP));
+        let seen = || TIES_SEEN.with(|c| c.replace([0, 0]));
+        seen();
+        assert_eq!(read_all(nv, &with(65_540, 65_540)).0, end);
+        assert_eq!(seen(), [1, 0]);
+        ties();
+        let (r, by_table) = read_all(nv, &lits);
+        assert_eq!((r, seen(), ties()), (end, [1, 0], [0, 0, 0]));
+        assert!(by_table < work, "{by_table} {work}");
+        assert_eq!(questions(&lits), questions(&with(1, 4)));
+        let mut limits: Vec<u64> = (by_table - 16..=by_table + 2).collect();
+        limits.extend((0..100).map(|i| i * by_table / 100));
+        for limit in limits {
+            let mut ticks = 0u64;
+            let mut ck = Clock::new(&mut ticks, limit, &stop, UNITS_PER_TICK);
+            let r = read(&f, 0, &mut ck).map(|m| (m.nrel, m.n, m.s, m.cross_pairs.len(), m.pins));
+            assert!(ticks <= limit, "limit {limit}: {ticks} ticks");
+            if limit >= by_table {
+                assert_eq!((r, ticks), (end, by_table), "limit {limit}");
+            } else {
+                assert_eq!(r, Err(Why::Budget), "limit {limit}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_table_past_the_limit_keeps_each_variable_whole() {
+        // `Over` by itself: a variable is kept from its first occurrence past
+        // the limit, with both signs; once the table is full, a new variable
+        // is not kept at all (never a part of its occurrences); a variable
+        // with no occurrence past the limit is not in it
+        let mut o = Over { cap: 2, ..Over::new() };
+        o.add(5, 0);
+        o.add(5, 0);
+        o.add(9, 1);
+        o.add(5, 1);
+        o.add(7, 0);
+        o.add(9, 1);
+        assert_eq!((o.get(5), o.get(9), o.get(7), o.get(3)), (Some([2, 1]), Some([0, 2]), None, None));
+        // a full table of OVER_KEEP variables
+        let mut o = Over::new();
+        for v in 1..=OVER_KEEP as u32 + 10 {
+            o.add(v, (v % 2) as usize);
+        }
+        assert_eq!(o.used, OVER_KEEP);
+        for v in 1..=OVER_KEEP as u32 {
+            assert_eq!(o.get(v), Some(if v % 2 == 0 { [1, 0] } else { [0, 1] }), "{v}");
+        }
+        for v in OVER_KEEP as u32 + 1..=OVER_KEEP as u32 + 10 {
+            assert_eq!(o.get(v), None);
+        }
+        // variables with one home slot: the first OVER_PROBE are kept, and
+        // the next ones find no free slot among theirs and are not, though
+        // the table keeps more variables
+        let home = Over::home(1);
+        let same: Vec<u32> = (1..).filter(|&v| Over::home(v) == home).take(OVER_PROBE + 4).collect();
+        let mut o = Over::new();
+        for &v in &same {
+            o.add(v, 0);
+            o.add(v, 1);
+        }
+        assert_eq!(o.used, OVER_PROBE);
+        for (i, &v) in same.iter().enumerate() {
+            assert_eq!(o.get(v), if i < OVER_PROBE { Some([1, 1]) } else { None }, "{i}");
+        }
+    }
+
+    /// The reading with the test before the second try (`gate`) or with a
+    /// second try whenever the first finds no relations: what it found, its
+    /// work, and what became of the second try.
+    fn read_second(nv: usize, lits: &[i32], gate: bool) -> (Result<(usize, usize, usize, usize, usize), Why>, u64, Second) {
+        let f = formula(nv, lits);
+        let (mut ticks, stop, mut second) = (0u64, AtomicBool::new(false), Second::default());
+        let mut ck = Clock::new(&mut ticks, u64::MAX, &stop, UNITS_PER_TICK);
+        SECOND_ALWAYS.with(|c| c.set(!gate));
+        let r = read_with(&f, 0, &mut ck, &mut second).map(|m| (m.nrel, m.n, m.s, m.cross_pairs.len(), m.pins));
+        SECOND_ALWAYS.with(|c| c.set(false));
+        (r, ticks, second)
+    }
+
+    /// A formula of relations with a random sign for every pair's literal
+    /// "together", some of them read the other way at the first try (copies
+    /// of one of a pair's transitivity clauses, or of clauses of three
+    /// literals of one element's pairs), and clauses of three literals over
+    /// other variables (log/signread-2026-12-31/gate/fuzz_gate.py); with the
+    /// number of elements and whether one element's pairs were read the
+    /// other way in some relation.
+    fn misread(rng: &mut Rng) -> (usize, Vec<i32>, usize, bool) {
+        let n = [4, 4, 4, 5, 5, 6, 7][rng.below(7)];
+        let nrel = 1 + rng.below(4);
+        let all: Vec<(usize, usize)> = (0..n).flat_map(|a| (a + 1..n).map(move |b| (a, b))).collect();
+        let mut nv = 0usize;
+        let mut cl: Vec<Vec<i32>> = Vec::new();
+        let mut rels: Vec<Vec<i32>> = Vec::new();
+        let mut star_turned = false;
+        for _ in 0..nrel {
+            let mut lit = vec![0i32; all.len()];
+            for &(a, b) in &all {
+                nv += 1;
+                lit[tri(n, a, b)] = if rng.below(2) == 0 { nv as i32 } else { -(nv as i32) };
+            }
+            for a in 0..n {
+                for b in a + 1..n {
+                    for c in b + 1..n {
+                        let (x, y, z) = (lit[tri(n, a, b)], lit[tri(n, a, c)], lit[tri(n, b, c)]);
+                        cl.extend([vec![-x, -y, z], vec![-x, y, -z], vec![x, -y, -z]]);
+                    }
+                }
+            }
+            rels.push(lit);
+        }
+        for lit in &rels {
+            let mode = rng.below(20);
+            let mut wrong: Vec<(usize, usize)> = Vec::new();
+            if mode < 3 {
+                // one element's pairs read the other way: copies of clauses
+                // that hold three of their literals "together" (no three of
+                // them make a triangle)
+                star_turned = true;
+                let d = rng.below(n);
+                let star: Vec<i32> = all.iter().filter(|&&(a, b)| a == d || b == d).map(|&(a, b)| lit[tri(n, a, b)]).collect();
+                let k = star.len();
+                for i in 0..k {
+                    let trio = vec![star[i], star[(i + 1) % k], star[(i + 2) % k]];
+                    for _ in 0..n - 1 + rng.below(3) {
+                        cl.push(trio.clone());
+                    }
+                }
+            } else if mode < 6 {
+                wrong.push(all[rng.below(all.len())]);
+            } else if mode < 10 {
+                let d = rng.below(n);
+                wrong.extend(all.iter().filter(|&&(a, b)| a == d || b == d));
+            } else if mode < 16 {
+                let mut pool = all.clone();
+                for _ in 0..rng.below((all.len() / 3).max(1) + 1) {
+                    wrong.push(pool.swap_remove(rng.below(pool.len())));
+                }
+            }
+            for &(a, b) in &wrong {
+                let others: Vec<usize> = (0..n).filter(|&e| e != a && e != b).collect();
+                let c = others[rng.below(others.len())];
+                let (x, y, z) = (lit[tri(n, a, b)], lit[tri(n, a.min(c), a.max(c))], lit[tri(n, b.min(c), b.max(c))]);
+                for _ in 0..n - 1 + rng.below(3) {
+                    cl.push(vec![x, -y, -z]);
+                }
+            }
+        }
+        let (base, extra) = (nv, rng.below(31));
+        nv += extra;
+        if extra >= 3 {
+            for _ in 0..rng.below(61) {
+                let a = base + 1 + rng.below(extra);
+                let mut b = a;
+                while b == a {
+                    b = base + 1 + rng.below(extra);
+                }
+                let mut c = a;
+                while c == a || c == b {
+                    c = base + 1 + rng.below(extra);
+                }
+                cl.push([a, b, c].iter().map(|&v| if rng.below(2) == 0 { v as i32 } else { -(v as i32) }).collect());
+            }
+        }
+        for i in (1..cl.len()).rev() {
+            cl.swap(i, rng.below(i + 1));
+        }
+        let mut lits = Vec::new();
+        for c in cl {
+            lits.extend(c);
+            lits.push(0);
+        }
+        (nv, lits, n, star_turned)
+    }
+
+    #[test]
+    fn the_test_before_the_second_try_never_turns_down_a_reading() {
+        // random relations with pairs and stars read the other way: the
+        // reading with the test (`second_can_read`) ends as it ends with a
+        // second try whenever the first finds no relations, and where the
+        // test says no it does less work. (These formulas have no counters,
+        // so a reading whose relations have their shape ends at a later step,
+        // with a reason of its own.) Counted, so that the test is seen to say
+        // yes and no: second tries whose relations have their shape, those
+        // of four elements where one element's pairs were read the other way
+        // (the first try then finds triangles alone, `FirstTry::four`), and
+        // second tries turned down (of five elements or more among them:
+        // by the counts, not by the test of four elements).
+        // SAT_FREEWALKREL_GATE_RUNS sets another number of formulas
+        let want: usize = std::env::var("SAT_FREEWALKREL_GATE_RUNS").ok().and_then(|v| v.parse().ok()).unwrap_or(3000);
+        let mut rng = Rng::new(124);
+        let (mut runs, mut second_shape, mut four_star, mut turned_down, mut down_large, mut other_reason) = (0, 0, 0, 0, 0, 0);
+        for _ in 0..want {
+            let (nv, lits, n, star) = misread(&mut rng);
+            let (always, always_work, a) = read_second(nv, &lits, false);
+            let (gated, gated_work, g) = read_second(nv, &lits, true);
+            runs += 1;
+            if g.untried > 0 {
+                // turned down: the second try reads no relations either (it
+                // may end at a later step, with a reason of its own, where
+                // the counts of pairs and triangles have the shape and the
+                // elements do not: the test of four elements goes by those)
+                assert!(always.is_err() && a.turned == g.untried && g.turned == 0, "{lits:?}");
+                assert_eq!(gated, Err(Why::Not("relations")));
+                assert!(gated_work < always_work, "{gated_work} against {always_work}");
+                turned_down += 1;
+                down_large += (n >= 5) as usize;
+                other_reason += (always != gated) as usize;
+            } else {
+                assert_eq!(gated, always, "{nv} variables, {lits:?}");
+                assert_eq!(a, g);
+            }
+            if a.turned > 0 && always != Err(Why::Not("relations")) {
+                second_shape += 1;
+                four_star += (n == 4 && star) as usize;
+            }
+        }
+        assert_eq!(runs, want);
+        eprintln!("{runs} formulas: {second_shape} second tries with the shape, {four_star} of four elements after a star; {turned_down} turned down, {down_large} of five elements or more, {other_reason} where the second try ends with another reason");
+        if want == 3000 {
+            assert!(second_shape >= 1500 && four_star >= 150 && turned_down >= 150 && down_large >= 50, "{second_shape} {four_star} {turned_down} {down_large}");
+        }
+    }
+
+    #[test]
+    fn triangles_alone_make_no_second_try() {
+        // four triangles over twelve pair variables, each written twice
+        // (every pair variable is then in two clauses "together" and four
+        // "apart"), and six variables in no triangle that are candidates too:
+        // the first try finds relations of three elements, which is no shape;
+        // with four elements every pair is in two triangles, so the twelve
+        // pairs would need twelve more pairs among the candidates turned,
+        // each in four clauses "apart" after the turn, and the six here are
+        // in two. The test says no, and the reading ends as the second try
+        // would have, for less work
+        let mut lits = Vec::new();
+        for t in 0..4i32 {
+            let (x, y, z) = (3 * t + 1, 3 * t + 2, 3 * t + 3);
+            for _ in 0..2 {
+                lits.extend_from_slice(&[-x, -y, z, 0, -x, y, -z, 0, x, -y, -z, 0]);
+            }
+        }
+        // each of variables 13 to 18 in two clauses positive and four
+        // negative, with two variables of their own that are in one clause
+        let mut free = 19;
+        for v in 13..=18i32 {
+            for k in 0..6 {
+                let l = if k < 2 { v } else { -v };
+                lits.extend_from_slice(&[l, free, free + 1, 0]);
+                free += 2;
+            }
+        }
+        let nv = (free - 1) as usize;
+        let (always, always_work, a) = read_second(nv, &lits, false);
+        let (gated, gated_work, g) = read_second(nv, &lits, true);
+        assert_eq!(always, Err(Why::Not("relations")));
+        assert_eq!(gated, always);
+        assert_eq!((a, g), (Second { turned: 6, untried: 0 }, Second { turned: 0, untried: 6 }));
+        assert!(gated_work < always_work, "{gated_work} against {always_work}");
+        // with signs exchanged the same
+        for (k, flip) in sign_changes(12).iter().enumerate() {
+            let other = flipped(&lits, flip.as_ref());
+            assert_eq!(read_second(nv, &other, true), (gated, gated_work, g), "change {k}");
+        }
     }
 
     #[test]
@@ -1661,7 +2696,10 @@ mod tests {
         }
         assert_eq!(read_all(60, &lits).0, Err(Why::Not("candidates")));
         // parity constraints x + y + z = 1 over three variables hold the three
-        // clauses of a triangle too (and (x y z)): a chain of them is no relation
+        // clauses of a triangle and a fourth, (x y z), that no relation holds
+        // over three pairs: each variable is as often positive as negative,
+        // so none is a candidate (until 2026-12-31 they were triangles, and a
+        // chain of them no relation)
         let mut lits = Vec::new();
         for i in 0..40i32 {
             let v = |k: i32| (i + k) % 40 + 1;
@@ -1669,7 +2707,21 @@ mod tests {
                 lits.extend_from_slice(&[-x, -y, z, 0, -x, -z, y, 0, -y, -z, x, 0, x, y, z, 0]);
             }
         }
-        let r = read_all(40, &lits).0;
+        assert_eq!(read_all(40, &lits).0, Err(Why::Not("candidates")));
+        // and with clauses of three negative literals besides, which make
+        // each variable negative more often (24 against 18): its sign
+        // "together" is positive, and the fourth clause, whose three literals
+        // agree with it, makes each set no triangle
+        let mut more = lits.clone();
+        for i in 0..40i32 {
+            let v = |k: i32| (i + k) % 40 + 1;
+            more.extend_from_slice(&[-v(0), -v(13), -v(17), 0, -v(0), -v(19), -v(23), 0]);
+        }
+        assert_eq!(read_all(40, &more).0, Err(Why::Not("triangles")));
+        // and the same three clauses without the fourth are the chain's
+        // triangles: no relation
+        let lits3: Vec<i32> = lits.chunks(16).flat_map(|c| c[..12].to_vec()).collect();
+        let r = read_all(40, &lits3).0;
         assert!(matches!(r, Err(Why::Not("relations")) | Err(Why::Not("elements"))), "{:?}", r);
         // a transitivity clause missing
         let (nv, lits) = context(3, 2, 2, true, 1);
@@ -1698,6 +2750,137 @@ mod tests {
         assert_eq!(read_all(nv, &lits).0, Err(Why::Not("class-size")));
     }
 
+    /// `lits` with the sign of every variable `v` for which `flip(v)` holds
+    /// exchanged: x becomes -x and -x becomes x in every clause.
+    fn flipped(lits: &[i32], flip: &dyn Fn(u32) -> bool) -> Vec<i32> {
+        lits.iter().map(|&l| if l != 0 && flip(l.unsigned_abs()) { -l } else { l }).collect()
+    }
+
+    /// About half of the variables, chosen by a hash of the variable and `seed`.
+    fn half(seed: u64) -> impl Fn(u32) -> bool {
+        move |v: u32| ((v as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ seed.wrapping_mul(0xC2B2_AE3D_27D4_EB4F)).wrapping_mul(0x1656_67B1_9E37_79F9) >> 63 == 1
+    }
+
+    /// The ways to exchange signs the tests try: every variable, the pair
+    /// variables only (`pairs` is the last of them), every other variable
+    /// only, and four random halves.
+    fn sign_changes(pairs: u32) -> Vec<Box<dyn Fn(u32) -> bool>> {
+        let mut out: Vec<Box<dyn Fn(u32) -> bool>> = vec![Box::new(|_| true), Box::new(move |v| v <= pairs), Box::new(move |v| v > pairs)];
+        for seed in 1..=4 {
+            out.push(Box::new(half(seed)));
+        }
+        out
+    }
+
+    #[test]
+    fn the_reading_goes_by_literal_and_not_by_sign() {
+        // the social golfer formulas with the signs of pair variables, of
+        // counter cells or of both exchanged: the same relations, class
+        // size, cross clauses and fixed pairs, for the same work
+        for (g, s, w, fixed) in [(3, 2, 3, true), (3, 3, 2, false), (4, 2, 3, true), (2, 4, 1, false), (4, 3, 2, false), (2, 4, 2, false)] {
+            let (nv, lits) = context(g, s, w, fixed, 0);
+            let np = (g * s) * (g * s - 1) / 2;
+            let (want, work) = read_all(nv, &lits);
+            assert!(want.is_ok(), "{g}-{s}-{w}: {want:?}");
+            for (k, flip) in sign_changes((w * np) as u32).iter().enumerate() {
+                let other = flipped(&lits, flip.as_ref());
+                assert_eq!(read_all(nv, &other), (want, work), "{g}-{s}-{w}, change {k}");
+            }
+        }
+        // one relation of six elements and nothing else, every pair written
+        // as "apart": (x' -y z) for (-x -y z) with x' = -x, and so on
+        let mut lits = Vec::new();
+        let e = |a: usize, b: usize| (tri(6, a, b) + 1) as i32;
+        for a in 0..6 {
+            for b in a + 1..6 {
+                for c in b + 1..6 {
+                    let (x, y, z) = (e(a, b), e(a, c), e(b, c));
+                    lits.extend_from_slice(&[-x, -y, z, 0, -x, -z, y, 0, -y, -z, x, 0]);
+                }
+            }
+        }
+        let apart = flipped(&lits, &|_| true);
+        assert_eq!(&apart[..4], &[1, 2, -6, 0]);
+        assert_eq!(read_all(15, &apart).0, Ok((1, 6, 2, 0, 0)));
+        let model = solve(15, &apart, 0, u64::MAX).unwrap().unwrap();
+        assert!(crate::freewalk::satisfies(&model, &apart));
+    }
+
+    #[test]
+    fn formulas_without_the_relations_are_not_read_whatever_their_signs() {
+        // the formulas the reading turns down, with signs exchanged: turned
+        // down where they were, for the same work
+        let mut cases: Vec<(usize, Vec<i32>, u32)> = Vec::new();
+        for defect in [1, 2] {
+            let (nv, lits) = context(3, 2, 2, true, defect);
+            cases.push((nv, lits, 30));
+        }
+        let (nv, mut lits) = context(3, 2, 2, false, 0);
+        let last = *lits.iter().rev().nth(1).unwrap();
+        lits.extend_from_slice(&[-last, 0]);
+        cases.push((nv, lits, 30));
+        let mut lits = Vec::new();
+        for i in 0..40i32 {
+            let v = |k: i32| (i + k) % 40 + 1;
+            for (x, y, z) in [(v(0), v(1), v(2)), (v(0), v(3), v(7)), (v(0), v(5), v(11))] {
+                lits.extend_from_slice(&[-x, -y, z, 0, -x, -z, y, 0, -y, -z, x, 0, x, y, z, 0]);
+            }
+        }
+        cases.push((40, lits, 40));
+        for (nv, lits, pairs) in cases {
+            let (want, work) = read_all(nv, &lits);
+            assert!(matches!(want, Err(Why::Not(_))), "{want:?}");
+            for (k, flip) in sign_changes(pairs).iter().enumerate() {
+                assert_eq!(read_all(nv, &flipped(&lits, flip.as_ref())), (want, work), "{want:?}, change {k}");
+            }
+        }
+        // a pair "together" in one triangle and "apart" in the three others:
+        // the first triangle of a relation of six elements with the sign of
+        // one of its variables exchanged in its three clauses only. Its sign
+        // "together" is the one of the three others (5 against 7), and in the
+        // first triangle two literals or none agree with the signs
+        // "together": 19 triangles of the 20, no relation
+        let mut lits = Vec::new();
+        let e = |a: usize, b: usize| (tri(6, a, b) + 1) as i32;
+        for a in 0..6 {
+            for b in a + 1..6 {
+                for c in b + 1..6 {
+                    let (x, y, z) = (e(a, b), e(a, c), e(b, c));
+                    lits.extend_from_slice(&[-x, -y, z, 0, -x, -z, y, 0, -y, -z, x, 0]);
+                }
+            }
+        }
+        assert_eq!(read_all(15, &lits).0, Ok((1, 6, 2, 0, 0)));
+        assert_eq!(&lits[..12], &[-1, -2, 6, 0, -1, -6, 2, 0, -2, -6, 1, 0]);
+        for l in lits[..12].iter_mut() {
+            if l.unsigned_abs() == 1 {
+                *l = -*l;
+            }
+        }
+        assert_eq!(read_all(15, &lits).0, Err(Why::Not("relations")));
+    }
+
+    #[test]
+    fn the_walk_with_signs_exchanged_finds_the_same_models_exchanged() {
+        // the walk goes by pairs and elements, never by a variable's sign:
+        // at the same seed it takes the same steps, and its model is the
+        // model of the formula as written with the same signs exchanged
+        for (g, s, w, fixed) in [(3, 2, 3, true), (3, 3, 4, true), (4, 2, 7, true), (4, 3, 3, false), (3, 2, 5, false)] {
+            let (nv, lits) = context(g, s, w, fixed, 0);
+            let np = (g * s) * (g * s - 1) / 2;
+            for seed in 0..2 {
+                let model = solve(nv, &lits, seed, u64::MAX).unwrap().unwrap();
+                for (k, flip) in sign_changes((w * np) as u32).iter().enumerate() {
+                    let other = flipped(&lits, flip.as_ref());
+                    let got = solve(nv, &other, seed, u64::MAX).unwrap().unwrap();
+                    assert!(crate::freewalk::satisfies(&got, &other));
+                    let want: Vec<bool> = model.iter().enumerate().map(|(v, &x)| if v > 0 && flip(v as u32) { !x } else { x }).collect();
+                    assert_eq!(got, want, "{g}-{s}-{w} seed {seed}, change {k}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn the_class_size_is_the_least_that_computes_every_variable() {
         // counters for 3 - 1 partners are met by classes of 4 too (12
@@ -1724,10 +2907,10 @@ mod tests {
 
     #[test]
     fn the_walk_finds_models_and_every_one_satisfies_the_input() {
-        // 2-2-3 has one schedule under its fixed pairs; 3-3-4 is the affine
-        // plane of order 3; 4-2-7 the seven rounds of eight players; 4-3-3
-        // and 5-2-5 have room
-        for (g, s, w, fixed) in [(2, 2, 3, true), (3, 3, 4, true), (4, 2, 7, true), (4, 3, 3, false), (5, 2, 5, true), (3, 2, 5, false)] {
+        // 3-2-3 has room under its fixed pairs; 3-3-4 is the affine plane of
+        // order 3; 4-2-7 the seven rounds of eight players; 4-3-3 and 5-2-5
+        // have room; 3-2-5 is a 1-factorization of six players
+        for (g, s, w, fixed) in [(3, 2, 3, true), (3, 3, 4, true), (4, 2, 7, true), (4, 3, 3, false), (5, 2, 5, true), (3, 2, 5, false)] {
             let (nv, lits) = context(g, s, w, fixed, 0);
             for seed in 0..3 {
                 let model = solve(nv, &lits, seed, u64::MAX).unwrap();
@@ -1738,34 +2921,53 @@ mod tests {
 
     #[test]
     fn a_formula_without_a_model_ends_at_the_budget() {
-        // 4 players in pairs for 4 weeks: there are 3 ways to pair them
-        let (nv, lits) = context(2, 2, 4, false, 0);
-        assert_eq!(read_all(nv, &lits).0, Ok((4, 4, 2, 36, 0)));
+        // 6 players in two groups of three for three weeks: a player would
+        // meet six others, and there are five
+        let (nv, lits) = context(2, 3, 3, false, 0);
+        assert_eq!(read_all(nv, &lits).0, Ok((3, 6, 3, 45, 0)));
         assert_eq!(solve(nv, &lits, 0, 200_000), Ok(None));
     }
 
     #[test]
     fn the_reading_stops_at_its_limit_and_charges_nothing_past_it() {
-        let (nv, lits) = context(3, 2, 2, true, 0);
-        let f = formula(nv, &lits);
-        let (full, work) = read_all(nv, &lits);
-        assert!(full.is_ok() && work > 0);
-        let stop = AtomicBool::new(false);
-        let mut cuts = 0;
-        for limit in 0..=work + 2 {
-            let mut ticks = 0u64;
-            let mut ck = Clock::new(&mut ticks, limit, &stop, UNITS_PER_TICK);
-            let r = read(&f, 0, &mut ck).map(|m| (m.nrel, m.n, m.s, m.cross_pairs.len(), m.pins));
-            assert!(ticks <= limit, "limit {limit}: {ticks} ticks");
-            if limit >= work {
-                assert_eq!(r, full, "limit {limit}");
-                assert_eq!(ticks, work);
-            } else {
-                assert_eq!(r, Err(Why::Budget), "limit {limit}");
-                cuts += 1;
-            }
+        // a reading in one try, and one that tries again (step 4: six copies
+        // of a transitivity clause turn a pair variable)
+        let (nv, base) = context(3, 2, 2, true, 0);
+        let mut again = base.clone();
+        for _ in 0..6 {
+            again.extend_from_slice(&[-1, -2, 6, 0]);
         }
-        assert_eq!(cuts, work);
+        for lits in [base, again] {
+            let f = formula(nv, &lits);
+            let (full, work) = read_all(nv, &lits);
+            assert!(full.is_ok() && work > 0);
+            let stop = AtomicBool::new(false);
+            let mut cuts = 0;
+            for limit in 0..=work + 2 {
+                let mut ticks = 0u64;
+                let mut ck = Clock::new(&mut ticks, limit, &stop, UNITS_PER_TICK);
+                let r = read(&f, 0, &mut ck).map(|m| (m.nrel, m.n, m.s, m.cross_pairs.len(), m.pins));
+                assert!(ticks <= limit, "limit {limit}: {ticks} ticks");
+                if limit >= work {
+                    assert_eq!(r, full, "limit {limit}");
+                    assert_eq!(ticks, work);
+                } else {
+                    assert_eq!(r, Err(Why::Budget), "limit {limit}");
+                    cuts += 1;
+                }
+            }
+            assert_eq!(cuts, work);
+        }
+        // and the copies did make it try again
+        let mut again = context(3, 2, 2, true, 0).1;
+        for _ in 0..6 {
+            again.extend_from_slice(&[-1, -2, 6, 0]);
+        }
+        let f = formula(nv, &again);
+        let (mut ticks, stop, mut second) = (0u64, AtomicBool::new(false), Second::default());
+        let mut ck = Clock::new(&mut ticks, u64::MAX, &stop, UNITS_PER_TICK);
+        assert!(read_with(&f, 0, &mut ck, &mut second).is_ok());
+        assert!(second.turned > 0);
     }
 
     #[test]

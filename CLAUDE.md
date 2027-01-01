@@ -1611,9 +1611,11 @@ work is **solver 13** and the RL scheduler on top of it.
   owner asked for "a different way to approach D1 that's more general" (bead `d96.123`).** The
   owner asked whether each step is general; a renamed copy with literals and clauses shuffled is
   answered by the relaxed rows, the tensor rank, the exchanged literal and the walk, and a copy
-  that also exchanges the sign of half the variables is answered by the first two only (the count
-  reader and the relation reading read by sign; bead `d96.124`). Each reads the formulas of one
-  generator. The four new ones were built by delegated agents, and each was checked again by the
+  that also exchanges the sign of half the variables was answered by the first two only (the count
+  reader and the relation reading read by sign). Since 2026-12-31 both read by literal (bead
+  `d96.124`; solver README, "Readings that do not depend on the signs of the variables"), and all
+  four answer such a copy in about the plain copy's time; no formula of the tracks as written is
+  gained. Each reads the formulas of one generator. The four new ones were built by delegated agents, and each was checked again by the
   orchestrator with a test of its own. *The weighing-puzzle pass* (`structweigh`, the pass of
   2026-12-01, measured on today's default): on the ten weighing formulas of 2025 that have a model it
   builds one in 30 of 30 runs in 1.7 to 9.8 s, where the default finds one in 8 of 30; on 1,093 of the

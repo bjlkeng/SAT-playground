@@ -4916,14 +4916,55 @@ enum DKid {
     Node(u32),
 }
 
-/// A literal in the node's own sign before one in the other, then the nearest
-/// number, then the smaller: encoders number and sign the nodes of a diagram
-/// together. Only a guess: a wrong one loses a count.
-fn d_pick(opts: impl Iterator<Item = i32>, n: i32, not: i32) -> Option<i32> {
-    opts.filter(|&l| l != not).min_by_key(|&l| ((l > 0) != (n > 0), (l.unsigned_abs() as i64 - n.unsigned_abs() as i64).abs(), l))
+/// The guess of `Reader::d_pick` between children that are alike in what the
+/// formula says: a literal in the node's own sign before one in the other,
+/// then the nearest number, then the smaller (encoders number and sign the
+/// nodes of a diagram together).
+#[inline]
+fn d_guess(l: i32, n: i32) -> (bool, i64, i32) {
+    ((l > 0) != (n > 0), (l.unsigned_abs() as i64 - n.unsigned_abs() as i64).abs(), l)
 }
 
 impl Reader<'_> {
+    /// The child of node n on the side where `side` is true, of the literals
+    /// `opts` other than `not`. With one literal left, that one. With more,
+    /// the one `d_guess` puts first, except where the two sides are the
+    /// ambiguous pair (`amb`: two literals a side, those of the false side the
+    /// negations of those of the true side). There a literal with a clause
+    /// back to the node comes first, (n v -side v -c) or (n v -c): a diagram
+    /// written both ways has one for each of its true children, and none for
+    /// the literals its clauses of "one node a level" give (with them a node's
+    /// clauses (-n -x hi) and (-n -x -lo) make hi and -lo both look like the
+    /// child where x is true, and they are alike in every clause of the node).
+    /// Until 2026-12-31 the guess decided there too, and a formula that wrote
+    /// some nodes with the other sign lost its count (bead
+    /// SAT-playground-d96.124). The clauses back are looked up only there: in
+    /// a circuit of gates a choice by them leads the reading down more gates
+    /// (on one circuit formula of 2025, with them in every choice, the reading
+    /// cost 1.8 times as much and found nothing).
+    fn d_pick(&mut self, opts: &[i32], n: i32, not: i32, side: i32, amb: bool) -> Option<Option<i32>> {
+        let mut left = opts.iter().copied().filter(|&l| l != not);
+        let first = match left.next() {
+            None => return Some(None),
+            Some(l) => l,
+        };
+        if left.next().is_none() {
+            return Some(Some(first));
+        }
+        let mut best: Option<((bool, (bool, i64, i32)), i32)> = None;
+        for &c in opts {
+            if c == not {
+                continue;
+            }
+            let back = amb && (self.find(&[n, -side, -c])?.is_some() || self.has_bin(n, -c)?);
+            let key = (!back, d_guess(c, n));
+            if best.is_none_or(|(k, _)| key < k) {
+                best = Some((key, c));
+            }
+        }
+        Some(best.map(|b| b.1))
+    }
+
     /// The clauses that hold -n, read as a node. `came` are the variables of its
     /// parents: in a diagram written both ways a node's clauses to its parents look
     /// like a node of their own. An if-then-else with two children is read at
@@ -4965,6 +5006,10 @@ impl Reader<'_> {
         // the variables with both signs: if-then-elses
         let mut strong: Vec<(i32, i32, i32)> = Vec::new();
         let mut comp: Vec<(i32, i32, i32)> = Vec::new();
+        // the other literals of the clauses with -var (var true: the child on
+        // the true side) and with var (the false side)
+        let mut highs: Vec<i32> = Vec::new();
+        let mut lows: Vec<i32> = Vec::new();
         let mut i = 0;
         while i < e.len() {
             let var = e[i].0;
@@ -4972,20 +5017,29 @@ impl Reader<'_> {
             while j < e.len() && e[j].0 == var {
                 j += 1;
             }
-            let group = &e[i..j];
-            let lows = || group.iter().filter(|g| g.1).map(|g| g.2);
-            let highs = || group.iter().filter(|g| !g.1).map(|g| g.2);
-            if let Some(h0) = d_pick(highs(), n, 0) {
-                if d_pick(lows(), n, 0).is_some() {
-                    match d_pick(lows(), n, -h0) {
-                        Some(l) => strong.push((var, h0, l)),
-                        None => {
-                            // the false side has only -h0: another true side?
-                            let l0 = -h0;
-                            match d_pick(highs(), n, -l0) {
-                                Some(h1) => strong.push((var, h1, l0)),
-                                None => comp.push((var, h0, l0)),
-                            }
+            highs.clear();
+            lows.clear();
+            for g in &e[i..j] {
+                if g.1 {
+                    lows.push(g.2);
+                } else {
+                    highs.push(g.2);
+                }
+            }
+            if lows.is_empty() {
+                i = j;
+                continue;
+            }
+            let amb = highs.len() == 2 && lows.len() == 2 && lows.contains(&-highs[0]) && lows.contains(&-highs[1]);
+            if let Some(h0) = self.d_pick(&highs, n, 0, var, amb)? {
+                match self.d_pick(&lows, n, -h0, -var, amb)? {
+                    Some(l) => strong.push((var, h0, l)),
+                    None => {
+                        // the false side has only -h0: another true side?
+                        let l0 = -h0;
+                        match self.d_pick(&highs, n, -l0, var, amb)? {
+                            Some(h1) => strong.push((var, h1, l0)),
+                            None => comp.push((var, h0, l0)),
                         }
                     }
                 }
@@ -5015,10 +5069,13 @@ impl Reader<'_> {
         let mut s2: Option<(i32, i32, i32)> = None;
         let mut s2_count = 0;
         self.ck.pay(1 + (rb.len() * e.len()) as u64)?;
+        let mut others: Vec<i32> = Vec::new();
         for &b in &rb {
             let x = b.abs();
-            let others = e.iter().filter(|g| g.0 == x && g.1 != (b > 0)).map(|g| g.2);
-            if let Some(z) = d_pick(others, n, 0) {
+            // the clauses (-n v -b v z): the child where b is true
+            others.clear();
+            others.extend(e.iter().filter(|g| g.0 == x && g.1 != (b > 0)).map(|g| g.2));
+            if let Some(z) = self.d_pick(&others, n, 0, b, false)? {
                 s2_count += 1;
                 let c = if b < 0 { (x, F_KID, z) } else { (x, z, F_KID) };
                 if s2.is_none() || known(self, x) {
@@ -5260,14 +5317,30 @@ impl Reader<'_> {
                     nd.lo = lo;
                     self.d_known[x as usize] = self.d_epoch;
                     let lit = nd.lit;
-                    // of a child and its negation only the one in the node's sign
-                    // can be a node
+                    // of a child and its negation only one can be a node: the one
+                    // in the node's sign (the only rule until 2026-12-31), unless
+                    // that one has no clause back to the node, (n v -x v -hi) or
+                    // (n v x v -lo) or (n v -child), and its negation has one. Then
+                    // neither is read from here. In a counter written both ways the
+                    // child with the clause back is also a child of the node beside
+                    // this one, and is read from there (the 1-ZC files: s(i-1,0) is
+                    // the child of s(i,1) where x_i is true); in a circuit of gates
+                    // the walk down the child with the clause back reads gates for
+                    // nothing.
+                    // Read from here, the other child of a formula that wrote a
+                    // node and its child with different signs was taken for a node,
+                    // and the count was lost (bead SAT-playground-d96.124).
                     let both = hi != T_KID && hi != F_KID && hi == lo.wrapping_neg();
+                    let mut neither = false;
+                    if both {
+                        let own = if (hi > 0) == (lit > 0) { hi } else { lo };
+                        neither = !self.d_back(lit, x, hi, own)? && self.d_back(lit, x, hi, -own)?;
+                    }
                     for k in [hi, lo] {
                         if k == T_KID || k == F_KID {
                             continue;
                         }
-                        if both && (k > 0) != (lit > 0) {
+                        if both && (neither || (k > 0) != (lit > 0)) {
                             continue;
                         }
                         if self.ix.unit[li(k)] == 0 && self.ix.unit[li(-k)] == 0 && self.d_known[var(k)] != self.d_epoch {
@@ -5296,6 +5369,14 @@ impl Reader<'_> {
             }
         }
         Some(())
+    }
+
+    /// Whether `k`, the child hi of node n where x is true or its negation, has
+    /// a clause back to the node: (n v -x v -hi) for hi, (n v x v hi) for -hi,
+    /// or (n v -k).
+    fn d_back(&mut self, n: i32, x: i32, hi: i32, k: i32) -> Option<bool> {
+        let side = if k == hi { x } else { -x };
+        Some(self.find(&[n, -side, -k])?.is_some() || self.has_bin(n, -k)?)
     }
 
     /// A variable decided on is no node. A clear if-then-else settles that against a
@@ -5445,6 +5526,54 @@ impl Reader<'_> {
         }
         let mut val = vec![0u32; count];
         let mut sign = vec![true; levels];
+        self.d_signs(&kids, &rank, &by_level, &start, &vote, None, &mut sign, &mut val)?;
+        self.d_root[li(root)] = true;
+        let ri = self.d_at[li(root)] as usize;
+        if self.dn[ri].x == 0 {
+            return Some(());
+        }
+        let Some(need) = self.d_check(root, ri, &vars, &sign, &rank, &kids, &by_level, &start, &mut val)? else { return Some(()) };
+        // the same diagram with every input the other way round: a diagram that says
+        // "exactly" also says the other bound
+        let other: Vec<bool> = sign.iter().map(|&s| !s).collect();
+        let Some(twin) = self.d_check(root, ri, &vars, &other, &rank, &kids, &by_level, &start, &mut val)? else { return Some(()) };
+        // The signs are chosen from the last level up, so the last level's choice
+        // sets the direction, and which of two nodes the reading met first (the
+        // node of "exactly c" and its input) can set it: by the signs of the
+        // formula, when two nodes are met in the order of their parent's sign. A
+        // reading that leaves part of the two bounds out (they add up to less than
+        // a level each: an "exactly" read in full gives at least k and at least
+        // n - k) is read once more with the last level the other way round, and
+        // its counts are kept too when the two bounds add up to more (bead
+        // SAT-playground-d96.124: "exactly 9 of 10" with half of the signs
+        // exchanged gave "at least 8 of 9" in half of the copies).
+        let score = |v: u32| if v == DEAD { 0 } else { v as u64 };
+        if score(need) + score(twin) >= levels as u64 {
+            return Some(());
+        }
+        let Some(r0) = (0..levels).rev().find(|&r| start[r] < start[r + 1]) else { return Some(()) };
+        let mut sign_b = vec![true; levels];
+        self.d_signs(&kids, &rank, &by_level, &start, &vote, Some((r0, !sign[r0])), &mut sign_b, &mut val)?;
+        if sign_b == other {
+            return Some(());
+        }
+        let need_b = val[ri];
+        let other_b: Vec<bool> = sign_b.iter().map(|&s| !s).collect();
+        self.d_values(&other_b, &rank, &kids, &by_level, &start, &mut val)?;
+        if score(need_b) + score(val[ri]) <= score(need) + score(twin) {
+            return Some(());
+        }
+        self.d_check(root, ri, &vars, &sign_b, &rank, &kids, &by_level, &start, &mut val)?;
+        self.d_check(root, ri, &vars, &other_b, &rank, &kids, &by_level, &start, &mut val)?;
+        Some(())
+    }
+
+    /// The sign of every level from the last one up, each the one that asks the
+    /// most, and what each node asks for under them. `force`: a level and its
+    /// sign, given.
+    #[allow(clippy::too_many_arguments)]
+    fn d_signs(&mut self, kids: &[[DKid; 2]], rank: &[u32], by_level: &[u32], start: &[u32], vote: &[i32], force: Option<(usize, bool)>, sign: &mut [bool], val: &mut [u32]) -> Option<()> {
+        let levels = sign.len();
         let cap = levels as u32 + 2;
         for r in (0..levels).rev() {
             let (a, b) = (start[r] as usize, start[r + 1] as usize);
@@ -5453,34 +5582,43 @@ impl Reader<'_> {
                 sign[r] = vote[r] >= 0;
                 continue;
             }
-            // what each sign gives, and on equal terms which branch asks for less: the
-            // literal that lowers what is asked for is the one counted
-            let (mut ps, mut ng, mut lean) = (0u64, 0u64, 0i64);
-            for &ni in &by_level[a..b] {
-                let ni = ni as usize;
-                let (vh, vl) = (self.d_val(kids[ni][0], &val, &sign, &rank), self.d_val(kids[ni][1], &val, &sign, &rank));
-                ps += d_min(vh, vl).min(cap) as u64;
-                ng += d_min(vl, vh).min(cap) as u64;
-                lean += vl.min(cap) as i64 - vh.min(cap) as i64;
+            if let Some((rf, sf)) = force.filter(|f| f.0 == r) {
+                sign[rf] = sf;
+            } else {
+                // what each sign gives, and on equal terms which branch asks for less:
+                // the literal that lowers what is asked for is the one counted
+                let (mut ps, mut ng, mut lean) = (0u64, 0u64, 0i64);
+                for &ni in &by_level[a..b] {
+                    let ni = ni as usize;
+                    let (vh, vl) = (self.d_val(kids[ni][0], val, sign, rank), self.d_val(kids[ni][1], val, sign, rank));
+                    ps += d_min(vh, vl).min(cap) as u64;
+                    ng += d_min(vl, vh).min(cap) as u64;
+                    lean += vl.min(cap) as i64 - vh.min(cap) as i64;
+                }
+                sign[r] = ps > ng || (ps == ng && lean >= 0);
             }
-            sign[r] = ps > ng || (ps == ng && lean >= 0);
             let s = sign[r];
             for &ni in &by_level[a..b] {
                 let ni = ni as usize;
-                let (vh, vl) = (self.d_val(kids[ni][0], &val, &sign, &rank), self.d_val(kids[ni][1], &val, &sign, &rank));
+                let (vh, vl) = (self.d_val(kids[ni][0], val, sign, rank), self.d_val(kids[ni][1], val, sign, rank));
                 val[ni] = if s { d_min(vh, vl) } else { d_min(vl, vh) };
             }
         }
-        self.d_root[li(root)] = true;
-        let ri = self.d_at[li(root)] as usize;
-        if self.dn[ri].x == 0 {
-            return Some(());
+        Some(())
+    }
+
+    /// What each node asks for under one sign per level.
+    fn d_values(&mut self, sign: &[bool], rank: &[u32], kids: &[[DKid; 2]], by_level: &[u32], start: &[u32], val: &mut [u32]) -> Option<()> {
+        self.ck.pay(1 + 2 * by_level.len() as u64)?;
+        for r in (0..sign.len()).rev() {
+            let s = sign[r];
+            for &ni in &by_level[start[r] as usize..start[r + 1] as usize] {
+                let ni = ni as usize;
+                let (vh, vl) = (self.d_val(kids[ni][0], val, sign, rank), self.d_val(kids[ni][1], val, sign, rank));
+                val[ni] = if s { d_min(vh, vl) } else { d_min(vl, vh) };
+            }
         }
-        self.d_check(root, ri, &vars, &sign, &rank, &kids, &by_level, &start, &mut val)?;
-        // the same diagram with every input the other way round: a diagram that says
-        // "exactly" also says the other bound
-        let other: Vec<bool> = sign.iter().map(|&s| !s).collect();
-        self.d_check(root, ri, &vars, &other, &rank, &kids, &by_level, &start, &mut val)
+        Some(())
     }
 
     fn d_new_level(&mut self, v: i32, levels: &mut Vec<i32>) {
@@ -5509,25 +5647,19 @@ impl Reader<'_> {
     /// The check of a diagram under one sign per level, and its count if it passes.
     /// It takes from the reading only the plan: which child on which side, and the
     /// levels. It works out the values itself and looks up every clause a line of
-    /// the proof relies on.
+    /// the proof relies on. It returns what the root asks for under those signs
+    /// (`None` when the root is no unit and nothing is worked out).
     #[allow(clippy::too_many_arguments)]
-    fn d_check(&mut self, root: i32, ri: usize, vars: &[i32], sign: &[bool], rank: &[u32], kids: &[[DKid; 2]], by_level: &[u32], start: &[u32], val: &mut [u32]) -> Option<()> {
+    fn d_check(&mut self, root: i32, ri: usize, vars: &[i32], sign: &[bool], rank: &[u32], kids: &[[DKid; 2]], by_level: &[u32], start: &[u32], val: &mut [u32]) -> Option<Option<u32>> {
         let levels = vars.len();
         if self.ix.unit[li(root)] != 2 {
-            return Some(());
+            return Some(None);
         }
-        self.ck.pay(1 + 2 * by_level.len() as u64)?;
-        for r in (0..levels).rev() {
-            let s = sign[r];
-            for &ni in &by_level[start[r] as usize..start[r + 1] as usize] {
-                let ni = ni as usize;
-                let (vh, vl) = (self.d_val(kids[ni][0], val, sign, rank), self.d_val(kids[ni][1], val, sign, rank));
-                val[ni] = if s { d_min(vh, vl) } else { d_min(vl, vh) };
-            }
-        }
+        self.d_values(sign, rank, kids, by_level, start, val)?;
         let need = val[ri];
+        let out = Some(Some(need));
         if need == 0 || need == DEAD {
-            return Some(());
+            return out;
         }
         // what the proof needs, from the root: the false child always, the true
         // child when more than one true is asked for, and for a dead node both.
@@ -5564,7 +5696,7 @@ impl Reader<'_> {
                             // a node's variable once: n and its negation are not two nodes
                             let lit = self.dn[q as usize].lit;
                             if self.marked(lit) {
-                                return Some(());
+                                return out;
                             }
                             self.set_mark(lit);
                             stack.push(q);
@@ -5587,17 +5719,17 @@ impl Reader<'_> {
         let n = inputs.len();
         // a bound of one is a clause; only a one-way counter's walk reads those
         if n < 3 || need < 2 || need as usize >= n {
-            return Some(());
+            return out;
         }
         for &y in &inputs {
             if self.marked(y) {
-                return Some(());
+                return out;
             }
             self.set_mark(y);
         }
         let key = (set_hash(&inputs), need as i32, n as u32);
         if self.seen_found.contains(&key) {
-            return Some(());
+            return out;
         }
         // every clause
         self.ck.pay(1 + members.len() as u64)?;
@@ -5609,7 +5741,7 @@ impl Reader<'_> {
             let c = val[ni];
             let (a, b) = kid_of(ni, r);
             if !self.d_side(lit, y, b)? || (c >= 2 && !self.d_side(lit, -y, a)?) {
-                return Some(());
+                return out;
             }
             let lv = self.dn[ni].level;
             for k in [a, b] {
@@ -5619,11 +5751,11 @@ impl Reader<'_> {
                     _ => continue,
                 };
                 if below <= lv {
-                    return Some(());
+                    return out;
                 }
             }
         }
-        let Some(cid) = self.find(&[root])? else { return Some(()) };
+        let Some(cid) = self.find(&[root])? else { return out };
         // the plan: the records, the last level first, so a child is written before
         // its parents. A statement already planned for another count is shared.
         let begin = self.rd.d_inputs.len() as u32;
@@ -5670,7 +5802,7 @@ impl Reader<'_> {
         let lines = self.rd.d_lines_left(cnum, &mut work);
         self.ck.pay(work)?;
         self.add_found(inputs, need as i32, Form::Diagram, Plan::Diagram { count: cnum }, lines)?;
-        Some(())
+        out
     }
 
     /// The clause a branch relies on: y false gives the child k, so (-n v y v k), or

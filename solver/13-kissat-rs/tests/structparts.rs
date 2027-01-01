@@ -1488,6 +1488,79 @@ fn the_negated_direction_is_refuted_with_the_exchange_too() {
     assert!(pbp.lines().any(|l| l == "rup 1 ~x17 1 ~x1 >= 1 ;"), "no link line for the negated side");
 }
 
+/// The clauses with the variables renamed, the sign of about half of them
+/// exchanged, and the clauses and their literals shuffled (as
+/// log/fivedecided-2026-12-24/rename.py makes its copies with `flip`).
+fn renamed_and_flipped(vars: usize, clauses: &[Vec<i64>], seed: u64) -> Vec<Vec<i64>> {
+    let mut rng = Lcg(seed);
+    let mut perm: Vec<i64> = (1..=vars as i64).collect();
+    for i in (1..perm.len()).rev() {
+        let j = rng.below(i as u64 + 1) as usize;
+        perm.swap(i, j);
+    }
+    let flip: Vec<bool> = (0..=vars).map(|_| rng.chance(50)).collect();
+    let mut out: Vec<Vec<i64>> = clauses
+        .iter()
+        .map(|c| {
+            let mut d: Vec<i64> = c.iter().map(|&l| {
+                let v = l.unsigned_abs() as usize;
+                let w = perm[v - 1];
+                if (l > 0) != flip[v] { w } else { -w }
+            }).collect();
+            for i in (1..d.len()).rev() {
+                let j = rng.below(i as u64 + 1) as usize;
+                d.swap(i, j);
+            }
+            d
+        })
+        .collect();
+    for i in (1..out.len()).rev() {
+        let j = rng.below(i as u64 + 1) as usize;
+        out.swap(i, j);
+    }
+    out
+}
+
+#[test]
+fn the_counter_is_read_and_the_path_refuted_with_signs_exchanged() {
+    // The counter of the 1-ZC files renamed, shuffled and with the signs of
+    // about half of the variables exchanged. Until 2026-12-31 the count reader
+    // read no count from such a copy (1-ZC-512-K-67: "status=none readers=0";
+    // bead SAT-playground-d96.124), and the pass had nothing to split. Now it
+    // reads "exactly need" and refutes the path as it does as written, and
+    // with the binary's defaults the pass ends as it does on the formula as
+    // written.
+    let fx = Fixture::new("equiv-flipped");
+    for (len, need) in [(16i64, 9i64), (24, 13)] {
+        let (n, cl) = zc(path(1, len), len, need);
+        let cnf = fx.path(&format!("p{}.cnf", len));
+        write_cnf(&cnf, n, &cl);
+        let as_written = run_shipped(&cnf, &[], &[]);
+        assert_eq!(as_written.status, "UNSATISFIABLE", "path of {}, the defaults", len);
+        for seed in 1..=3u64 {
+            let other = renamed_and_flipped(n, &cl, seed);
+            let cnf = fx.path(&format!("p{}-{}.cnf", len, seed));
+            write_cnf(&cnf, n, &other);
+            let proof = fx.path(&format!("p{}-{}.proof", len, seed));
+            let (status, out) = run_proof(&cnf, &proof, &["--card=1", ON, CUT, EQUIV]);
+            assert_eq!(status, "UNSATISFIABLE", "path of {}, copy {}: {}", len, seed, pass_line(&out));
+            assert_eq!(pass_status(&out), "refuted", "path of {}, copy {}: {}", len, seed, pass_line(&out));
+            assert_eq!(pass_text(&out, "where").as_deref(), Some("cut"), "{}", pass_line(&out));
+            assert_eq!(pass_field(&out, "lits"), Some(len as u64), "{}", pass_line(&out));
+            // A copy can read the constraint over the negated literals ("at least len - need of
+            // the negations"), as the flipped copy of 1-ZC-512-K-67 does (need=445
+            // need_negated=67): the pass bounds both directions, so either order is the count.
+            let pair = (pass_field(&out, "need"), pass_field(&out, "need_negated"));
+            let want = (Some(need as u64), Some((len - need) as u64));
+            assert!(pair == want || pair == (want.1, want.0), "{}", pass_line(&out));
+            assert_eq!(gate(&cnf, &proof), "ok", "path of {}, copy {}", len, seed);
+            let shipped = run_shipped(&cnf, &[], &[]);
+            assert_eq!(shipped.status, "UNSATISFIABLE", "path of {}, copy {}, the defaults", len, seed);
+            assert_eq!(pass_status(&shipped.stdout), pass_status(&as_written.stdout), "path of {}, copy {}, the defaults: {}", len, seed, pass_line(&shipped.stdout));
+        }
+    }
+}
+
 #[test]
 fn where_no_literal_is_exchanged_the_search_is_the_one_without_the_option() {
     let fx = Fixture::new("equiv-same");

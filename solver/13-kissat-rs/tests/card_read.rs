@@ -579,15 +579,24 @@ fn has(r: &Read, lits: &[i32], need: i32) -> bool {
     r.counts.iter().any(|c| c.need == need && c.lits.iter().copied().collect::<BTreeSet<i32>>() == want)
 }
 
-/// The same toy with variables renamed, and with inputs or registers negated.
+/// The same toy with variables renamed, and with inputs or registers negated:
+/// all inputs, all registers, both, and twice a random half of all the
+/// variables (until 2026-12-31 only the first four, and a reader that went by
+/// the signs of a node and its children alike passed them: bead
+/// SAT-playground-d96.124).
 fn variants(e: &Enc, inputs: &[i32], rng: &mut Rng) -> Vec<(Enc, Vec<i32>, Vec<bool>)> {
     let mut out = Vec::new();
-    for (flip_inputs, flip_regs) in [(false, false), (true, false), (false, true), (true, true)] {
+    for (flip_inputs, flip_regs, half) in [(false, false, false), (true, false, false), (false, true, false), (true, true, false), (false, false, true), (false, false, true)] {
         let mut perm: Vec<i32> = (1..=e.nv).collect();
         rng.shuffle(&mut perm);
         let mut flip: Vec<bool> = vec![flip_regs; e.nv as usize + 1];
         for &x in inputs {
             flip[x.unsigned_abs() as usize] = flip_inputs;
+        }
+        if half {
+            for f in flip.iter_mut() {
+                *f = rng.chance(50);
+            }
         }
         let map = |l: i32| -> i32 {
             let v = l.unsigned_abs() as usize;
@@ -629,7 +638,7 @@ fn expect(e: &Enc, inputs: &[i32], wanted: &[(Vec<i32>, i32)], fx: &Fixture, nam
         let r = run_one(&f, fx, name);
         for (lits, need) in wanted {
             let mapped: Vec<i32> = lits.iter().map(|&l| map_lit(&perm, &flip, l)).collect();
-            assert!(has(&r, &mapped, *need), "{} (renamed): need {} of {:?} not read", name, need, mapped);
+            assert!(has(&r, &mapped, *need), "{} (renamed, signs {:?}): need {} of {:?} not read: {:?}", name, flip.iter().skip(1).map(|&f| f as u8).collect::<Vec<_>>(), need, mapped, r.counts.iter().map(|c| (c.form.clone(), c.need, c.lits.len())).collect::<Vec<_>>());
         }
     }
 }
@@ -740,6 +749,106 @@ fn a_diagram_reads_with_and_without_the_third_clause_one_way_and_both() {
     e.add(&[-root]);
     let r = run_one(&e, &fx, "the root false");
     assert!(!has(&r, &x, 4));
+}
+
+/// "Exactly k of x1..xn" as the 1-ZC files of the 2024 track write it (the
+/// `automaton` of tests/structparts.rs): a state s(i, c) says "after x1..xi
+/// exactly c of them are true", numbered after the inputs in the order i, then
+/// c; the first layer is (x1 v s(1,0)) and (-x1 v s(1,1)); a step from a =
+/// s(i-1, c) with x = xi to lo = s(i, c) and hi = s(i, c+1) is six clauses; in
+/// each layer the states from which k can still be reached are one at most and
+/// one at least; the unit s(n, k), and the negation of every other state.
+/// Returns s(1,0) and s(1,1).
+fn zc_counter(e: &mut Enc, n: i32, k: i32) -> (i32, i32) {
+    let mut s = std::collections::HashMap::new();
+    for i in 1..=n {
+        for c in 0..=i.min(k) {
+            let v = e.var();
+            s.insert((i, c), v);
+        }
+    }
+    e.add(&[1, s[&(1, 0)]]);
+    e.add(&[-1, s[&(1, 1)]]);
+    for i in 2..=n {
+        for c in 0..=(i - 1).min(k) {
+            let (a, lo) = (s[&(i - 1, c)], s[&(i, c)]);
+            match s.get(&(i, c + 1)) {
+                Some(&hi) => {
+                    for cl in [[-a, -i, hi], [-a, i, lo], [-hi, -i, a], [-lo, i, a], [-hi, -a, i], [-lo, -a, -i]] {
+                        e.add(&cl);
+                    }
+                }
+                None => {
+                    // the count is at k already: one more is not allowed
+                    let below = s[&(i - 1, c - 1)];
+                    e.add(&[-a, -i]);
+                    e.add(&[-a, lo]);
+                    for cl in [[-lo, -i, below], [-lo, i, a], [-lo, -below, i], [-lo, -a, -i]] {
+                        e.add(&cl);
+                    }
+                }
+            }
+        }
+    }
+    let dead = |i: i32, c: i32| c + (n - i) < k;
+    for i in 1..=n {
+        let row: Vec<i32> = (0..=i.min(k)).filter(|&c| !dead(i, c)).map(|c| s[&(i, c)]).collect();
+        for a in 0..row.len() {
+            for b in a + 1..row.len() {
+                e.add(&[-row[a], -row[b]]);
+            }
+        }
+        e.add(&row);
+    }
+    e.add(&[s[&(n, k)]]);
+    for i in 1..=n {
+        for c in 0..=i.min(k) {
+            if dead(i, c) {
+                e.add(&[-s[&(i, c)]]);
+            }
+        }
+    }
+    (s[&(1, 0)], s[&(1, 1)])
+}
+
+#[test]
+fn a_counter_written_as_the_zc_files_reads_with_any_signs() {
+    // The decision-diagram reader on "exactly k of n" as the 1-ZC files write
+    // it, renamed and shuffled, with the signs of the inputs, of the states, of
+    // both or of a random half of all the variables exchanged. Until 2026-12-31
+    // a random half left no count in 30 of 31 copies (bead
+    // SAT-playground-d96.124): the reader took the child in the node's own
+    // sign where two looked alike, and a node whose children are a literal and
+    // its negation enqueued the one in its own sign. x1 is counted as itself,
+    // as -s(1,0) or as s(1,1): they say the same.
+    let fx = Fixture::new("cardread_zc");
+    let mut rng = Rng(31);
+    for (n, k) in [(12i32, 4i32), (16, 5), (10, 9), (9, 1), (8, 2)] {
+        let mut e = Enc::new(n);
+        let (s10, s11) = zc_counter(&mut e, n, k);
+        let x: Vec<i32> = (1..=n).collect();
+        let mut all = vec![(e.clone(), (1..=e.nv).collect::<Vec<i32>>(), vec![false; e.nv as usize + 1])];
+        for _ in 0..3 {
+            all.extend(variants(&e, &x, &mut rng));
+        }
+        for (copy, (f, perm, flip)) in all.into_iter().enumerate() {
+            let name = format!("exactly {} of {}, copy {}", k, n, copy);
+            let r = run_one(&f, &fx, &name);
+            let m = |l: i32| map_lit(&perm, &flip, l);
+            // the bound on the inputs (sign 1) and on their negations (sign -1)
+            let read = |need: i32, sign: i32| {
+                r.counts.iter().any(|c| {
+                    let got: BTreeSet<i32> = c.lits.iter().copied().collect();
+                    c.need == need && got.len() == n as usize && (2..=n).all(|v| got.contains(&m(sign * v))) && [m(sign), m(-sign * s10), m(sign * s11)].iter().any(|l| got.contains(l))
+                })
+            };
+            for (need, sign) in [(k, 1), (n - k, -1)] {
+                if need >= 2 && need < n {
+                    assert!(read(need, sign), "{}: at least {} of the {} not read: {:?}", name, need, if sign > 0 { "inputs" } else { "negations" }, r.counts.iter().map(|c| (c.form.clone(), c.need, c.lits.len())).collect::<Vec<_>>());
+                }
+            }
+        }
+    }
 }
 
 #[test]

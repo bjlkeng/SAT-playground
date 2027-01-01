@@ -31270,6 +31270,730 @@ before; `base_new1.sh`, `compare-default.txt`, `compare-stock.txt`, a first buil
 `suite-debug-files.txt`, `suite-debug-long.txt` and `smoke.txt`, the gates; `sweeps/run_sweeps.sh`,
 `sweeps/old.txt`, `sweeps/new.txt`, the sweeps on both builds; `toy/`, the triangle).
 
+## Readings that do not depend on the signs of the variables (2026-12-31; bead `SAT-playground-d96.124`; no option)
+
+The test of 2026-12-24 ("Is each step general? A test with renamed copies", in "Four steps of
+2026-12-23/24 on by default") gave each new step two copies of its target formula. In the first,
+the variables were renamed and the literals and clauses shuffled. In the second, a random half of
+the variables also had their sign exchanged in every clause (`log/fivedecided-2026-12-24/rename.py`
+with `flip`). Two steps found their structure in the first copy and not in the second. On
+`1-ZC-512-K-67` the count reader recovered no cardinality constraint, so the parts pass had nothing
+to bound: no answer in 1,000 s, against a refutation in 171.5 s on the plain copy. On
+`ContextModel_output_6_4_6` and `8_4_8` the walk over equivalence relations read no relation: no
+answer in 600 s, against models in 5.3 and 13.7 s. A reader that recognizes a structure should
+recognize it under any renaming, and under any exchange of signs that the structure allows. For an
+auxiliary variable of a counter that is either sign. For an input literal of a cardinality
+constraint, the constraint is then over the negated literal.
+
+**The count reader and the relation reading now read by literal. The parts pass refutes the copy of
+`1-ZC-512-K-67` with signs exchanged in 168.0 s (the plain copy in 171.5 s), and the walk finds
+models of the two `ContextModel` copies in 4.4 and 19.6 s (the plain copies 5.5 and 14.2 s); every
+proof went through the gate and every model was checked. On 31 copies of each of seven toy counters (the copy
+as written and 30 with a random half of the signs exchanged) the count reader reads the counter in
+217 of 217 copies, the build before in 8. On the formulas as written the readers recover
+the same constraints on 1,572 of the 1,574 formulas of the five tracks where they run; on the other
+two, of a family the documents do not name, the new rules gain one constraint and the reader's
+limit loses one. Where the readings find nothing their work is lower in sum (0.9997 and 0.79 of the
+old, in ticks), and it grows on some formulas by at most 0.57% of the stage's work.**
+
+### Terms
+
+- A *cardinality constraint* says "at least k of these n literals are true". The *count reader*
+  (`src/cardread.rs`) recovers such constraints from the clauses that encode them, checks each one
+  before it is used, and writes its VeriPB proof when a pass uses it. The parts pass, the
+  cutting-planes pass and the count engine use what it reads.
+- One of the reader's forms is a *decision diagram*. Every auxiliary variable n of the encoding is
+  a node: "if n is true, then hi holds when x is true and lo holds when x is false", written as the
+  clauses (¬n ∨ ¬x ∨ hi) and (¬n ∨ x ∨ lo). The children hi and lo are nodes again, or constants.
+  The reader starts at an auxiliary variable that a unit clause fixes true (the *root*) and reads
+  the nodes below it, one level for each input x.
+- A *clause back* from a child to its node is a clause that gives the node from the child:
+  (n ∨ ¬x ∨ ¬hi) for hi, "x and hi give n", or (n ∨ x ∨ ¬lo) for lo, or a clause of two literals
+  (n ∨ ¬child). An encoding written both ways has one for each real child.
+- A *two-way node* has a literal and its negation as its two children: n → (x ? c : ¬c).
+- The *walk over equivalence relations* (`src/freewalkrel.rs`) reads a *relation*: one variable for
+  every two of n elements (a *pair variable*), true when the two are in one group, with three
+  *transitivity clauses* for every three elements a, b, c: (¬e_ab ∨ ¬e_bc ∨ e_ac),
+  (¬e_ab ∨ ¬e_ac ∨ e_bc) and (¬e_ac ∨ ¬e_bc ∨ e_ab). The three clauses of one set of three
+  elements are a *triangle*. The literal of a pair variable that says "the two are in one group" is
+  its *literal "together"*; the other is its literal "apart".
+
+### The count reader on a toy formula, by hand
+
+"Exactly one of x1, x2, x3" (variables 1, 2, 3), written the way the 1-ZC files write their
+counter (`log/signread-2026-12-31/readme_toy/toy.cnf`, 33 clauses). The auxiliary variable s(i,c)
+says "of x1 to xi, exactly c are true": s(1,0) = 4, s(1,1) = 5, s(2,0) = 6, s(2,1) = 7,
+s(3,0) = 8, s(3,1) = 9. Each step from a state of layer i−1 to the states of layer i has up to six
+clauses; each layer has "at most one" and "at least one" over its states; the unit clause (9) is
+the root; and (¬8) removes the state from which one true input can no longer be reached. The
+clauses the reader looks at:
+
+| node | its clauses over its input | its children | clauses back |
+|---|---|---|---|
+| root 9 = s(3,1), input x3 | (¬9 ∨ ¬3 ∨ 6), (¬9 ∨ ¬7 ∨ ¬3), (¬9 ∨ 3 ∨ 7), (¬9 ∨ ¬6 ∨ 3) | x3 true: 6 and ¬7 fit; x3 false: 7 and ¬6 | (¬6 ∨ ¬3 ∨ 9), "s(2,0) and x3 give s(3,1)"; (¬7 ∨ 9) |
+| 7 = s(2,1), input x2 | (¬7 ∨ ¬2 ∨ 4), (¬7 ∨ ¬5 ∨ ¬2), (¬7 ∨ 2 ∨ 5), (¬7 ∨ ¬4 ∨ 2) | x2 true: 4 and ¬5 fit; x2 false: 5 and ¬4 | (¬4 ∨ ¬2 ∨ 7), "s(1,0) and x2 give s(2,1)"; (¬5 ∨ 7) |
+| 6 = s(2,0), input x2 | (¬6 ∨ 2 ∨ 4), (¬6 ∨ ¬4 ∨ ¬2) | x2 true: ¬4; x2 false: 4 (a two-way node) | (¬4 ∨ 2 ∨ 6), "s(1,0) and ¬x2 give s(2,0)" |
+
+At the root, for x3 true two literals fit, 6 and ¬7, and for x3 false their negations, 7 and ¬6.
+Call this the *ambiguous pair*. The real child where x3 is true is 6, s(2,0): with x3 true and one
+true input in all, neither x1 nor x2 is true. The literal ¬7 holds too, but only because a layer has
+one true state, and it has no clause back. Node 7 has the same pair over x2, with 4 the real child.
+Node 6 is a two-way node: its real child is 4, s(1,0), where x2 is false; ¬4 holds where x2 is true
+because layer 1 has one true state. s(1,0) means "x1 false", so the count the reader should find
+is "at least 2 of ¬x3, ¬x2 and s(1,0)": at most one of the three inputs is true.
+
+The old rules: in an ambiguous pair, the literal in the node's own sign first, then the one with
+the nearest variable number; at a two-way node, the child in the node's sign. The new rules: in an
+ambiguous pair, the literal with a clause back first; at a two-way node, the child in the node's
+sign, unless that child has no clause back and its negation has one, and then neither child is read
+from this node. The same three choices in three copies with signs exchanged (in each, the variable
+named now means the negation of what it meant, in every clause):
+
+| copy | (a) root, x3 true | (b) node 7, x2 true | (c) two-way node 6 reads on | old reader | new reader |
+|---|---|---|---|---|---|
+| as written | 6 or ¬7: both rules take 6 | 4 or ¬5: both take 4 | 4: both | the count | the count |
+| 6 exchanged | ¬6 or ¬7, both against the root's sign. Old: ¬7, the nearer number. New: ¬6, which has the clause back (6 ∨ ¬3 ∨ 9) | both take 4 | the node is now ¬6. Old: ¬4, the child in its sign. New: neither, since ¬4 has no clause back and 4 has (¬4 ∨ 2 ∨ ¬6) | nothing | the count |
+| 4 exchanged | both take 6 | ¬4 or ¬5. Old: ¬5, the nearer number. New: ¬4, which has (4 ∨ ¬2 ∨ 7) | Old: 4, the node's sign. New: neither, since 4 has no clause back and ¬4 has (4 ∨ 2 ∨ 6) | nothing | the count, over ¬4 |
+| 4 and 6 exchanged | Old ¬7, new ¬6 | Old ¬5, new ¬4 | the node is ¬6: both take ¬4, which has the clause back (4 ∨ 2 ∨ ¬6) | nothing | the count, over ¬4 |
+
+Where the new reader reads neither child of node 6, it still reads 4: it is node 7's child where x2
+is true, choice (b). When the old reader takes ¬7 at the root, it reads the negation of s(2,1) as a
+node of its own; those clauses make no diagram, the check fails, and the count is lost; the same for
+¬5 at node 7, and for the wrong child of node 6. The copies need both new rules where the table says
+so: with the clauses back left out of the ambiguous pair, the three exchanged copies read nothing,
+and with the old rule at the two-way node, the copies with 6 or with 4 exchanged read nothing and
+the copy with both exchanged reads the count (runs of the experiment build; the files are in
+`readme_toy/`).
+
+*A second reading.* The reader then gives each level a sign, from the last level up: the sign
+under which the level's nodes ask for the most true inputs. So the last levels set the direction
+of the whole count, and which node of the last levels is which can depend on the order in which
+the reading met two nodes (the node of "exactly c" and its input), an order that follows the signs
+of the formula. In "exactly 9 of 10" and "exactly 6 of 7" with half of the signs exchanged, the
+last level came out the other way in about half of the copies, and the levels above followed: the
+reader read "at least 8 of 9" in place of "at least 9 of 10" (15 of 31 copies each with the two
+new rules alone). Now, when the two bounds of a diagram add up to less than its number of levels
+(an "exactly" read in full gives "at least k of the inputs" and "at least n − k of their
+negations", n in all), the reader reads the diagram once more with the sign of its last decided
+level the other way, and keeps those counts too when they add up to more.
+
+### The relation reading on a toy formula, by hand
+
+Four elements 1 to 4 and six pair variables e12, e13, e14, e23, e24 and e34. The four sets of three
+elements, {1,2,3}, {1,2,4}, {1,3,4} and {2,3,4}, give four triangles of three clauses each, 12
+clauses. As the ContextModel files write them, every clause has exactly one positive literal, the
+pair it concludes: (¬e12 ∨ ¬e23 ∨ e13) says "1 with 2 and 2 with 3 give 1 with 3".
+
+The old reading took the clauses with exactly one positive literal, and that literal as "together".
+The new one first counts, for every variable, how often it is positive and how often negative in
+the clauses of three literals. A pair of n elements is in n − 2 triangles, and in each it is the
+conclusion of one clause and a premise of two: e12 is positive in 2 clauses and negative in 4. Its
+literal "together" is the sign it has less often, here e12, and a variable whose two counts fit a
+pair (at least 2 of one sign, at least 4 of the other) is a *candidate*. A clause over three
+candidates belongs to a triangle when exactly one of its literals is a literal "together", and a set
+of three candidates is a triangle when it has such clauses with that literal at each of its three
+places.
+
+| the triangle {1,2,3} | old reading | new reading |
+|---|---|---|
+| as written: (¬e12 ∨ ¬e23 ∨ e13), (¬e12 ∨ ¬e13 ∨ e23), (¬e13 ∨ ¬e23 ∨ e12) | one positive literal in each clause: a triangle. With the other three, a relation | e12, e13 and e23 each positive in 2 clauses and negative in 4, so the literals "together" are e12, e13 and e23, one in each clause. The same relation |
+| the sign of e12 exchanged (the variable a12 now says "1 and 2 apart"): (a12 ∨ ¬e23 ∨ e13), (a12 ∨ ¬e13 ∨ e23), (¬e13 ∨ ¬e23 ∨ ¬a12) | two, two and no positive literals: the three clauses are dropped, and those of {1,2,4}. Two triangles are left: no relation | a12 is positive in 4 clauses and negative in 2, so its literal "together" is ¬a12. Each clause holds exactly one literal "together" again (e13, e23 and ¬a12): the same relation |
+
+Exchanging the sign of a variable exchanges its two counts, so its literal "together" follows it,
+and a renaming changes no count. The four clauses of x ⊕ y ⊕ z = 1, (x ∨ y ∨ z), (x ∨ ¬y ∨ ¬z),
+(¬x ∨ y ∨ ¬z) and (¬x ∨ ¬y ∨ z), never make a triangle: whatever the literals "together" of x, y
+and z, either one of the clauses holds all three of them and the other three one each, or every
+clause holds none or two. A set of three candidates is therefore a triangle only when no clause over
+it holds three literals "together". (The old reading took three of the four clauses for a triangle
+and refused the formula later, when it read the relations.)
+
+*Where the counts mislead.* The counts take in every clause of three literals, not only the
+transitivity clauses. In the tests' formula of four players in pairs, the clause "player 1 is with
+one of the three others", (e12 ∨ e13 ∨ e14), has three literals, and with the counters every pair is
+positive in 8 clauses of three literals and negative in 6. The sign it has less often is then
+"apart", no triangle is read, and the relations are not read, where the old reading read them; from
+five players on the counts give the right sign. In the tests' formula of nine players in groups of
+three over four weeks, pair variable 9 is positive in 13 clauses of three literals and negative in
+18. Six more copies of its transitivity clause (¬1 ∨ ¬2 ∨ 9) make it 19 against 18 (Codex review,
+round 3): its literal "together" comes out as ¬9, its seven triangles are not read, and week 0 lacks
+a pair. So where the triangles found make no relation, the reading turns every candidate that is in
+no triangle the other way, once, and reads the triangles again from the clauses that have a variable
+of a triangle found. That reads the seven triangles of 9, whose other pairs were found the first
+time. A triangle all three of whose pairs came out the wrong way is still not read. And a variable
+with both signs equally often is no candidate: a reading that took such a variable both ways cost as
+much as one that tries every sign pattern (on `Kakuro-easy-115`, 5.4 million records where this one
+makes none).
+
+*A test before the second try.* The second try reads the formula once more. On the formulas of the
+five tracks where it ran, it never found a relation, and on the largest it doubled the step's work.
+So it now runs only when a test on the first try's counts leaves room for relations to come of it.
+The test uses only what relations of n elements imply. Every pair is in n − 2 triangles, so its
+literal "together" is in at least n − 2 clauses of three literals and its literal "apart" in at least
+2(n − 2). A relation has C(n, 2) pairs. A candidate that the turn puts into a relation has a lesser
+count of at least 2(n − 2), since after the turn its literal "apart" is the sign it has less often.
+A toy by hand (the unit test `triangles_alone_make_no_second_try`): four triangles over the pair
+variables 1 to 12, on {1,2,3}, {4,5,6}, {7,8,9} and {10,11,12}, each triangle's three clauses written
+twice; and variables 13 to 18, each positive in two clauses of three literals and negative in four,
+together with variables of their own.
+
+| step | what the reading finds |
+|---|---|
+| counts | 1 to 18 are each positive in 2 clauses and negative in 4: candidates, literal "together" positive |
+| first try | the four triangles: four relations of 3 pairs each. 3 pairs would be 3 elements, and a relation has 4 or more: no relation. 13 to 18 are in no triangle |
+| the test: how many elements | each pair of the first try has counts 2 and 4, so n − 2 ≤ 2: at most 4 elements, and a relation has at least 4: n = 4 |
+| the test: four elements | each relation of the first try would lie in one of four elements, which has 6 pairs. The 12 pairs need 4 × 6 − 12 = 12 turned candidates, each with a lesser count of at least 2 × (4 − 2) = 4. Variables 13 to 18 have a lesser count of 2: none qualifies. No |
+
+The second try is not made, and the line says `untried=6`. On the formula of nine players with six
+copies of a clause (above) the test says yes. The first try finds three relations of 36 pairs and one
+of 35, and four relations of 9 elements fit with one turned candidate.
+
+*Counts at the counters' limit.* The counts are kept in two bytes each, so they stop at 65,535.
+Take six players in two groups of three for one week: one relation of 15 pairs and 60 transitivity
+clauses, in which every pair is positive in 4 clauses and negative in 8. Write those 60 clauses
+16,384 times more (Codex review, round 8): a pair is now positive in 65,540 clauses and negative in
+131,080, and both of its counts stop at 65,535. The counts then look equal, no variable is a
+candidate, and no relation is read, where the old reading read it. Now the same pass sends every
+occurrence of a sign whose count is at 65,535 to a small table on the stack (512 slots, at most 256
+variables): for e12, 5 more positive occurrences and 65,545 more negative ones, so 65,540 against
+131,080 in full. Its literal "together" is e12 again, and the relation is read. A variable that the
+table cannot keep (when it is full, or when none of the 16 slots a variable may use is free) is
+counted again in full, in one more pass over the clauses of three literals, paid first and asked of
+the memory guard. The test before the second try still reads a count that stopped as it is, which
+is sound because every bound that test reads is below 65,535. Of the 1,574 formulas of the census,
+25 have a variable with a count past the limit (at most 72 such variables on one formula), and 15
+have a variable with both counts past it (1 to 36 of them; `log/signread-2026-12-31/tiescan/` and
+`overscan/`). The table keeps all of them on every formula, so the extra pass runs on none. On a
+formula with no variable whose two counts both pass the limit, the reading and its work are what
+they were before the fix, to the tick.
+
+### What was done, in order
+
+1. Read the three readers for every place where a sign is assumed (`src/gridread.rs` too). Nine
+   places, each with a toy:
+
+   | place | what it assumed | a toy where it goes wrong | now |
+   |---|---|---|---|
+   | count reader, the choice between children that fit alike (`d_pick`) | the literal in the node's sign, then the nearest variable number | the toy above, 6 exchanged: ¬7 for ¬6 | the clause back decides in the ambiguous pair; elsewhere the old order |
+   | count reader, two-way node | the child in the node's sign | the toy above, 4 exchanged | neither child, when only the other one has a clause back |
+   | count reader, the signs of the levels (`d_signs`) | the last levels set the direction, and which node is which there follows the order in which the reading met them | "exactly 9 of 10" with half of the signs exchanged: "at least 8 of 9" | a second reading with the last decided level the other way |
+   | count reader, the tie-breaks: the last one of `d_guess` (the smaller literal), the sign of a level no node decides (`vote >= 0`), equal sums at a level (`lean >= 0`) | the sign as written | none found: on every toy the clause back or the second reading decides first | unchanged |
+   | count reader, the one-way counter's walk | ties by literal order | none found: the six copies of every form in `tests/card_read.rs`, two of them with half of the signs exchanged, read right on the build before | unchanged |
+   | grid reader, the classes of rows (`row_class`) and the numbering of literals | "all literals of one sign or not"; the negative literals numbered first | none: they set only the order in which rows are read | unchanged |
+   | relation reading, steps 1 and 2 (candidates and triangles) | a transitivity clause has one positive literal, the pair "together" | the relation toy, e12 exchanged | every clause of three literals counted; the literal "together" is the sign a variable has less often; a triangle as above |
+   | relation reading, step 6 (the clauses besides the triangles) | a unit clause fixes a pair together when its literal is positive; a clause of two literals holds two pairs apart when both are negative | the relation toy with a pair fixed together and its sign exchanged | by the literal "together" of each pair (`pair_lit`) |
+   | relation reading, the values of a state (`computes`) | the pair variable is true for "together" | the same | by the literal "together" |
+
+2. Wrote the tests first and ran them on the build before (`log/signread-2026-12-31/red_first.txt`).
+   `tests/card_read.rs`: every form's test now reads six copies, two of them with a random half of
+   the signs exchanged (before, four: renamed, and with the signs of all inputs, of all auxiliary
+   variables or of both exchanged); and `a_counter_written_as_the_zc_files_reads_with_any_signs`
+   reads "exactly k of n" in the 1-ZC form for five sizes, 19 copies each.
+   `tests/structparts.rs`: `the_counter_is_read_and_the_path_refuted_with_signs_exchanged`.
+   `tests/freewalkrel.rs`: `the_walk_answers_the_formula_with_signs_exchanged`. On the build before
+   the three new tests fail (the 1-ZC counter not read in a copy with signs exchanged; the parts
+   pass `status=none readers=0`; no relation read), and every other test passes, the copies with
+   signs exchanged included: the forms of the other tests read with any signs already.
+3. Made the relation reading go by literal, first by sign patterns: the clauses of three literals
+   grouped by their three variables, each clause's signs written as three bits, and a triangle as
+   the three patterns that differ in one place from one pattern.
+4. Made the count reader's choices go by the clauses back everywhere: in every choice between
+   children, and at every two-way node the child with the clause back. The toys read right, and the
+   Codex review found nothing (round 1). But the reader's work grew on three formulas of 2025 that
+   are circuits of gates (one family, which the documents do not name): on one of them from 31.9M to
+   59.0M ticks; its share for diagrams ran out, so its reading did not finish, and the parts pass
+   read the formula again (65.2M ticks more). In a circuit, a choice by the clauses back leads the
+   reading down more gates.
+5. Narrowed the rules to the two of the toy above and added the second reading. The clauses back
+   are looked up only in an ambiguous pair, and at a two-way node only for the child in the node's
+   sign, and for its negation only when that child has none. The Codex review found nothing (round
+   2).
+6. Measured the reader's work on 15 copies of those three formulas (each as written, renamed twice,
+   and renamed with signs exchanged twice; table below).
+7. Started the census of the five tracks with that build. The count reader's lines were as
+   expected, but the relation reading of step 3 did more work where it finds nothing: up to 8.1
+   times the old reading's on small formulas, 2.8 to 2.9 times on 13 multiplier circuits
+   (`Carry_Save_Fast`, `Wallace_Bits_Fast`, `Carry_Bits_Fast`), 1.03 times in all on the first 630
+   formulas. A model of it in C took 1,261 ms on `Kakuro-easy-115` (24.6 million clauses, 10.8
+   million of three literals), where a model of the old reading took 109 ms: it sorted 5.4 million
+   records of sets of three variables of which none is a triangle
+   (`log/signread-2026-12-31/relcost/`).
+8. Replaced steps 1 and 2 of the relation reading by the counts of the toy above: one pass to count,
+   and one pass that records only the clauses over three candidates with one or three literals
+   "together", into a list that grows, each size paid and asked of the memory guard. The counts are
+   kept as two numbers side by side for each variable and indexed by the sign, with no branch on it
+   (the signs of a formula's literals follow no pattern the processor can predict; with a branch on
+   the sign and the two counts in two tables, the reading took about 10% longer on the formulas of
+   the table below).
+9. The Codex review (round 3) found two faults: repeated clauses can turn a pair's literal "together"
+   (the formula of nine players above, `none at=relations`, where the old reading read the four
+   relations), and a test in `tests/freewalkrel.rs` still expected the sizes of the toy it had
+   before. Added the second try above and fixed the test. The Codex review found nothing (round 4).
+10. Ran the targets, the toy counters, the census of the five tracks, the same-search check, the
+    test suite and the smoke test on that build. The Codex review found nothing (round 5).
+11. Read the census for the relation step's work where it finds nothing. The second try ran on 117
+    formulas and found a relation on none. It raised the step's work there from 587M ticks in all
+    to 877M, and on `velev-vliw-sat-4.0-b8` from 21.8M to 43.4M (1.2 s, 5.7% of the stage).
+12. Wrote the test before the second try (the toy above) and checked it outside the solver first:
+    a model in Python of the first try, run on the 117 formulas, refuses the second try on 115, and
+    on 5,000 random formulas with relations it never refused one that would have read a relation
+    (`log/signread-2026-12-31/gate/`). Built it into the solver. The first version kept the sets
+    of the test in a list; that list cost up to 0.6% of the step's work on formulas with no second
+    try (`ecarev-110-4099-22-30`). Codex round 6 was stopped when that version was replaced. In
+    the final version the first try only counts those sets, which costs nothing. On the 43 formulas
+    where the test of four elements decides, the first try finds none of them. The Codex review
+    found nothing (round 7).
+13. Ran the targets, the toy counters, the census, a check of peak memory, the same-search check,
+    a timing of the relation step, the test suite and the smoke test again, on the build of that
+    step (`final7/`). The Codex review of the whole change with these documents found one fault
+    (round 8; step 14).
+14. The fault: the two-byte counts of step 8 stop at 65,535, and a variable whose two counts both
+    stop there looked like a variable with both signs as often (the toy above). Wrote its test
+    first (`counts_at_the_counters_limit_keep_their_order`); it failed on the build of step 13 and
+    passes now. The first fix counted such a variable again in full, in one more pass over the
+    clauses of three literals, paid before it is made and asked of the memory guard (`exact_ties`;
+    a version before it kept a table of four bytes a variable for this, 69 MB on `pj2008_k400`,
+    and was dropped). Its test sweeps the limit around that pass and answers each of its memory
+    questions "no" in turn (`the_counts_again_in_full_are_paid_and_asked_for`). The Codex review
+    found nothing in that build (round 9, `final9/`). A program in C counted both signs in full on
+    all 1,574 formulas of the census (`tiescan/`): 15 have a variable whose two counts both reach
+    65,535. On those 15 the extra pass cost 0.4% to 0.5% of the stage's ticks on the seven `pj`
+    formulas, and on `6s299b685` 10.5% of a stage that ends in a refutation after 49M ticks, 100 ms
+    of 13 s (`ties15/`).
+15. So the final build counts past the limit in step 1's own pass: an occurrence of a sign whose
+    count is at 65,535 goes to a table on the stack (`Over`), and a variable whose two counts both
+    reach the limit is decided by its counts in full. The extra pass stays for a variable the table
+    does not keep. A first version of the table looked at all of its 256 slots for every
+    occurrence of a variable it had not kept, once it was full; the final one has 512 slots, keeps
+    at most 256 variables, and looks at 16 slots for an occurrence at the most. A replay of that
+    table in C on the 1,574 formulas (`overscan/`) found at most 72 variables with a count past the
+    limit on a formula (25 formulas have one), all of them kept, with 3 slots looked at for one
+    occurrence at the most: the extra pass runs on none of them. A third test tests the table by
+    itself (`the_table_past_the_limit_keeps_each_variable_whole`). Ran the 15 formulas with the
+    build before, the build of step 13 and the final build (`ties15c/`), and the targets, the
+    same-search check, the test suite and the smoke test with the final build (`final11/`).
+    The Codex review found nothing in it (round 10).
+
+### Results
+
+The targets, frozen build `log/signread-2026-12-31/final11/sat-solver`, the shipped defaults, seed 0
+(`log/signread-2026-12-31/tmp/targets_final11.tsv`; the build of step 13 gave the same lines of
+the two steps, in `targets_final7.tsv`):
+
+| copy | answer | time | check | what the step read |
+|---|---|---|---|---|
+| `1-ZC-512-K-67`, renamed | refuted | 171.5 s | proof through the gate (571 s) | the parts pass: need 67, need of the negations 445 |
+| `1-ZC-512-K-67`, renamed, signs exchanged | refuted | 168.0 s | proof through the gate (563 s) | need 445, need of the negations 67 |
+| `ContextModel_output_6_4_6`, renamed | model | 5.5 s | checked | 6 relations of 24 elements, groups of 4 |
+| `ContextModel_output_6_4_6`, renamed, signs exchanged | model | 4.4 s | checked | the same |
+| `ContextModel_output_8_4_8`, renamed | model | 14.2 s | checked | 8 relations of 32 elements, groups of 4 |
+| `ContextModel_output_8_4_8`, renamed, signs exchanged | model | 19.6 s | checked | the same |
+
+The two copies of a ContextModel formula read the same relations, and their walks take other steps
+(887,928 and 553,641 on `6_4_6`, 1,766,735 and 2,907,770 on `8_4_8`), since the walk's choices
+follow the numbering of the variables. On the seven ContextModel formulas of the 2023 track as
+written (`ctx7.sh`, seed 0, with the build of step 13, which runs the final build's code on them)
+the walk takes the same steps as with the build before, and the five models are checked; only the
+step's work fields differ (`ctx7_rows7.tsv`).
+
+In the copy of `1-ZC-512-K-67` with signs exchanged, the counter's inputs came out as their
+negations, so "at least 445 of the negations" is the plain copy's "at least 67 of the inputs" read
+from the other side: the same constraint.
+
+The toy counters (`log/signread-2026-12-31/zc_real.py`, the 1-ZC form, read by `toycheck.py`; 31
+copies a size, the copy as written and 30 with a random half of the signs exchanged; "right" is "at
+least k of the inputs" or its twin, "weaker" a count that is not the right one; the final build in
+`toycheck11.txt`):
+
+| exactly k of n | build before: right / weaker / nothing | final: right |
+|---|---|---|
+| 4 of 12 | 1 / 1 / 29 | 31 |
+| 5 of 16 | 1 / 0 / 30 | 31 |
+| 9 of 20 | 1 / 0 / 30 | 31 |
+| 1 of 9 | 1 / 9 / 21 | 31 |
+| 9 of 10 | 1 / 14 / 16 | 31 |
+| 2 of 8 | 1 / 6 / 24 | 31 |
+| 6 of 7 | 2 / 13 / 16 | 31 |
+
+Each rule is needed: with the old rule at two-way nodes, "1 of 9" reads right in 22 copies, "9 of
+10" in 20 and "6 of 7" in 22; without the second reading, "9 of 10" and "6 of 7" in 16 each.
+
+The count reader's work on the three circuit formulas, in millions of ticks (stage only, the
+shipped defaults; no copy has a constraint, before or after):
+
+| formula | copy | build before | first version (step 4) | final |
+|---|---|---|---|---|
+| A | as written | 31.9 | 59.0, then 65.2 read again | 14.7 |
+| A | renamed, twice | 17.6, 26.1 | 25.1, 33.0 | 11.7, 12.3 |
+| A | signs exchanged, twice | 14.8, 24.0 | 24.7, 36.5 | 11.3, 13.5 |
+| B | as written | 13.1 | 28.0 | 9.6 |
+| B | renamed, twice | 16.5, 22.2 | 16.7, 57.2 | 7.7, 21.8 |
+| B | signs exchanged, twice | 12.9, 39.7 | 30.0, 58.3, then 74.1 read again | 12.0, 24.8 |
+| C | as written | 22.8 | 30.9 | 13.6 |
+| C | renamed, twice | 23.0, 22.7 | 30.7, 37.0 | 12.9, 14.8 |
+| C | signs exchanged, twice | 17.4, 17.0 | 30.1, 34.2 | 14.3, 10.5 |
+
+The final reading costs less than the old one on all 15 copies, 0.64 of it in all (the first
+version 1.65 times, not counting its second readings). The rule at the
+two-way node does that: with the new rule for the ambiguous pair and the old one at two-way nodes,
+the work is about the old (20.2M, 23.9M and 22.2M on average over a formula's five copies, against
+22.9M, 20.9M and 20.6M). In these circuits the old rule went on down the child in the node's sign
+where only its negation has a clause back. A copy's renaming alone moves the old reader's work by up
+to three times (B: 12.9M to 39.7M), since the order of the choices follows the variable numbers.
+
+The census (`log/signread-2026-12-31/census_final11.tsv`; `census.py`, `compare.py`, `report.py`,
+whose output is `census_report11.txt`): the stage alone (`-n --conflicts=0`, seed 0, the shipped
+defaults, each walk given 200,000 ticks), the build before and the final build, on the 1,574
+formulas of the 2021 to 2025 tracks where the count reader or the relation reading runs. The
+final build was run on the 15 formulas with a variable whose two counts both pass the limit; on
+the other 1,559 it runs the code of the build of step 13 (the table of the counts past the limit is
+never asked there), and that build's census stands for it (`census_final7.tsv`; the two merged in
+`tmp/census-merge711/`). Compared,
+with their work fields left out: the count reader's constraints, the grid reader's grids, and the
+lines of the count engine, its demand check, the parts pass, the cutting-planes pass, the relation
+step and the free-choice walk.
+
+| what the two builds give | formulas |
+|---|---|
+| every compared line the same, and the stage's work too | 282 |
+| every compared line the same; the stage's work differs by the readers' own work exactly | 817 |
+| the same, but the relation step stops at another place (`at=`) | 472 |
+| every compared line the same; the stage's work one tick off the readers' own | 1 |
+| a recovered constraint differs | 2 |
+
+The relation step's status is the same on every formula (none 1,525, skipped 42, found 4,
+walked 3: the seven `ContextModel` formulas of 2023). Where it stops moves both ways, on 473
+formulas (the 472 above and one of the two below where a constraint differs). On 274
+formulas it gets further than the old reading (202 stopped at the candidates and stop at the
+triangles now): it counts every clause of three literals, and finds candidates where the old
+reading, which counted only the clauses with one positive literal, found too few. On 199 it
+stops sooner (155 stopped at the relations and stop at the triangles now): a triangle now needs
+clauses with one literal "together" at each of its three places, where the old reading took any
+three clauses with one positive literal each.
+
+The two formulas where a constraint differs are of a family the documents do not name:
+
+- On one, the second reading gains a constraint. The first reading of one decision diagram gives
+  "at least 1 of 178 literals", which is no cardinality constraint, and the second, with its last
+  level the other way, gives "at least 2 of 172", one of them a negative literal. The count engine
+  then builds one more network, and the cutting-planes pass holds one more constraint. A build of
+  the final code that prints each rule's decisions shows that the other two rules change no choice
+  on this formula.
+- On the other, the reader's limit loses one. The count reader's first reading stops at its limit
+  of 100M ticks in both builds (`finished=false`). The new rules for diagrams cost 11,781 ticks
+  more there, before the one-way counters, which are read last, so the reading stops one counter
+  sooner: 208 of 209, the last one "at least 2 of 3". The parts pass's own reading, which
+  finishes, reads the same in both builds.
+
+On `abw-V-nos6.mtx-w220` the parts pass's second reading runs into its limit of 400M ticks in both
+builds (399,999,998 and 400,000,000 ticks), and the stage's work differs by one tick more than the
+readers' own (not traced further).
+
+Where the readers find nothing, their work against the build before's (ticks, summed):
+
+| reader | formulas | build before | final | ratio | median ratio | 90th percentile | largest increase |
+|---|---|---|---|---|---|---|---|
+| count reader, all its readings | 918 | 89,110,746,519 | 89,085,265,480 | 0.9997 | 1.000 | 1.000 | +0.65M (`1-ZC-1024-K-117`, 0.0014% of its stage) |
+| relation step | 1,525 | 2,642,992,287 | 2,082,445,721 | 0.788 | 1.000 | 1.818 | +7.6M (`pj2008_k400`, 0.55% of its stage) |
+
+Summed, the change is −0.0035% and −0.045% of those formulas' stage work. The relation step's work
+grows on 753 formulas and shrinks on 507. On 42 formulas the growth is more than 0.1% of the
+stage's work, on 14 more than 0.3%, and at most 0.57% (`18.normalised`, 8.0M ticks to 14.5M). Those
+14 are formulas where the old reading stopped at the candidates and the new one goes on through
+the clauses of three literals to the triangles: the `pj2008` and `pj2016` formulas, five
+`N.normalised` formulas of 2025 and two `sanitized` ones, each 0.45% to 0.57% of its stage. Of the
+other 28, 22 are formulas where the new reading gets from the triangles on to the relations. The
+step's time, summed over the same 1,525 formulas, is 48.4 s against 51.6 s before (0.94; single
+runs beside other jobs, and the timed table below has three runs a build). In time it grows by more
+than 0.3% of the stage on 12 formulas, by 1% on none, and at most by 0.55%
+(`ecarev-110-4099-22-30-7`, 2 to 47 ms of 8.2 s, where the old reading stopped at the candidates and
+the new one reads on to the relations; `relshare.py`).
+
+*The 15 formulas with a variable whose two counts both pass the limit.* The stage only, with the
+census's options; the build before, the build of step 13 and the final build at the same moment on
+three cores, one run each (`log/signread-2026-12-31/ties15c/`, `ties15/table.py`, `ties15/cmp15.py`);
+the first fix, the build with the extra pass (step 14), from a run of the same kind (`ties15/`).
+"cand", "tri" and "rel": the step stops at the candidates, the triangles or the relations. It reads
+no relation on any of the 15.
+
+| formula | tied variables | where the step stops: before / step 13 / final | work, M ticks: before / step 13 / first fix / final | ms: before / step 13 / first fix / final |
+|---|---|---|---|---|
+| `oisc-subrv-sll-nested-15` | 36 | tri / tri / tri | 34.23 / 26.72 / 38.83 / 26.72 | 399 / 535 / 759 / 519 |
+| `oisc-subrv-and-nested-15` | 36 | tri / tri / tri | 33.72 / 26.32 / 38.28 / 26.32 | 394 / 526 / 750 / 513 |
+| a formula of a family the documents do not name | 1 | rel / tri / tri | 27.87 / 19.02 / 27.42 / 19.02 | 414 / 409 / 553 / 396 |
+| `hwmcc17miters-xits-iso-6s299b685.sanitized` | 1 | rel / tri / tri | 16.99 / 11.53 / 16.72 / 11.53 | 265 / 232 / 337 / 235 |
+| `pj2008_k400` | 1 | cand / tri / tri | 9.27 / 16.83 / 23.60 / 16.83 | 173 / 376 / 507 / 376 |
+| `hwmcc17miters-xits-iso-6s281b35.sanitized` | 1 | tri / tri / tri | 8.83 / 4.70 / 6.91 / 4.70 | 129 / 74 / 119 / 73 |
+| `pj2008_k300` | 1 | cand / tri / tri | 6.95 / 12.62 / 17.69 / 12.62 | 129 / 283 / 380 / 282 |
+| `pj2016_k140` | 1 | cand / tri / tri | 6.50 / 11.81 / 16.55 / 11.81 | 125 / 264 / 354 / 264 |
+| `pj2016_k120` | 1 | cand / tri / tri | 5.57 / 10.12 / 14.18 / 10.12 | 108 / 233 / 309 / 232 |
+| `pj2016_k100` | 1 | cand / tri / tri | 4.64 / 8.42 / 11.80 / 8.42 | 89 / 189 / 253 / 189 |
+| `pj2008_k200` | 1 | cand / tri / tri | 4.63 / 8.40 / 11.78 / 8.40 | 86 / 189 / 253 / 188 |
+| `pj2016_k80` | 1 | cand / tri / tri | 3.70 / 6.73 / 9.43 / 6.73 | 71 / 151 / 203 / 150 |
+| `ncc_none_2_17_4_3_0_0_435991723` | 12 | tri / cand / tri | 1.49 / 0.99 / 2.41 / 1.58 | 50 / 40 / 105 / 70 |
+| `sin_depth_miter_1` | 2 | tri / rel / rel | 1.21 / 0.98 / 1.40 / 0.99 | 42 / 33 / 50 / 35 |
+| `bobsmdct_k500` | 1 | cand / tri / tri | 1.12 / 2.03 / 2.83 / 2.03 | 18 / 41 / 57 / 40 |
+
+The final build reads as the build of step 13 on 13 of the 15. On 10 every line of the stage is the
+same, and on three (`pj2016_k100` and the two `oisc` formulas) the step's work is 1 or 2 ticks more,
+the charge of one unit for each tied variable, and the stage's work clock with it. On
+`ncc_none_2_17_4_3_0_0_435991723` the build of step 13 took its 12 tied variables for variables with
+both signs as often and stopped at the candidates; the final build, like the build before, goes on
+to the triangles (1.58M ticks, the build before 1.49M). On `sin_depth_miter_1` the two tied
+variables are decided by their counts in full, and the step still stops at the relations, with 33
+fewer candidates left untried by the test before the second try, for 16,277 ticks more. The first
+fix cost 0.43M to 12.1M ticks more than step 13, most of it its extra pass; the final build makes no
+pass here. Its step takes about step 13's time on every formula but `ncc_none` (from 3.2% less to 3
+ms more; on `ncc_none` 70 ms against 40, the build before 50); single runs. The stage's time is step
+13's within 1%, and its peak resident memory, at the step's line and at the end, within 4.7 MB.
+
+The relation step's work and time on eight of the formulas where the census showed the largest
+changes of its work (stage only, the census's options). The build before, the build of step 13 and
+the final build ran at the same moment on three cores, each build once on each core
+(`cost11/run.py`, `cost11/rows.tsv`, `timing11.py`). The ticks are the same in the three runs of a
+build, and the times are the middle one of three runs, which lie within 1.4% of each other, or
+1 ms:
+
+| formula | variables, clauses | where it stops, before / final | build before | step 13 | final |
+|---|---|---|---|---|---|
+| `18.normalised` | 15.2M, 41.0M | candidates / triangles | 8.0M, 154 ms | 14.5M, 339 ms | 14.5M, 335 ms |
+| `pj2008_k400` | 17.2M, 46.3M | candidates / triangles | 9.3M, 172 ms | 16.8M, 378 ms | 16.8M, 378 ms |
+| `b2005-p1-14x14c17h9-Ser3-0` | 0.30M, 34.4M | relations / relations | 30.2M, 328 ms | 21.0M, 470 ms | 21.0M, 452 ms |
+| `velev-vliw-sat-4.0-b8` | 0.52M, 13.4M | relations / relations | 21.8M, 575 ms | 22.7M, 634 ms | 22.7M, 636 ms |
+| `GP_100_951_33` | 7.3M, 40.7M | triangles / relations | 12.8M, 269 ms | 15.5M, 411 ms | 15.5M, 409 ms |
+| `q_query_3_L200_coli.sat` | 0.67M, 3.5M | relations / relations | 2.8M, 43 ms | 6.2M, 146 ms | 6.2M, 142 ms |
+| `reconf10_70_queen14_2` | 0.52M, 2.3M | candidates / candidates | 0.71M, 7 ms | 0.74M, 14 ms | 0.74M, 12 ms |
+| `Kakuro-easy-115-ext.xml.hg_5` | 0.17M, 24.6M | triangles / triangles | 21.9M, 419 ms | 9.3M, 178 ms | 9.3M, 173 ms |
+| the eight | | | 107.5M, 1,967 ms | 106.7M, 2,570 ms | 106.7M, 2,537 ms |
+
+The final build's step takes step 13's time on these formulas, or less: 0.987 of it in all, from
+3.8% less on `b2005-p1-14x14c17h9-Ser3-0` to 0.3% more on `velev-vliw-sat-4.0-b8`. No count passes
+the limit on them, so the table is never asked, and the test in step 1's pass, whose answer is the
+same at every literal there, costs nothing that shows. A tick of the new reading takes more time
+than a tick of the old one: 16.2 to 28.0 ns on these formulas (23.8 in all), against 9.8 to 26.4 ns
+(18.3). So on the eight the final build's step takes 1.29 times the old one's time for 0.99 of its
+ticks. Both take less time a tick than a whole run does (54 ns on the formulas of 2025, "The
+pairing pass"), so the work clock does not undercharge the step against the search. The step takes
+longest compared with the old one on `18.normalised` and `pj2008_k400`: 0.18 and 0.21 s more,
+0.40% and 0.17% of their stages (45.5 and 121.3 s in the census). There the old reading found too
+few candidates among the clauses with one positive literal and stopped. The new one counts every
+clause of three literals and then reads them again for triangles. That pass is the price of reading
+by literal. On `b2005-p1-14x14c17h9-Ser3-0` it is 0.12 s more for 0.69 of the ticks (0.36% of the
+stage). On `Kakuro-easy-115` it is 0.25 s less: the old reading sorted 2.6 million records of
+clauses with one positive literal, and the new one records none. In the timing of step 13
+(`cost7/`), its step took about 7% longer than the build of step 10's at the same ticks (334 against
+312 ms on `18.normalised`, 376 against 352 on `pj2008_k400`), where the two stop at the triangles
+and do the same work; the cause was not traced.
+
+*The second try and the test before it.* On 117 formulas of the census the first try's triangles
+make no relation and candidates are left to turn. The build of step 10, which had no test, made the
+second try on all 117 and read a relation on none. It raised the step's work there from 587M ticks
+in all (the build before) to 877M, and on `velev-vliw-sat-4.0-b8` from 21.8M to 43.4M, 5.7% of the
+stage's work. The final build's test refuses the second try on 115 of the 117 (`untried=` on the
+step's line) and lets it run on `Circuit_multiplier18` and `Circuit_multiplier53`. There the first
+try finds two relations of five pairs each, each one pair short of the six pairs of four elements,
+so two turned candidates could complete them; the second try reads no relation. The step's work
+there is 7,032 and 6,871 ticks, against 4,317 and 4,203 with the build before. With the test the
+step's work on the 117 is 565M ticks, 0.96 of the build before's; on `velev-vliw-sat-4.0-b8` it is
+22.7M. The test itself is two passes over the variables and one over the first try's pairs: 37 and
+38 ticks on the two `Circuit_multiplier` formulas, where it says yes. The step's work in ticks,
+from the census (`st_table.py`):
+
+| formula | clauses | build before | step 10: the second try on every formula | final: the test first |
+|---|---|---|---|---|
+| `velev-vliw-sat-4.0-b8` | 13.4M | 21.8M | 43.4M | 22.7M |
+| `b2005-p1-14x14c17h9-Ser3-0` | 34.4M | 30.2M | 41.2M | 21.0M |
+| `GP_100_951_33` | 40.7M | 12.8M | 22.5M | 15.5M |
+| `q_query_3_L200_coli.sat` | 3.5M | 2.82M | 12.0M | 6.18M |
+| `PRP_100_500` | 47.6M | 13.0M | 21.4M | 15.1M |
+| all 117 | | 586.9M | 876.9M | 564.8M |
+
+The test rests on a derivation by hand (in the comment of `second_can_read` and in CONVENTIONS,
+"A walk over equivalence relations"). A random test checks it: 400,000 formulas with relations of
+four to seven elements, some of their pairs written the other way round
+(`the_test_before_the_second_try_never_turns_down_a_reading` with
+`SAT_FREEWALKREL_GATE_RUNS=400000`; 203 s with the build of step 13, and the same counts in 202 s
+with the final code, `fuzz400k_11.txt`). The test refused the second try on 31,861 of them
+(11,987 with relations of five elements or more), and on each of those the second try made without
+the test read no relation and stopped at the shape of step 4, as the test said. On every other
+formula the step gave the answer it gives without the test. The second try made without the
+test got past the shape on 269,956 formulas, 33,568 of them with four elements and one element's
+pairs all written the other way round, and the test let all of them through. The suite runs 3,000
+such formulas by default, and the test refuses 253 of them.
+
+*Peak memory.* The build of step 13 keeps the counts of step 1, four bytes a variable, until the
+test before the second try; the build of step 10 gave them back after step 1. The final build does
+the same, and its table of the counts past the limit lies on the stack (10 KB). On the largest formula
+where the second try comes into question (`PRP_100_500`, by variables and by clauses) and on the
+formula of 2025 that works nearest the memory limit (`oisc-subrv-and-nested-15`), the stage's peak
+resident memory is the same, two runs a build (GNU time, the census's options;
+`log/signread-2026-12-31/memcheck7.tsv`):
+
+| formula | build of step 10 | step 13 |
+|---|---|---|
+| `PRP_100_500` (2023; 7.9M variables, 47.6M clauses; the test refuses its second try) | 6,756,648 and 6,756,776 KB | 6,757,416 and 6,756,560 KB |
+| `oisc-subrv-and-nested-15` (2025; 12.9M variables, 44.6M clauses; the step stops at the triangles) | 9,975,744 and 9,975,892 KB | 9,975,592 and 9,976,016 KB |
+
+The stage's peak lies in another step. The step's work and the stage's work clock are the same in
+both runs of a build, and on `oisc-subrv-and-nested-15` the same in the two builds.
+
+Where the step reads the most variables, its tables are largest. On the two formulas of the census
+with the most variables, the peak resident memory was read the moment the step's line
+appeared, one process at a time, two runs a build, and at the end of the stage (`memline.py`,
+`memline.tsv`; MB of 1,024 KB, the first run, the second within 0.7 MB):
+
+| formula | at the step's line: before / step 10 / step 13 | the stage's peak: before / step 10 / step 13 |
+|---|---|---|
+| `pj2008_k400` (2022; 17.2M variables, 46.3M clauses) | 2,500 / 2,549 / 2,550 | 6,327 / 6,344 / 6,344 |
+| `18.normalised` (2025; 15.2M variables, 41.0M clauses) | 2,197 / 2,240 / 2,240 | 4,644 / 4,644 / 4,644 |
+
+So the counts that the build of step 13 keeps longer cost no memory that shows: they lie under the
+peak of the step's own tables. Reading the triangles where the old reading stopped at the candidates
+costs about 44 and 50 MB while the step runs. The stage's peak lies in a later step. On
+`pj2008_k400` it is 17 MB higher with both new builds (0.27%), in both runs. The freed tables are
+probably still held by the process when that later step runs; this was not traced further. In the
+runs of the 15 formulas with a tied variable, where the three builds ran at the same moment, that
+peak was 6,326 MB with the build before and 6,327 MB with step 13 and with the final build, so the
+17 MB are not in every run. There the final build's peaks, at the step's line and at the end, are
+step 13's within 4.7 MB on all 15, among them `pj2008_k400` (2,550 MB at the step's line, as with
+step 13) and `oisc-subrv-and-nested-15`. The memory columns of `cost7/rows.tsv` are not the step's:
+that script reads the three builds one after another, each after the kill of the one before, and a
+build read later had gone on into the free-choice reading, which starts right after the step (on
+`b2005-p1-14x14c17h9-Ser3-0`, with 0.3M variables, 650 MB more).
+
+The same-search check (`tools/as_baseline.py`; the final build in `log/signread-2026-12-31/asb11/`,
+the build of step 13 in `asb7/`, the build before in `log/emptyroom-2026-12-31/`). The final build
+against the build of step 13: on the stock path 9 of 9 formulas identical in every exact field, and
+with the shipped defaults (the 100 medium formulas, a work limit of 2G ticks) 100 of 100, among
+them `pj2008_k200`, the one formula of the set with a tied variable. So what the build of step 13
+showed against the build before holds for the final build, formula by formula, and the final
+build's own comparison with the build before gives the same 9 of 9 and 39 of 100 (with one note of
+peak memory, a timetable formula at 281 MB against 304; step 13's comparison had two, on formulas
+of the same kind, one up and one down).
+
+The build of step 13 against the build before: on the stock path, 9 of 9 formulas are identical in
+every exact field. With the shipped defaults, 39 are identical in every exact field. On the other 61 the
+readers' work differs, and on each of them the census shows that difference and nothing else (on
+18 the relation step also stops at another place). They fall into three kinds
+(`asbdiff/classes7.tsv`, `cutcheck5.tsv`, `cutcheck7.tsv`):
+
+| what the two runs give | formulas | checked |
+|---|---|---|
+| the same search (every counter of `-s` the same), the work clock higher or lower by the readers' own work exactly | 27 | by the counters |
+| the search reaches the work limit at another conflict, because the readers' work moves where the search starts | 31 | 31 of 31: 30 with the build of step 10, which runs the same code on them (`cutcheck5.tsv`), and `6s299b685_Iter30` with the build of step 13 (`cutcheck7.tsv`) |
+| the limit cuts a step before the search that runs until the limit: the free-choice walk on `lockchart-group3-L13-K26-p4d3j1` does one step fewer for the 211 ticks the relation step costs more, and the control split gets the ticks the relation step saves: its cases on `oisc-subrv-and-nested-11` (4.1M), its reading on `velev-pipe-sat-1.0-b7` (321,266) | 3 | 3 of 3: `oisc-subrv-and-nested-11` with the build of step 10, `velev-pipe-sat-1.0-b7` and `lockchart-group3-L13-K26-p4d3j1` with the build of step 13 |
+
+"Checked" means the formula was run once more with the build of step 13 (or of step 10, where
+it runs the same code), with the limit moved by the readers' own work, so that the search after the stage gets the old run's budget. Then every
+counter of `-s` and the lines of the steps that run to the limit are the old run's, but for their
+times and the split's start on the work clock (`pre=`). (`cutcheck5.tsv` calls the walk's line on
+`lockchart-group3-L13-K26-p4d3j1` different: the check leaves out `ms=` and not the line's three
+other times, `table_us`, `walk_ms` and `build_ms`. Run again with the build of step 13, `lockcheck.py`,
+the line differs from the old run's in those three alone: 2,349,668 steps, the same work and the
+same best at the same step.)
+
+Against the build of step 10, the build of step 13 is identical in every exact field on 96 of
+the 100 formulas. The four others are the four of the set where the second try comes into question (the
+test refuses it on all four): `QG7-gensys-icl006`, `6s299b685_Iter30`, `velev-pipe-sat-1.0-b7`,
+and a formula of a family the documents do not name. On the 96, the check of step 10's build
+stands: the two builds run the same code there. Of the four, the first is now the same search with
+the readers' work exactly (step 10's second try cost 16,568 ticks more there, and the search reached
+the limit at another conflict), the last is the same search as before, and the middle two were run
+again (`cutcheck7.tsv`).
+
+The tests of the final build: the whole suite in release mode, every test a process of its own on
+one core (`log/fiveon-2026-12-22/suite_each.py`): 1,023 passed, none failed, 3 ignored (48 files,
+612 processes; `log/signread-2026-12-31/suite11/`). The three changed test files and the readers'
+unit tests ran once more without `--release`, with the solver's assertions compiled in: 62 of 62
+and 42 of 42 passed (`debug_tests11.txt`). The smoke test passed, 9 of 9 (`smoke11.txt`). The
+random test of the test before the second try ran with 400,000 formulas (above,
+`fuzz400k_11.txt`). The final build is the one the runs of the 15 formulas with a tied variable,
+the targets, the toy counters, the timing and the same-search check used: the binary built from the
+committed code is byte for byte the same (sha256 `5ea15ce4…`).
+
+### What it means
+
+Both readers now recognize their structures under a renaming and under any exchange of signs that
+the structure allows: the copies of the two targets with signs exchanged are answered in about the
+plain copies' time, and the toy counters are read in all 217 copies. On the formulas as written the
+readings are what they were, apart from one constraint gained and one lost to the reader's limit on
+two formulas of one family. So the change gains no formula of the five tracks as written; it removes
+a dependence on how a generator or a preprocessor writes the signs. Where the readers find nothing,
+the count reader's work is what it was (0.9997 of it, summed), and the relation step's is lower in
+sum (0.79 of the ticks, 0.94 of the time). It grows on 753 formulas, by at most 0.57% of a stage's
+work (`18.normalised`) and in time by at most 0.2 s (`pj2008_k400`) and 0.55% of a stage (an
+`ecarev` formula), because the new reading counts every clause of three literals where the old one
+often stopped at too few candidates. The counts stop at 65,535, and the final build counts what
+passes that limit in the same pass: on the 15 formulas of the five tracks with a variable whose two
+counts both pass it, it reads as the build of step 13 on 13, as the build before the change on
+`ncc_none_2_17_4_3_0_0_435991723` (where step 13 stopped sooner), and on `sin_depth_miter_1` with
+33 fewer candidates left untried; where no count passes the limit it is step 13 to the tick.
+
+Caveats:
+
+1. The relation reading's literal "together" comes from counts, so other clauses of three literals
+   can make it wrong. Four players in pairs, as the tests write them, are not read (the old reading
+   read them). The second try reads a pair turned that way only when its triangles' other pairs
+   were found the first time, and only when the test before it leaves room for a relation; the
+   test is a derivation by hand, checked by the random test of 400,000 formulas and not by a tool.
+   No formula of the five tracks is of that kind (the census), but a generator could write one.
+2. The count reader's last tie-breaks still go by sign (the smaller literal in `d_guess`,
+   `vote >= 0`, `lean >= 0`). No toy was found where they decide, which does not show that none
+   exists.
+3. The census runs the stage only, at seed 0, with the walks given 200,000 ticks. It compares the
+   readers' constraints and the lines of the passes that use them, not the searches after them;
+   the same-search check covers the search, on 100 formulas.
+4. A tick of the new relation reading is not the time of a tick of the old one. On the eight
+   formulas timed it takes 16.2 to 28.0 ns, and the old one took 9.8 to 26.4, so the step's time
+   fell less than its ticks (in the census, 0.94 of the old time for 0.79 of the ticks). The work
+   counts are exact and the same in every run; the times of the census are single runs beside other
+   jobs.
+5. The proofs of the two 1-ZC copies passed our gate (VeriPB, then drat-trim). The parts pass's
+   refutation is in the VeriPB file beside `proof.out`, and the competition checks `proof.out` alone
+   (CLAUDE.md, "Our gate is not the competition's check").
+6. The table of the counts past the limit keeps 256 variables and looks at 16 slots for one. A
+   formula with more variables past the limit, or with many of them at one place of the table, is
+   counted again in full for the tied variables the table does not keep. That pass is paid and
+   asked of the memory guard, and costs what the first fix cost (0.4% to 0.5% of a stage's ticks on
+   the `pj` formulas). No formula of the five tracks comes near: 72 variables past the limit at the
+   most, and 3 slots looked at for one occurrence.
+
+*Merged into main, and checked again there.* The change was built on j252. Its diff was applied to
+main at `6066885` (j253: one VeriPB proof through `run.sh`, the room for the empty clause, every hash
+map with fixed keys) and frozen as `solver/13-j254-signread-snapshot` (sha256 `3ae9c6df…`). Checked
+on that build, in this order:
+
+1. The test suite in release: 1,054 tests passed, none failed (3 ignored). The three test files of
+   the change and the unit tests of the two readers and of the fixed hasher once in a debug build,
+   so that the solver's assertions are compiled in: all passed.
+2. The smoke test: 9 of 9.
+3. Under work limits (`tools/as_baseline.py`, every exact field), against j253: the stock path 9 of
+   9 identical. With the defaults, 39 of the 100 medium formulas are identical, and the other 61
+   differ from j253 in the same fields as the change's own build differs from j252. On 27 of them
+   the search is the same, with the work clock moved by the readers' own work. On the other 34 a
+   work limit cuts a step at another point (the search on 31, a step that runs until the limit on
+   3); run again with the limit moved by the readers' work, all 34 have every counter of `-s` of
+   j253's run, and the walk on `lockchart-group3-L13-K26-p4d3j1` has j253's line in every field but
+   its times.
+4. The census of the readers on a sample of 19 formulas, j253 against j254: the differences of the
+   change's census, and no other.
+5. The copies with signs exchanged: `1-ZC-512-K-67` refuted in 165.6 s (the plain copy 169.0 s),
+   models of the two `ContextModel` copies in 4.2 and 18.5 s (the plain copies 5.3 and 13.3 s), and
+   the copies of `Break_unsat_14_23`, `Break_unsat_18_31` and `Nb44T6` refuted in 4.4, 6.9 and
+   22.8 s; every model checked, every proof through the gate.
+6. The Codex review of the merged diff: no finding in round 1.
+
+The files are in `log/signread-merge-2026-12-31/`.
+
+Names: bead `SAT-playground-d96.124`; no option. `src/cardread.rs` (`d_pick`, `d_back`,
+`finish_diagram`), `src/freewalkrel.rs` (`triangles`, `second_can_read`, `pair_lit`, `Over`,
+`exact_ties`); the tests in `tests/card_read.rs`, `tests/structparts.rs` and `tests/freewalkrel.rs`.
+The build before is `solver/13-j252-veripb-snapshot`; in `log/signread-2026-12-31/` the build of
+step 10 is `final5/`, of step 13 `final7/`, the first fix `final9/`, and the final build `final11/`
+(sha256 `5ea15ce4…`). The Codex review: ten rounds. Round 3 found two faults (both fixed, step 9)
+and round 8 one (steps 14 and 15); round 6 was stopped when its version was replaced, and so were
+two starts of round 10 (one on the table before its probe was bounded, one for a comment); the other
+rounds found nothing, round 10 on the final code.
+
 ## The time before the first conflict, step by step, on three tracks (2026-12-06; bead `SAT-playground-594`; measured, no solver code)
 
 **The question.** Our steps before the search cost time also where they find

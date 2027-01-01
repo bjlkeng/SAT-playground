@@ -267,6 +267,101 @@ fn the_walk_answers_a_formula_written_as_relations() {
     }
 }
 
+/// The clauses with the variables renamed, the sign of about half of them
+/// exchanged, and the clauses and their literals shuffled (as
+/// log/fivedecided-2026-12-24/rename.py makes its copies with `flip`).
+fn renamed_and_flipped(vars: usize, clauses: &[Vec<i64>], seed: u64) -> Vec<Vec<i64>> {
+    let mut state = seed;
+    let mut below = |n: usize| -> usize {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        ((state >> 33) % n as u64) as usize
+    };
+    let mut perm: Vec<i64> = (1..=vars as i64).collect();
+    for i in (1..perm.len()).rev() {
+        let j = below(i + 1);
+        perm.swap(i, j);
+    }
+    let flip: Vec<bool> = (0..=vars).map(|_| below(2) == 1).collect();
+    let mut out: Vec<Vec<i64>> = Vec::with_capacity(clauses.len());
+    for c in clauses {
+        let mut d: Vec<i64> = c
+            .iter()
+            .map(|&l| {
+                let v = l.unsigned_abs() as usize;
+                let w = perm[v - 1];
+                if (l > 0) != flip[v] {
+                    w
+                } else {
+                    -w
+                }
+            })
+            .collect();
+        for i in (1..d.len()).rev() {
+            let j = below(i + 1);
+            d.swap(i, j);
+        }
+        out.push(d);
+    }
+    for i in (1..out.len()).rev() {
+        let j = below(i + 1);
+        out.swap(i, j);
+    }
+    out
+}
+
+#[test]
+fn the_walk_answers_the_formula_with_signs_exchanged() {
+    // The social golfer formulas renamed, shuffled and with the signs of about
+    // half of the variables exchanged: a pair variable is then written as
+    // "these two are apart", and its transitivity clauses hold two positive
+    // literals. Until 2026-12-31 the reading took only clauses of three
+    // literals with one positive, and such a copy had no relation
+    // (ContextModel_output_6_4_6 and 8_4_8: "status=none at=relations"; bead
+    // SAT-playground-d96.124). Now the walk reads the same relations and finds
+    // a model of the copy.
+    let fx = Fixture::new("rel-flipped");
+    for (g, s, w, fixed) in [(3, 3, 4, true), (4, 2, 7, true), (4, 3, 3, false)] {
+        let (vars, clauses) = context(g, s, w, fixed);
+        for seed in 1..=3u64 {
+            let other = renamed_and_flipped(vars, &clauses, seed);
+            let what = format!("{g}-{s}-{w}, copy {seed}");
+            let cnf = fx.path(&format!("flip-{g}-{s}-{w}-{seed}.cnf"));
+            write(&cnf, vars, &other);
+            let out = solve(&cnf, &["--freewalk=1", "--freewalkrel=1"], true, None);
+            check_model(&out.stdout, &other, vars, &what);
+            let line = rel_line(&out.stdout);
+            assert_eq!((line["status"].as_str(), num(&line, "relations"), num(&line, "elements"), num(&line, "class")), ("found", w as u64, (g * s) as u64, s as u64), "{}: {:?}", what, line);
+            assert_eq!(num(&line, "fixed"), if fixed { w as u64 } else { 0 }, "{}: {:?}", what, line);
+        }
+    }
+}
+
+#[test]
+fn a_pair_turned_by_repeated_clauses_is_read_on_the_second_try() {
+    // (Codex review round 3) nine players in threes for four weeks with six
+    // more copies of the transitivity clause (-1 -2 9): pair variable 9 is
+    // then positive in 19 clauses of three literals and negative in 18, the
+    // reading's first try gives it the literal "-9" and week 0 lacks a pair.
+    // The second try turns the candidates in no triangle the other way (9
+    // alone), reads the four relations and the walk finds a model; the line
+    // says so (`turned=1`). The same with the copy renamed and signs exchanged
+    let fx = Fixture::new("rel-turned");
+    let (vars, mut clauses) = context(3, 3, 4, true);
+    let base = clauses.clone();
+    for _ in 0..6 {
+        clauses.push(vec![-1, -2, 9]);
+    }
+    for (k, cl) in [base.clone(), clauses.clone(), renamed_and_flipped(vars, &clauses, 1)].iter().enumerate() {
+        let cnf = fx.path(&format!("turned-{k}.cnf"));
+        write(&cnf, vars, cl);
+        let out = solve(&cnf, &["--freewalk=1", "--freewalkrel=1"], true, None);
+        check_model(&out.stdout, cl, vars, &format!("copy {k}"));
+        let line = rel_line(&out.stdout);
+        assert_eq!((line["status"].as_str(), num(&line, "relations"), num(&line, "elements"), num(&line, "class")), ("found", 4, 9, 3), "copy {k}: {:?}", line);
+        assert_eq!(line.get("turned").map(String::as_str), if k == 0 { None } else { Some("1") }, "copy {k}: {:?}", line);
+    }
+}
+
 #[test]
 fn the_step_is_on_by_default() {
     // (on by default since 2026-12-24, the owner's call: bead
@@ -379,9 +474,12 @@ fn without_a_relation_the_walk_and_the_search_are_the_ones_without_it() {
 #[test]
 fn a_walk_that_finds_nothing_ends_at_its_budget_and_the_search_answers() {
     let fx = Fixture::new("rel-budget");
-    // four players in pairs for four weeks: there are three ways to pair
-    // them, so no model; the relations are read and the walk runs
-    let (vars, clauses) = context(2, 2, 4, false);
+    // six players in two groups of three for three weeks: a player would
+    // meet six others, and there are five, so no model; the relations are
+    // read and the walk runs (four players in pairs, the case until
+    // 2026-12-31, are no longer read: their pair variables are as often
+    // positive as negative)
+    let (vars, clauses) = context(2, 3, 3, false);
     let cnf = fx.path("context.cnf");
     write(&cnf, vars, &clauses);
     let off = run(&cnf, &["--freewalk=1"], &[]);
@@ -402,7 +500,7 @@ fn a_walk_that_finds_nothing_ends_at_its_budget_and_the_search_answers() {
         let on = run(&cnf, &all, &[]);
         let line = rel_line(&on.stdout);
         let here = format!("{:?}: {:?}", options, line);
-        assert_eq!((line["status"].as_str(), num(&line, "relations"), num(&line, "elements"), num(&line, "class")), ("walked", 4, 4, 2), "{}", here);
+        assert_eq!((line["status"].as_str(), num(&line, "relations"), num(&line, "elements"), num(&line, "class")), ("walked", 3, 6, 3), "{}", here);
         assert!(num(&line, "steps") > 0 && num(&line, "false") > 0, "{}", here);
         // the walk used its budget and no more; it leaves a part of it
         // (`kept`) for the propagation and the check that follow a find
@@ -526,12 +624,13 @@ fn what_follows_a_find_is_paid_out_of_the_walks_budget() {
 
 #[test]
 fn a_signal_inside_the_walk_reports_the_walk() {
-    // (Codex review round 3) four players in two groups for four weeks: a
-    // player has three possible partners, so no schedule exists, and the walk
-    // goes on to its budget (7.2G ticks, about five minutes). SIGTERM after a
-    // moment: the exit path prints the walk's own counters, not "skipped"
+    // (Codex review round 3) six players in two groups of three for three
+    // weeks: a player would meet six others, and there are five, so no
+    // schedule exists, and the walk goes on to its budget (7.2G ticks, about
+    // five minutes). SIGTERM after a moment: the exit path prints the walk's
+    // own counters, not "skipped" (four players in pairs until 2026-12-31)
     let fx = Fixture::new("rel-signal");
-    let (vars, clauses) = context(2, 2, 4, false);
+    let (vars, clauses) = context(2, 3, 3, false);
     let cnf = fx.path("unsat.cnf");
     write(&cnf, vars, &clauses);
     let mut cmd = Command::new(common::solver_bin());
@@ -550,7 +649,7 @@ fn a_signal_inside_the_walk_reports_the_walk() {
     assert_eq!(lines.len(), 1, "one line of the step:\n{}", stdout);
     let line = rel_line(&stdout);
     assert_eq!((line["status"].as_str(), line["during"].as_str()), ("interrupted", "walk"), "{:?}", line);
-    assert_eq!((num(&line, "relations"), num(&line, "elements"), num(&line, "class")), (4, 4, 2), "{:?}", line);
+    assert_eq!((num(&line, "relations"), num(&line, "elements"), num(&line, "class")), (3, 6, 3), "{:?}", line);
     assert!(num(&line, "steps") > 1000 && num(&line, "false") > 0 && num(&line, "work") > num(&line, "read_work") + 1000, "{:?}", line);
     // the work clock of the interrupted run holds the walk's ticks
     let ticks: u64 = stdout.lines().find_map(|l| l.strip_prefix("c workclock ")).and_then(|l| l.split_whitespace().find_map(|t| t.strip_prefix("ticks="))).and_then(|v| v.parse().ok()).expect("a work-clock line");
